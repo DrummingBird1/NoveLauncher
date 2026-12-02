@@ -35,7 +35,9 @@ NoveLauncher is a private Android launcher that organizes your home screen aroun
 
 🖼️ **Wallpapers** — Your own photos or built-in gradients: one for every screen, per page, by hour, by weekday — or your live wallpaper. Adjust brightness, contrast, saturation, warmth, blur and vignette.
 
-👆 **Gestures** — Swipe up for apps, swipe down for notifications, double-tap to turn the screen off.
+👆 **Gestures** — Swipe up for apps, swipe down for notifications, double-tap to turn the screen off (these two use the optional accessibility service described below).
+
+♿ **Accessibility service — optional, off by default** — The "NoveLauncher gestures" feature uses Android's AccessibilityService API for exactly two actions: turning the screen off when you double-tap the home screen, and opening the notification shade when you swipe down. It is not an accessibility tool for people with disabilities. It cannot read what is on your screen or what you type, and it does not collect, store or share any data. You switch it on yourself in Android's Accessibility settings after an explanation inside the app, and you can switch it off at any time. Every other launcher feature works without it.
 
 🎨 **Full Customization** — 12 theme presets, Material You, custom colors, 16 fonts, 12 icon shapes, digital, analog or minimal clock, and a live preview of every change.
 
@@ -83,7 +85,9 @@ NoveLauncher הוא לאנצ'ר אנדרואיד פרטי שמסדר את מסך
 
 🖼️ **רקעים** — תמונות משלך או מעברי צבע מובנים: רקע אחד לכל המסכים, לפי עמוד, לפי שעה, לפי יום בשבוע — או רקע חי. בהירות, ניגודיות, רוויה, חמימות, טשטוש וויניאטה.
 
-👆 **מחוות** — החלקה למעלה לאפליקציות, החלקה למטה להתראות, הקשה כפולה לכיבוי המסך.
+👆 **מחוות** — החלקה למעלה לאפליקציות, החלקה למטה להתראות, הקשה כפולה לכיבוי המסך (שתי האחרונות משתמשות בשירות הנגישות האופציונלי שמתואר בהמשך).
+
+♿ **שירות נגישות — אופציונלי, כבוי כברירת מחדל** — התכונה "NoveLauncher gestures" משתמשת ב-AccessibilityService API של אנדרואיד לשתי פעולות בלבד: כיבוי המסך בהקשה כפולה על מסך הבית ופתיחת מגירת ההתראות בהחלקה כלפי מטה. זה אינו כלי נגישות לאנשים עם מוגבלות. השירות לא יכול לקרוא את מה שמוצג על המסך או את מה שאתם מקלידים, והוא לא אוסף, לא שומר ולא משתף שום מידע. אתם מפעילים אותו בעצמכם בהגדרות הנגישות של אנדרואיד, אחרי הסבר בתוך האפליקציה, ואפשר לכבות אותו בכל עת. כל שאר התכונות של הלאנצ'ר עובדות בלעדיו.
 
 🎨 **התאמה אישית מלאה** — 12 ערכות נושא, Material You, צבעים מותאמים, 16 גופנים, 12 צורות אייקון, שעון דיגיטלי, אנלוגי או מינימלי, ותצוגה מקדימה בזמן אמת.
 
