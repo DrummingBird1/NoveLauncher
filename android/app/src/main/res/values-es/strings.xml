@@ -547,4 +547,13 @@
     <string name="action_unpin_dock">Quitar del dock</string>
     <string name="dock_full">El dock está lleno (máx. %1$d apps)</string>
     <string name="gesture_haptic_long_press">Vibrar al mantener pulsada una app</string>
+    <string name="quick_tab_tasks">Tareas</string>
+    <string name="quick_tab_notes">Notas</string>
+    <string name="quick_hint_task">Nueva tarea</string>
+    <string name="quick_hint_note">Nueva nota</string>
+    <string name="quick_add">Añadir</string>
+    <string name="quick_delete">Eliminar</string>
+    <string name="quick_empty_tasks">Sin tareas</string>
+    <string name="quick_empty_notes">Sin notas</string>
+    <string name="quick_clear_done">Borrar completadas</string>
 </resources>

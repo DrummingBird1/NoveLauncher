@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -146,8 +147,11 @@ fun PersonalZoneScreen(viewModel: LauncherViewModel) {
             }
             Spacer(Modifier.height(16.dp))
 
+            QuickItemsCard(Modifier.fillMaxWidth())
+            Spacer(Modifier.height(16.dp))
+
             if (privateApps.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(
                             Icons.Rounded.FolderOff,
@@ -169,6 +173,7 @@ fun PersonalZoneScreen(viewModel: LauncherViewModel) {
                     columns = GridCells.Fixed(4),
                     verticalArrangement = Arrangement.spacedBy(20.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f),
                 ) {
                     items(privateApps) { (pkg, label, icon) ->
                         val bitmap =
