@@ -596,4 +596,13 @@
     <string name="action_unpin_dock">הסר מה-Dock</string>
     <string name="dock_full">ה-Dock מלא (עד %1$d אפליקציות)</string>
     <string name="gesture_haptic_long_press">רטט בלחיצה ארוכה על אפליקציה</string>
+    <string name="quick_tab_tasks">משימות</string>
+    <string name="quick_tab_notes">הערות</string>
+    <string name="quick_hint_task">משימה חדשה</string>
+    <string name="quick_hint_note">הערה חדשה</string>
+    <string name="quick_add">הוסף</string>
+    <string name="quick_delete">מחק</string>
+    <string name="quick_empty_tasks">אין משימות</string>
+    <string name="quick_empty_notes">אין הערות</string>
+    <string name="quick_clear_done">נקה שהושלמו</string>
 </resources>

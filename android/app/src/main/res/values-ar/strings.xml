@@ -550,4 +550,13 @@
     <string name="action_unpin_dock">إزالة من الشريط السفلي</string>
     <string name="dock_full">الشريط السفلي ممتلئ (حتى %1$d تطبيقات)</string>
     <string name="gesture_haptic_long_press">اهتزاز عند الضغط المطوّل على تطبيق</string>
+    <string name="quick_tab_tasks">المهام</string>
+    <string name="quick_tab_notes">الملاحظات</string>
+    <string name="quick_hint_task">مهمة جديدة</string>
+    <string name="quick_hint_note">ملاحظة جديدة</string>
+    <string name="quick_add">إضافة</string>
+    <string name="quick_delete">حذف</string>
+    <string name="quick_empty_tasks">لا توجد مهام</string>
+    <string name="quick_empty_notes">لا توجد ملاحظات</string>
+    <string name="quick_clear_done">مسح المكتملة</string>
 </resources>

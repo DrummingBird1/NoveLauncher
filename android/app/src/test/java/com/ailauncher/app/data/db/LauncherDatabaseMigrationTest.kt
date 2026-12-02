@@ -89,9 +89,35 @@ class LauncherDatabaseMigrationTest {
     }
 
     @Test
+    fun `migrate 3 to 4 adds quick_note and quick_task and keeps existing data`() {
+        helper.createDatabase(3).apply {
+            execSQL("INSERT INTO hourly_usage (id, packageName, hour, count) VALUES (1, 'com.example.app', 9, 2)")
+            close()
+        }
+
+        val migrated = helper.runMigrationsAndValidate(4, listOf(MIGRATION_3_4))
+
+        migrated.prepare("SELECT count FROM hourly_usage WHERE packageName = 'com.example.app'").use { st ->
+            assertTrue(st.step())
+            assertEquals(2, st.getInt(0))
+        }
+        migrated.execSQL("INSERT INTO quick_note (text, updatedAt) VALUES ('buy milk', 5)")
+        migrated.execSQL("INSERT INTO quick_task (text, done, createdAt) VALUES ('call mom', 0, 5)")
+        migrated.prepare("SELECT text FROM quick_note").use { st ->
+            assertTrue(st.step())
+            assertEquals("buy milk", st.getText(0))
+        }
+        migrated.prepare("SELECT done FROM quick_task").use { st ->
+            assertTrue(st.step())
+            assertEquals(0, st.getInt(0))
+        }
+        migrated.close()
+    }
+
+    @Test
     fun `a v1 database upgrades all the way to the current schema`() {
         helper.createDatabase(1).close()
-        helper.runMigrationsAndValidate(3, listOf(MIGRATION_1_2, MIGRATION_2_3)).close()
+        helper.runMigrationsAndValidate(4, listOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)).close()
     }
 
     private fun SQLiteConnection.hasIndex(name: String): Boolean =

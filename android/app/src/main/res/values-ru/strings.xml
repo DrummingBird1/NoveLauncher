@@ -548,4 +548,13 @@
     <string name="action_unpin_dock">Убрать из дока</string>
     <string name="dock_full">Док заполнен (не больше %1$d приложений)</string>
     <string name="gesture_haptic_long_press">Вибрация при долгом нажатии на приложение</string>
+    <string name="quick_tab_tasks">Задачи</string>
+    <string name="quick_tab_notes">Заметки</string>
+    <string name="quick_hint_task">Новая задача</string>
+    <string name="quick_hint_note">Новая заметка</string>
+    <string name="quick_add">Добавить</string>
+    <string name="quick_delete">Удалить</string>
+    <string name="quick_empty_tasks">Нет задач</string>
+    <string name="quick_empty_notes">Нет заметок</string>
+    <string name="quick_clear_done">Убрать выполненные</string>
 </resources>

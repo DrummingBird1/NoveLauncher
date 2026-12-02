@@ -546,4 +546,13 @@
     <string name="action_unpin_dock">Unpin from dock</string>
     <string name="dock_full">Dock is full (up to %1$d apps)</string>
     <string name="gesture_haptic_long_press">Vibrate on app long press</string>
+    <string name="quick_tab_tasks">Tasks</string>
+    <string name="quick_tab_notes">Notes</string>
+    <string name="quick_hint_task">New task</string>
+    <string name="quick_hint_note">New note</string>
+    <string name="quick_add">Add</string>
+    <string name="quick_delete">Delete</string>
+    <string name="quick_empty_tasks">No tasks</string>
+    <string name="quick_empty_notes">No notes</string>
+    <string name="quick_clear_done">Clear done</string>
 </resources>
