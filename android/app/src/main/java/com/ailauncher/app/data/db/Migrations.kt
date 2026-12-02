@@ -62,3 +62,20 @@ val MIGRATION_2_3: Migration =
                 "PRIMARY KEY(`packageName`))",
         ),
     )
+
+/**
+ * v11: quick_note + quick_task for the Personal Zone notes/tasks card. Purely additive. The
+ * CREATE statements must match Room's generated schema (schemas/.../4.json); validated by
+ * LauncherDatabaseMigrationTest.
+ */
+val MIGRATION_3_4: Migration =
+    SqlMigration(
+        3,
+        4,
+        listOf(
+            "CREATE TABLE IF NOT EXISTS `quick_note` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`text` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS `quick_task` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`text` TEXT NOT NULL, `done` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)",
+        ),
+    )

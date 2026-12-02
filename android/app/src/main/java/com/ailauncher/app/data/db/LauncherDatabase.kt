@@ -177,9 +177,12 @@ interface SuggestionFeedbackDao {
         DailyStatsEntity::class,
         PredictionCacheEntity::class,
         SuggestionFeedbackEntity::class,
+        QuickNoteEntity::class,
+        QuickTaskEntity::class,
     ],
     // v9.3: 2 — added indices (MIGRATION_1_2). v10: 3 — suggestion_feedback (MIGRATION_2_3).
-    version = 3,
+    // v11: 4 — quick_note + quick_task (MIGRATION_3_4).
+    version = 4,
     // v9.3: was false. Needed for LauncherDatabaseMigrationTest's
     // MigrationTestHelper, which verifies MIGRATION_1_2 against the real
     // generated schema rather than a hand-maintained copy of it.
@@ -191,4 +194,6 @@ abstract class LauncherDatabase : RoomDatabase() {
     abstract fun notificationDao(): NotificationDao
 
     abstract fun suggestionFeedbackDao(): SuggestionFeedbackDao
+
+    abstract fun quickItemsDao(): QuickItemsDao
 }

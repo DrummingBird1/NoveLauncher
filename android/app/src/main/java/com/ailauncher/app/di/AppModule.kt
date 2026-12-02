@@ -12,6 +12,7 @@ import com.ailauncher.app.data.backup.BackupManager
 import com.ailauncher.app.data.db.LauncherDatabase
 import com.ailauncher.app.data.db.MIGRATION_1_2
 import com.ailauncher.app.data.db.MIGRATION_2_3
+import com.ailauncher.app.data.db.MIGRATION_3_4
 import com.ailauncher.app.data.db.NotificationDao
 import com.ailauncher.app.data.db.UsageDao
 import com.ailauncher.app.data.ml.AppPredictionEngine
@@ -39,14 +40,16 @@ object AppModule {
     ): LauncherDatabase =
         Room
             .databaseBuilder(context, LauncherDatabase::class.java, "launcher.db")
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             // Allow data loss only on downgrade; future upgrades MUST add a Migration.
-            // The DB only holds derived caches (usage, notifications, predictions), so a
-            // user-initiated reinstall is the recovery path if schema changes break it.
+            // Mostly derived caches (usage, notifications, predictions), plus the user's quick
+            // notes/tasks (v11) — those are not in any backup, so a downgrade wipes them.
             .fallbackToDestructiveMigrationOnDowngrade()
             .build()
 
     @Provides fun provideUsageDao(db: LauncherDatabase): UsageDao = db.usageDao()
+
+    @Provides fun provideQuickItemsDao(db: LauncherDatabase): com.ailauncher.app.data.db.QuickItemsDao = db.quickItemsDao()
 
     @Provides fun provideNotificationDao(db: LauncherDatabase): NotificationDao = db.notificationDao()
 
