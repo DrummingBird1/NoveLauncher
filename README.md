@@ -31,6 +31,8 @@
 
 🇮🇱 **[קרא בעברית](docs/readme/README.he.md)** · 🗺 **Planned work: see [ROADMAP.md](ROADMAP.md).**
 
+🤖 Built with the help of AI, and tested by the developer.
+
 ## What it is
 
 NoveLauncher replaces your Android home screen. It ranks and groups your apps

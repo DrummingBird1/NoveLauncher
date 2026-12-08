@@ -28,6 +28,8 @@
 
 ---
 
+🤖 Application développée avec l'aide de l'IA et testée par le développeur.
+
 ## Présentation
 
 NoveLauncher remplace l'écran d'accueil d'Android. Il classe et regroupe vos

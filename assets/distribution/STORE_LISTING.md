@@ -61,6 +61,8 @@ NoveLauncher is a private Android launcher that organizes your home screen aroun
 
 🌍 **Multi-language** — Hebrew, English, Arabic, French, Russian, Spanish and German — with full RTL support.
 
+🤖 Built with the help of AI, and tested by the developer.
+
 ---
 
 ## Category

@@ -28,6 +28,8 @@
 
 ---
 
+🤖 Aplicación creada con ayuda de IA y probada por el desarrollador.
+
 ## Qué es
 
 NoveLauncher reemplaza la pantalla de inicio de Android. Ordena y agrupa tus
