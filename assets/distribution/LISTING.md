@@ -54,7 +54,7 @@ NoveLauncher is a private Android launcher that organizes your home screen aroun
 
 ⚡ Battery Friendly — Refreshes every 15 minutes and only while the home screen is visible; efficient Jetpack Compose UI.
 
-🤖 Built with the help of AI, and tested by the developer.
+🤖 Built with the help of AI and reviewed by the developer.
 
 ## Category
 Personalization

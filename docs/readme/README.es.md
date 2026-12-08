@@ -28,7 +28,7 @@
 
 ---
 
-🤖 Aplicación creada con ayuda de IA y probada por el desarrollador.
+🤖 Aplicación creada con ayuda de IA y revisada por el desarrollador.
 
 ## Qué es
 

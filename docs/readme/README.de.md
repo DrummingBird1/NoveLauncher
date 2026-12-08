@@ -28,7 +28,7 @@
 
 ---
 
-🤖 Mit Hilfe von KI entwickelt und vom Entwickler getestet.
+🤖 Mit Hilfe von KI entwickelt und vom Entwickler geprüft.
 
 ## Was es ist
 

@@ -28,7 +28,7 @@
 
 ---
 
-🤖 Application développée avec l'aide de l'IA et testée par le développeur.
+🤖 Application développée avec l'aide de l'IA et relue par le développeur.
 
 ## Présentation
 
