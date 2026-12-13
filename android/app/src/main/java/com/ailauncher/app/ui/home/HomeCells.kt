@@ -139,8 +139,8 @@ fun ShortcutTile(
         value =
             withContext(Dispatchers.IO) {
                 launcher
-                    .pinnedShortcut(pin.packageName, pin.shortcutId, pin.userSerial)
-                    ?.let(launcher::shortcutIcon)
+                    .homeShortcut(pin.packageName, pin.shortcutId, pin.userSerial)
+                    ?.let(launcher::badgedShortcutIcon)
                     ?.let { drawable -> runCatching { drawable.toBitmap(SHORTCUT_ICON_PX, SHORTCUT_ICON_PX).asImageBitmap() }.getOrNull() }
             }
     }

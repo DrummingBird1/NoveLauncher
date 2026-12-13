@@ -22,14 +22,15 @@ fun HomeLayout.addPinned(
     }
 }
 
+/** Every shortcut on the home screen, on any page or the dock. */
+fun HomeLayout.shortcuts(): List<HomeContent.Shortcut> = zones.flatMap { items(it) }.mapNotNull { it.content as? HomeContent.Shortcut }
+
 /** The ids of [packageName]'s shortcuts that are on the home screen: the ones to keep pinned. */
 fun HomeLayout.shortcutIds(
     packageName: String,
     userSerial: Long,
 ): List<String> =
-    zones
-        .flatMap { items(it) }
-        .mapNotNull { it.content as? HomeContent.Shortcut }
+    shortcuts()
         .filter { it.packageName == packageName && it.userSerial == userSerial }
         .map { it.shortcutId }
         .distinct()

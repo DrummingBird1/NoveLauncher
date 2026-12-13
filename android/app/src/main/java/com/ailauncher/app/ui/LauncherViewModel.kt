@@ -38,6 +38,7 @@ import com.ailauncher.app.domain.home.reorderInFolder
 import com.ailauncher.app.domain.home.resize
 import com.ailauncher.app.domain.home.resolve
 import com.ailauncher.app.domain.home.shortcutIds
+import com.ailauncher.app.domain.home.shortcuts
 import com.ailauncher.app.domain.home.sizesUpTo
 import com.ailauncher.app.domain.home.withoutApp
 import com.ailauncher.app.domain.home.withoutPagesExcept
@@ -588,12 +589,19 @@ class LauncherViewModel
                 val keep = (pages.enabledPages + pages.customPages).mapTo(hashSetOf(LauncherPage.HOME.id)) { it.id }
                 if (layout.withoutPagesExcept(keep).first == layout) return@withLock
                 var widgetIds = emptyList<Int>()
+                var unpinned = emptyList<HomeContent.Shortcut>()
+                var left = layout
                 settingsRepo.editHomeLayout { current ->
                     val (next, gone) = current.withoutPagesExcept(keep)
                     widgetIds = gone
+                    unpinned = current.shortcuts() - next.shortcuts().toSet()
+                    left = next
                     next
                 }
                 widgetIds.forEach(::releaseWidget)
+                unpinned.distinctBy { it.packageName to it.userSerial }.forEach {
+                    appLauncher.keepPinned(it.packageName, it.userSerial, left.shortcutIds(it.packageName, it.userSerial))
+                }
             }
         }
 

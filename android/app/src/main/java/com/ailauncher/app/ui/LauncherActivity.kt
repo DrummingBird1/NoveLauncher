@@ -282,7 +282,7 @@ class LauncherActivity : FragmentActivity() {
     /** v11: a shortcut on the home screen, behind its app's lock. */
     fun launchPinnedShortcut(pin: HomeContent.Shortcut) =
         withAppUnlocked(pin.packageName) {
-            val info = appLauncher.pinnedShortcut(pin.packageName, pin.shortcutId, pin.userSerial)
+            val info = appLauncher.homeShortcut(pin.packageName, pin.shortcutId, pin.userSerial)
             if (info == null || !info.isEnabled || !appLauncher.startShortcut(info)) {
                 Toast.makeText(this, getString(R.string.shortcut_unavailable), Toast.LENGTH_SHORT).show()
             }

@@ -47,11 +47,16 @@ class AppLauncher
 
         private fun userOf(serial: Long): UserHandle = userManager.getUserForSerialNumber(serial) ?: Process.myUserHandle()
 
-        /** v11: a shortcut pinned to the home screen, or null once its app no longer offers it. */
-        fun pinnedShortcut(
+        /**
+         * v11: a shortcut on the home screen, or null once its app no longer offers it.
+         * A restored layout's shortcuts are not pinned here, so the app's own lists are
+         * searched too unless [pinnedOnly].
+         */
+        fun homeShortcut(
             packageName: String,
             shortcutId: String,
             userSerial: Long,
+            pinnedOnly: Boolean = false,
         ): ShortcutInfo? {
             if (!hasShortcutAccess()) return null
             return try {
@@ -60,7 +65,15 @@ class AppLauncher
                         .ShortcutQuery()
                         .setPackage(packageName)
                         .setShortcutIds(listOf(shortcutId))
-                        .setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED)
+                        .setQueryFlags(
+                            if (pinnedOnly) {
+                                LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED
+                            } else {
+                                LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED or
+                                    LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or
+                                    LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST
+                            },
+                        )
                 launcherApps.getShortcuts(query, userOf(userSerial))?.firstOrNull()
             } catch (e: Exception) {
                 Timber.w(e, "Pinned shortcut could not be read")
@@ -173,6 +186,14 @@ class AppLauncher
         fun shortcutIcon(shortcut: ShortcutInfo): Drawable? =
             try {
                 launcherApps.getShortcutIconDrawable(shortcut, context.resources.displayMetrics.densityDpi)
+            } catch (_: Exception) {
+                null
+            }
+
+        /** With the app's badge, and the work profile's on a work shortcut. */
+        fun badgedShortcutIcon(shortcut: ShortcutInfo): Drawable? =
+            try {
+                launcherApps.getShortcutBadgedIconDrawable(shortcut, context.resources.displayMetrics.densityDpi)
             } catch (_: Exception) {
                 null
             }
