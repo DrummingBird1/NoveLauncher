@@ -21,6 +21,13 @@
 - [ ] **Keystore file** — `android/release.keystore` (gitignored). Back it up; you can never replace it once published
 - [x] **App version** — 14 / "10.1.0" in [android/app/build.gradle.kts](../../android/app/build.gradle.kts). Every upload to Play needs a higher `versionCode` than the last
 
+## 📍 Latest Play status (updated 2026-12-13)
+
+- **Internal testing:** 10.1.0 (versionCode 14) is rolled out since 2026-11-06, with testers set up.
+- **Production:** submitted for review on 2026-11-23 with the same bundle (added from the library, not uploaded again), with the Accessibility API and `QUERY_ALL_PACKAGES` declarations and their videos.
+- **Rejected** under the Accessibility API policy (per PR #52): the store description did not say the app uses AccessibilityService. The text is fixed in the repo; it still has to be pasted into the Console listing and resubmitted.
+- The sections below are the history up to 2026-10-31.
+
 ## 📍 Where the Play Console stands (read-only check, 2026-10-31)
 
 - App "NoveLauncher", package `com.ailauncher.app`: **draft** since 2026-04-25. Nothing has been sent to Google.
@@ -45,8 +52,8 @@
 When the app was created in April the Console generated a **Google app signing key** (SHA-256 `0C:35:A3:F9:…:5B:59:A7`) and registered an **upload key** that is *not* `android/release.keystore` (SHA-1 `15:BC:DA:C6:…:A9:0F:8C`; the release keystore dates from 2026-08-16 and is SHA-1 `42:71:55:2E:…:65:84:4F`, SHA-256 `9F:D1:48:BD:…:94:8D:F8:A1`).
 
 1. **App signing key: replaced with the release key. Done.** Test and release → App signing → "החלפת המפתח" → "export and upload a key from a Java keystore": download Google's `pepk.jar` and the public encryption key from that dialog, run `java -jar pepk.jar --keystore=… --alias=Idan --output=… --include-cert --rsa-aes-encryption --encryption-key-path=…` in your own terminal (it prompts for both passwords), upload the zip, Save. The warning about installs and earlier uploads didn't matter here: installation base 0%, nothing uploaded. Result: the page shows `9F:D1:48:BD…`, so Play, GitHub Releases, Obtainium and the other stores share one signature and can update each other. Gotcha: pick the zip by its full path, the file chooser opens in Downloads next to `pepk.jar`.
-2. **Upload key: still the April key, so the AAB is refused** ("signed with the wrong key", expected SHA-1 `15:BC:DA…`). The signing-key change didn't touch it; the optional "register a new upload key" step in that dialog was skipped and apparently matters. An **upload key reset request** was sent from the same page ("בקשה לאיפוס" → reason "I lost my upload key" → the public certificate of the release key as PEM, which can be extracted from the signed AAB with `keytool -printcert -rfc -jarfile app-release.aab`, no password needed). Google answers by email; until it approves, no AAB upload is accepted. The request showed no confirmation on the page, so watch the account's email, and retry the upload to find out.
-3. Once the upload works, finish the release in Internal testing: the draft already carries the name `10.1.0` and the EN/HE release notes.
+2. **Upload key: reset done.** On 2026-10-31 the AAB was refused ("signed with the wrong key") because the April upload key was still registered, and a reset request was sent. The bundle for version 14 (10.1.0) is now in the Console's App bundle library and was rolled out to Internal testing on 2026-11-06, so it is no longer refused. Google's approval email itself was not checked.
+3. Internal testing release `10.1.0`: **done** (rolled out 2026-11-06).
 
 Back up `android/release.keystore` (password manager attachment plus one offline copy). Nobody — not Claude — should ever see its passwords.
 
