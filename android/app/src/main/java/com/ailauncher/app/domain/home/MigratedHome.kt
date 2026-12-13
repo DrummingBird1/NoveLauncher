@@ -7,7 +7,7 @@ import com.ailauncher.app.domain.models.dockPackages
 
 /*
  * One-time build of a HomeLayout from the pre-11 settings (and for a fresh install, where
- * there is nothing to carry over): clock on top, then the existing widgets at full width,
+ * there is nothing to carry over): clock and search bar on top, then the existing widgets at full width,
  * then "Recommended now" if there is room; the dock keeps its apps. The old settings keys
  * are left untouched.
  */
@@ -41,6 +41,8 @@ fun migrateHome(
             rows = rows.coerceIn(HomeLayout.MIN_ROWS, HomeLayout.MAX_ROWS),
         )
     layout = layout.add(home, HomeContent.Block(HomeBlock.CLOCK), layout.columns, CLOCK_ROWS) ?: layout
+    // The way into search and the home menu, on every screen that has been set up.
+    layout = layout.add(home, HomeContent.Block(HomeBlock.SEARCH), layout.columns, 1) ?: layout
 
     val overflow = mutableListOf<String>()
     var page = home
@@ -59,7 +61,8 @@ fun migrateHome(
                 }
         }
 
-    layout = layout.add(home, HomeContent.Block(HomeBlock.SUGGESTIONS), layout.columns, SUGGESTION_ROWS) ?: layout
+    val suggestions = HomeContent.Block(HomeBlock.SUGGESTIONS)
+    layout = (SUGGESTION_ROWS downTo 1).firstNotNullOfOrNull { layout.add(home, suggestions, layout.columns, it) } ?: layout
 
     pages.dockPackages(present).forEach { packageName ->
         layout = layout.add(HomeLayout.DOCK, HomeContent.App(AppRef(packageName))) ?: layout

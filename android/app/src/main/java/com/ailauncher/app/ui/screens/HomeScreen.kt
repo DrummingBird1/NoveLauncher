@@ -3,7 +3,6 @@ package com.ailauncher.app.ui.screens
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.provider.Settings
-import android.widget.FrameLayout
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -12,8 +11,8 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,20 +20,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Height
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SystemUpdate
@@ -58,39 +51,65 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ailauncher.app.R
 import com.ailauncher.app.data.update.UpdateChecker
-import com.ailauncher.app.domain.models.AppProfile
+import com.ailauncher.app.domain.home.HomeBlock
+import com.ailauncher.app.domain.home.HomeContent
+import com.ailauncher.app.domain.home.HomeItem
+import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.models.IconShape
 import com.ailauncher.app.domain.models.LauncherFont
 import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.ui.LauncherViewModel
-import com.ailauncher.app.ui.LocalAppWidgetHost
 import com.ailauncher.app.ui.findLauncherActivity
+import com.ailauncher.app.ui.home.FolderDialog
+import com.ailauncher.app.ui.home.FolderTile
+import com.ailauncher.app.ui.home.HomeApps
+import com.ailauncher.app.ui.home.HomeGrid
+import com.ailauncher.app.ui.home.HomeWidget
+import com.ailauncher.app.ui.home.SearchBlock
+import com.ailauncher.app.ui.home.scaleDownToFit
 import com.ailauncher.app.ui.launchApp
 import com.ailauncher.app.ui.location.DefaultCityNote
 import com.ailauncher.app.ui.location.rememberLocationPermission
 import com.ailauncher.app.ui.theme.launcherFontFamily
-import com.ailauncher.app.ui.widgets.WidgetHostController
 
+/** Status bar, dock and navigation bar, to work out how many rows fit. */
+private const val RESERVED_HEIGHT_DP = 200
+private const val ROW_HEIGHT_DP = 80
+
+/** What an icon's cell needs besides the icon: padding, spacing and one line of label. */
+private val LABEL_ROOM = 40.dp
+
+private val SUGGESTIONS_TITLE_HEIGHT = 24.dp
+
+/** A suggestion row shorter than this shrinks icons too far, so the block shows fewer rows instead. */
+private val MIN_SUGGESTION_ROW = 72.dp
+
+/**
+ * v11: one grid page of the launcher (Home, or a page the user added): the stored items
+ * over their cells and, below them, the dock that all grid pages share.
+ */
 @Composable
 fun HomeScreen(
     viewModel: LauncherViewModel,
-    gridColumns: Int,
+    pageId: String,
+    bottomInset: Boolean = true,
     onSwipeUp: (() -> Unit)? = null,
     onSwipeDown: (() -> Unit)? = null,
     onDoubleTap: (() -> Unit)? = null,
@@ -98,235 +117,277 @@ fun HomeScreen(
 ) {
     val appState by viewModel.appState.collectAsState()
     val appearance by viewModel.appearance.collectAsState()
-    val widgetSlots by viewModel.widgets.collectAsState()
+    val layout by viewModel.homeLayout.collectAsState()
     val security by viewModel.security.collectAsState()
-    val pages by viewModel.pagesSettings.collectAsState()
     val shabbatActive by viewModel.shabbatModeActive.collectAsStateWithLifecycle()
     val jewishDay by viewModel.jewishDay.collectAsStateWithLifecycle()
     val update by viewModel.update.collectAsState()
     val context = LocalContext.current
-    // v10: Shabbat mode steps social/entertainment/games/shopping aside.
-    val topApps = remember(appState.rankedApps, shabbatActive) { viewModel.homeSuggestions(appState.rankedApps, shabbatActive) }
+    val homeApps = remember(appState.rankedApps, appState.profiles) { HomeApps(appState.rankedApps, viewModel.profileSerials()) }
 
-    // v8: Bottom dock from PageLayoutSettings.dockApps for the home page.
-    val homeLayout =
-        pages.pageLayouts["home"] ?: com.ailauncher.app.domain.models
-            .PageLayoutSettings()
-    val dockPackages = homeLayout.dockApps
-    val dockApps =
-        remember(appState.rankedApps, dockPackages) {
-            dockPackages.mapNotNull { pkg ->
-                appState.rankedApps.firstOrNull { it.app.packageName == pkg && it.app.profile == AppProfile.PERSONAL }
-            }
-        }
-
-    // Clock editing mode
     var showClockSettings by remember { mutableStateOf(false) }
-    // v8: Long-press menu target
+    var showMenu by remember { mutableStateOf(false) }
+    var openFolder by remember { mutableStateOf<Long?>(null) }
     var longPressTarget by remember { mutableStateOf<RankedApp?>(null) }
 
-    // v9: honour the SmartControl haptic setting (previously read but never applied).
-    // Fire one LongPress haptic when the long-press menu opens.
+    // v9: honour the SmartControl haptic setting when the long-press menu opens.
     val smartControl by viewModel.smartControl.collectAsState()
     val haptics = LocalHapticFeedback.current
-    LaunchedEffect(longPressTarget) {
-        if (longPressTarget != null && smartControl.hapticFeedback) {
+    LaunchedEffect(longPressTarget, showMenu) {
+        if ((longPressTarget != null || showMenu) && smartControl.hapticFeedback) {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         }
     }
 
-    // v9.4 FIX: pointerInput must be keyed by something stable. Keying it by a
-    // callback lambda (a fresh closure on every recomposition) cancels and
-    // restarts the gesture-detector coroutine mid-touch, which misfired as a
-    // phantom swipe-up. Key on Unit and read the latest callbacks via
-    // rememberUpdatedState instead.
-    val latestOnSwipeUp = rememberUpdatedState(onSwipeUp)
-    val latestOnSwipeDown = rememberUpdatedState(onSwipeDown)
-    val latestOnDoubleTap = rememberUpdatedState(onDoubleTap)
-    val gridState = rememberLazyGridState()
-    Column(Modifier.fillMaxSize()) {
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(gridColumns),
-            state = gridState,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .testTag("home_grid")
-                    .pointerInput(Unit) {
-                        // v10: home swipes are read from the raw pointer stream in the
-                        // Initial pass, without consuming anything. A regular drag
-                        // detector never saw them: on Android 12+ the grid's stretch
-                        // overscroll consumes the drag first. Swipe down only counts when
-                        // the grid is at its top, swipe up when it can't scroll further,
-                        // so normal scrolling of a long home screen still works.
-                        val threshold = 48.dp.toPx()
-                        awaitEachGesture {
-                            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                            val atTop = !gridState.canScrollBackward
-                            val atBottom = !gridState.canScrollForward
-                            var dx = 0f
-                            var dy = 0f
-                            var fired = false
-                            while (true) {
-                                val event = awaitPointerEvent(PointerEventPass.Initial)
-                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                                if (!change.pressed) break
-                                dx += change.position.x - change.previousPosition.x
-                                dy += change.position.y - change.previousPosition.y
-                                if (!fired && kotlin.math.abs(dy) > threshold && kotlin.math.abs(dy) > 1.5f * kotlin.math.abs(dx)) {
-                                    fired = true
-                                    if (dy > 0 && atTop) {
-                                        latestOnSwipeDown.value?.invoke()
-                                    } else if (dy < 0 && atBottom) {
-                                        latestOnSwipeUp.value?.invoke()
+    // The first launch of 11 builds the grid for this screen's size.
+    val configuration = LocalConfiguration.current
+    LaunchedEffect(layout == null) {
+        if (layout == null) {
+            val manager = AppWidgetManager.getInstance(context)
+            val rows = (maxOf(configuration.screenHeightDp, configuration.screenWidthDp) - RESERVED_HEIGHT_DP) / ROW_HEIGHT_DP
+            viewModel.ensureHomeLayout(HomeLayout.DEFAULT_COLUMNS, rows) { id ->
+                manager
+                    .getAppWidgetInfo(id)
+                    ?.provider
+                    ?.flattenToString()
+                    .orEmpty()
+            }
+        }
+    }
+
+    @Composable
+    fun AppIcon(
+        app: RankedApp,
+        maxSize: Dp,
+        fromSuggestions: Boolean = false,
+        onLaunch: () -> Unit = {},
+    ) {
+        HomeAppItem(
+            rankedApp = app,
+            iconSizeDp = minOf(appearance.iconSizeDp.dp, maxSize).value.toInt(),
+            fontSizeSp = appearance.fontSizeSp,
+            iconShape = appearance.iconShape,
+            font = appearance.appFont,
+            showScore = false,
+            onClick = {
+                // v10: a tap here is the "this suggestion was right" signal.
+                if (fromSuggestions) viewModel.recordSuggestionTap(app.app.packageName)
+                onLaunch()
+                launchApp(context, app.app)
+            },
+            onLongClick = { longPressTarget = app },
+        )
+    }
+
+    @Composable
+    fun Item(item: HomeItem) {
+        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            // What's left of a cell for the icon once the label and padding are in.
+            val iconRoom = (minOf(maxWidth - 12.dp, maxHeight - LABEL_ROOM)).coerceAtLeast(24.dp)
+            when (val content = item.content) {
+                is HomeContent.App -> {
+                    homeApps.app(content)?.let { AppIcon(it, iconRoom) }
+                }
+
+                is HomeContent.Folder -> {
+                    FolderTile(
+                        name = content.name,
+                        apps = homeApps.folder(content),
+                        iconSize = minOf(appearance.iconSizeDp.dp, iconRoom),
+                        fontSizeSp = appearance.folderFontSizeSp,
+                        font = appearance.folderFont,
+                        onClick = { openFolder = item.id },
+                    )
+                }
+
+                is HomeContent.Widget -> {
+                    HomeWidget(content.widgetId, onUnavailable = {
+                        if (!security.isLayoutLocked) {
+                            viewModel.removeHomeItem(item.id)
+                            context.findLauncherActivity()?.launchWidgetPicker()
+                        }
+                    })
+                }
+
+                // Pinned shortcuts arrive with the pin-request screen.
+                is HomeContent.Shortcut -> {
+                    Unit
+                }
+
+                is HomeContent.Block -> {
+                    when (content.block) {
+                        HomeBlock.CLOCK -> {
+                            val weather by viewModel.weather.collectAsState()
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.fillMaxWidth().scaleDownToFit(),
+                            ) {
+                                ClockHeader(
+                                    appearance.clock,
+                                    weather,
+                                    topPadding = 8.dp,
+                                    bottomPadding = 4.dp,
+                                    onClick = { showClockSettings = true },
+                                )
+                                JewishCalendarLines(jewishDay, appearance.jewishCalendar, shabbatActive, appearance.clock)
+                            }
+                        }
+
+                        HomeBlock.SEARCH -> {
+                            SearchBlock(onSearch = onOpenSearch, onMenu = { showMenu = true })
+                        }
+
+                        HomeBlock.SUGGESTIONS -> {
+                            // v10: Shabbat mode steps social/entertainment/games/shopping aside.
+                            val available = maxHeight - SUGGESTIONS_TITLE_HEIGHT
+                            val rows = (available / MIN_SUGGESTION_ROW).toInt().coerceIn(1, item.spanY)
+                            val suggested =
+                                remember(appState.rankedApps, shabbatActive, item.spanX, rows) {
+                                    viewModel.homeSuggestions(appState.rankedApps, shabbatActive, item.spanX * rows)
+                                }
+                            val rowHeight = available / rows
+                            val rowIcon = (rowHeight - LABEL_ROOM).coerceIn(24.dp, iconRoom)
+                            Column(Modifier.fillMaxSize()) {
+                                Text(
+                                    stringResource(R.string.recommended_now),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.height(SUGGESTIONS_TITLE_HEIGHT).padding(horizontal = 12.dp),
+                                )
+                                suggested.chunked(item.spanX).forEach { row ->
+                                    Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                                        row.forEach { app ->
+                                            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                                AppIcon(app, rowIcon, fromSuggestions = true)
+                                            }
+                                        }
+                                        repeat(item.spanX - row.size) { Spacer(Modifier.weight(1f)) }
                                     }
                                 }
                             }
                         }
-                    }.pointerInput(Unit) {
-                        // Empty-space double tap. Icons consume their own taps first.
-                        detectTapGestures(onDoubleTap = { latestOnDoubleTap.value?.invoke() })
-                    },
-        ) {
-            // Clock — clickable to edit
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                val weather by viewModel.weather.collectAsState()
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                    ClockHeader(appearance.clock, weather, onClick = { showClockSettings = true })
-                    JewishCalendarLines(jewishDay, appearance.jewishCalendar, shabbatActive, appearance.clock)
-                }
-            }
-
-            // Toolbar
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    // v8: Global search button — fast access to apps + contacts + web.
-                    IconButton(onClick = onOpenSearch, modifier = Modifier.testTag("home_search")) {
-                        Icon(
-                            Icons.Rounded.Search,
-                            stringResource(R.string.action_search),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
                     }
-                    IconButton(onClick = { context.startActivity(Intent(context, SettingsActivity::class.java)) }) {
-                        Icon(
-                            Icons.Rounded.Settings,
-                            stringResource(R.string.action_settings),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    if (!security.isLayoutLocked) {
-                        IconButton(onClick = { context.findLauncherActivity()?.launchWidgetPicker() }) {
-                            Icon(
-                                Icons.Rounded.Widgets,
-                                stringResource(R.string.action_widgets),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-            }
-
-            // v10: opt-in update check found a newer release.
-            update?.let { info ->
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    UpdateBanner(info, onOpen = {
-                        try {
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW, android.net.Uri.parse(info.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                            )
-                        } catch (_: Exception) {
-                        }
-                    }, onDismiss = { viewModel.dismissUpdate() })
-                }
-            }
-
-            // Widgets — keyed by widgetId so scrolling preserves widget state.
-            items(
-                items = widgetSlots,
-                key = { it.widgetId },
-                span = { GridItemSpan(maxLineSpan) },
-            ) { slot ->
-                WidgetView(
-                    widgetId = slot.widgetId,
-                    heightDp = (slot.spanY * WidgetHostController.ROW_HEIGHT_DP).toInt(),
-                    onRemove =
-                        if (!security.isLayoutLocked) {
-                            { viewModel.removeWidget(slot.widgetId) }
-                        } else {
-                            null
-                        },
-                    onResize =
-                        if (!security.isLayoutLocked) {
-                            { viewModel.resizeWidget(slot.widgetId, slot.spanX, if (slot.spanY >= 4) 1 else slot.spanY + 1) }
-                        } else {
-                            null
-                        },
-                )
-            }
-
-            // Section
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Text(
-                    stringResource(R.string.recommended_now),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
-
-            // Top apps
-            items(topApps, key = { it.app.key }) { rankedApp ->
-                HomeAppItem(
-                    rankedApp,
-                    appearance.iconSizeDp,
-                    appearance.fontSizeSp,
-                    appearance.iconShape,
-                    appearance.appFont,
-                    onClick = {
-                        // v10: a tap here is the "this suggestion was right" signal.
-                        viewModel.recordSuggestionTap(rankedApp.app.packageName)
-                        launchApp(context, rankedApp.app)
-                    },
-                    onLongClick = { longPressTarget = rankedApp },
-                )
-            }
-        } // LazyVerticalGrid
-
-        // v8: Bottom dock — up to 5 pinned apps from PageLayoutSettings.dockApps.
-        if (dockApps.isNotEmpty()) {
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                dockApps.take(5).forEach { rankedApp ->
-                    HomeAppItem(
-                        rankedApp = rankedApp,
-                        iconSizeDp = appearance.iconSizeDp,
-                        fontSizeSp = appearance.fontSizeSp,
-                        iconShape = appearance.iconShape,
-                        font = appearance.appFont,
-                        onClick = { launchApp(context, rankedApp.app) },
-                        onLongClick = { longPressTarget = rankedApp },
-                    )
                 }
             }
         }
-    } // Column
+    }
 
-    // v8: Long-press menu — shortcuts, hide, lock, app info, uninstall.
+    // v9.4 FIX: pointerInput must be keyed by something stable; read the latest callbacks
+    // through rememberUpdatedState instead of keying on the lambdas.
+    val latestOnSwipeUp = rememberUpdatedState(onSwipeUp)
+    val latestOnSwipeDown = rememberUpdatedState(onSwipeDown)
+    val latestOnDoubleTap = rememberUpdatedState(onDoubleTap)
+    val gridScroll = rememberScrollState()
+    Column(
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .then(if (bottomInset) Modifier.navigationBarsPadding() else Modifier)
+            .pointerInput(Unit) {
+                // v10: home swipes are read from the raw pointer stream in the Initial
+                // pass, without consuming anything, so icons and widgets still work.
+                val threshold = 48.dp.toPx()
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    // A grid too tall for the screen scrolls; a swipe only counts from its edge.
+                    val atTop = !gridScroll.canScrollBackward
+                    val atBottom = !gridScroll.canScrollForward
+                    var dx = 0f
+                    var dy = 0f
+                    var fired = false
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) break
+                        dx += change.position.x - change.previousPosition.x
+                        dy += change.position.y - change.previousPosition.y
+                        if (!fired && kotlin.math.abs(dy) > threshold && kotlin.math.abs(dy) > 1.5f * kotlin.math.abs(dx)) {
+                            fired = true
+                            if (dy > 0 && atTop) {
+                                latestOnSwipeDown.value?.invoke()
+                            } else if (dy < 0 && atBottom) {
+                                latestOnSwipeUp.value?.invoke()
+                            }
+                        }
+                    }
+                }
+            }.pointerInput(Unit) {
+                // Empty space only: icons and blocks consume their own taps first.
+                detectTapGestures(
+                    onDoubleTap = { latestOnDoubleTap.value?.invoke() },
+                    onLongPress = { showMenu = true },
+                )
+            },
+    ) {
+        // v10: opt-in update check found a newer release.
+        update?.let { info ->
+            UpdateBanner(info, onOpen = {
+                try {
+                    context.startActivity(
+                        Intent(Intent.ACTION_VIEW, android.net.Uri.parse(info.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                } catch (_: Exception) {
+                }
+            }, onDismiss = { viewModel.dismissUpdate() })
+        }
+
+        val current = layout
+        if (current == null) {
+            Spacer(Modifier.weight(1f))
+        } else {
+            HomeGrid(
+                items = current.items(pageId),
+                columns = current.columns,
+                rows = current.rows,
+                scrollState = gridScroll,
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp)
+                        .testTag("home_grid"),
+            ) { Item(it) }
+
+            // v11: up to two dock rows, shared by every grid page.
+            if (current.dock.isNotEmpty()) {
+                BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
+                    val cell = maxWidth / current.columns
+                    Column {
+                        current.dock.groupBy { it.y }.toSortedMap().values.forEach { row ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                row.sortedBy { it.x }.forEach { item ->
+                                    Box(Modifier.size(cell, ROW_HEIGHT_DP.dp)) { Item(item) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    val folderItem = openFolder?.let { layout?.find(it)?.second }
+    (folderItem?.content as? HomeContent.Folder)?.let { folder ->
+        FolderDialog(folder.name, homeApps.folder(folder), onDismiss = { openFolder = null }) { app ->
+            AppIcon(app, 56.dp, onLaunch = {
+                openFolder =
+                    null
+            })
+        }
+    }
+
     longPressTarget?.let { target ->
         AppActionsSheet(target = target, viewModel = viewModel, onDismiss = { longPressTarget = null })
+    }
+
+    if (showMenu) {
+        HomeMenu(
+            layoutLocked = security.isLayoutLocked,
+            onDismiss = { showMenu = false },
+            onSearch = onOpenSearch,
+            onAddWidget = { context.findLauncherActivity()?.launchWidgetPicker() },
+            onSettings = { context.startActivity(Intent(context, SettingsActivity::class.java)) },
+        )
     }
 
     // Quick clock settings dialog
@@ -362,6 +423,47 @@ fun HomeScreen(
             confirmButton = { TextButton(onClick = { showClockSettings = false }) { Text(stringResource(R.string.action_close)) } },
         )
     }
+}
+
+/** v11: what a long press on empty space offers. */
+@Composable
+private fun HomeMenu(
+    layoutLocked: Boolean,
+    onDismiss: () -> Unit,
+    onSearch: () -> Unit,
+    onAddWidget: () -> Unit,
+    onSettings: () -> Unit,
+) {
+    @Composable
+    fun Entry(
+        icon: ImageVector,
+        label: Int,
+        action: () -> Unit,
+    ) {
+        TextButton(
+            onClick = {
+                onDismiss()
+                action()
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Icon(icon, null)
+            Spacer(Modifier.width(12.dp))
+            Text(stringResource(label), Modifier.weight(1f))
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.home_menu_title)) },
+        text = {
+            Column {
+                Entry(Icons.Rounded.Search, R.string.action_search, onSearch)
+                if (!layoutLocked) Entry(Icons.Rounded.Widgets, R.string.action_widgets, onAddWidget)
+                Entry(Icons.Rounded.Settings, R.string.action_settings, onSettings)
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
+    )
 }
 
 @Composable
@@ -402,6 +504,7 @@ fun HomeAppItem(
     font: LauncherFont,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
+    showScore: Boolean = true,
 ) {
     val shape =
         when (iconShape) {
@@ -475,7 +578,7 @@ fun HomeAppItem(
             fontFamily = launcherFontFamily(font),
             modifier = Modifier.width(72.dp),
         )
-        if (rankedApp.weightScore > 0.5f) {
+        if (showScore && rankedApp.weightScore > 0.5f) {
             Spacer(Modifier.height(2.dp))
             Box(
                 Modifier
@@ -485,101 +588,6 @@ fun HomeAppItem(
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primary.copy(alpha = rankedApp.weightScore)),
             )
-        }
-    }
-}
-
-/**
- * A hosted third-party widget. v10: reports its real on-screen size to the
- * widget (AppWidgetHostView.updateAppWidgetSize), so providers pick the right
- * responsive layout instead of guessing, and can be cycled through four heights.
- */
-@Composable
-fun WidgetView(
-    widgetId: Int,
-    heightDp: Int,
-    onRemove: (() -> Unit)?,
-    onResize: (() -> Unit)? = null,
-) {
-    // v8 FIX: key the AndroidView on widgetId so scrolling in/out of the viewport
-    // reuses the same hostView. Without the key, LazyGrid recomposition rebuilds
-    // the widget view on every scroll, blanking third-party widgets.
-    val host = LocalAppWidgetHost.current
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    var sizeDp by remember { mutableStateOf<Pair<Int, Int>?>(null) }
-    Box(Modifier.fillMaxWidth()) {
-        androidx.compose.runtime.key(widgetId) {
-            AndroidView(
-                factory = { ctx ->
-                    val mgr = AppWidgetManager.getInstance(ctx)
-                    val info = mgr.getAppWidgetInfo(widgetId)
-                    if (info != null) {
-                        host.createView(ctx, widgetId, info).apply {
-                            layoutParams =
-                                FrameLayout.LayoutParams(
-                                    FrameLayout.LayoutParams.MATCH_PARENT,
-                                    FrameLayout.LayoutParams.MATCH_PARENT,
-                                )
-                        }
-                    } else {
-                        FrameLayout(ctx)
-                    }
-                },
-                update = { view ->
-                    val (w, h) = sizeDp ?: return@AndroidView
-                    val hostView = view as? android.appwidget.AppWidgetHostView ?: return@AndroidView
-                    try {
-                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                            hostView.updateAppWidgetSize(android.os.Bundle(), listOf(android.util.SizeF(w.toFloat(), h.toFloat())))
-                        } else {
-                            @Suppress("DEPRECATION")
-                            hostView.updateAppWidgetSize(null, w, h, w, h)
-                        }
-                    } catch (_: Exception) {
-                    }
-                },
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .height(heightDp.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .onSizeChanged { px ->
-                            val dp =
-                                with(density) {
-                                    px.width
-                                        .toDp()
-                                        .value
-                                        .toInt() to
-                                        px.height
-                                            .toDp()
-                                            .value
-                                            .toInt()
-                                }
-                            if (dp != sizeDp) sizeDp = dp
-                        },
-            )
-        }
-        Row(Modifier.align(Alignment.TopEnd)) {
-            onResize?.let {
-                IconButton(onClick = it) {
-                    Icon(
-                        Icons.Rounded.Height,
-                        stringResource(R.string.action_resize_widget),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
-            onRemove?.let {
-                IconButton(onClick = it) {
-                    Icon(
-                        Icons.Rounded.Close,
-                        stringResource(R.string.action_remove),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
         }
     }
 }

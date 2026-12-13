@@ -556,4 +556,7 @@
     <string name="quick_empty_tasks">Aucune tâche</string>
     <string name="quick_empty_notes">Aucune note</string>
     <string name="quick_clear_done">Effacer terminées</string>
+    <string name="home_menu_title">Options de l’écran d’accueil</string>
+    <string name="home_no_room">Plus de place sur l’écran d’accueil</string>
+    <string name="widget_unavailable">Widget indisponible. Touchez pour le rajouter</string>
 </resources>

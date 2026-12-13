@@ -71,7 +71,7 @@ class LauncherActivity : FragmentActivity() {
     /** v10: the latest Home press — LauncherRoot returns to the default page on each one. */
     val homeRequest = mutableStateOf<HomeRequest?>(null)
 
-    private val widgets = WidgetHostController(this, { widgetHost }) { id, spanY -> viewModel?.addWidget(id, spanY) }
+    private val widgets = WidgetHostController(this, { widgetHost }) { id, spanY, provider -> viewModel?.addWidget(id, spanY, provider) }
 
     // v9.3: without this, POST_NOTIFICATIONS (API 33+) is never granted, so
     // ScheduledBackupWorker's failure alert silently no-ops forever — see

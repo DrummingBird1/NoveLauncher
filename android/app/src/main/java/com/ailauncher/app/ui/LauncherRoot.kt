@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
@@ -62,6 +60,9 @@ import com.ailauncher.app.ui.screens.PersonalZoneScreen
 import com.ailauncher.app.ui.theme.launcherFontFamily
 import com.ailauncher.app.ui.wallpaper.WallpaperLayer
 import kotlinx.coroutines.launch
+
+/** Pages that are lists over the wallpaper, so it is dimmed behind them; the rest are grids. */
+private val LIST_PAGE_IDS = setOf("apps", "news", "personal")
 
 /**
  * The launcher's page pager, bottom navigation and overlays. v10: moved out of
@@ -164,7 +165,7 @@ fun LauncherRoot(
     val currentPageId = enabledPages.getOrNull(pagerState.currentPage)?.id ?: "home"
 
     Box(Modifier.fillMaxSize().background(if (showSystemWallpaper) Color.Transparent else MaterialTheme.colorScheme.background)) {
-        WallpaperLayer(appearance.wallpaper, pageId = currentPageId, dimmed = currentPageId != "home")
+        WallpaperLayer(appearance.wallpaper, pageId = currentPageId, dimmed = currentPageId in LIST_PAGE_IDS)
 
         Column(
             Modifier
@@ -179,10 +180,24 @@ fun LauncherRoot(
             HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { pageIndex ->
                 val page = enabledPages.getOrNull(pageIndex)
                 when (page?.id) {
-                    "home" -> {
+                    "apps" -> {
+                        AppsScreen(viewModel = viewModel, gridColumns = effectiveColumns)
+                    }
+
+                    "news" -> {
+                        NewsScreen(newsSettings = newsSettings)
+                    }
+
+                    "personal" -> {
+                        PersonalZoneScreen(viewModel = viewModel)
+                    }
+
+                    // v11: Home and the user's own pages are grid pages.
+                    else -> {
                         HomeScreen(
                             viewModel = viewModel,
-                            gridColumns = effectiveColumns,
+                            pageId = page?.id ?: "home",
+                            bottomInset = !showNavBar,
                             onSwipeUp =
                                 if (gestures && smartControl.swipeUpAppDrawer) {
                                     {
@@ -207,28 +222,6 @@ fun LauncherRoot(
                                 },
                             onOpenSearch = { showGlobalSearch = true },
                         )
-                    }
-
-                    "apps" -> {
-                        AppsScreen(viewModel = viewModel, gridColumns = effectiveColumns)
-                    }
-
-                    "news" -> {
-                        NewsScreen(newsSettings = newsSettings)
-                    }
-
-                    "personal" -> {
-                        PersonalZoneScreen(viewModel = viewModel)
-                    }
-
-                    else -> {
-                        Box(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
-                            Text(
-                                page?.localizedName(context) ?: "",
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = MaterialTheme.colorScheme.onBackground,
-                            )
-                        }
                     }
                 }
             }

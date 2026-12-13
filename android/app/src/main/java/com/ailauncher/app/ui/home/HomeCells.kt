@@ -1,0 +1,256 @@
+package com.ailauncher.app.ui.home
+
+import android.appwidget.AppWidgetHostView
+import android.appwidget.AppWidgetManager
+import android.widget.FrameLayout
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import com.ailauncher.app.R
+import com.ailauncher.app.domain.models.LauncherFont
+import com.ailauncher.app.domain.models.RankedApp
+import com.ailauncher.app.ui.LocalAppWidgetHost
+import com.ailauncher.app.ui.LocalIconCache
+import com.ailauncher.app.ui.theme.launcherFontFamily
+
+/** v11: a folder on the grid or in the dock: up to four of its icons and its name. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+fun FolderTile(
+    name: String,
+    apps: List<RankedApp>,
+    iconSize: Dp,
+    fontSizeSp: Int,
+    font: LauncherFont,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(4.dp),
+    ) {
+        val mini = (iconSize - 12.dp) / 2
+        Box(
+            Modifier
+                .size(iconSize)
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                apps.take(4).chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        pair.forEach { MiniIcon(it, mini) }
+                        if (pair.size == 1) Spacer(Modifier.size(mini))
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            name,
+            fontSize = fontSizeSp.sp,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            fontFamily = launcherFontFamily(font),
+            modifier = Modifier.width(72.dp),
+        )
+    }
+}
+
+@Composable
+private fun MiniIcon(
+    app: RankedApp,
+    size: Dp,
+) {
+    val bitmap = app.app.icon?.let { icon -> LocalIconCache.current.getOrLoad(app.app.key) { icon } }
+    if (bitmap != null) {
+        Image(bitmap = bitmap, contentDescription = null, modifier = Modifier.size(size).clip(CircleShape))
+    } else {
+        Box(Modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)))
+    }
+}
+
+/** The open folder. [item] draws one app, so it matches the icons on the home screen. */
+@Composable
+fun FolderDialog(
+    name: String,
+    apps: List<RankedApp>,
+    onDismiss: () -> Unit,
+    item: @Composable (RankedApp) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(name) },
+        text = {
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(72.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.heightIn(max = 420.dp),
+            ) {
+                items(apps, key = { it.app.key }) { item(it) }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
+    )
+}
+
+/** v11: the search bar block. Its trailing button is the way into the home menu. */
+@Composable
+fun SearchBlock(
+    onSearch: () -> Unit,
+    onMenu: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp)
+                .height(48.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f))
+                .testTag("home_search")
+                .clickable(onClick = onSearch)
+                .padding(start = 16.dp),
+    ) {
+        Icon(Icons.Rounded.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(12.dp))
+        Text(
+            stringResource(R.string.action_search),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            modifier = Modifier.weight(1f),
+        )
+        IconButton(onClick = onMenu) {
+            Icon(Icons.Rounded.MoreVert, stringResource(R.string.home_menu_title), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/**
+ * A hosted third-party widget filling its cells. Reports its real on-screen size to the
+ * provider so it picks the right layout. [onUnavailable] is offered when the widget id no
+ * longer resolves (a restore on another device, or the providing app was removed).
+ */
+@Composable
+fun HomeWidget(
+    widgetId: Int,
+    onUnavailable: () -> Unit,
+) {
+    val host = LocalAppWidgetHost.current
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val info = remember(widgetId) { AppWidgetManager.getInstance(context).getAppWidgetInfo(widgetId) }
+    if (info == null) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(4.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f))
+                .clickable(onClick = onUnavailable),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                stringResource(R.string.widget_unavailable),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(8.dp),
+            )
+        }
+        return
+    }
+    var sizeDp by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    key(widgetId) {
+        AndroidView(
+            factory = { ctx ->
+                host.createView(ctx, widgetId, info).apply {
+                    layoutParams =
+                        FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+                }
+            },
+            update = { view ->
+                val (w, h) = sizeDp ?: return@AndroidView
+                val hostView = view as AppWidgetHostView
+                try {
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                        hostView.updateAppWidgetSize(android.os.Bundle(), listOf(android.util.SizeF(w.toFloat(), h.toFloat())))
+                    } else {
+                        @Suppress("DEPRECATION")
+                        hostView.updateAppWidgetSize(null, w, h, w, h)
+                    }
+                } catch (_: Exception) {
+                }
+            },
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(4.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .onSizeChanged { px ->
+                        val dp =
+                            with(density) {
+                                px.width
+                                    .toDp()
+                                    .value
+                                    .toInt() to
+                                    px.height
+                                        .toDp()
+                                        .value
+                                        .toInt()
+                            }
+                        if (dp != sizeDp) sizeDp = dp
+                    },
+        )
+    }
+}

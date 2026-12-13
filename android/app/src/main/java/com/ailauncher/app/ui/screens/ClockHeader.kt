@@ -22,6 +22,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,6 +44,8 @@ import java.util.Locale
 fun ClockHeader(
     clock: ClockSettings,
     weather: com.ailauncher.app.data.api.WeatherData? = null,
+    topPadding: Dp = 48.dp,
+    bottomPadding: Dp = 16.dp,
     onClick: () -> Unit,
 ) {
     val time = remember { mutableStateOf("") }
@@ -66,7 +69,7 @@ fun ClockHeader(
     }
 
     Column(
-        modifier = Modifier.fillMaxWidth().padding(top = 48.dp, bottom = 16.dp).clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().padding(top = topPadding, bottom = bottomPadding).clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (clock.clockStyle == ClockStyle.ANALOG) {

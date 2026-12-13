@@ -556,4 +556,7 @@
     <string name="quick_empty_tasks">Sin tareas</string>
     <string name="quick_empty_notes">Sin notas</string>
     <string name="quick_clear_done">Borrar completadas</string>
+    <string name="home_menu_title">Opciones de la pantalla de inicio</string>
+    <string name="home_no_room">No queda espacio en la pantalla de inicio</string>
+    <string name="widget_unavailable">Widget no disponible. Toca para añadirlo de nuevo</string>
 </resources>
