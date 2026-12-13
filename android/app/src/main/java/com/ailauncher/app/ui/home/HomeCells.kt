@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +54,7 @@ import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.ui.LocalAppWidgetHost
 import com.ailauncher.app.ui.LocalIconCache
 import com.ailauncher.app.ui.theme.launcherFontFamily
+import com.ailauncher.app.ui.widgets.LongPressWidgetView
 
 /** v11: a folder on the grid or in the dock: up to four of its icons and its name. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -156,8 +158,10 @@ fun SearchBlock(
 fun HomeWidget(
     widgetId: Int,
     onUnavailable: () -> Unit,
+    onLongPress: () -> Unit,
 ) {
     val host = LocalAppWidgetHost.current
+    val latestOnLongPress by rememberUpdatedState(onLongPress)
     val context = LocalContext.current
     val density = LocalDensity.current
     val info = remember(widgetId) { AppWidgetManager.getInstance(context).getAppWidgetInfo(widgetId) }
@@ -187,6 +191,7 @@ fun HomeWidget(
                 host.createView(ctx, widgetId, info).apply {
                     layoutParams =
                         FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+                    (this as? LongPressWidgetView)?.onLongPress = { latestOnLongPress() }
                 }
             },
             update = { view ->

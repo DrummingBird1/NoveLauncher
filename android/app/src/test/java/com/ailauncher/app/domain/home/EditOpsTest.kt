@@ -111,6 +111,12 @@ class EditOpsTest {
         assertEquals(emptyList<SuggestedFolder>(), suggested)
     }
 
+    @Test fun `a widget takes enough cells for its minimum size`() {
+        assertEquals(3, widgetSpan(180f, 80f, 5))
+        assertEquals(1, widgetSpan(0f, 80f, 5))
+        assertEquals(5, widgetSpan(900f, 80f, 5))
+    }
+
     @Test fun `missing blocks are the ones on no page`() {
         val layout = two.add("custom_1", HomeContent.Block(HomeBlock.SEARCH), 5, 1)!!
         assertEquals(listOf(HomeBlock.CLOCK, HomeBlock.SUGGESTIONS), layout.missingBlocks())

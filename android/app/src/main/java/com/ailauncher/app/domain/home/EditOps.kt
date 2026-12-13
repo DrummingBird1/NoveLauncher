@@ -1,6 +1,7 @@
 package com.ailauncher.app.domain.home
 
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /*
@@ -169,6 +170,13 @@ fun HomeLayout.holds(
     zone: String,
     app: AppRef,
 ): Boolean = items(zone).any { (it.content as? HomeContent.App)?.app?.sameApp(app) == true }
+
+/** Cells a widget needs along one side to get at least [minDp]. */
+fun widgetSpan(
+    minDp: Float,
+    cellDp: Float,
+    max: Int,
+): Int = ceil(minDp / cellDp).toInt().coerceIn(1, max)
 
 /** Rows a built-in block takes when it is put back; all of them span the full width. */
 val HomeBlock.defaultRows: Int

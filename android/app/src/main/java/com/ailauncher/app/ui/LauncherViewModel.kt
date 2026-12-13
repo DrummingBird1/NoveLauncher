@@ -604,6 +604,7 @@ class LauncherViewModel
 
         fun addWidget(
             widgetId: Int,
+            spanX: Int,
             spanY: Int,
             provider: String,
         ) {
@@ -615,9 +616,9 @@ class LauncherViewModel
                     _toastRes.emit(com.ailauncher.app.R.string.home_no_room)
                 },
             ) { layout ->
-                // Full width at the wanted height, else whatever smaller size still fits.
-                (spanY.coerceAtMost(layout.rows) downTo 1).firstNotNullOfOrNull { h ->
-                    (layout.columns downTo 2).firstNotNullOfOrNull { w -> layout.add(pageId, content, w, h) }
+                // The size the list showed, else whatever smaller size still fits.
+                (spanY.coerceIn(1, layout.rows) downTo 1).firstNotNullOfOrNull { h ->
+                    (spanX.coerceIn(1, layout.columns) downTo 1).firstNotNullOfOrNull { w -> layout.add(pageId, content, w, h) }
                 }
             }
         }

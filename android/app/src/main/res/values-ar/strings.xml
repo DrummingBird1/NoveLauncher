@@ -593,4 +593,7 @@
     <string name="folder_group_ai_creative">الذكاء والإبداع</string>
     <string name="folder_group_work">العمل</string>
     <string name="folder_group_tools">الأدوات</string>
+    <string name="widget_picker_title">الأدوات</string>
+    <string name="widget_search_hint">ابحث عن أداة</string>
+    <string name="widget_none">لم يتم العثور على أدوات</string>
 </resources>

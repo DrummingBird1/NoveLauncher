@@ -51,6 +51,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -110,6 +111,7 @@ import com.ailauncher.app.ui.launchApp
 import com.ailauncher.app.ui.location.DefaultCityNote
 import com.ailauncher.app.ui.location.rememberLocationPermission
 import com.ailauncher.app.ui.theme.launcherFontFamily
+import com.ailauncher.app.ui.widgets.WidgetPickerDialog
 
 /** Status bar, dock and navigation bar, to work out how many rows fit. */
 private const val RESERVED_HEIGHT_DP = 200
@@ -154,6 +156,7 @@ fun HomeScreen(
     var addingToFolder by remember { mutableStateOf<Long?>(null) }
     var suggestingFolders by remember { mutableStateOf(false) }
     var sizingGrid by remember { mutableStateOf(false) }
+    var pickingWidget by rememberSaveable { mutableStateOf(false) }
     val editRequested by viewModel.homeEditing.collectAsState()
     val editing = editRequested && !security.isLayoutLocked
     val drag = remember { HomeDrag() }
@@ -240,12 +243,16 @@ fun HomeScreen(
                 }
 
                 is HomeContent.Widget -> {
-                    HomeWidget(content.widgetId, onUnavailable = {
-                        if (!security.isLayoutLocked) {
-                            viewModel.removeHomeItem(item.id)
-                            context.findLauncherActivity()?.launchWidgetPicker()
-                        }
-                    })
+                    HomeWidget(
+                        content.widgetId,
+                        onUnavailable = {
+                            if (!security.isLayoutLocked) {
+                                viewModel.removeHomeItem(item.id)
+                                pickingWidget = true
+                            }
+                        },
+                        onLongPress = { if (!security.isLayoutLocked) viewModel.setHomeEditing(true) },
+                    )
                 }
 
                 // Pinned shortcuts arrive with the pin-request screen.
@@ -370,20 +377,17 @@ fun HomeScreen(
     @Composable
     fun Cell(item: HomeItem) {
         val current = layout ?: return
-        if (!editing) {
-            Item(item)
-        } else {
-            EditableCell(
-                item = item,
-                drag = drag,
-                columns = current.columns,
-                rows = current.rows,
-                onDrop = { drop(item.id) },
-                onRemove = { viewModel.removeHomeItem(item.id) },
-                onResize = { spanX, spanY -> viewModel.resizeHomeItem(item.id, spanX, spanY) },
-                folderTarget = folderTargetId == item.id,
-            ) { Item(item) }
-        }
+        EditableCell(
+            editing = editing,
+            item = item,
+            drag = drag,
+            columns = current.columns,
+            rows = current.rows,
+            onDrop = { drop(item.id) },
+            onRemove = { viewModel.removeHomeItem(item.id) },
+            onResize = { spanX, spanY -> viewModel.resizeHomeItem(item.id, spanX, spanY) },
+            folderTarget = folderTargetId == item.id,
+        ) { Item(item) }
     }
 
     val raised: (HomeItem) -> Modifier = { if (drag.id == it.id) Modifier.zIndex(1f) else Modifier }
@@ -456,7 +460,7 @@ fun HomeScreen(
                 missingBlocks = current.missingBlocks(),
                 onAddApps = { addingApps = true },
                 onSuggestFolders = { suggestingFolders = true },
-                onAddWidget = { context.findLauncherActivity()?.launchWidgetPicker() },
+                onAddWidget = { pickingWidget = true },
                 onAddBlock = { viewModel.addBlock(it, pageId) },
                 onGridSize = { sizingGrid = true },
                 onDone = { viewModel.setHomeEditing(false) },
@@ -526,6 +530,21 @@ fun HomeScreen(
     if (addingApps) {
         AddAppsDialog(appState.rankedApps, onDismiss = { addingApps = false }) { viewModel.addAppsToHome(it, pageId) }
     }
+    if (pickingWidget) {
+        layout?.let { current ->
+            WidgetPickerDialog(
+                profiles = appState.profiles,
+                columns = current.columns,
+                rows = current.rows,
+                cellHeightDp = ROW_HEIGHT_DP.toFloat(),
+                onDismiss = { pickingWidget = false },
+                onPick = {
+                    pickingWidget = false
+                    context.findLauncherActivity()?.addWidget(it)
+                },
+            )
+        }
+    }
     if (sizingGrid) {
         layout?.let { current ->
             GridSizeDialog(current.columns, current.rows, onDismiss = { sizingGrid = false }, onApply = viewModel::setGridSize)
@@ -562,7 +581,7 @@ fun HomeScreen(
             onSearch = onOpenSearch,
             onEdit = { viewModel.setHomeEditing(true) },
             onAddApps = { addingApps = true },
-            onAddWidget = { context.findLauncherActivity()?.launchWidgetPicker() },
+            onAddWidget = { pickingWidget = true },
             onSettings = { context.startActivity(Intent(context, SettingsActivity::class.java)) },
         )
     }

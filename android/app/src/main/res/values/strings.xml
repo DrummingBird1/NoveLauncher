@@ -639,4 +639,7 @@
     <string name="folder_group_ai_creative">בינה ויצירה</string>
     <string name="folder_group_work">עבודה</string>
     <string name="folder_group_tools">כלים</string>
+    <string name="widget_picker_title">וידג׳טים</string>
+    <string name="widget_search_hint">חיפוש וידג׳ט</string>
+    <string name="widget_none">לא נמצאו וידג׳טים</string>
 </resources>
