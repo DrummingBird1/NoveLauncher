@@ -1,0 +1,85 @@
+package com.ailauncher.app.domain.home
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class EditOpsTest {
+    private val page = "home"
+
+    private fun app(name: String) = HomeContent.App(AppRef(name))
+
+    private fun HomeLayout.at(id: Long) = find(id)!!.let { (zone, item) -> Triple(zone, item.x, item.y) }
+
+    private val two =
+        HomeLayout()
+            .add(page, app("a"))!!
+            .add(page, app("b"))!!
+
+    @Test fun `dropping onto a same-size item swaps them`() {
+        val swapped = two.moveOrSwap(1, page, 1, 0)!!
+        assertEquals(Triple(page, 1, 0), swapped.at(1))
+        assertEquals(Triple(page, 0, 0), swapped.at(2))
+    }
+
+    @Test fun `swapping works between the dock and a page`() {
+        val layout = two.add(HomeLayout.DOCK, app("c"))!!
+        val swapped = layout.moveOrSwap(1, HomeLayout.DOCK, 0, 0)!!
+        assertEquals(Triple(HomeLayout.DOCK, 0, 0), swapped.at(1))
+        assertEquals(Triple(page, 0, 0), swapped.at(3))
+    }
+
+    @Test fun `an item of another size is not swapped`() {
+        val layout = two.add(page, HomeContent.Widget(7), 2, 2, at = 0 to 1)!!
+        assertNull(layout.moveOrSwap(1, page, 0, 1))
+    }
+
+    @Test fun `a drop cell is rounded, clamped and mirrored`() {
+        assertEquals(1 to 2, dropCell(90f, 210f, 100f, 100f, 5, 7, 1, 1, rtl = false))
+        assertEquals(3 to 6, dropCell(900f, 900f, 100f, 100f, 5, 7, 2, 1, rtl = false))
+        assertEquals(0 to 0, dropCell(-500f, -500f, 100f, 100f, 5, 7, 1, 1, rtl = false))
+        // Two columns wide at the left edge of an RTL grid is logical column 3.
+        assertEquals(3 to 0, dropCell(0f, 0f, 100f, 100f, 5, 7, 2, 1, rtl = true))
+    }
+
+    @Test fun `a resize drag changes whole cells within limits`() {
+        assertEquals(2, spanAfterDrag(2, 40f, 100f, 5))
+        assertEquals(3, spanAfterDrag(2, 60f, 100f, 5))
+        assertEquals(1, spanAfterDrag(2, -900f, 100f, 5))
+        assertEquals(5, spanAfterDrag(2, 900f, 100f, 5))
+    }
+
+    @Test fun `an uninstalled app leaves pages, dock and folders`() {
+        val layout =
+            two
+                .add(page, HomeContent.Folder("f", listOf(AppRef("a"), AppRef("c"))))!!
+                .add(HomeLayout.DOCK, app("a"))!!
+        val result = layout.withoutApp("a", 0)
+        assertEquals(listOf(app("b"), app("c")), result.items(page).map { it.content })
+        assertEquals(emptyList<HomeItem>(), result.dock)
+    }
+
+    @Test fun `the same package in another profile stays`() {
+        val layout = two.add(page, HomeContent.App(AppRef("a", userSerial = 10)))!!
+        assertEquals(2, layout.withoutApp("a", 0).items(page).size)
+    }
+
+    @Test fun `deleted pages report their widgets`() {
+        val layout = two.add("custom_1", HomeContent.Widget(5), 2, 2)!!
+        val (kept, widgets) = layout.withoutPagesExcept(setOf(page))
+        assertEquals(setOf(page), kept.pages.keys)
+        assertEquals(listOf(5), widgets)
+    }
+
+    @Test fun `adding apps skips the ones already there and stops when full`() {
+        val small = HomeLayout(columns = 3, rows = 4).add(page, app("a"))!!
+        val result = small.addApps(page, ('a'..'z').map { AppRef(it.toString()) })
+        assertEquals(12, result.items(page).size)
+        assertEquals(1, result.items(page).count { it.content == app("a") })
+    }
+
+    @Test fun `missing blocks are the ones on no page`() {
+        val layout = two.add("custom_1", HomeContent.Block(HomeBlock.SEARCH), 5, 1)!!
+        assertEquals(listOf(HomeBlock.CLOCK, HomeBlock.SUGGESTIONS), layout.missingBlocks())
+    }
+}

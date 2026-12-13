@@ -1,0 +1,211 @@
+package com.ailauncher.app.ui.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.systemGestureExclusion
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.OpenInFull
+import androidx.compose.material.icons.rounded.QuestionMark
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import com.ailauncher.app.R
+import com.ailauncher.app.domain.home.HomeContent
+import com.ailauncher.app.domain.home.HomeItem
+import com.ailauncher.app.domain.home.spanAfterDrag
+
+/** v11: the item being dragged in edit mode and how far it is from its cell. */
+class HomeDrag {
+    var id by mutableStateOf<Long?>(null)
+        private set
+    var offset by mutableStateOf(Offset.Zero)
+        private set
+
+    /** One drag at a time: a second finger on another item is ignored. */
+    fun start(itemId: Long) {
+        if (id != null) return
+        id = itemId
+        offset = Offset.Zero
+    }
+
+    fun move(
+        itemId: Long,
+        amount: Offset,
+    ) {
+        if (id == itemId) offset += amount
+    }
+
+    fun end(itemId: Long) {
+        if (id != itemId) return
+        id = null
+        offset = Offset.Zero
+    }
+}
+
+/**
+ * An item in edit mode: it can be dragged and removed, and widgets and blocks have a resize
+ * handle. A cover keeps touches off the content, so nothing launches while arranging.
+ */
+@Composable
+fun EditableCell(
+    item: HomeItem,
+    drag: HomeDrag,
+    columns: Int,
+    rows: Int,
+    onDrop: () -> Unit,
+    onRemove: () -> Unit,
+    onResize: (spanX: Int, spanY: Int) -> Unit,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val latestItem by rememberUpdatedState(item)
+    val latestDrop by rememberUpdatedState(onDrop)
+    val latestResize by rememberUpdatedState(onResize)
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val resizable = item.content is HomeContent.Widget || item.content is HomeContent.Block
+    // Leaving mid-drag (Home pressed, app uninstalled) cancels nothing by itself.
+    DisposableEffect(item.id) { onDispose { drag.end(item.id) } }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .onSizeChanged { size = it }
+            // Before the layer, so the finger is read in coordinates that don't move with it.
+            .pointerInput(item.id) {
+                detectDragGestures(
+                    onDragStart = { drag.start(item.id) },
+                    onDrag = { change, amount ->
+                        change.consume()
+                        drag.move(item.id, amount)
+                    },
+                    onDragEnd = {
+                        if (drag.id == item.id) latestDrop()
+                        drag.end(item.id)
+                    },
+                    onDragCancel = { drag.end(item.id) },
+                )
+            }.graphicsLayer {
+                if (drag.id == item.id) {
+                    translationX = drag.offset.x
+                    translationY = drag.offset.y
+                    alpha = 0.85f
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
+        Box(
+            Modifier
+                .matchParentSize()
+                .padding(2.dp)
+                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
+                // Swallows taps on their way to the content below.
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) awaitPointerEvent()
+                    }
+                },
+        )
+        val remove = stringResource(R.string.action_remove)
+        Box(
+            Modifier
+                .align(Alignment.TopStart)
+                .size(26.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.errorContainer)
+                .clickable(onClick = onRemove)
+                .semantics { contentDescription = remove },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.Close, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onErrorContainer)
+        }
+        if (resizable) {
+            val resize = stringResource(R.string.action_resize)
+            Box(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .size(32.dp)
+                    // The handle often sits at the screen's edge, where a drag would be "back".
+                    .systemGestureExclusion()
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary)
+                    .pointerInput(item.id, columns, rows, rtl) {
+                        var total = Offset.Zero
+                        var startX = 1
+                        var startY = 1
+                        var cellWidth = 1f
+                        var cellHeight = 1f
+                        var asked = 1 to 1
+                        detectDragGestures(
+                            onDragStart = {
+                                total = Offset.Zero
+                                startX = latestItem.spanX
+                                startY = latestItem.spanY
+                                cellWidth = size.width / startX.toFloat()
+                                cellHeight = size.height / startY.toFloat()
+                                asked = startX to startY
+                            },
+                            onDrag = { change, amount ->
+                                change.consume()
+                                total += amount
+                                // The handle is at the end side, so right-to-left grows leftwards.
+                                val next =
+                                    spanAfterDrag(startX, if (rtl) -total.x else total.x, cellWidth, columns) to
+                                        spanAfterDrag(startY, total.y, cellHeight, rows)
+                                if (next != asked) {
+                                    asked = next
+                                    latestResize(next.first, next.second)
+                                }
+                            },
+                        )
+                    }.semantics { contentDescription = resize },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.OpenInFull, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onPrimary)
+            }
+        }
+    }
+}
+
+/** Stands in, while editing, for an app or folder that can't be shown right now, so it can be removed. */
+@Composable
+fun MissingItem() {
+    Box(
+        Modifier
+            .size(48.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(Icons.Rounded.QuestionMark, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}

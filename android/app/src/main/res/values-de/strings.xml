@@ -558,4 +558,14 @@
     <string name="home_menu_title">Optionen für den Startbildschirm</string>
     <string name="home_no_room">Kein Platz auf dem Startbildschirm</string>
     <string name="widget_unavailable">Widget nicht verfügbar. Zum erneuten Hinzufügen tippen</string>
+    <string name="edit_home">Startbildschirm bearbeiten</string>
+    <string name="edit_done">Fertig</string>
+    <string name="add_apps">Apps hinzufügen</string>
+    <string name="add_to_home">Zum Startbildschirm hinzufügen</string>
+    <string name="added_to_home">Zum Startbildschirm hinzugefügt</string>
+    <string name="block_clock">Uhr</string>
+    <string name="grid_size">Rastergröße</string>
+    <string name="grid_rows">Zeilen</string>
+    <string name="grid_size_refused">Die Elemente passen nicht in diese Größe</string>
+    <string name="action_resize">Größe ändern</string>
 </resources>

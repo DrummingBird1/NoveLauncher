@@ -15,15 +15,23 @@ import com.ailauncher.app.data.ml.AppPredictionEngine
 import com.ailauncher.app.data.ml.SuggestionFeedbackRepository
 import com.ailauncher.app.data.update.UpdateChecker
 import com.ailauncher.app.domain.calendar.JewishDayInfo
+import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeBlock
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.add
+import com.ailauncher.app.domain.home.addApps
+import com.ailauncher.app.domain.home.defaultRows
 import com.ailauncher.app.domain.home.migrateHome
+import com.ailauncher.app.domain.home.moveOrSwap
 import com.ailauncher.app.domain.home.ref
+import com.ailauncher.app.domain.home.regrid
 import com.ailauncher.app.domain.home.remove
+import com.ailauncher.app.domain.home.resize
 import com.ailauncher.app.domain.home.resolve
+import com.ailauncher.app.domain.home.withoutApp
+import com.ailauncher.app.domain.home.withoutPagesExcept
 import com.ailauncher.app.domain.models.AdaptiveDisplaySettings
 import com.ailauncher.app.domain.models.AppCategory
 import com.ailauncher.app.domain.models.AppInfo
@@ -234,6 +242,11 @@ class LauncherViewModel
             // Private Space unlocked) refresh right away — the user may still be
             // looking at the launcher when they happen.
             viewModelScope.launch { installedApps.changes.collect { refreshInternal() } }
+            // v11: the home grid forgets uninstalled apps and deleted pages.
+            viewModelScope.launch {
+                installedApps.removed.collect { (packageName, serial) -> editHome { it.withoutApp(packageName, serial) } }
+            }
+            viewModelScope.launch { settingsRepo.storedPagesFlow.distinctUntilChanged().collect { dropDeletedPages() } }
             // Shabbat mode starting/ending changes which badges should show.
             viewModelScope.launch { shabbatModeActive.drop(1).collect { refreshInternal() } }
             // Icon-pack switch → rebuild the list with the new icons. Reads the
@@ -454,8 +467,85 @@ class LauncherViewModel
                 homeMutex.withLock {
                     val current = settingsRepo.homeLayoutFlow.first() ?: return@withLock
                     val next = change(current)
-                    if (next == null) onRefused() else settingsRepo.saveHomeLayout(next)
+                    if (next == null) {
+                        onRefused()
+                    } else if (next != current) {
+                        settingsRepo.saveHomeLayout(next)
+                    }
                 }
+            }
+        }
+
+        private val _homeEditing = MutableStateFlow(false)
+
+        /** v11: edit mode of the grid pages, where items are dragged, resized and removed. */
+        val homeEditing: StateFlow<Boolean> = _homeEditing.asStateFlow()
+
+        fun setHomeEditing(editing: Boolean) {
+            _homeEditing.value = editing
+        }
+
+        fun moveHomeItem(
+            id: Long,
+            zone: String,
+            x: Int,
+            y: Int,
+        ) = editHome(onRefused = {}) { it.moveOrSwap(id, zone, x, y) }
+
+        fun resizeHomeItem(
+            id: Long,
+            spanX: Int,
+            spanY: Int,
+        ) = editHome(onRefused = {}) { it.resize(id, spanX, spanY) }
+
+        fun addBlock(
+            block: HomeBlock,
+            pageId: String,
+        ) = editHome { layout ->
+            (block.defaultRows downTo 1).firstNotNullOfOrNull { rows ->
+                layout.add(pageId, HomeContent.Block(block), layout.columns, rows)
+            }
+        }
+
+        fun addAppsToHome(
+            apps: List<AppRef>,
+            pageId: String = gridPageId(),
+        ) {
+            editHome { layout ->
+                val next = layout.addApps(pageId, apps)
+                val placed = next.items(pageId).map { it.content }
+                // Some may not fit: keep what did. Either way say what happened, since the
+                // app was often added from a page where the result can't be seen.
+                val message =
+                    if (apps.all { HomeContent.App(it) in placed }) {
+                        com.ailauncher.app.R.string.added_to_home
+                    } else {
+                        com.ailauncher.app.R.string.home_no_room
+                    }
+                viewModelScope.launch { _toastRes.emit(message) }
+                next
+            }
+        }
+
+        fun setGridSize(
+            columns: Int,
+            rows: Int,
+        ) = editHome(onRefused = { _toastRes.emit(com.ailauncher.app.R.string.grid_size_refused) }) { it.regrid(columns, rows) }
+
+        /** The grid page on screen, or Home when a list page is. */
+        private fun gridPageId(): String =
+            currentPage.value.takeIf { it.id == LauncherPage.HOME.id || !it.isBuiltIn }?.id ?: LauncherPage.HOME.id
+
+        private suspend fun dropDeletedPages() {
+            homeMutex.withLock {
+                val layout = settingsRepo.homeLayoutFlow.first() ?: return@withLock
+                // Never from defaults: that would read as "every custom page was deleted".
+                val pages = settingsRepo.storedPagesFlow.first() ?: return@withLock
+                val keep = (pages.enabledPages + pages.customPages).mapTo(hashSetOf(LauncherPage.HOME.id)) { it.id }
+                val (next, widgetIds) = layout.withoutPagesExcept(keep)
+                if (next == layout) return@withLock
+                settingsRepo.saveHomeLayout(next)
+                widgetIds.forEach(::releaseWidget)
             }
         }
 
@@ -473,7 +563,7 @@ class LauncherViewModel
             spanY: Int,
             provider: String,
         ) {
-            val page = currentPage.value.takeIf { it.id == LauncherPage.HOME.id || !it.isBuiltIn } ?: LauncherPage.HOME
+            val pageId = gridPageId()
             val content = HomeContent.Widget(widgetId, provider)
             editHome(
                 onRefused = {
@@ -483,7 +573,7 @@ class LauncherViewModel
             ) { layout ->
                 // Full width at the wanted height, else whatever smaller size still fits.
                 (spanY.coerceAtMost(layout.rows) downTo 1).firstNotNullOfOrNull { h ->
-                    (layout.columns downTo 2).firstNotNullOfOrNull { w -> layout.add(page.id, content, w, h) }
+                    (layout.columns downTo 2).firstNotNullOfOrNull { w -> layout.add(pageId, content, w, h) }
                 }
             }
         }

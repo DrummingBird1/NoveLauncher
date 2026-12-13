@@ -13,7 +13,9 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.ailauncher.app.domain.home.HomeItem
@@ -35,6 +37,8 @@ fun HomeGrid(
     rows: Int,
     scrollState: ScrollState,
     modifier: Modifier = Modifier,
+    itemModifier: (HomeItem) -> Modifier = { Modifier },
+    onPlaced: (LayoutCoordinates) -> Unit = {},
     content: @Composable (HomeItem) -> Unit,
 ) {
     BoxWithConstraints(modifier, contentAlignment = Alignment.TopCenter) {
@@ -47,11 +51,12 @@ fun HomeGrid(
                 Modifier.width(width).fillMaxHeight()
             }
         Layout(
-            modifier = sizing,
+            // The cells themselves, for working out where a dragged item is dropped.
+            modifier = sizing.onGloballyPositioned(onPlaced),
             content = {
                 items.forEach { item ->
                     key(item.id) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { content(item) }
+                        Box(itemModifier(item).fillMaxSize(), contentAlignment = Alignment.Center) { content(item) }
                     }
                 }
             },

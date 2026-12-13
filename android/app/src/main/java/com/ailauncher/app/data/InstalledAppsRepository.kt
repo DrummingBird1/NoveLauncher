@@ -68,6 +68,9 @@ class InstalledAppsRepository(
     private val _changes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     override val changes: SharedFlow<Unit> = _changes.asSharedFlow()
 
+    private val _removed = MutableSharedFlow<Pair<String, Long>>(extraBufferCapacity = 64)
+    override val removed: SharedFlow<Pair<String, Long>> = _removed.asSharedFlow()
+
     private fun onSomethingChanged(packageName: String?) {
         cache.set(null)
         // Drop the changed app's icons so an update doesn't keep showing the old one.
@@ -80,7 +83,10 @@ class InstalledAppsRepository(
             override fun onPackageRemoved(
                 packageName: String,
                 user: UserHandle,
-            ) = onSomethingChanged(packageName)
+            ) {
+                _removed.tryEmit(packageName to userManager.getSerialNumberForUser(user))
+                onSomethingChanged(packageName)
+            }
 
             override fun onPackageAdded(
                 packageName: String,

@@ -562,4 +562,14 @@
     <string name="home_menu_title">خيارات الشاشة الرئيسية</string>
     <string name="home_no_room">لا يوجد مكان في الشاشة الرئيسية</string>
     <string name="widget_unavailable">الأداة غير متاحة. اضغط لإضافتها من جديد</string>
+    <string name="edit_home">تعديل الشاشة الرئيسية</string>
+    <string name="edit_done">تم</string>
+    <string name="add_apps">إضافة تطبيقات</string>
+    <string name="add_to_home">إضافة إلى الشاشة الرئيسية</string>
+    <string name="added_to_home">تمت الإضافة إلى الشاشة الرئيسية</string>
+    <string name="block_clock">الساعة</string>
+    <string name="grid_size">حجم الشبكة</string>
+    <string name="grid_rows">الصفوف</string>
+    <string name="grid_size_refused">العناصر لا تتسع في هذا الحجم</string>
+    <string name="action_resize">تغيير الحجم</string>
 </resources>

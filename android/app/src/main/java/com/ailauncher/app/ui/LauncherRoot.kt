@@ -144,6 +144,7 @@ fun LauncherRoot(
     LaunchedEffect(homeRequest) {
         if (homeRequest == null) return@LaunchedEffect
         showGlobalSearch = false
+        viewModel.setHomeEditing(false)
         if (homeRequest.animate && !reduceMotion) {
             pagerState.animateScrollToPage(defaultIndex)
         } else {
