@@ -592,4 +592,9 @@
     <string name="widget_picker_title">Widgets</string>
     <string name="widget_search_hint">Widgets suchen</string>
     <string name="widget_none">Keine Widgets gefunden</string>
+    <string name="pin_confirm_title">Zum Startbildschirm hinzufügen?</string>
+    <string name="pin_add">Hinzufügen</string>
+    <string name="pin_locked">Das Layout des Startbildschirms ist gesperrt</string>
+    <string name="pin_failed">Konnte nicht zum Startbildschirm hinzugefügt werden</string>
+    <string name="shortcut_unavailable">Diese Verknüpfung ist nicht verfügbar</string>
 </resources>

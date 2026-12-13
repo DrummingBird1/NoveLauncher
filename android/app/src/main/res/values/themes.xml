@@ -26,4 +26,10 @@
     <style name="Theme.AILauncher.Home" parent="Theme.AILauncher">
         <item name="android:windowBackground">@android:color/transparent</item>
     </style>
+
+    <!-- v11: PinRequestActivity is only a dialog over the app that asked. -->
+    <style name="Theme.AILauncher.Pin" parent="Theme.AILauncher">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
 </resources>

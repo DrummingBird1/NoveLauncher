@@ -1,0 +1,287 @@
+package com.ailauncher.app.ui.pin
+
+import android.app.Activity
+import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.LauncherApps
+import android.os.Build
+import android.os.Bundle
+import android.os.UserHandle
+import android.os.UserManager
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toBitmap
+import androidx.lifecycle.lifecycleScope
+import com.ailauncher.app.AppLocales
+import com.ailauncher.app.R
+import com.ailauncher.app.data.launcher.AppLauncher
+import com.ailauncher.app.domain.home.HomeContent
+import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.addPinned
+import com.ailauncher.app.domain.models.AppearanceSettings
+import com.ailauncher.app.domain.models.LauncherPage
+import com.ailauncher.app.domain.repository.SettingsRepository
+import com.ailauncher.app.ui.screens.HOME_ROW_HEIGHT_DP
+import com.ailauncher.app.ui.theme.AILauncherTheme
+import com.ailauncher.app.ui.widgets.gridSpan
+import com.ailauncher.app.ui.widgets.homeCellWidthDp
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import timber.log.Timber
+import javax.inject.Inject
+
+/**
+ * v11: "add to Home screen" from another app. The system starts this for the default home
+ * app when an app pins a shortcut or a widget (LauncherApps pin requests).
+ *
+ * The activity has to be exported, so nothing is added without the user pressing Add, and
+ * a shortcut is kept only if the system reports it pinned afterwards.
+ */
+@AndroidEntryPoint
+class PinRequestActivity : ComponentActivity() {
+    @Inject lateinit var settingsRepo: SettingsRepository
+
+    @Inject lateinit var appLauncher: AppLauncher
+
+    @Inject lateinit var widgetHost: AppWidgetHost
+
+    private lateinit var request: LauncherApps.PinItemRequest
+    private var widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+    private var adding = false
+
+    private val binder =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == Activity.RESULT_OK) {
+                acceptWidget()
+            } else {
+                releaseWidget()
+                finish()
+            }
+        }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocales.attach(this, newBase))
+    }
+
+    override fun onResume() {
+        super.onResume()
+        AppLocales.onResume(this)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        widgetId = savedInstanceState?.getInt(STATE_WIDGET_ID, widgetId) ?: widgetId
+        adding = widgetId != AppWidgetManager.INVALID_APPWIDGET_ID
+        val pinRequest = getSystemService(LauncherApps::class.java).getPinItemRequest(intent)
+        val preview =
+            pinRequest?.takeIf { it.isValid }?.let {
+                request = it
+                preview()
+            }
+        if (preview == null) {
+            releaseWidget()
+            finish()
+            return
+        }
+        setContent {
+            val appearance by settingsRepo.appearanceFlow.collectAsState(initial = AppearanceSettings())
+            AILauncherTheme(appearance = appearance) {
+                AlertDialog(
+                    onDismissRequest = ::finish,
+                    title = { Text(stringResource(R.string.pin_confirm_title)) },
+                    text = {
+                        Column(
+                            Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            preview.icon?.let { Image(it, null, Modifier.size(96.dp)) }
+                            Text(preview.label, textAlign = TextAlign.Center)
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = ::add) { Text(stringResource(R.string.pin_add)) } },
+                    dismissButton = { TextButton(onClick = ::finish) { Text(stringResource(R.string.action_cancel)) } },
+                )
+            }
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(STATE_WIDGET_ID, widgetId)
+    }
+
+    private class Preview(
+        val label: String,
+        val icon: ImageBitmap?,
+    )
+
+    /** What is being pinned, or null when it can't go on the home screen. */
+    private fun preview(): Preview? =
+        try {
+            when (request.requestType) {
+                LauncherApps.PinItemRequest.REQUEST_TYPE_SHORTCUT -> {
+                    request.shortcutInfo?.takeUnless { isPrivate(it.userHandle) }?.let { info ->
+                        val label = (info.shortLabel ?: info.longLabel ?: info.id).toString()
+                        Preview(label, appLauncher.shortcutIcon(info)?.toBitmap(ICON_PX, ICON_PX)?.asImageBitmap())
+                    }
+                }
+
+                LauncherApps.PinItemRequest.REQUEST_TYPE_APPWIDGET -> {
+                    request.getAppWidgetProviderInfo(this)?.takeUnless { isPrivate(it.profile) }?.let { info ->
+                        val image = info.loadPreviewImage(this, 0) ?: info.loadIcon(this, 0)
+                        Preview(info.loadLabel(packageManager), image?.toBitmap(ICON_PX, ICON_PX)?.asImageBitmap())
+                    }
+                }
+
+                else -> {
+                    null
+                }
+            }
+        } catch (e: Exception) {
+            Timber.w(e, "Pin request could not be read")
+            null
+        }
+
+    // Nothing from a Private Space is ever shown on the home screen.
+    private fun isPrivate(user: UserHandle): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
+            getSystemService(LauncherApps::class.java).getLauncherUserInfo(user)?.userType ==
+            UserManager.USER_TYPE_PROFILE_PRIVATE
+
+    private fun add() {
+        if (adding) return
+        adding = true
+        lifecycleScope.launch {
+            val layout = settingsRepo.homeLayoutFlow.first()
+            when {
+                settingsRepo.securityFlow.first().isLayoutLocked -> {
+                    done(R.string.pin_locked)
+                }
+
+                // Ask for room before accepting: an accepted request can't be given back.
+                layout == null || layout.addPinned(gridPages(), HomeContent.Widget(widgetId)) == null -> {
+                    done(R.string.home_no_room)
+                }
+
+                request.requestType == LauncherApps.PinItemRequest.REQUEST_TYPE_SHORTCUT -> {
+                    acceptShortcut()
+                }
+
+                else -> {
+                    bindWidget()
+                }
+            }
+        }
+    }
+
+    private suspend fun gridPages(): List<String> {
+        val pages = settingsRepo.pagesFlow.first()
+        return (listOf(LauncherPage.HOME.id) + pages.enabledPages.filterNot { it.isBuiltIn }.map { it.id }).distinct()
+    }
+
+    private suspend fun acceptShortcut() {
+        val info = request.shortcutInfo ?: return done(R.string.pin_failed)
+        val serial = getSystemService(UserManager::class.java).getSerialNumberForUser(info.userHandle)
+        val label = (info.shortLabel ?: info.longLabel ?: info.id).toString()
+        if (!request.isValid || !request.accept() || appLauncher.pinnedShortcut(info.`package`, info.id, serial) == null) {
+            return done(R.string.pin_failed)
+        }
+        save(HomeContent.Shortcut(info.`package`, info.id, label, serial))
+    }
+
+    private fun bindWidget() {
+        val info = request.getAppWidgetProviderInfo(this) ?: return done(R.string.pin_failed)
+        widgetId = widgetHost.allocateAppWidgetId()
+        try {
+            if (AppWidgetManager.getInstance(this).bindAppWidgetIdIfAllowed(widgetId, info.profile, info.provider, null)) {
+                acceptWidget()
+            } else {
+                binder.launch(
+                    Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)
+                        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+                        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider)
+                        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER_PROFILE, info.profile),
+                )
+            }
+        } catch (e: Exception) {
+            Timber.w(e, "Pinned widget could not be bound")
+            releaseWidget()
+            done(R.string.pin_failed)
+        }
+    }
+
+    // The asking app configures a pinned widget itself, so no configuration screen here.
+    private fun acceptWidget() {
+        lifecycleScope.launch {
+            val id = widgetId
+            val info = request.getAppWidgetProviderInfo(this@PinRequestActivity)
+            val options = Bundle().apply { putInt(AppWidgetManager.EXTRA_APPWIDGET_ID, id) }
+            if (info == null || !request.isValid || !request.accept(options)) {
+                releaseWidget()
+                done(R.string.pin_failed)
+                return@launch
+            }
+            val grid = settingsRepo.homeLayoutFlow.first() ?: HomeLayout()
+            val (spanX, spanY) =
+                info.gridSpan(
+                    context = this@PinRequestActivity,
+                    columns = grid.columns,
+                    rows = grid.rows,
+                    cellWidthDp = homeCellWidthDp(resources.configuration.screenWidthDp, grid.columns),
+                    cellHeightDp = HOME_ROW_HEIGHT_DP.toFloat(),
+                )
+            val saved = save(HomeContent.Widget(id, info.provider.flattenToString()), spanX, spanY)
+            if (saved) widgetId = AppWidgetManager.INVALID_APPWIDGET_ID else releaseWidget()
+        }
+    }
+
+    private suspend fun save(
+        content: HomeContent,
+        spanX: Int = 1,
+        spanY: Int = 1,
+    ): Boolean {
+        val pages = gridPages()
+        var saved = false
+        settingsRepo.editHomeLayout { layout -> layout.addPinned(pages, content, spanX, spanY).also { saved = it != null } }
+        done(if (saved) R.string.added_to_home else R.string.home_no_room)
+        return saved
+    }
+
+    private fun releaseWidget() {
+        if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) widgetHost.deleteAppWidgetId(widgetId)
+        widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+    }
+
+    private fun done(message: Int) {
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+        finish()
+    }
+
+    private companion object {
+        const val STATE_WIDGET_ID = "pin_widget_id"
+        const val ICON_PX = 288
+    }
+}

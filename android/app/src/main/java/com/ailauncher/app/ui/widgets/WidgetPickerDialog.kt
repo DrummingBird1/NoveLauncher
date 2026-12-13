@@ -54,8 +54,6 @@ import com.ailauncher.app.domain.models.ProfileState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private val MAX_GRID_WIDTH_DP = 600
-
 /** v11: the launcher's own widget list, grouped by app, with a preview and the size of each. */
 @Composable
 fun WidgetPickerDialog(
@@ -68,7 +66,7 @@ fun WidgetPickerDialog(
     onPick: (WidgetOption) -> Unit,
 ) {
     val context = LocalContext.current
-    val cellWidthDp = minOf(LocalConfiguration.current.screenWidthDp, MAX_GRID_WIDTH_DP) / columns.toFloat()
+    val cellWidthDp = homeCellWidthDp(LocalConfiguration.current.screenWidthDp, columns)
     val catalog by produceState<List<WidgetOption>?>(null, profiles, columns, rows, cellWidthDp, excluded) {
         value = withContext(Dispatchers.IO) { loadWidgetCatalog(context, profiles, columns, rows, cellWidthDp, cellHeightDp, excluded) }
     }

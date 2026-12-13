@@ -594,4 +594,9 @@
     <string name="widget_picker_title">Виджеты</string>
     <string name="widget_search_hint">Поиск виджетов</string>
     <string name="widget_none">Виджеты не найдены</string>
+    <string name="pin_confirm_title">Добавить на главный экран?</string>
+    <string name="pin_add">Добавить</string>
+    <string name="pin_locked">Расположение главного экрана заблокировано</string>
+    <string name="pin_failed">Не удалось добавить на главный экран</string>
+    <string name="shortcut_unavailable">Этот ярлык недоступен</string>
 </resources>

@@ -45,6 +45,42 @@ class AppLauncher
 
         private fun componentOf(app: AppInfo) = ComponentName(app.packageName, app.activityName)
 
+        private fun userOf(serial: Long): UserHandle = userManager.getUserForSerialNumber(serial) ?: Process.myUserHandle()
+
+        /** v11: a shortcut pinned to the home screen, or null once its app no longer offers it. */
+        fun pinnedShortcut(
+            packageName: String,
+            shortcutId: String,
+            userSerial: Long,
+        ): ShortcutInfo? {
+            if (!hasShortcutAccess()) return null
+            return try {
+                val query =
+                    LauncherApps
+                        .ShortcutQuery()
+                        .setPackage(packageName)
+                        .setShortcutIds(listOf(shortcutId))
+                        .setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED)
+                launcherApps.getShortcuts(query, userOf(userSerial))?.firstOrNull()
+            } catch (e: Exception) {
+                Timber.w(e, "Pinned shortcut could not be read")
+                null
+            }
+        }
+
+        /** v11: tells the system which of an app's shortcuts are still on the home screen. */
+        fun keepPinned(
+            packageName: String,
+            userSerial: Long,
+            shortcutIds: List<String>,
+        ) {
+            try {
+                launcherApps.pinShortcuts(packageName, shortcutIds, userOf(userSerial))
+            } catch (e: Exception) {
+                Timber.w(e, "pinShortcuts failed for %s", packageName)
+            }
+        }
+
         /** Returns false if nothing could be started (app uninstalled, profile locked, …). */
         fun launch(
             app: AppInfo,

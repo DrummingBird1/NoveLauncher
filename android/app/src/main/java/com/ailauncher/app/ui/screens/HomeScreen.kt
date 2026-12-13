@@ -106,6 +106,7 @@ import com.ailauncher.app.ui.home.HomeGrid
 import com.ailauncher.app.ui.home.HomeWidget
 import com.ailauncher.app.ui.home.MissingItem
 import com.ailauncher.app.ui.home.SearchBlock
+import com.ailauncher.app.ui.home.ShortcutTile
 import com.ailauncher.app.ui.home.scaleDownToFit
 import com.ailauncher.app.ui.launchApp
 import com.ailauncher.app.ui.location.DefaultCityNote
@@ -115,7 +116,7 @@ import com.ailauncher.app.ui.widgets.WidgetPickerDialog
 
 /** Status bar, dock and navigation bar, to work out how many rows fit. */
 private const val RESERVED_HEIGHT_DP = 200
-private const val ROW_HEIGHT_DP = 80
+internal const val HOME_ROW_HEIGHT_DP = 80
 
 /** What an icon's cell needs besides the icon: padding, spacing and one line of label. */
 private val LABEL_ROOM = 40.dp
@@ -181,7 +182,7 @@ fun HomeScreen(
     LaunchedEffect(layout == null) {
         if (layout == null) {
             val manager = AppWidgetManager.getInstance(context)
-            val rows = (maxOf(configuration.screenHeightDp, configuration.screenWidthDp) - RESERVED_HEIGHT_DP) / ROW_HEIGHT_DP
+            val rows = (maxOf(configuration.screenHeightDp, configuration.screenWidthDp) - RESERVED_HEIGHT_DP) / HOME_ROW_HEIGHT_DP
             viewModel.ensureHomeLayout(HomeLayout.DEFAULT_COLUMNS, rows) { id ->
                 manager
                     .getAppWidgetInfo(id)
@@ -264,9 +265,20 @@ fun HomeScreen(
                     )
                 }
 
-                // Pinned shortcuts arrive with the pin-request screen.
                 is HomeContent.Shortcut -> {
-                    Unit
+                    val pkg = content.packageName
+                    if (pkg !in hidden.hiddenPackages && pkg !in hidden.privateFolderPackages) {
+                        ShortcutTile(
+                            pin = content,
+                            iconSize = minOf(appearance.iconSizeDp.dp, iconRoom),
+                            fontSizeSp = appearance.fontSizeSp,
+                            font = appearance.appFont,
+                            onClick = { context.findLauncherActivity()?.launchPinnedShortcut(content) },
+                            onLongClick = { if (!security.isLayoutLocked) viewModel.setHomeEditing(true) },
+                        )
+                    } else if (editing) {
+                        MissingItem()
+                    }
                 }
 
                 is HomeContent.Block -> {
@@ -513,7 +525,7 @@ fun HomeScreen(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .height(ROW_HEIGHT_DP.dp * dockRows)
+                            .height(HOME_ROW_HEIGHT_DP.dp * dockRows)
                             .padding(horizontal = 8.dp)
                             .then(if (editing) Modifier.border(1.dp, dockOutline, RoundedCornerShape(16.dp)) else Modifier),
                     itemModifier = raised,
@@ -545,7 +557,7 @@ fun HomeScreen(
                 profiles = appState.profiles,
                 columns = current.columns,
                 rows = current.rows,
-                cellHeightDp = ROW_HEIGHT_DP.toFloat(),
+                cellHeightDp = HOME_ROW_HEIGHT_DP.toFloat(),
                 excluded = hidden.hiddenPackages + hidden.privateFolderPackages,
                 onDismiss = { pickingWidget = false },
                 onPick = {

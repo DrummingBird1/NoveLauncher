@@ -50,6 +50,9 @@ interface SettingsRepository {
 
     suspend fun saveHomeLayout(layout: HomeLayout)
 
+    /** v11: reads and writes the grid in one step. Null from [change], or no grid yet, writes nothing. */
+    suspend fun editHomeLayout(change: (HomeLayout) -> HomeLayout?)
+
     suspend fun saveAppearance(s: AppearanceSettings)
 
     suspend fun savePages(s: PagesSettings)

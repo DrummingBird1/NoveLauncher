@@ -593,4 +593,9 @@
     <string name="widget_picker_title">Widgets</string>
     <string name="widget_search_hint">Buscar widgets</string>
     <string name="widget_none">No se encontraron widgets</string>
+    <string name="pin_confirm_title">¿Añadir a la pantalla de inicio?</string>
+    <string name="pin_add">Añadir</string>
+    <string name="pin_locked">El diseño de la pantalla de inicio está bloqueado</string>
+    <string name="pin_failed">No se pudo añadir a la pantalla de inicio</string>
+    <string name="shortcut_unavailable">Este acceso directo no está disponible</string>
 </resources>
