@@ -36,6 +36,7 @@ import com.ailauncher.app.domain.home.renameFolder
 import com.ailauncher.app.domain.home.reorderInFolder
 import com.ailauncher.app.domain.home.resize
 import com.ailauncher.app.domain.home.resolve
+import com.ailauncher.app.domain.home.sizesUpTo
 import com.ailauncher.app.domain.home.withoutApp
 import com.ailauncher.app.domain.home.withoutPagesExcept
 import com.ailauncher.app.domain.models.AdaptiveDisplaySettings
@@ -604,6 +605,7 @@ class LauncherViewModel
 
         fun addWidget(
             widgetId: Int,
+            spanX: Int,
             spanY: Int,
             provider: String,
         ) {
@@ -615,10 +617,9 @@ class LauncherViewModel
                     _toastRes.emit(com.ailauncher.app.R.string.home_no_room)
                 },
             ) { layout ->
-                // Full width at the wanted height, else whatever smaller size still fits.
-                (spanY.coerceAtMost(layout.rows) downTo 1).firstNotNullOfOrNull { h ->
-                    (layout.columns downTo 2).firstNotNullOfOrNull { w -> layout.add(pageId, content, w, h) }
-                }
+                // The size the list showed, else whatever smaller size still fits.
+                sizesUpTo(spanX.coerceIn(1, layout.columns), spanY.coerceIn(1, layout.rows))
+                    .firstNotNullOfOrNull { (w, h) -> layout.add(pageId, content, w, h) }
             }
         }
 

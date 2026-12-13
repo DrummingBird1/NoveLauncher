@@ -19,6 +19,7 @@ import com.ailauncher.app.data.ml.AppPredictionEngine
 import com.ailauncher.app.domain.usecases.GetRankedAppsUseCase
 import com.ailauncher.app.security.AppLockManager
 import com.ailauncher.app.security.BiometricHelper
+import com.ailauncher.app.ui.widgets.LauncherWidgetHost
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -32,7 +33,7 @@ object AppModule {
     @Provides @Singleton
     fun provideAppWidgetHost(
         @ApplicationContext context: Context,
-    ): AppWidgetHost = AppWidgetHost(context, AILauncherApp.WIDGET_HOST_ID)
+    ): AppWidgetHost = LauncherWidgetHost(context, AILauncherApp.WIDGET_HOST_ID)
 
     @Provides @Singleton
     fun provideLauncherDatabase(

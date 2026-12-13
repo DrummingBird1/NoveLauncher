@@ -591,4 +591,7 @@
     <string name="folder_group_ai_creative">ИИ и творчество</string>
     <string name="folder_group_work">Работа</string>
     <string name="folder_group_tools">Инструменты</string>
+    <string name="widget_picker_title">Виджеты</string>
+    <string name="widget_search_hint">Поиск виджетов</string>
+    <string name="widget_none">Виджеты не найдены</string>
 </resources>

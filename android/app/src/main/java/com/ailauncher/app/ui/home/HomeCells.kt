@@ -53,6 +53,7 @@ import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.ui.LocalAppWidgetHost
 import com.ailauncher.app.ui.LocalIconCache
 import com.ailauncher.app.ui.theme.launcherFontFamily
+import com.ailauncher.app.ui.widgets.LongPressWidgetView
 
 /** v11: a folder on the grid or in the dock: up to four of its icons and its name. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -156,6 +157,7 @@ fun SearchBlock(
 fun HomeWidget(
     widgetId: Int,
     onUnavailable: () -> Unit,
+    onLongPress: (() -> Unit)?,
 ) {
     val host = LocalAppWidgetHost.current
     val context = LocalContext.current
@@ -190,6 +192,8 @@ fun HomeWidget(
                 }
             },
             update = { view ->
+                // None while the layout is locked, so a slow tap still reaches the widget.
+                (view as? LongPressWidgetView)?.onLongPress = onLongPress
                 val (w, h) = sizeDp ?: return@AndroidView
                 val hostView = view as AppWidgetHostView
                 try {

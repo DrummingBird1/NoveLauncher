@@ -590,4 +590,7 @@
     <string name="folder_group_ai_creative">IA et création</string>
     <string name="folder_group_work">Travail</string>
     <string name="folder_group_tools">Outils</string>
+    <string name="widget_picker_title">Widgets</string>
+    <string name="widget_search_hint">Rechercher un widget</string>
+    <string name="widget_none">Aucun widget trouvé</string>
 </resources>

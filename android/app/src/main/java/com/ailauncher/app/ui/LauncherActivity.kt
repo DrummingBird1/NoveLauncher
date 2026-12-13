@@ -41,6 +41,7 @@ import com.ailauncher.app.ui.screens.OnboardingScreen
 import com.ailauncher.app.ui.screens.WhatsNewDialog
 import com.ailauncher.app.ui.theme.AILauncherTheme
 import com.ailauncher.app.ui.widgets.WidgetHostController
+import com.ailauncher.app.ui.widgets.WidgetOption
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -71,7 +72,8 @@ class LauncherActivity : FragmentActivity() {
     /** v10: the latest Home press — LauncherRoot returns to the default page on each one. */
     val homeRequest = mutableStateOf<HomeRequest?>(null)
 
-    private val widgets = WidgetHostController(this, { widgetHost }) { id, spanY, provider -> viewModel?.addWidget(id, spanY, provider) }
+    private val widgets =
+        WidgetHostController(this, { widgetHost }) { id, spanX, spanY, provider -> viewModel?.addWidget(id, spanX, spanY, provider) }
 
     // v9.3: without this, POST_NOTIFICATIONS (API 33+) is never granted, so
     // ScheduledBackupWorker's failure alert silently no-ops forever — see
@@ -252,7 +254,7 @@ class LauncherActivity : FragmentActivity() {
         if (!widgets.onActivityResult(requestCode, resultCode)) super.onActivityResult(requestCode, resultCode, data)
     }
 
-    fun launchWidgetPicker() = widgets.pick()
+    fun addWidget(option: WidgetOption) = widgets.add(option)
 
     // ── Lock-checked entry points ──────────────────────────────────────
 

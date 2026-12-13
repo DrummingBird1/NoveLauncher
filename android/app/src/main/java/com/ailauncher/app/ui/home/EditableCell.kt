@@ -75,9 +75,13 @@ class HomeDrag {
 /**
  * An item in edit mode: it can be dragged and removed, and widgets and blocks have a resize
  * handle. A cover keeps touches off the content, so nothing launches while arranging.
+ *
+ * It wraps the content outside edit mode too: moving a widget's view to a new parent on
+ * every mode change would build it again, and it comes back blank.
  */
 @Composable
 fun EditableCell(
+    editing: Boolean,
     item: HomeItem,
     drag: HomeDrag,
     columns: Int,
@@ -94,27 +98,33 @@ fun EditableCell(
     var size by remember { mutableStateOf(IntSize.Zero) }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val resizable = item.content is HomeContent.Widget || item.content is HomeContent.Block
-    // Leaving mid-drag (Home pressed, app uninstalled) cancels nothing by itself.
-    DisposableEffect(item.id) { onDispose { drag.end(item.id) } }
+    // Leaving mid-drag (edit mode closed, app uninstalled) cancels nothing by itself.
+    DisposableEffect(item.id, editing) { onDispose { drag.end(item.id) } }
     Box(
         Modifier
             .fillMaxSize()
             .onSizeChanged { size = it }
             // Before the layer, so the finger is read in coordinates that don't move with it.
-            .pointerInput(item.id) {
-                detectDragGestures(
-                    onDragStart = { drag.start(item.id) },
-                    onDrag = { change, amount ->
-                        change.consume()
-                        drag.move(item.id, amount)
-                    },
-                    onDragEnd = {
-                        if (drag.id == item.id) latestDrop()
-                        drag.end(item.id)
-                    },
-                    onDragCancel = { drag.end(item.id) },
-                )
-            }.graphicsLayer {
+            .then(
+                if (editing) {
+                    Modifier.pointerInput(item.id) {
+                        detectDragGestures(
+                            onDragStart = { drag.start(item.id) },
+                            onDrag = { change, amount ->
+                                change.consume()
+                                drag.move(item.id, amount)
+                            },
+                            onDragEnd = {
+                                if (drag.id == item.id) latestDrop()
+                                drag.end(item.id)
+                            },
+                            onDragCancel = { drag.end(item.id) },
+                        )
+                    }
+                } else {
+                    Modifier
+                },
+            ).graphicsLayer {
                 if (drag.id == item.id) {
                     translationX = drag.offset.x
                     translationY = drag.offset.y
@@ -124,6 +134,7 @@ fun EditableCell(
         contentAlignment = Alignment.Center,
     ) {
         content()
+        if (!editing) return@Box
         Box(
             Modifier
                 .matchParentSize()

@@ -589,4 +589,7 @@
     <string name="folder_group_ai_creative">KI und Kreatives</string>
     <string name="folder_group_work">Arbeit</string>
     <string name="folder_group_tools">Werkzeuge</string>
+    <string name="widget_picker_title">Widgets</string>
+    <string name="widget_search_hint">Widgets suchen</string>
+    <string name="widget_none">Keine Widgets gefunden</string>
 </resources>
