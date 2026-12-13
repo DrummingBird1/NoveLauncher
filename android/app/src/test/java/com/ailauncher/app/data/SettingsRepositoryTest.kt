@@ -7,6 +7,12 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ApplicationProvider
+import com.ailauncher.app.domain.home.AppRef
+import com.ailauncher.app.domain.home.HomeBlock
+import com.ailauncher.app.domain.home.HomeContent
+import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.add
+import com.ailauncher.app.domain.home.remove
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.BackupSettings
 import com.ailauncher.app.domain.models.ClockStyle
@@ -20,6 +26,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -195,5 +202,58 @@ class SettingsRepositoryTest {
                 """.trimIndent()
             assertTrue(repo.importAllSettings(backup))
             assertOldValuesSurvived()
+        }
+
+    private val grid =
+        HomeLayout(columns = 5, rows = 7)
+            .add("home", HomeContent.Block(HomeBlock.CLOCK), 3, 2)!!
+            .add("home", HomeContent.Widget(5, "p/w"), 2, 2)!!
+            .add("home", HomeContent.Folder("כסף", listOf(AppRef("bit"), AppRef("bank", ".Main", 10))))!!
+            .add("home", HomeContent.Shortcut("chrome", "s1", "Site"))!!
+            .add(HomeLayout.DOCK, HomeContent.App(AppRef("phone")))!!
+
+    @Test fun `the home grid is null until saved, then round-trips through export`() =
+        runBlocking {
+            assertNull(repo.homeLayoutFlow.first())
+            repo.saveHomeLayout(grid)
+            assertEquals(grid, repo.homeLayoutFlow.first())
+            val json = repo.exportAllSettings()
+            val encrypted = repo.exportAllSettingsEncrypted("pw")
+
+            repo.resetAll()
+            assertNull(repo.homeLayoutFlow.first())
+            assertTrue(repo.importAllSettings(json))
+            assertEquals(grid, repo.homeLayoutFlow.first())
+
+            repo.resetAll()
+            assertTrue(repo.importAllSettingsEncrypted(encrypted, "pw"))
+            assertEquals(grid, repo.homeLayoutFlow.first())
+        }
+
+    @Test fun `restoring a backup without a home grid drops the current one`() =
+        runBlocking {
+            val old = repo.exportAllSettings().replace(Regex(",\\s*\"homeLayout\": null"), "")
+            assertFalse(old.contains("homeLayout"))
+            repo.saveHomeLayout(grid)
+            assertTrue(repo.importAllSettings(old))
+            assertNull(repo.homeLayoutFlow.first())
+        }
+
+    @Test fun `an unreadable grid falls back to the previous one and is kept aside`() =
+        runBlocking {
+            val key = stringPreferencesKey("home_layout")
+            repo.saveHomeLayout(grid)
+            repo.saveHomeLayout(grid.remove(1)!!)
+            ds.edit { it[key] = "not json" }
+            assertEquals(grid, repo.homeLayoutFlow.first())
+
+            repo.saveHomeLayout(grid)
+            assertEquals("not json", ds.data.first()[stringPreferencesKey("home_layout_unreadable")])
+        }
+
+    @Test fun `an unreadable grid with no previous one is empty, not null`() =
+        runBlocking {
+            ds.edit { it[stringPreferencesKey("home_layout")] = "not json" }
+            assertEquals(HomeLayout(), repo.homeLayoutFlow.first())
         }
 }

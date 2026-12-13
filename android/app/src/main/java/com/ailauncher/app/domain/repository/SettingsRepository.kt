@@ -1,5 +1,6 @@
 package com.ailauncher.app.domain.repository
 
+import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.models.AdaptiveDisplaySettings
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.BackupSettings
@@ -40,6 +41,11 @@ interface SettingsRepository {
     val adaptiveDisplayFlow: Flow<AdaptiveDisplaySettings>
     val repairFlow: Flow<RepairSettings>
     val onboardingFlow: Flow<OnboardingState>
+
+    /** v11: the home grid; null until one has been saved. */
+    val homeLayoutFlow: Flow<HomeLayout?>
+
+    suspend fun saveHomeLayout(layout: HomeLayout)
 
     suspend fun saveAppearance(s: AppearanceSettings)
 

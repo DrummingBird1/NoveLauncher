@@ -2,6 +2,7 @@ package com.ailauncher.app.domain.models
 
 import android.graphics.drawable.Drawable
 import androidx.compose.runtime.Immutable
+import com.ailauncher.app.domain.home.HomeLayout
 import kotlinx.serialization.Serializable
 
 /*
@@ -105,4 +106,6 @@ data class UsageSnapshot(
     val adaptiveDisplay: AdaptiveDisplaySettings = AdaptiveDisplaySettings(),
     val repair: RepairSettings = RepairSettings(),
     val onboarding: OnboardingState = OnboardingState(),
+    // v11: null in backups made before the home grid existed.
+    val homeLayout: HomeLayout? = null,
 )

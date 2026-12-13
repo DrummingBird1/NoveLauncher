@@ -1,0 +1,137 @@
+package com.ailauncher.app.domain.home
+
+import com.ailauncher.app.domain.models.AppInfo
+import com.ailauncher.app.domain.models.AppProfile
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/*
+ * v11: the manually arranged home screen. A grid per launcher page plus a two-row dock,
+ * persisted as one settings group (see SettingsRepository.K_HOME) so it travels with
+ * backups. All editing goes through the pure functions in GridEngine.kt / FolderOps.kt.
+ */
+
+/** One launcher entry. [userSerial] tells the personal and work copies of a package apart. */
+@Serializable data class AppRef(
+    val packageName: String,
+    val activityName: String = "",
+    val userSerial: Long = 0L,
+)
+
+val AppInfo.ref: AppRef get() = AppRef(packageName, activityName, userSerial)
+
+/**
+ * The installed app [this] points at, or null. Falls back to the same package in the same
+ * profile (the app renamed its launcher activity), then to the personal copy when the
+ * stored profile doesn't exist here (a restore on another device). [profileSerials] lists
+ * the device's profiles including paused ones, whose apps are missing from [apps]: a paused
+ * work app must resolve to nothing, never to the personal account.
+ */
+fun AppRef.resolve(
+    apps: List<AppInfo>,
+    profileSerials: Set<Long>,
+): AppInfo? {
+    val samePackage = apps.filter { it.packageName == packageName }
+    return samePackage.firstOrNull { it.activityName == activityName && it.userSerial == userSerial }
+        ?: samePackage.firstOrNull { it.userSerial == userSerial }
+        ?: samePackage.firstOrNull { it.profile == AppProfile.PERSONAL && userSerial !in profileSerials }
+}
+
+/** The launcher's own blocks that can sit on the grid next to apps and widgets. */
+@Serializable enum class HomeBlock {
+    /** Clock, weather and the Jewish calendar lines. */
+    CLOCK,
+
+    /** "Recommended now": as many apps as the block has cells. */
+    SUGGESTIONS,
+
+    /** A search bar that opens global search. */
+    SEARCH,
+}
+
+@Serializable sealed interface HomeContent {
+    @Serializable
+    @SerialName("app")
+    data class App(
+        val app: AppRef,
+    ) : HomeContent
+
+    @Serializable
+    @SerialName("folder")
+    data class Folder(
+        val name: String,
+        val apps: List<AppRef>,
+    ) : HomeContent
+
+    /** [provider] (a flattened ComponentName) lets a restored layout offer to re-add the widget. */
+    @Serializable
+    @SerialName("widget")
+    data class Widget(
+        val widgetId: Int,
+        val provider: String = "",
+    ) : HomeContent
+
+    /** A shortcut another app asked to pin (LauncherApps pin request). */
+    @Serializable
+    @SerialName("shortcut")
+    data class Shortcut(
+        val packageName: String,
+        val shortcutId: String,
+        val label: String,
+        val userSerial: Long = 0L,
+    ) : HomeContent
+
+    @Serializable
+    @SerialName("block")
+    data class Block(
+        val block: HomeBlock,
+    ) : HomeContent
+}
+
+/** A single cell or rectangle of cells. */
+@Serializable data class HomeItem(
+    val id: Long,
+    val x: Int,
+    val y: Int,
+    val spanX: Int = 1,
+    val spanY: Int = 1,
+    val content: HomeContent,
+)
+
+/**
+ * [pages] is keyed by LauncherPage.id. The dock is addressed as the zone [DOCK], a
+ * [columns]-wide grid of [DOCK_ROWS] rows that only holds single cells.
+ */
+@Serializable data class HomeLayout(
+    val columns: Int = DEFAULT_COLUMNS,
+    val rows: Int = DEFAULT_ROWS,
+    val pages: Map<String, List<HomeItem>> = emptyMap(),
+    val dock: List<HomeItem> = emptyList(),
+    val nextId: Long = 1,
+) {
+    fun items(zone: String): List<HomeItem> = if (zone == DOCK) dock else pages[zone].orEmpty()
+
+    fun rowsIn(zone: String): Int = if (zone == DOCK) DOCK_ROWS else rows
+
+    fun withItems(
+        zone: String,
+        items: List<HomeItem>,
+    ): HomeLayout = if (zone == DOCK) copy(dock = items) else copy(pages = pages + (zone to items))
+
+    /** Every zone that has been written to, the dock first. */
+    val zones: List<String> get() = listOf(DOCK) + pages.keys
+
+    fun find(id: Long): Pair<String, HomeItem>? =
+        zones.firstNotNullOfOrNull { zone -> items(zone).firstOrNull { it.id == id }?.let { zone to it } }
+
+    companion object {
+        const val DOCK = "@dock"
+        const val DOCK_ROWS = 2
+        const val DEFAULT_COLUMNS = 5
+        const val DEFAULT_ROWS = 7
+        const val MIN_COLUMNS = 3
+        const val MAX_COLUMNS = 8
+        const val MIN_ROWS = 4
+        const val MAX_ROWS = 12
+    }
+}
