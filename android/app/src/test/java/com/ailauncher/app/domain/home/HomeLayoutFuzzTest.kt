@@ -1,0 +1,165 @@
+package com.ailauncher.app.domain.home
+
+import kotlinx.serialization.json.Json
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.random.Random
+
+/**
+ * Thousands of random edits with fixed seeds. Whatever the order, items never overlap or
+ * leave their grid, ids stay unique, and nothing disappears unless it was removed.
+ */
+class HomeLayoutFuzzTest {
+    private val zones = listOf("home", "second", HomeLayout.DOCK)
+
+    @Test fun `random edits keep the layout sound and lose nothing`() {
+        repeat(200) { seed ->
+            val random = Random(seed)
+            var layout = HomeLayout(columns = random.nextInt(3, 9), rows = random.nextInt(4, 13))
+            var nextThing = 0
+            val expected = mutableSetOf<String>()
+            val history = ArrayDeque<String>()
+
+            repeat(300) {
+                val items = layout.zones.flatMap { layout.items(it) }
+                val item = items.randomOrNull(random)
+                val zone = zones.random(random)
+                val x = random.nextInt(-1, layout.columns + 1)
+                val y = random.nextInt(-1, layout.rowsIn(zone) + 1)
+                val w = random.nextInt(0, 5)
+                val h = random.nextInt(0, 4)
+                val op = random.nextInt(11)
+                history.addLast("$op zone=$zone at=$x,$y size=${w}x$h item=$item")
+                if (history.size > 5) history.removeFirst()
+
+                val next =
+                    when (op) {
+                        0, 1 -> {
+                            val content = content(random, nextThing)
+                            layout.add(zone, content, maxOf(w, 1), maxOf(h, 1))?.also {
+                                nextThing++
+                                expected += things(content)
+                            }
+                        }
+
+                        2 -> {
+                            item?.let { layout.moveOrSwap(it.id, zone, x, y) }
+                        }
+
+                        3 -> {
+                            item?.let { layout.resize(it.id, w, h) }
+                        }
+
+                        4 -> {
+                            item?.let { gone -> layout.remove(gone.id)?.also { expected -= things(gone.content).toSet() } }
+                        }
+
+                        5 -> {
+                            layout.regrid(random.nextInt(2, 10), random.nextInt(3, 14))
+                        }
+
+                        6 -> {
+                            item?.let { layout.drop(it.id, zone, x, y, random.nextBoolean(), "New") }
+                        }
+
+                        7 -> {
+                            item?.let { layout.nudge(it.id, random.nextInt(-1, 2), 1) }
+                        }
+
+                        8 -> {
+                            item?.let { layout.nudge(it.id, if (random.nextBoolean()) 1 else -1, 0) }
+                        }
+
+                        9 -> {
+                            val content = HomeContent.Shortcut("pin.$nextThing", "id", "Pin")
+                            layout.addPinned(listOf("home", "second"), content, maxOf(w, 1), maxOf(h, 1))?.also {
+                                nextThing++
+                                expected += things(content)
+                            }
+                        }
+
+                        else -> {
+                            val stored = Json.encodeToString(HomeLayout.serializer(), layout)
+                            val read = Json.decodeFromString(HomeLayout.serializer(), stored).sanitized()
+                            assertEquals("seed $seed: a sound layout changed on reload", items.toSet(), read.all().toSet())
+                            read
+                        }
+                    }
+                if (next != null) layout = next
+
+                val trace = "seed $seed, last edits:\n" + history.joinToString("\n")
+                assertSound(layout, trace)
+                assertEquals(trace, expected, layout.all().flatMap { things(it.content) }.toSet())
+                assertEquals("$trace\nsomething is there twice", expected.size, layout.all().sumOf { things(it.content).size })
+            }
+        }
+    }
+
+    @Test fun `any stored layout is made sound`() {
+        repeat(2_000) { seed ->
+            val random = Random(seed)
+            fun items() =
+                List(random.nextInt(0, 30)) { i ->
+                    HomeItem(
+                        id = random.nextLong(-2, 6),
+                        x = random.nextInt(-5, 15),
+                        y = random.nextInt(-5, 15),
+                        spanX = random.nextInt(-3, 12),
+                        spanY = random.nextInt(-3, 12),
+                        content = content(random, seed * 100 + i),
+                    )
+                }
+            val bad =
+                HomeLayout(
+                    columns = random.nextInt(-5, 30),
+                    rows = random.nextInt(-5, 30),
+                    pages = mapOf("home" to items(), "second" to items()),
+                    dock = items(),
+                    nextId = random.nextLong(-5, 5),
+                )
+            val clean = bad.sanitized()
+            assertSound(clean, "seed $seed")
+            assertEquals("seed $seed: cleaning twice changed it", clean, clean.sanitized())
+        }
+    }
+
+    private fun content(
+        random: Random,
+        n: Int,
+    ): HomeContent =
+        when (random.nextInt(5)) {
+            0, 1 -> HomeContent.App(AppRef("app.$n", "Main"))
+            2 -> HomeContent.Folder("F$n", listOf(AppRef("app.$n.a", "Main"), AppRef("app.$n.b", "Main")))
+            3 -> HomeContent.Widget(n)
+            else -> HomeContent.Block(HomeBlock.entries.random(random))
+        }
+
+    /** What must survive edits: apps (also inside folders), widgets and shortcuts, by name. */
+    private fun things(content: HomeContent): List<String> =
+        when (content) {
+            is HomeContent.App -> listOf(content.app.packageName)
+            is HomeContent.Folder -> content.apps.map { it.packageName }
+            is HomeContent.Widget -> listOf("widget.${content.widgetId}")
+            is HomeContent.Shortcut -> listOf(content.packageName)
+            is HomeContent.Block -> emptyList()
+        }
+
+    private fun HomeLayout.all() = zones.flatMap { items(it) }
+
+    private fun assertSound(
+        layout: HomeLayout,
+        trace: String,
+    ) {
+        assertTrue(trace, layout.columns in HomeLayout.MIN_COLUMNS..HomeLayout.MAX_COLUMNS)
+        assertTrue(trace, layout.rows in HomeLayout.MIN_ROWS..HomeLayout.MAX_ROWS)
+        val ids = layout.all().map { it.id }
+        assertEquals("$trace\nduplicate ids", ids.size, ids.toSet().size)
+        assertTrue("$trace\nid not below nextId", ids.all { it < layout.nextId })
+        for (zone in layout.zones) {
+            for (item in layout.items(zone)) {
+                assertTrue("$trace\nmisplaced in $zone: $item", layout.fits(zone, item))
+            }
+        }
+    }
+}
