@@ -178,3 +178,5 @@ Preguntas, errores o sugerencias: **solvaris2@gmail.com** o
 
 Consulta [LICENSE](../../LICENSE). El código se publica por transparencia y
 para su revisión — no se distribuye bajo una licencia de código abierto.
+
+Made by Solvaris · [More games, extensions and tools](https://solvaris-website.vercel.app)

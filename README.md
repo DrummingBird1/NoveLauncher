@@ -210,3 +210,5 @@ See [LICENSE](LICENSE). The source is published for transparency and review —
 it is not released under an open-source licence. In practice: you may install and
 use the app and read the code; copying, redistributing or publishing modified
 versions is not permitted without permission.
+
+Made by Solvaris · [More games, extensions and tools](https://solvaris-website.vercel.app)
