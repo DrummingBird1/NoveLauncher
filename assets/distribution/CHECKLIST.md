@@ -19,7 +19,7 @@
 ### Build
 - [ ] **Signed AAB** — `release.yml` builds an APK only, so the Play bundle is built on your machine with [`build-play-aab.ps1`](build-play-aab.ps1), from a checkout of the release tag (see "Build the AAB" below). The signing passwords are typed into your own terminal, never into chat or the repo
 - [ ] **Keystore file** — `android/release.keystore` (gitignored). Back it up; you can never replace it once published
-- [x] **App version** — 14 / "10.1.0" in [android/app/build.gradle.kts](../../android/app/build.gradle.kts). Every upload to Play needs a higher `versionCode` than the last
+- [x] **App version** — 15 / "10.2.0" in [android/app/build.gradle.kts](../../android/app/build.gradle.kts). Every upload to Play needs a higher `versionCode` than the last
 
 ## 📍 Latest Play status (updated 2026-12-13)
 
