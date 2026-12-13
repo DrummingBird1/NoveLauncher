@@ -558,4 +558,13 @@
     <string name="home_menu_title">Home screen options</string>
     <string name="home_no_room">No room on the home screen</string>
     <string name="widget_unavailable">Widget unavailable. Tap to add it again</string>
+    <string name="edit_home">Edit home screen</string>
+    <string name="edit_done">Done</string>
+    <string name="add_apps">Add apps</string>
+    <string name="add_to_home">Add to home screen</string>
+    <string name="block_clock">Clock</string>
+    <string name="grid_size">Grid size</string>
+    <string name="grid_rows">Rows</string>
+    <string name="grid_size_refused">The items don\'t fit in that size</string>
+    <string name="action_resize">Resize</string>
 </resources>

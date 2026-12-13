@@ -560,4 +560,13 @@
     <string name="home_menu_title">Параметры главного экрана</string>
     <string name="home_no_room">На главном экране нет места</string>
     <string name="widget_unavailable">Виджет недоступен. Нажмите, чтобы добавить снова</string>
+    <string name="edit_home">Изменить главный экран</string>
+    <string name="edit_done">Готово</string>
+    <string name="add_apps">Добавить приложения</string>
+    <string name="add_to_home">Добавить на главный экран</string>
+    <string name="block_clock">Часы</string>
+    <string name="grid_size">Размер сетки</string>
+    <string name="grid_rows">Строки</string>
+    <string name="grid_size_refused">Элементы не помещаются в этот размер</string>
+    <string name="action_resize">Изменить размер</string>
 </resources>

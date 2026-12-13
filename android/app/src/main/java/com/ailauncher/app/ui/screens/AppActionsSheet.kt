@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AddToHomeScreen
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
@@ -42,6 +43,7 @@ import androidx.core.graphics.drawable.toBitmap
 import com.ailauncher.app.R
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.freeSpot
+import com.ailauncher.app.domain.home.ref
 import com.ailauncher.app.domain.models.AppProfile
 import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.ui.LauncherViewModel
@@ -118,6 +120,10 @@ fun AppActionsSheet(
 
             // Private Space apps never appear on the home screen or the dock.
             if (app.profile != AppProfile.PRIVATE && !security.isLayoutLocked) {
+                ActionRow(Icons.Rounded.AddToHomeScreen, stringResource(R.string.add_to_home)) {
+                    viewModel.addAppsToHome(listOf(app.ref))
+                    onDismiss()
+                }
                 when {
                     pinned -> {
                         ActionRow(Icons.Rounded.PushPin, stringResource(R.string.action_unpin_dock)) {

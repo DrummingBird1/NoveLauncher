@@ -559,4 +559,13 @@
     <string name="home_menu_title">Opciones de la pantalla de inicio</string>
     <string name="home_no_room">No queda espacio en la pantalla de inicio</string>
     <string name="widget_unavailable">Widget no disponible. Toca para añadirlo de nuevo</string>
+    <string name="edit_home">Editar pantalla de inicio</string>
+    <string name="edit_done">Listo</string>
+    <string name="add_apps">Añadir aplicaciones</string>
+    <string name="add_to_home">Añadir a la pantalla de inicio</string>
+    <string name="block_clock">Reloj</string>
+    <string name="grid_size">Tamaño de cuadrícula</string>
+    <string name="grid_rows">Filas</string>
+    <string name="grid_size_refused">Los elementos no caben en ese tamaño</string>
+    <string name="action_resize">Cambiar tamaño</string>
 </resources>

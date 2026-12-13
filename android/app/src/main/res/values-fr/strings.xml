@@ -559,4 +559,13 @@
     <string name="home_menu_title">Options de l’écran d’accueil</string>
     <string name="home_no_room">Plus de place sur l’écran d’accueil</string>
     <string name="widget_unavailable">Widget indisponible. Touchez pour le rajouter</string>
+    <string name="edit_home">Modifier l’écran d’accueil</string>
+    <string name="edit_done">Terminé</string>
+    <string name="add_apps">Ajouter des applications</string>
+    <string name="add_to_home">Ajouter à l’écran d’accueil</string>
+    <string name="block_clock">Horloge</string>
+    <string name="grid_size">Taille de la grille</string>
+    <string name="grid_rows">Lignes</string>
+    <string name="grid_size_refused">Les éléments ne tiennent pas dans cette taille</string>
+    <string name="action_resize">Redimensionner</string>
 </resources>

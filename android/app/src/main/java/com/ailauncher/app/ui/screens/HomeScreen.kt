@@ -3,13 +3,14 @@ package com.ailauncher.app.ui.screens
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -27,7 +28,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AddToHomeScreen
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SystemUpdate
@@ -51,20 +54,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ailauncher.app.R
 import com.ailauncher.app.data.update.UpdateChecker
@@ -72,16 +81,24 @@ import com.ailauncher.app.domain.home.HomeBlock
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.dropCell
+import com.ailauncher.app.domain.home.missingBlocks
 import com.ailauncher.app.domain.models.IconShape
 import com.ailauncher.app.domain.models.LauncherFont
 import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.findLauncherActivity
+import com.ailauncher.app.ui.home.AddAppsDialog
+import com.ailauncher.app.ui.home.EditBar
+import com.ailauncher.app.ui.home.EditableCell
 import com.ailauncher.app.ui.home.FolderDialog
 import com.ailauncher.app.ui.home.FolderTile
+import com.ailauncher.app.ui.home.GridSizeDialog
 import com.ailauncher.app.ui.home.HomeApps
+import com.ailauncher.app.ui.home.HomeDrag
 import com.ailauncher.app.ui.home.HomeGrid
 import com.ailauncher.app.ui.home.HomeWidget
+import com.ailauncher.app.ui.home.MissingItem
 import com.ailauncher.app.ui.home.SearchBlock
 import com.ailauncher.app.ui.home.scaleDownToFit
 import com.ailauncher.app.ui.launchApp
@@ -128,6 +145,15 @@ fun HomeScreen(
     var showClockSettings by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     var openFolder by remember { mutableStateOf<Long?>(null) }
+    var addingApps by remember { mutableStateOf(false) }
+    var sizingGrid by remember { mutableStateOf(false) }
+    val editRequested by viewModel.homeEditing.collectAsState()
+    val editing = editRequested && !security.isLayoutLocked
+    val drag = remember { HomeDrag() }
+    var gridCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var dockCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    BackHandler(enabled = editing) { viewModel.setHomeEditing(false) }
     var longPressTarget by remember { mutableStateOf<RankedApp?>(null) }
 
     // v9: honour the SmartControl haptic setting when the long-press menu opens.
@@ -186,7 +212,12 @@ fun HomeScreen(
             val iconRoom = (minOf(maxWidth - 12.dp, maxHeight - LABEL_ROOM)).coerceAtLeast(24.dp)
             when (val content = item.content) {
                 is HomeContent.App -> {
-                    homeApps.app(content)?.let { AppIcon(it, iconRoom) }
+                    val app = homeApps.app(content)
+                    if (app != null) {
+                        AppIcon(app, iconRoom)
+                    } else if (editing) {
+                        MissingItem()
+                    }
                 }
 
                 is HomeContent.Folder -> {
@@ -197,6 +228,7 @@ fun HomeScreen(
                         fontSizeSp = appearance.folderFontSizeSp,
                         font = appearance.folderFont,
                         onClick = { openFolder = item.id },
+                        onLongClick = { if (!security.isLayoutLocked) viewModel.setHomeEditing(true) },
                     )
                 }
 
@@ -272,12 +304,71 @@ fun HomeScreen(
         }
     }
 
+    /** Where the dragged item was let go: the dock if its middle is over it, else this page. */
+    fun drop(id: Long) {
+        val current = layout ?: return
+        val grid = gridCoordinates?.takeIf { it.isAttached } ?: return
+        val (zone, item) = current.find(id) ?: return
+        val dock = dockCoordinates?.takeIf { it.isAttached }
+
+        fun cellOf(
+            coordinates: LayoutCoordinates,
+            zoneId: String,
+        ) = coordinates.size.width / current.columns.toFloat() to coordinates.size.height / current.rowsIn(zoneId).toFloat()
+
+        val from = if (zone == HomeLayout.DOCK) dock ?: return else grid
+        val (width, height) = cellOf(from, zone)
+        val column = if (rtl) current.columns - item.x - item.spanX else item.x
+        val start = from.positionInRoot() + Offset(column * width, item.y * height)
+        val topLeft = start + drag.offset
+        val middle = topLeft.y + item.spanY * height / 2f
+        val toDock = dock != null && middle >= dock.positionInRoot().y
+        val target = if (toDock) dock!! else grid
+        val targetZone = if (toDock) HomeLayout.DOCK else pageId
+        val (targetWidth, targetHeight) = cellOf(target, targetZone)
+        val local = topLeft - target.positionInRoot()
+        val (x, y) =
+            dropCell(
+                local.x,
+                local.y,
+                targetWidth,
+                targetHeight,
+                current.columns,
+                current.rowsIn(targetZone),
+                item.spanX,
+                item.spanY,
+                rtl,
+            )
+        viewModel.moveHomeItem(id, targetZone, x, y)
+    }
+
+    @Composable
+    fun Cell(item: HomeItem) {
+        val current = layout ?: return
+        if (!editing) {
+            Item(item)
+        } else {
+            EditableCell(
+                item = item,
+                drag = drag,
+                columns = current.columns,
+                rows = current.rows,
+                onDrop = { drop(item.id) },
+                onRemove = { viewModel.removeHomeItem(item.id) },
+                onResize = { spanX, spanY -> viewModel.resizeHomeItem(item.id, spanX, spanY) },
+            ) { Item(item) }
+        }
+    }
+
+    val raised: (HomeItem) -> Modifier = { if (drag.id == it.id) Modifier.zIndex(1f) else Modifier }
+
     // v9.4 FIX: pointerInput must be keyed by something stable; read the latest callbacks
     // through rememberUpdatedState instead of keying on the lambdas.
     val latestOnSwipeUp = rememberUpdatedState(onSwipeUp)
     val latestOnSwipeDown = rememberUpdatedState(onSwipeDown)
     val latestOnDoubleTap = rememberUpdatedState(onDoubleTap)
     val gridScroll = rememberScrollState()
+    val latestEditing = rememberUpdatedState(editing)
     Column(
         Modifier
             .fillMaxSize()
@@ -301,7 +392,9 @@ fun HomeScreen(
                         if (!change.pressed) break
                         dx += change.position.x - change.previousPosition.x
                         dy += change.position.y - change.previousPosition.y
-                        if (!fired && kotlin.math.abs(dy) > threshold && kotlin.math.abs(dy) > 1.5f * kotlin.math.abs(dx)) {
+                        if (!latestEditing.value && !fired && kotlin.math.abs(dy) > threshold &&
+                            kotlin.math.abs(dy) > 1.5f * kotlin.math.abs(dx)
+                        ) {
                             fired = true
                             if (dy > 0 && atTop) {
                                 latestOnSwipeDown.value?.invoke()
@@ -314,8 +407,8 @@ fun HomeScreen(
             }.pointerInput(Unit) {
                 // Empty space only: icons and blocks consume their own taps first.
                 detectTapGestures(
-                    onDoubleTap = { latestOnDoubleTap.value?.invoke() },
-                    onLongPress = { showMenu = true },
+                    onDoubleTap = { if (!latestEditing.value) latestOnDoubleTap.value?.invoke() },
+                    onLongPress = { if (!latestEditing.value) showMenu = true },
                 )
             },
     ) {
@@ -332,6 +425,16 @@ fun HomeScreen(
         }
 
         val current = layout
+        if (editing && current != null) {
+            EditBar(
+                missingBlocks = current.missingBlocks(),
+                onAddApps = { addingApps = true },
+                onAddWidget = { context.findLauncherActivity()?.launchWidgetPicker() },
+                onAddBlock = { viewModel.addBlock(it, pageId) },
+                onGridSize = { sizingGrid = true },
+                onDone = { viewModel.setHomeEditing(false) },
+            )
+        }
         if (current == null) {
             Spacer(Modifier.weight(1f))
         } else {
@@ -346,23 +449,44 @@ fun HomeScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 8.dp)
                         .testTag("home_grid"),
-            ) { Item(it) }
+                itemModifier = raised,
+                onPlaced = { gridCoordinates = it },
+            ) { Cell(it) }
 
-            // v11: up to two dock rows, shared by every grid page.
-            if (current.dock.isNotEmpty()) {
-                BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
-                    val cell = maxWidth / current.columns
-                    Column {
-                        current.dock.groupBy { it.y }.toSortedMap().values.forEach { row ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                                row.sortedBy { it.x }.forEach { item ->
-                                    Box(Modifier.size(cell, ROW_HEIGHT_DP.dp)) { Item(item) }
-                                }
-                            }
-                        }
-                    }
+            // v11: up to two dock rows, shared by every grid page. While editing both rows
+            // are open, so there is somewhere to drop.
+            val dockRows =
+                if (editing) {
+                    HomeLayout.DOCK_ROWS
+                } else {
+                    current.dock.maxOfOrNull { it.y + 1 } ?: 0
                 }
+            if (dockRows > 0) {
+                val dockOutline = MaterialTheme.colorScheme.outlineVariant
+                HomeGrid(
+                    items = current.dock,
+                    columns = current.columns,
+                    rows = dockRows,
+                    scrollState = rememberScrollState(),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(ROW_HEIGHT_DP.dp * dockRows)
+                            .padding(horizontal = 8.dp)
+                            .then(if (editing) Modifier.border(1.dp, dockOutline, RoundedCornerShape(16.dp)) else Modifier),
+                    itemModifier = raised,
+                    onPlaced = { dockCoordinates = it },
+                ) { Cell(it) }
             }
+        }
+    }
+
+    if (addingApps) {
+        AddAppsDialog(appState.rankedApps, onDismiss = { addingApps = false }) { viewModel.addAppsToHome(it, pageId) }
+    }
+    if (sizingGrid) {
+        layout?.let { current ->
+            GridSizeDialog(current.columns, current.rows, onDismiss = { sizingGrid = false }, onApply = viewModel::setGridSize)
         }
     }
 
@@ -385,6 +509,8 @@ fun HomeScreen(
             layoutLocked = security.isLayoutLocked,
             onDismiss = { showMenu = false },
             onSearch = onOpenSearch,
+            onEdit = { viewModel.setHomeEditing(true) },
+            onAddApps = { addingApps = true },
             onAddWidget = { context.findLauncherActivity()?.launchWidgetPicker() },
             onSettings = { context.startActivity(Intent(context, SettingsActivity::class.java)) },
         )
@@ -431,6 +557,8 @@ private fun HomeMenu(
     layoutLocked: Boolean,
     onDismiss: () -> Unit,
     onSearch: () -> Unit,
+    onEdit: () -> Unit,
+    onAddApps: () -> Unit,
     onAddWidget: () -> Unit,
     onSettings: () -> Unit,
 ) {
@@ -458,7 +586,11 @@ private fun HomeMenu(
         text = {
             Column {
                 Entry(Icons.Rounded.Search, R.string.action_search, onSearch)
-                if (!layoutLocked) Entry(Icons.Rounded.Widgets, R.string.action_widgets, onAddWidget)
+                if (!layoutLocked) {
+                    Entry(Icons.Rounded.Edit, R.string.edit_home, onEdit)
+                    Entry(Icons.Rounded.AddToHomeScreen, R.string.add_apps, onAddApps)
+                    Entry(Icons.Rounded.Widgets, R.string.action_widgets, onAddWidget)
+                }
                 Entry(Icons.Rounded.Settings, R.string.action_settings, onSettings)
             }
         },

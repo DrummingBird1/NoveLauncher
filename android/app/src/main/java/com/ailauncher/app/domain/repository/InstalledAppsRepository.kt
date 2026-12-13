@@ -29,6 +29,9 @@ interface InstalledAppsRepository {
     /** Emits whenever the app list or a profile's availability changed. */
     val changes: Flow<Unit>
 
+    /** v11: an app was uninstalled: its package name and the profile's serial. */
+    val removed: Flow<Pair<String, Long>>
+
     /** Force the next [getInstalledApps] to re-query. */
     fun invalidate()
 }
