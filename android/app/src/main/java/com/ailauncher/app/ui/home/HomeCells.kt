@@ -31,11 +31,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -47,13 +50,18 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.graphics.drawable.toBitmap
 import com.ailauncher.app.R
+import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.models.LauncherFont
 import com.ailauncher.app.domain.models.RankedApp
+import com.ailauncher.app.ui.LocalAppLauncher
 import com.ailauncher.app.ui.LocalAppWidgetHost
 import com.ailauncher.app.ui.LocalIconCache
 import com.ailauncher.app.ui.theme.launcherFontFamily
 import com.ailauncher.app.ui.widgets.LongPressWidgetView
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** v11: a folder on the grid or in the dock: up to four of its icons and its name. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -114,6 +122,55 @@ private fun MiniIcon(
         Box(Modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)))
     }
 }
+
+/** v11: a shortcut another app pinned. Its icon comes from the system, with the app's badge. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+fun ShortcutTile(
+    pin: HomeContent.Shortcut,
+    iconSize: Dp,
+    fontSizeSp: Int,
+    font: LauncherFont,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    val launcher = LocalAppLauncher.current
+    val icon by produceState<ImageBitmap?>(null, pin) {
+        value =
+            withContext(Dispatchers.IO) {
+                launcher
+                    .homeShortcut(pin.packageName, pin.shortcutId, pin.userSerial)
+                    ?.let(launcher::badgedShortcutIcon)
+                    ?.let { drawable -> runCatching { drawable.toBitmap(SHORTCUT_ICON_PX, SHORTCUT_ICON_PX).asImageBitmap() }.getOrNull() }
+            }
+    }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(4.dp),
+    ) {
+        Box(Modifier.size(iconSize), contentAlignment = Alignment.Center) {
+            val bitmap = icon
+            if (bitmap != null) {
+                Image(bitmap = bitmap, contentDescription = null, modifier = Modifier.fillMaxSize())
+            } else {
+                Box(Modifier.fillMaxSize().clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant))
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            pin.label,
+            fontSize = fontSizeSp.sp,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            fontFamily = launcherFontFamily(font),
+            modifier = Modifier.width(72.dp),
+        )
+    }
+}
+
+private const val SHORTCUT_ICON_PX = 192
 
 /** v11: the search bar block. Its trailing button is the way into the home menu. */
 @Composable

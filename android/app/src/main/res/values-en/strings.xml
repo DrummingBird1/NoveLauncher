@@ -592,4 +592,9 @@
     <string name="widget_picker_title">Widgets</string>
     <string name="widget_search_hint">Search widgets</string>
     <string name="widget_none">No widgets found</string>
+    <string name="pin_confirm_title">Add to Home screen?</string>
+    <string name="pin_add">Add</string>
+    <string name="pin_locked">The home screen layout is locked</string>
+    <string name="pin_failed">Couldn\'t add to Home screen</string>
+    <string name="shortcut_unavailable">This shortcut is unavailable</string>
 </resources>

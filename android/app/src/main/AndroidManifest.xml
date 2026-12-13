@@ -73,6 +73,19 @@
 
         <activity android:name=".ui.screens.SettingsActivity" android:exported="false" />
 
+        <!-- v11: "add to Home screen" requests; the system starts it for the default home app. -->
+        <activity
+            android:name=".ui.pin.PinRequestActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.AILauncher.Pin">
+            <intent-filter>
+                <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT" />
+                <action android:name="android.content.pm.action.CONFIRM_PIN_APPWIDGET" />
+            </intent-filter>
+        </activity>
+
         <!-- v6: Notification listener for badge counts -->
         <service
             android:name=".data.LauncherNotificationListener"
@@ -111,14 +124,6 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
-
-        <!-- Widget host -->
-        <receiver android:name=".ui.components.LauncherWidgetProvider" android:exported="false">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info" />
-        </receiver>
 
         <provider
             android:name="androidx.startup.InitializationProvider"

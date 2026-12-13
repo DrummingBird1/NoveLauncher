@@ -596,4 +596,9 @@
     <string name="widget_picker_title">الأدوات</string>
     <string name="widget_search_hint">ابحث عن أداة</string>
     <string name="widget_none">لم يتم العثور على أدوات</string>
+    <string name="pin_confirm_title">إضافة إلى الشاشة الرئيسية؟</string>
+    <string name="pin_add">إضافة</string>
+    <string name="pin_locked">تخطيط الشاشة الرئيسية مقفل</string>
+    <string name="pin_failed">تعذرت الإضافة إلى الشاشة الرئيسية</string>
+    <string name="shortcut_unavailable">هذا الاختصار غير متاح</string>
 </resources>

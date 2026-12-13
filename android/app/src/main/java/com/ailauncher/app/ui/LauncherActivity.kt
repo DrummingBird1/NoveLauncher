@@ -34,6 +34,7 @@ import com.ailauncher.app.BuildConfig
 import com.ailauncher.app.R
 import com.ailauncher.app.data.IconCache
 import com.ailauncher.app.data.launcher.AppLauncher
+import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.domain.models.LockMethod
 import com.ailauncher.app.security.BiometricHelper
@@ -277,6 +278,15 @@ class LauncherActivity : FragmentActivity() {
     ) = withAppUnlocked(app.packageName) {
         appLauncher.startShortcut(shortcut)
     }
+
+    /** v11: a shortcut on the home screen, behind its app's lock. */
+    fun launchPinnedShortcut(pin: HomeContent.Shortcut) =
+        withAppUnlocked(pin.packageName) {
+            val info = appLauncher.homeShortcut(pin.packageName, pin.shortcutId, pin.userSerial)
+            if (info == null || !info.isEnabled || !appLauncher.startShortcut(info)) {
+                Toast.makeText(this, getString(R.string.shortcut_unavailable), Toast.LENGTH_SHORT).show()
+            }
+        }
 
     /**
      * v7 FIX #8: handles all lock paths — no lock → run [action] directly;

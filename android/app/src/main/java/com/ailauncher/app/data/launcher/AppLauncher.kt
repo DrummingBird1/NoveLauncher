@@ -45,6 +45,55 @@ class AppLauncher
 
         private fun componentOf(app: AppInfo) = ComponentName(app.packageName, app.activityName)
 
+        private fun userOf(serial: Long): UserHandle = userManager.getUserForSerialNumber(serial) ?: Process.myUserHandle()
+
+        /**
+         * v11: a shortcut on the home screen, or null once its app no longer offers it.
+         * A restored layout's shortcuts are not pinned here, so the app's own lists are
+         * searched too unless [pinnedOnly].
+         */
+        fun homeShortcut(
+            packageName: String,
+            shortcutId: String,
+            userSerial: Long,
+            pinnedOnly: Boolean = false,
+        ): ShortcutInfo? {
+            if (!hasShortcutAccess()) return null
+            return try {
+                val query =
+                    LauncherApps
+                        .ShortcutQuery()
+                        .setPackage(packageName)
+                        .setShortcutIds(listOf(shortcutId))
+                        .setQueryFlags(
+                            if (pinnedOnly) {
+                                LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED
+                            } else {
+                                LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED or
+                                    LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or
+                                    LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST
+                            },
+                        )
+                launcherApps.getShortcuts(query, userOf(userSerial))?.firstOrNull()
+            } catch (e: Exception) {
+                Timber.w(e, "Pinned shortcut could not be read")
+                null
+            }
+        }
+
+        /** v11: tells the system which of an app's shortcuts are still on the home screen. */
+        fun keepPinned(
+            packageName: String,
+            userSerial: Long,
+            shortcutIds: List<String>,
+        ) {
+            try {
+                launcherApps.pinShortcuts(packageName, shortcutIds, userOf(userSerial))
+            } catch (e: Exception) {
+                Timber.w(e, "pinShortcuts failed for %s", packageName)
+            }
+        }
+
         /** Returns false if nothing could be started (app uninstalled, profile locked, …). */
         fun launch(
             app: AppInfo,
@@ -137,6 +186,14 @@ class AppLauncher
         fun shortcutIcon(shortcut: ShortcutInfo): Drawable? =
             try {
                 launcherApps.getShortcutIconDrawable(shortcut, context.resources.displayMetrics.densityDpi)
+            } catch (_: Exception) {
+                null
+            }
+
+        /** With the app's badge, and the work profile's on a work shortcut. */
+        fun badgedShortcutIcon(shortcut: ShortcutInfo): Drawable? =
+            try {
+                launcherApps.getShortcutBadgedIconDrawable(shortcut, context.resources.displayMetrics.densityDpi)
             } catch (_: Exception) {
                 null
             }

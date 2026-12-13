@@ -593,4 +593,9 @@
     <string name="widget_picker_title">Widgets</string>
     <string name="widget_search_hint">Rechercher un widget</string>
     <string name="widget_none">Aucun widget trouvé</string>
+    <string name="pin_confirm_title">Ajouter à l\'écran d\'accueil ?</string>
+    <string name="pin_add">Ajouter</string>
+    <string name="pin_locked">La disposition de l\'écran d\'accueil est verrouillée</string>
+    <string name="pin_failed">Impossible d\'ajouter à l\'écran d\'accueil</string>
+    <string name="shortcut_unavailable">Ce raccourci n\'est pas disponible</string>
 </resources>

@@ -11,6 +11,7 @@ import com.ailauncher.app.data.api.WeatherData
 import com.ailauncher.app.data.api.WeatherService
 import com.ailauncher.app.data.backup.BackupManager
 import com.ailauncher.app.data.db.NotificationDao
+import com.ailauncher.app.data.launcher.AppLauncher
 import com.ailauncher.app.data.ml.AppPredictionEngine
 import com.ailauncher.app.data.ml.SuggestionFeedbackRepository
 import com.ailauncher.app.data.update.UpdateChecker
@@ -36,6 +37,8 @@ import com.ailauncher.app.domain.home.renameFolder
 import com.ailauncher.app.domain.home.reorderInFolder
 import com.ailauncher.app.domain.home.resize
 import com.ailauncher.app.domain.home.resolve
+import com.ailauncher.app.domain.home.shortcutIds
+import com.ailauncher.app.domain.home.shortcuts
 import com.ailauncher.app.domain.home.sizesUpTo
 import com.ailauncher.app.domain.home.withoutApp
 import com.ailauncher.app.domain.home.withoutPagesExcept
@@ -109,6 +112,7 @@ class LauncherViewModel
         private val feedback: SuggestionFeedbackRepository,
         private val jewishCalendar: JewishCalendarService,
         private val updateChecker: UpdateChecker,
+        private val appLauncher: AppLauncher,
     ) : ViewModel() {
         data class AppListState(
             val isLoading: Boolean = true,
@@ -472,13 +476,9 @@ class LauncherViewModel
         ) {
             viewModelScope.launch {
                 homeMutex.withLock {
-                    val current = settingsRepo.homeLayoutFlow.first() ?: return@withLock
-                    val next = change(current)
-                    if (next == null) {
-                        onRefused()
-                    } else if (next != current) {
-                        settingsRepo.saveHomeLayout(next)
-                    }
+                    var refused = false
+                    settingsRepo.editHomeLayout { current -> change(current).also { refused = it == null } }
+                    if (refused) onRefused()
                 }
             }
         }
@@ -587,10 +587,21 @@ class LauncherViewModel
                 // Never from defaults: that would read as "every custom page was deleted".
                 val pages = settingsRepo.storedPagesFlow.first() ?: return@withLock
                 val keep = (pages.enabledPages + pages.customPages).mapTo(hashSetOf(LauncherPage.HOME.id)) { it.id }
-                val (next, widgetIds) = layout.withoutPagesExcept(keep)
-                if (next == layout) return@withLock
-                settingsRepo.saveHomeLayout(next)
+                if (layout.withoutPagesExcept(keep).first == layout) return@withLock
+                var widgetIds = emptyList<Int>()
+                var unpinned = emptyList<HomeContent.Shortcut>()
+                var left = layout
+                settingsRepo.editHomeLayout { current ->
+                    val (next, gone) = current.withoutPagesExcept(keep)
+                    widgetIds = gone
+                    unpinned = current.shortcuts() - next.shortcuts().toSet()
+                    left = next
+                    next
+                }
                 widgetIds.forEach(::releaseWidget)
+                unpinned.distinctBy { it.packageName to it.userSerial }.forEach {
+                    appLauncher.keepPinned(it.packageName, it.userSerial, left.shortcutIds(it.packageName, it.userSerial))
+                }
             }
         }
 
@@ -623,15 +634,25 @@ class LauncherViewModel
             }
         }
 
-        /** Takes an item off the home screen; a widget's id is released with it. */
+        /** Takes an item off the home screen; a widget's id or a shortcut's pin goes with it. */
         fun removeHomeItem(id: Long) {
-            val widget =
-                homeLayout.value
-                    ?.find(id)
-                    ?.second
-                    ?.content as? HomeContent.Widget
+            val layout = homeLayout.value
+            val content = layout?.find(id)?.second?.content
             editHome { it.remove(id) }
-            widget?.let { releaseWidget(it.widgetId) }
+            when (content) {
+                is HomeContent.Widget -> {
+                    releaseWidget(content.widgetId)
+                }
+
+                is HomeContent.Shortcut -> {
+                    val kept = layout.remove(id)?.shortcutIds(content.packageName, content.userSerial).orEmpty()
+                    appLauncher.keepPinned(content.packageName, content.userSerial, kept)
+                }
+
+                else -> {
+                    Unit
+                }
+            }
         }
 
         private fun releaseWidget(widgetId: Int) {

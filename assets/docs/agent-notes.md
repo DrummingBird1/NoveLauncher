@@ -58,8 +58,7 @@ ui/                            ← Compose screens + ViewModel + Activity entry
                                  StatisticsScreen, GlobalSearchScreen, OnboardingScreen,
                                  SettingsActivity.kt (separate Activity, sections split into
                                  AppearanceSettings.kt/BackupSettings.kt/SecuritySettings.kt/etc.)
-  components/                  ← LauncherWidgetProvider (AppWidget receiver),
-                                 LockLauncherTileService (Quick Settings tile)
+  components/                  ← LockLauncherTileService (Quick Settings tile)
   theme/                       ← Theme.kt, font + color mapping for ThemePreset
 
 domain/

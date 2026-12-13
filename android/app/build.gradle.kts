@@ -229,8 +229,8 @@ dependencies {
     implementation(libs.play.services.auth)
 
     // v9: androidx.glance:glance-appwidget removed — we are a host for third-party
-    // widgets via AppWidgetHost (see ui/components/LauncherWidgetProvider), but we
-    // don't provide any GlanceAppWidget of our own. Re-add when we ship one.
+    // widgets via AppWidgetHost (see ui/widgets), but we don't provide any widget of
+    // our own. Re-add when we ship one.
 
     // WorkManager
     implementation(libs.androidx.work.runtime.ktx)

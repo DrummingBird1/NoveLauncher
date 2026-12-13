@@ -642,4 +642,9 @@
     <string name="widget_picker_title">וידג׳טים</string>
     <string name="widget_search_hint">חיפוש וידג׳ט</string>
     <string name="widget_none">לא נמצאו וידג׳טים</string>
+    <string name="pin_confirm_title">להוסיף למסך הבית?</string>
+    <string name="pin_add">הוספה</string>
+    <string name="pin_locked">פריסת מסך הבית נעולה</string>
+    <string name="pin_failed">לא ניתן להוסיף למסך הבית</string>
+    <string name="shortcut_unavailable">הקיצור אינו זמין</string>
 </resources>

@@ -184,6 +184,16 @@ class SettingsRepository(
         dataStore.edit { it.putHome(layout) }
     }
 
+    override suspend fun editHomeLayout(change: (HomeLayout) -> HomeLayout?) {
+        dataStore.edit { prefs ->
+            val stored = prefs[K_HOME] ?: return@edit
+            // The same fallbacks as homeLayoutFlow, so an edit starts from what is shown.
+            val current = decodeHome(stored) ?: decodeHome(prefs[K_HOME_PREVIOUS]) ?: HomeLayout()
+            val next = change(current)
+            if (next != null && next != current) prefs.putHome(next)
+        }
+    }
+
     override suspend fun saveAppearance(s: AppearanceSettings) = save(K_APPEARANCE, s)
 
     override suspend fun savePages(s: PagesSettings) = save(K_PAGES, s)
