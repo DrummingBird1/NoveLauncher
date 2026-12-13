@@ -568,4 +568,25 @@
     <string name="grid_rows">Zeilen</string>
     <string name="grid_size_refused">Die Elemente passen nicht in diese Größe</string>
     <string name="action_resize">Größe ändern</string>
+    <string name="folder_default_name">Ordner</string>
+    <string name="folder_name">Ordnername</string>
+    <string name="folder_edit">Bearbeiten</string>
+    <string name="folder_move_up">%1$s nach oben</string>
+    <string name="folder_move_down">%1$s nach unten</string>
+    <string name="folder_take_out">%1$s aus dem Ordner nehmen</string>
+    <string name="suggest_folders">Ordner vorschlagen</string>
+    <string name="suggest_folders_none">Keine Vorschläge: Die passenden Apps sind schon auf dem Bildschirm.</string>
+    <string name="suggest_folders_create">Erstellen</string>
+    <string name="folder_group_communication">Kommunikation</string>
+    <string name="folder_group_money">Geld</string>
+    <string name="folder_group_transport">Verkehr</string>
+    <string name="folder_group_security">Sicherheit</string>
+    <string name="folder_group_smart_home">Smart Home</string>
+    <string name="folder_group_health">Gesundheit</string>
+    <string name="folder_group_shopping">Einkaufen</string>
+    <string name="folder_group_entertainment">Unterhaltung</string>
+    <string name="folder_group_games">Spiele</string>
+    <string name="folder_group_ai_creative">KI und Kreatives</string>
+    <string name="folder_group_work">Arbeit</string>
+    <string name="folder_group_tools">Werkzeuge</string>
 </resources>

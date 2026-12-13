@@ -618,4 +618,25 @@
     <string name="grid_rows">שורות</string>
     <string name="grid_size_refused">הפריטים לא נכנסים בגודל הזה</string>
     <string name="action_resize">שינוי גודל</string>
+    <string name="folder_default_name">תיקייה</string>
+    <string name="folder_name">שם התיקייה</string>
+    <string name="folder_edit">עריכה</string>
+    <string name="folder_move_up">להזיז למעלה את %1$s</string>
+    <string name="folder_move_down">להזיז למטה את %1$s</string>
+    <string name="folder_take_out">להוציא מהתיקייה את %1$s</string>
+    <string name="suggest_folders">הצעת תיקיות</string>
+    <string name="suggest_folders_none">אין הצעות: כל האפליקציות שאפשר לקבץ כבר על המסך.</string>
+    <string name="suggest_folders_create">יצירה</string>
+    <string name="folder_group_communication">תקשורת</string>
+    <string name="folder_group_money">כסף</string>
+    <string name="folder_group_transport">תחבורה</string>
+    <string name="folder_group_security">אבטחה</string>
+    <string name="folder_group_smart_home">בית חכם</string>
+    <string name="folder_group_health">בריאות</string>
+    <string name="folder_group_shopping">קניות</string>
+    <string name="folder_group_entertainment">בידור</string>
+    <string name="folder_group_games">משחקים</string>
+    <string name="folder_group_ai_creative">בינה ויצירה</string>
+    <string name="folder_group_work">עבודה</string>
+    <string name="folder_group_tools">כלים</string>
 </resources>

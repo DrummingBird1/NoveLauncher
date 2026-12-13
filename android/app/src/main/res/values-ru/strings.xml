@@ -570,4 +570,25 @@
     <string name="grid_rows">Строки</string>
     <string name="grid_size_refused">Элементы не помещаются в этот размер</string>
     <string name="action_resize">Изменить размер</string>
+    <string name="folder_default_name">Папка</string>
+    <string name="folder_name">Название папки</string>
+    <string name="folder_edit">Изменить</string>
+    <string name="folder_move_up">Переместить %1$s вверх</string>
+    <string name="folder_move_down">Переместить %1$s вниз</string>
+    <string name="folder_take_out">Убрать %1$s из папки</string>
+    <string name="suggest_folders">Предложить папки</string>
+    <string name="suggest_folders_none">Нет предложений: подходящие приложения уже на экране.</string>
+    <string name="suggest_folders_create">Создать</string>
+    <string name="folder_group_communication">Общение</string>
+    <string name="folder_group_money">Деньги</string>
+    <string name="folder_group_transport">Транспорт</string>
+    <string name="folder_group_security">Безопасность</string>
+    <string name="folder_group_smart_home">Умный дом</string>
+    <string name="folder_group_health">Здоровье</string>
+    <string name="folder_group_shopping">Покупки</string>
+    <string name="folder_group_entertainment">Развлечения</string>
+    <string name="folder_group_games">Игры</string>
+    <string name="folder_group_ai_creative">ИИ и творчество</string>
+    <string name="folder_group_work">Работа</string>
+    <string name="folder_group_tools">Инструменты</string>
 </resources>

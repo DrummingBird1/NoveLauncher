@@ -57,7 +57,8 @@ fun HomeLayout.addToFolder(
     apps: List<AppRef>,
 ): HomeLayout? {
     val folder = find(folderId)?.second?.content as? HomeContent.Folder ?: return null
-    return replaceContent(folderId, folder.copy(apps = (folder.apps + apps).distinct()))
+    val added = apps.distinct().filter { app -> folder.apps.none { it.sameApp(app) } }
+    return replaceContent(folderId, folder.copy(apps = folder.apps + added))
 }
 
 /** Moves the app at [from] to position [to] inside the folder. */

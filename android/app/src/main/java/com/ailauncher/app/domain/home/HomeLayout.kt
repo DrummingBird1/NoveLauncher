@@ -21,6 +21,14 @@ import kotlinx.serialization.Serializable
 val AppInfo.ref: AppRef get() = AppRef(packageName, activityName, userSerial)
 
 /**
+ * Whether two stored entries mean the same app. An entry carried over from the old dock has
+ * no activity name, and stands for the package's app in that profile.
+ */
+fun AppRef.sameApp(other: AppRef): Boolean =
+    packageName == other.packageName && userSerial == other.userSerial &&
+        (activityName == other.activityName || activityName.isEmpty() || other.activityName.isEmpty())
+
+/**
  * The installed app [this] points at, or null. Falls back to the same package in the same
  * profile (the app renamed its launcher activity), then to the personal copy when the
  * stored profile doesn't exist here (a restore on another device). [profileSerials] lists

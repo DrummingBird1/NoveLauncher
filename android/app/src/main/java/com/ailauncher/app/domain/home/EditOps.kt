@@ -1,5 +1,6 @@
 package com.ailauncher.app.domain.home
 
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /*
@@ -49,6 +50,59 @@ fun dropCell(
     // Right-to-left grids count columns from the right edge.
     val x = if (rtl) (columns - spanX - fromLeft).coerceAtLeast(0) else fromLeft
     return x to y
+}
+
+/**
+ * Whether a drop landed squarely on a cell, not between two. Squarely onto an icon means
+ * "into a folder with it"; off to a side means "change places".
+ */
+fun isSquarelyOnCell(
+    leftPx: Float,
+    topPx: Float,
+    cellWidth: Float,
+    cellHeight: Float,
+): Boolean {
+    fun off(
+        position: Float,
+        cell: Float,
+    ) = abs(position / cell - (position / cell).roundToInt())
+
+    // Past the grid's start it is not on any cell, however round the number.
+    return leftPx >= -cellWidth * SQUARE_DROP && topPx >= -cellHeight * SQUARE_DROP &&
+        off(leftPx, cellWidth) <= SQUARE_DROP && off(topPx, cellHeight) <= SQUARE_DROP
+}
+
+private const val SQUARE_DROP = 0.25f
+
+/** The other single-cell icon at [x], [y] that [id] could be dropped into. */
+fun HomeLayout.folderTarget(
+    id: Long,
+    zone: String,
+    x: Int,
+    y: Int,
+): HomeItem? {
+    fun HomeItem.isIcon() = content is HomeContent.App || content is HomeContent.Folder
+    if (find(id)?.second?.isIcon() != true) return null
+    return items(zone).firstOrNull {
+        it.id != id && it.x == x && it.y == y && it.spanX == 1 && it.spanY == 1 && it.isIcon()
+    }
+}
+
+/** What letting go of a dragged item does: into a folder, else move or swap. */
+fun HomeLayout.drop(
+    id: Long,
+    zone: String,
+    x: Int,
+    y: Int,
+    squarely: Boolean,
+    newFolderName: String,
+): HomeLayout? {
+    if (squarely) {
+        folderTarget(id, zone, x, y)?.let { target ->
+            combine(id, target.id, newFolderName)?.let { return it }
+        }
+    }
+    return moveOrSwap(id, zone, x, y)
 }
 
 /** The size a resize drag of [delta] pixels asks for. */
@@ -103,12 +157,18 @@ fun HomeLayout.addApps(
     apps: List<AppRef>,
 ): HomeLayout =
     apps.distinct().fold(this) { layout, app ->
-        if (layout.items(zone).any { it.content == HomeContent.App(app) }) {
+        if (layout.holds(zone, app)) {
             layout
         } else {
             layout.add(zone, HomeContent.App(app)) ?: layout
         }
     }
+
+/** Whether [zone] has an icon of its own for [app]. */
+fun HomeLayout.holds(
+    zone: String,
+    app: AppRef,
+): Boolean = items(zone).any { (it.content as? HomeContent.App)?.app?.sameApp(app) == true }
 
 /** Rows a built-in block takes when it is put back; all of them span the full width. */
 val HomeBlock.defaultRows: Int

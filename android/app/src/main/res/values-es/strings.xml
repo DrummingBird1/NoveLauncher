@@ -569,4 +569,25 @@
     <string name="grid_rows">Filas</string>
     <string name="grid_size_refused">Los elementos no caben en ese tamaño</string>
     <string name="action_resize">Cambiar tamaño</string>
+    <string name="folder_default_name">Carpeta</string>
+    <string name="folder_name">Nombre de la carpeta</string>
+    <string name="folder_edit">Editar</string>
+    <string name="folder_move_up">Subir %1$s</string>
+    <string name="folder_move_down">Bajar %1$s</string>
+    <string name="folder_take_out">Sacar %1$s de la carpeta</string>
+    <string name="suggest_folders">Sugerir carpetas</string>
+    <string name="suggest_folders_none">Sin sugerencias: las aplicaciones que se pueden agrupar ya están en la pantalla.</string>
+    <string name="suggest_folders_create">Crear</string>
+    <string name="folder_group_communication">Comunicación</string>
+    <string name="folder_group_money">Dinero</string>
+    <string name="folder_group_transport">Transporte</string>
+    <string name="folder_group_security">Seguridad</string>
+    <string name="folder_group_smart_home">Hogar inteligente</string>
+    <string name="folder_group_health">Salud</string>
+    <string name="folder_group_shopping">Compras</string>
+    <string name="folder_group_entertainment">Entretenimiento</string>
+    <string name="folder_group_games">Juegos</string>
+    <string name="folder_group_ai_creative">IA y creatividad</string>
+    <string name="folder_group_work">Trabajo</string>
+    <string name="folder_group_tools">Herramientas</string>
 </resources>

@@ -46,6 +46,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -81,7 +82,10 @@ import com.ailauncher.app.domain.home.HomeBlock
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.appsOnHome
 import com.ailauncher.app.domain.home.dropCell
+import com.ailauncher.app.domain.home.folderTarget
+import com.ailauncher.app.domain.home.isSquarelyOnCell
 import com.ailauncher.app.domain.home.missingBlocks
 import com.ailauncher.app.domain.models.IconShape
 import com.ailauncher.app.domain.models.LauncherFont
@@ -92,6 +96,7 @@ import com.ailauncher.app.ui.home.AddAppsDialog
 import com.ailauncher.app.ui.home.EditBar
 import com.ailauncher.app.ui.home.EditableCell
 import com.ailauncher.app.ui.home.FolderDialog
+import com.ailauncher.app.ui.home.FolderSuggestionsDialog
 import com.ailauncher.app.ui.home.FolderTile
 import com.ailauncher.app.ui.home.GridSizeDialog
 import com.ailauncher.app.ui.home.HomeApps
@@ -146,6 +151,8 @@ fun HomeScreen(
     var showMenu by remember { mutableStateOf(false) }
     var openFolder by remember { mutableStateOf<Long?>(null) }
     var addingApps by remember { mutableStateOf(false) }
+    var addingToFolder by remember { mutableStateOf<Long?>(null) }
+    var suggestingFolders by remember { mutableStateOf(false) }
     var sizingGrid by remember { mutableStateOf(false) }
     val editRequested by viewModel.homeEditing.collectAsState()
     val editing = editRequested && !security.isLayoutLocked
@@ -304,11 +311,11 @@ fun HomeScreen(
         }
     }
 
-    /** Where the dragged item was let go: the dock if its middle is over it, else this page. */
-    fun drop(id: Long) {
-        val current = layout ?: return
-        val grid = gridCoordinates?.takeIf { it.isAttached } ?: return
-        val (zone, item) = current.find(id) ?: return
+    /** Where the dragged item would land: the dock if its middle is over it, else this page. */
+    fun landing(id: Long): Landing? {
+        val current = layout ?: return null
+        val grid = gridCoordinates?.takeIf { it.isAttached } ?: return null
+        val (zone, item) = current.find(id) ?: return null
         val dock = dockCoordinates?.takeIf { it.isAttached }
 
         fun cellOf(
@@ -316,7 +323,7 @@ fun HomeScreen(
             zoneId: String,
         ) = coordinates.size.width / current.columns.toFloat() to coordinates.size.height / current.rowsIn(zoneId).toFloat()
 
-        val from = if (zone == HomeLayout.DOCK) dock ?: return else grid
+        val from = if (zone == HomeLayout.DOCK) dock ?: return null else grid
         val (width, height) = cellOf(from, zone)
         val column = if (rtl) current.columns - item.x - item.spanX else item.x
         val start = from.positionInRoot() + Offset(column * width, item.y * height)
@@ -339,7 +346,25 @@ fun HomeScreen(
                 item.spanY,
                 rtl,
             )
-        viewModel.moveHomeItem(id, targetZone, x, y)
+        return Landing(targetZone, x, y, isSquarelyOnCell(local.x, local.y, targetWidth, targetHeight))
+    }
+
+    val newFolderName = stringResource(R.string.folder_default_name)
+
+    fun drop(id: Long) {
+        val to = landing(id) ?: return
+        viewModel.dropHomeItem(id, to.zone, to.x, to.y, to.squarely, newFolderName)
+    }
+
+    // The icon that would turn into a folder if the finger lifted now.
+    val currentLayout by rememberUpdatedState(layout)
+    val latestLanding by rememberUpdatedState(::landing)
+    val folderTargetId by remember {
+        derivedStateOf {
+            val id = drag.id ?: return@derivedStateOf null
+            val to = latestLanding(id)?.takeIf { it.squarely } ?: return@derivedStateOf null
+            currentLayout?.folderTarget(id, to.zone, to.x, to.y)?.id
+        }
     }
 
     @Composable
@@ -356,6 +381,7 @@ fun HomeScreen(
                 onDrop = { drop(item.id) },
                 onRemove = { viewModel.removeHomeItem(item.id) },
                 onResize = { spanX, spanY -> viewModel.resizeHomeItem(item.id, spanX, spanY) },
+                folderTarget = folderTargetId == item.id,
             ) { Item(item) }
         }
     }
@@ -429,6 +455,7 @@ fun HomeScreen(
             EditBar(
                 missingBlocks = current.missingBlocks(),
                 onAddApps = { addingApps = true },
+                onSuggestFolders = { suggestingFolders = true },
                 onAddWidget = { context.findLauncherActivity()?.launchWidgetPicker() },
                 onAddBlock = { viewModel.addBlock(it, pageId) },
                 onGridSize = { sizingGrid = true },
@@ -483,6 +510,19 @@ fun HomeScreen(
         }
     }
 
+    addingToFolder?.let { folderId ->
+        AddAppsDialog(appState.rankedApps, onDismiss = { addingToFolder = null }) { viewModel.addToHomeFolder(folderId, it) }
+    }
+    if (suggestingFolders) {
+        layout?.let { current ->
+            FolderSuggestionsDialog(
+                apps = appState.rankedApps,
+                taken = current.appsOnHome(),
+                onDismiss = { suggestingFolders = false },
+                onCreate = { viewModel.createHomeFolders(it, pageId) },
+            )
+        }
+    }
     if (addingApps) {
         AddAppsDialog(appState.rankedApps, onDismiss = { addingApps = false }) { viewModel.addAppsToHome(it, pageId) }
     }
@@ -494,7 +534,16 @@ fun HomeScreen(
 
     val folderItem = openFolder?.let { layout?.find(it)?.second }
     (folderItem?.content as? HomeContent.Folder)?.let { folder ->
-        FolderDialog(folder.name, homeApps.folder(folder), onDismiss = { openFolder = null }) { app ->
+        FolderDialog(
+            name = folder.name,
+            entries = homeApps.folderEntries(folder),
+            editable = !security.isLayoutLocked,
+            onRename = { viewModel.renameHomeFolder(folderItem.id, it) },
+            onMove = { app, beside -> viewModel.moveInHomeFolder(folderItem.id, app, beside) },
+            onTakeOut = { viewModel.removeFromHomeFolder(folderItem.id, it) },
+            onAddApps = { addingToFolder = folderItem.id },
+            onDismiss = { openFolder = null },
+        ) { app ->
             AppIcon(app, 56.dp, onLaunch = {
                 openFolder =
                     null
@@ -725,3 +774,10 @@ fun HomeAppItem(
         }
     }
 }
+
+private data class Landing(
+    val zone: String,
+    val x: Int,
+    val y: Int,
+    val squarely: Boolean,
+)

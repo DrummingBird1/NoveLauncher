@@ -572,4 +572,25 @@
     <string name="grid_rows">الصفوف</string>
     <string name="grid_size_refused">العناصر لا تتسع في هذا الحجم</string>
     <string name="action_resize">تغيير الحجم</string>
+    <string name="folder_default_name">مجلد</string>
+    <string name="folder_name">اسم المجلد</string>
+    <string name="folder_edit">تعديل</string>
+    <string name="folder_move_up">نقل %1$s إلى الأعلى</string>
+    <string name="folder_move_down">نقل %1$s إلى الأسفل</string>
+    <string name="folder_take_out">إخراج %1$s من المجلد</string>
+    <string name="suggest_folders">اقتراح مجلدات</string>
+    <string name="suggest_folders_none">لا توجد اقتراحات: التطبيقات القابلة للتجميع موجودة على الشاشة.</string>
+    <string name="suggest_folders_create">إنشاء</string>
+    <string name="folder_group_communication">التواصل</string>
+    <string name="folder_group_money">المال</string>
+    <string name="folder_group_transport">المواصلات</string>
+    <string name="folder_group_security">الأمان</string>
+    <string name="folder_group_smart_home">المنزل الذكي</string>
+    <string name="folder_group_health">الصحة</string>
+    <string name="folder_group_shopping">التسوق</string>
+    <string name="folder_group_entertainment">الترفيه</string>
+    <string name="folder_group_games">الألعاب</string>
+    <string name="folder_group_ai_creative">الذكاء والإبداع</string>
+    <string name="folder_group_work">العمل</string>
+    <string name="folder_group_tools">الأدوات</string>
 </resources>

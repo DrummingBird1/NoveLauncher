@@ -22,12 +22,18 @@ import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.add
 import com.ailauncher.app.domain.home.addApps
+import com.ailauncher.app.domain.home.addFolders
+import com.ailauncher.app.domain.home.addToFolder
 import com.ailauncher.app.domain.home.defaultRows
+import com.ailauncher.app.domain.home.drop
+import com.ailauncher.app.domain.home.holds
 import com.ailauncher.app.domain.home.migrateHome
-import com.ailauncher.app.domain.home.moveOrSwap
 import com.ailauncher.app.domain.home.ref
 import com.ailauncher.app.domain.home.regrid
 import com.ailauncher.app.domain.home.remove
+import com.ailauncher.app.domain.home.removeFromFolder
+import com.ailauncher.app.domain.home.renameFolder
+import com.ailauncher.app.domain.home.reorderInFolder
 import com.ailauncher.app.domain.home.resize
 import com.ailauncher.app.domain.home.resolve
 import com.ailauncher.app.domain.home.withoutApp
@@ -485,12 +491,51 @@ class LauncherViewModel
             _homeEditing.value = editing
         }
 
-        fun moveHomeItem(
+        fun dropHomeItem(
             id: Long,
             zone: String,
             x: Int,
             y: Int,
-        ) = editHome(onRefused = {}) { it.moveOrSwap(id, zone, x, y) }
+            squarely: Boolean,
+            newFolderName: String,
+        ) = editHome(onRefused = {}) { it.drop(id, zone, x, y, squarely, newFolderName) }
+
+        fun renameHomeFolder(
+            folderId: Long,
+            name: String,
+        ) = editHome(onRefused = {}) { it.renameFolder(folderId, name) }
+
+        fun moveInHomeFolder(
+            folderId: Long,
+            app: AppRef,
+            beside: AppRef,
+        ) = editHome(onRefused = {}) { layout ->
+            val apps = (layout.find(folderId)?.second?.content as? HomeContent.Folder)?.apps.orEmpty()
+            layout.reorderInFolder(folderId, apps.indexOf(app), apps.indexOf(beside))
+        }
+
+        /** Out of the folder and onto the page it is used from. */
+        fun removeFromHomeFolder(
+            folderId: Long,
+            app: AppRef,
+        ) {
+            val pageId = gridPageId()
+            editHome { it.removeFromFolder(folderId, app, placeOn = pageId) }
+        }
+
+        fun addToHomeFolder(
+            folderId: Long,
+            apps: List<AppRef>,
+        ) = editHome(onRefused = {}) { it.addToFolder(folderId, apps) }
+
+        fun createHomeFolders(
+            folders: List<HomeContent.Folder>,
+            pageId: String,
+        ) = editHome { layout ->
+            val (next, left) = layout.addFolders(pageId, folders)
+            if (left > 0) viewModelScope.launch { _toastRes.emit(com.ailauncher.app.R.string.home_no_room) }
+            next
+        }
 
         fun resizeHomeItem(
             id: Long,
@@ -513,11 +558,10 @@ class LauncherViewModel
         ) {
             editHome { layout ->
                 val next = layout.addApps(pageId, apps)
-                val placed = next.items(pageId).map { it.content }
                 // Some may not fit: keep what did. Either way say what happened, since the
                 // app was often added from a page where the result can't be seen.
                 val message =
-                    if (apps.all { HomeContent.App(it) in placed }) {
+                    if (apps.all { next.holds(pageId, it) }) {
                         com.ailauncher.app.R.string.added_to_home
                     } else {
                         com.ailauncher.app.R.string.home_no_room
