@@ -1,0 +1,95 @@
+package com.ailauncher.app.ui.home
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
+import com.ailauncher.app.domain.home.HomeItem
+import kotlin.math.roundToInt
+
+private val MAX_GRID_WIDTH = 600.dp
+private val MIN_CELL_HEIGHT = 64.dp
+private val SCROLLING_CELL_HEIGHT = 80.dp
+
+/**
+ * v11: a fixed [columns] × [rows] grid that draws each item over its cells, mirrored in
+ * right-to-left layouts. It fills the space it gets and doesn't scroll, except when cells
+ * would get too short to use (landscape on a phone).
+ */
+@Composable
+fun HomeGrid(
+    items: List<HomeItem>,
+    columns: Int,
+    rows: Int,
+    modifier: Modifier = Modifier,
+    content: @Composable (HomeItem) -> Unit,
+) {
+    BoxWithConstraints(modifier, contentAlignment = Alignment.TopCenter) {
+        val width = minOf(maxWidth, MAX_GRID_WIDTH)
+        val tooShort = maxHeight / rows < MIN_CELL_HEIGHT
+        val sizing =
+            if (tooShort) {
+                Modifier.verticalScroll(rememberScrollState()).width(width).height(SCROLLING_CELL_HEIGHT * rows)
+            } else {
+                Modifier.width(width).fillMaxHeight()
+            }
+        Layout(
+            modifier = sizing,
+            content = {
+                items.forEach { item ->
+                    key(item.id) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { content(item) }
+                    }
+                }
+            },
+        ) { measurables, constraints ->
+            val cellWidth = constraints.maxWidth / columns.toFloat()
+            val cellHeight = constraints.maxHeight / rows.toFloat()
+            val placeables =
+                measurables.mapIndexed { i, measurable ->
+                    measurable.measure(
+                        Constraints.fixed(
+                            (items[i].spanX * cellWidth).roundToInt(),
+                            (items[i].spanY * cellHeight).roundToInt(),
+                        ),
+                    )
+                }
+            layout(constraints.maxWidth, constraints.maxHeight) {
+                placeables.forEachIndexed { i, placeable ->
+                    placeable.placeRelative((items[i].x * cellWidth).roundToInt(), (items[i].y * cellHeight).roundToInt())
+                }
+            }
+        }
+    }
+}
+
+/** Shrinks content that is taller than its cells (a large clock) instead of cutting it off. */
+fun Modifier.scaleDownToFit(): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+        val scale =
+            if (constraints.hasBoundedHeight && placeable.height > constraints.maxHeight) {
+                constraints.maxHeight / placeable.height.toFloat()
+            } else {
+                1f
+            }
+        val height = if (constraints.hasBoundedHeight) constraints.maxHeight else placeable.height
+        layout(placeable.width, height) {
+            placeable.placeWithLayer(0, ((height - placeable.height) / 2f).roundToInt()) {
+                scaleX = scale
+                scaleY = scale
+            }
+        }
+    }

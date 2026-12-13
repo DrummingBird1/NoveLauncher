@@ -555,4 +555,7 @@
     <string name="quick_empty_tasks">No tasks</string>
     <string name="quick_empty_notes">No notes</string>
     <string name="quick_clear_done">Clear done</string>
+    <string name="home_menu_title">Home screen options</string>
+    <string name="home_no_room">No room on the home screen</string>
+    <string name="widget_unavailable">Widget unavailable. Tap to add it again</string>
 </resources>

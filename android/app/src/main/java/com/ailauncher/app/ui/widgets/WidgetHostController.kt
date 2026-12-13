@@ -35,7 +35,7 @@ import kotlin.math.ceil
 class WidgetHostController(
     private val activity: ComponentActivity,
     private val host: () -> AppWidgetHost,
-    private val onWidgetReady: (widgetId: Int, spanY: Int) -> Unit,
+    private val onWidgetReady: (widgetId: Int, spanY: Int, provider: String) -> Unit,
 ) {
     private var pendingId = AppWidgetManager.INVALID_APPWIDGET_ID
 
@@ -110,7 +110,7 @@ class WidgetHostController(
     ) {
         pendingId = AppWidgetManager.INVALID_APPWIDGET_ID
         val minHeightDp = info.minHeight / activity.resources.displayMetrics.density
-        onWidgetReady(id, ceil(minHeightDp / ROW_HEIGHT_DP).toInt().coerceIn(1, 4))
+        onWidgetReady(id, ceil(minHeightDp / ROW_HEIGHT_DP).toInt().coerceIn(1, 4), info.provider.flattenToString())
     }
 
     private fun release(id: Int) {
@@ -125,7 +125,7 @@ class WidgetHostController(
     }
 
     companion object {
-        /** One WidgetSlot.spanY unit, matching HomeScreen's WidgetView height. */
+        /** Roughly one grid row, to turn a widget's minimum height into rows. */
         const val ROW_HEIGHT_DP = 80f
         private const val REQUEST_CONFIGURE = 0x4E01
         private const val STATE_PENDING_ID = "widget_pending_id"

@@ -15,8 +15,18 @@ import com.ailauncher.app.data.ml.AppPredictionEngine
 import com.ailauncher.app.data.ml.SuggestionFeedbackRepository
 import com.ailauncher.app.data.update.UpdateChecker
 import com.ailauncher.app.domain.calendar.JewishDayInfo
+import com.ailauncher.app.domain.home.HomeBlock
+import com.ailauncher.app.domain.home.HomeContent
+import com.ailauncher.app.domain.home.HomeItem
+import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.add
+import com.ailauncher.app.domain.home.migrateHome
+import com.ailauncher.app.domain.home.ref
+import com.ailauncher.app.domain.home.remove
+import com.ailauncher.app.domain.home.resolve
 import com.ailauncher.app.domain.models.AdaptiveDisplaySettings
 import com.ailauncher.app.domain.models.AppCategory
+import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.domain.models.AppProfile
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.BackupDestination
@@ -31,8 +41,6 @@ import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.domain.models.SmartControlSettings
 import com.ailauncher.app.domain.models.SmartFolder
-import com.ailauncher.app.domain.models.WidgetSlot
-import com.ailauncher.app.domain.models.toggleDockApp
 import com.ailauncher.app.domain.search.SearchMatcher
 import com.ailauncher.app.domain.usecases.GetRankedAppsUseCase
 import com.ailauncher.app.security.AppLockManager
@@ -52,6 +60,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -59,6 +68,8 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -121,7 +132,10 @@ class LauncherViewModel
         val pagesSettings = settingsRepo.pagesFlow.stateIn(viewModelScope, SharingStarted.Eagerly, PagesSettings())
         val security = settingsRepo.securityFlow.stateIn(viewModelScope, SharingStarted.Eagerly, SecuritySettings())
         val backupSettings = settingsRepo.backupFlow.stateIn(viewModelScope, SharingStarted.Eagerly, BackupSettings())
-        val widgets = settingsRepo.widgetsFlow.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+        /** v11: the home grid; null until loaded, or until [ensureHomeLayout] has built it. */
+        val homeLayout: StateFlow<HomeLayout?> = settingsRepo.homeLayoutFlow.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+        private val homeMutex = Mutex()
         val newsSettings = settingsRepo.newsFlow.stateIn(viewModelScope, SharingStarted.Eagerly, NewsSettings())
         val hiddenApps = settingsRepo.hiddenAppsFlow.stateIn(viewModelScope, SharingStarted.Eagerly, HiddenAppsSettings())
         val smartControl = settingsRepo.smartControlFlow.stateIn(viewModelScope, SharingStarted.Eagerly, SmartControlSettings())
@@ -384,40 +398,111 @@ class LauncherViewModel
             }
         }
 
-        fun addWidget(
-            wid: Int,
-            spanY: Int = 2,
-            pid: String = "home",
+        // ── v11: the home grid ─────────────────────────────────────────────
+
+        /**
+         * Builds the grid once, from the pre-11 widgets and dock (or from nothing on a
+         * fresh install). [columns] and [rows] suit the current screen; [providerOf]
+         * names a widget id's provider, which only the UI can ask for.
+         */
+        fun ensureHomeLayout(
+            columns: Int,
+            rows: Int,
+            providerOf: (Int) -> String,
         ) {
             viewModelScope.launch {
-                settingsRepo.saveWidgets(
-                    widgets.value +
-                        WidgetSlot(widgetId = wid, pageId = pid, positionIndex = widgets.value.size, spanY = spanY.coerceIn(1, 4)),
-                )
+                homeMutex.withLock {
+                    if (settingsRepo.homeLayoutFlow.first() != null) return@withLock
+                    // The dock carries over only apps that are really there, so wait for the list.
+                    appState.first { !it.isLoading && it.rankedApps.isNotEmpty() }
+                    val widgetSlots = settingsRepo.widgetsFlow.first()
+                    val pages = settingsRepo.pagesFlow.first()
+                    val migrated =
+                        migrateHome(
+                            pages = pages,
+                            widgets = widgetSlots,
+                            columns = columns,
+                            rows = rows,
+                            present = dockablePackages(),
+                            providers = widgetSlots.associate { it.widgetId to providerOf(it.widgetId) },
+                        )
+                    if (migrated.overflowPageIds.isNotEmpty()) {
+                        val extra =
+                            migrated.overflowPageIds.mapIndexed { i, id ->
+                                LauncherPage(id, "${i + 2}", "home", isBuiltIn = false)
+                            }
+                        val after = pages.enabledPages.indexOfFirst { it.id == LauncherPage.HOME.id } + 1
+                        settingsRepo.savePages(
+                            pages.copy(
+                                enabledPages = pages.enabledPages.take(after) + extra + pages.enabledPages.drop(after),
+                                customPages = pages.customPages + extra,
+                            ),
+                        )
+                    }
+                    settingsRepo.saveHomeLayout(migrated.layout)
+                }
             }
         }
 
-        /** v10: also releases the widget id with the host — it used to leak on every removal. */
-        fun removeWidget(wid: Int) {
-            viewModelScope.launch { settingsRepo.saveWidgets(widgets.value.filter { it.widgetId != wid }) }
+        /** One edit at a time, each on the freshly stored grid. [change] returns null to refuse. */
+        private fun editHome(
+            onRefused: suspend () -> Unit = { _toastRes.emit(com.ailauncher.app.R.string.home_no_room) },
+            change: (HomeLayout) -> HomeLayout?,
+        ) {
+            viewModelScope.launch {
+                homeMutex.withLock {
+                    val current = settingsRepo.homeLayoutFlow.first() ?: return@withLock
+                    val next = change(current)
+                    if (next == null) onRefused() else settingsRepo.saveHomeLayout(next)
+                }
+            }
+        }
+
+        /** Every profile serial on this device, paused profiles included (see AppRef.resolve). */
+        fun profileSerials(): Set<Long> {
+            val state = appState.value
+            return buildSet {
+                state.profiles.forEach { add(it.userSerial) }
+                state.rankedApps.forEach { add(it.app.userSerial) }
+            }
+        }
+
+        fun addWidget(
+            widgetId: Int,
+            spanY: Int,
+            provider: String,
+        ) {
+            val page = currentPage.value.takeIf { it.id == LauncherPage.HOME.id || !it.isBuiltIn } ?: LauncherPage.HOME
+            val content = HomeContent.Widget(widgetId, provider)
+            editHome(
+                onRefused = {
+                    releaseWidget(widgetId)
+                    _toastRes.emit(com.ailauncher.app.R.string.home_no_room)
+                },
+            ) { layout ->
+                // Full width at the wanted height, else whatever smaller size still fits.
+                (spanY.coerceAtMost(layout.rows) downTo 1).firstNotNullOfOrNull { h ->
+                    (layout.columns downTo 2).firstNotNullOfOrNull { w -> layout.add(page.id, content, w, h) }
+                }
+            }
+        }
+
+        /** Takes an item off the home screen; a widget's id is released with it. */
+        fun removeHomeItem(id: Long) {
+            val widget =
+                homeLayout.value
+                    ?.find(id)
+                    ?.second
+                    ?.content as? HomeContent.Widget
+            editHome { it.remove(id) }
+            widget?.let { releaseWidget(it.widgetId) }
+        }
+
+        private fun releaseWidget(widgetId: Int) {
             try {
-                widgetHost.deleteAppWidgetId(wid)
+                widgetHost.deleteAppWidgetId(widgetId)
             } catch (e: Exception) {
                 Timber.w(e, "deleteAppWidgetId failed")
-            }
-        }
-
-        fun resizeWidget(
-            wid: Int,
-            spanX: Int,
-            spanY: Int,
-        ) {
-            viewModelScope.launch {
-                settingsRepo.saveWidgets(
-                    widgets.value.map {
-                        if (it.widgetId == wid) it.copy(spanX = spanX.coerceIn(1, 6), spanY = spanY.coerceIn(1, 4)) else it
-                    },
-                )
             }
         }
 
@@ -451,9 +536,24 @@ class LauncherViewModel
                 .filter { it.app.profile == AppProfile.PERSONAL }
                 .mapTo(HashSet()) { it.app.packageName }
 
-        /** Long-press → Pin to dock / Unpin. At most PageLayoutSettings.MAX_DOCK_APPS. */
-        fun toggleDockApp(p: String) {
-            viewModelScope.launch { settingsRepo.savePages(pagesSettings.value.toggleDockApp(p, dockablePackages())) }
+        /** The dock item showing [app], if any. */
+        fun dockItemFor(
+            layout: HomeLayout?,
+            app: AppInfo,
+        ): HomeItem? {
+            val serials = profileSerials()
+            val apps = listOf(app)
+            return layout?.dock?.firstOrNull { item ->
+                (item.content as? HomeContent.App)?.app?.resolve(apps, serials) != null
+            }
+        }
+
+        /** Long-press → Pin to dock / Unpin. */
+        fun toggleDockApp(app: AppInfo) {
+            editHome(onRefused = {}) { layout ->
+                val pinned = dockItemFor(layout, app)
+                if (pinned != null) layout.remove(pinned.id) else layout.add(HomeLayout.DOCK, HomeContent.App(app.ref))
+            }
         }
 
         fun completeOnboarding() {
@@ -500,7 +600,15 @@ class LauncherViewModel
         fun recordHomeImpressions() {
             val now = System.currentTimeMillis()
             if (now - lastImpressionAt < IMPRESSION_INTERVAL_MS) return
-            val shown = homeSuggestions(_appState.value.rankedApps, shabbatModeActive.value)
+            // As many as the grid's suggestion blocks have cells; none when there is no block.
+            val cells =
+                homeLayout.value
+                    ?.pages
+                    ?.values
+                    ?.flatten()
+                    ?.filter { it.content == HomeContent.Block(HomeBlock.SUGGESTIONS) }
+                    ?.maxOfOrNull { it.spanX * it.spanY } ?: 0
+            val shown = homeSuggestions(_appState.value.rankedApps, shabbatModeActive.value, cells)
             if (shown.isEmpty()) return
             lastImpressionAt = now
             viewModelScope.launch { feedback.recordImpressions(shown.map { it.app.packageName }, now) }

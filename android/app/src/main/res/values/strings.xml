@@ -605,4 +605,7 @@
     <string name="quick_empty_tasks">אין משימות</string>
     <string name="quick_empty_notes">אין הערות</string>
     <string name="quick_clear_done">נקה שהושלמו</string>
+    <string name="home_menu_title">אפשרויות מסך הבית</string>
+    <string name="home_no_room">אין מקום פנוי במסך הבית</string>
+    <string name="widget_unavailable">הווידג\'ט לא זמין. הקש להוספה מחדש</string>
 </resources>

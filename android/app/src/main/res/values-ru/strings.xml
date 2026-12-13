@@ -557,4 +557,7 @@
     <string name="quick_empty_tasks">Нет задач</string>
     <string name="quick_empty_notes">Нет заметок</string>
     <string name="quick_clear_done">Убрать выполненные</string>
+    <string name="home_menu_title">Параметры главного экрана</string>
+    <string name="home_no_room">На главном экране нет места</string>
+    <string name="widget_unavailable">Виджет недоступен. Нажмите, чтобы добавить снова</string>
 </resources>

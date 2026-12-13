@@ -58,23 +58,3 @@ fun PagesSettings.dockPackages(present: Set<String>): List<String> =
         .orEmpty()
         .filter { it in present }
         .distinct()
-
-/**
- * Pins [packageName] to the home dock or, if it's already there, unpins it.
- * Packages missing from [present] are dropped on the way, so an uninstalled or
- * hidden app can't hold a slot nobody can see. A full dock is returned unchanged.
- */
-fun PagesSettings.toggleDockApp(
-    packageName: String,
-    present: Set<String>,
-): PagesSettings {
-    val dock = dockPackages(present)
-    val next =
-        when {
-            packageName in dock -> dock - packageName
-            dock.size >= PageLayoutSettings.MAX_DOCK_APPS -> return this
-            else -> dock + packageName
-        }
-    val home = pageLayouts[LauncherPage.HOME.id] ?: PageLayoutSettings()
-    return copy(pageLayouts = pageLayouts + (LauncherPage.HOME.id to home.copy(dockApps = next)))
-}

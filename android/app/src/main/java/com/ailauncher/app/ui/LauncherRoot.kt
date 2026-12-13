@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
@@ -179,10 +177,24 @@ fun LauncherRoot(
             HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { pageIndex ->
                 val page = enabledPages.getOrNull(pageIndex)
                 when (page?.id) {
-                    "home" -> {
+                    "apps" -> {
+                        AppsScreen(viewModel = viewModel, gridColumns = effectiveColumns)
+                    }
+
+                    "news" -> {
+                        NewsScreen(newsSettings = newsSettings)
+                    }
+
+                    "personal" -> {
+                        PersonalZoneScreen(viewModel = viewModel)
+                    }
+
+                    // v11: Home and the user's own pages are grid pages.
+                    else -> {
                         HomeScreen(
                             viewModel = viewModel,
-                            gridColumns = effectiveColumns,
+                            pageId = page?.id ?: "home",
+                            bottomInset = !showNavBar,
                             onSwipeUp =
                                 if (gestures && smartControl.swipeUpAppDrawer) {
                                     {
@@ -207,28 +219,6 @@ fun LauncherRoot(
                                 },
                             onOpenSearch = { showGlobalSearch = true },
                         )
-                    }
-
-                    "apps" -> {
-                        AppsScreen(viewModel = viewModel, gridColumns = effectiveColumns)
-                    }
-
-                    "news" -> {
-                        NewsScreen(newsSettings = newsSettings)
-                    }
-
-                    "personal" -> {
-                        PersonalZoneScreen(viewModel = viewModel)
-                    }
-
-                    else -> {
-                        Box(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
-                            Text(
-                                page?.localizedName(context) ?: "",
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = MaterialTheme.colorScheme.onBackground,
-                            )
-                        }
                     }
                 }
             }

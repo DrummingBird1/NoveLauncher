@@ -559,4 +559,7 @@
     <string name="quick_empty_tasks">لا توجد مهام</string>
     <string name="quick_empty_notes">لا توجد ملاحظات</string>
     <string name="quick_clear_done">مسح المكتملة</string>
+    <string name="home_menu_title">خيارات الشاشة الرئيسية</string>
+    <string name="home_no_room">لا يوجد مكان في الشاشة الرئيسية</string>
+    <string name="widget_unavailable">الأداة غير متاحة. اضغط لإضافتها من جديد</string>
 </resources>

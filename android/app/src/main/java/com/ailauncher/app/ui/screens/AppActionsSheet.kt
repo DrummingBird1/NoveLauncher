@@ -29,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,10 +40,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import com.ailauncher.app.R
+import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.freeSpot
 import com.ailauncher.app.domain.models.AppProfile
-import com.ailauncher.app.domain.models.PageLayoutSettings
 import com.ailauncher.app.domain.models.RankedApp
-import com.ailauncher.app.domain.models.dockPackages
 import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.LocalAppLauncher
 import com.ailauncher.app.ui.findLauncherActivity
@@ -71,7 +70,9 @@ fun AppActionsSheet(
     val app = target.app
     val pages by viewModel.pagesSettings.collectAsState()
     val security by viewModel.security.collectAsState()
-    val dock = remember(pages) { pages.dockPackages(viewModel.dockablePackages()) }
+    val homeLayout by viewModel.homeLayout.collectAsState()
+    val pinned = viewModel.dockItemFor(homeLayout, app) != null
+    val dockFull = homeLayout?.freeSpot(HomeLayout.DOCK) == null
 
     val shortcuts by produceState(emptyList<Pair<ShortcutInfo, ImageBitmap?>>(), app.key) {
         value =
@@ -116,19 +117,19 @@ fun AppActionsSheet(
                 HorizontalDivider(Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.surfaceVariant)
             }
 
-            // The dock only shows personal-profile apps (HomeScreen), so only they get the row.
-            if (app.profile == AppProfile.PERSONAL && !security.isLayoutLocked) {
+            // Private Space apps never appear on the home screen or the dock.
+            if (app.profile != AppProfile.PRIVATE && !security.isLayoutLocked) {
                 when {
-                    app.packageName in dock -> {
+                    pinned -> {
                         ActionRow(Icons.Rounded.PushPin, stringResource(R.string.action_unpin_dock)) {
-                            viewModel.toggleDockApp(app.packageName)
+                            viewModel.toggleDockApp(app)
                             onDismiss()
                         }
                     }
 
-                    dock.size < PageLayoutSettings.MAX_DOCK_APPS -> {
+                    !dockFull -> {
                         ActionRow(Icons.Rounded.PushPin, stringResource(R.string.action_pin_dock)) {
-                            viewModel.toggleDockApp(app.packageName)
+                            viewModel.toggleDockApp(app)
                             onDismiss()
                         }
                     }
@@ -136,7 +137,7 @@ fun AppActionsSheet(
                     else -> {
                         ActionRow(
                             Icons.Rounded.PushPin,
-                            stringResource(R.string.dock_full, PageLayoutSettings.MAX_DOCK_APPS),
+                            stringResource(R.string.dock_full, HomeLayout.DOCK_ROWS * (homeLayout?.columns ?: HomeLayout.DEFAULT_COLUMNS)),
                             enabled = false,
                         ) {}
                     }

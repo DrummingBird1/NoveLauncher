@@ -555,4 +555,7 @@
     <string name="quick_empty_tasks">Keine Aufgaben</string>
     <string name="quick_empty_notes">Keine Notizen</string>
     <string name="quick_clear_done">Erledigte löschen</string>
+    <string name="home_menu_title">Optionen für den Startbildschirm</string>
+    <string name="home_no_room">Kein Platz auf dem Startbildschirm</string>
+    <string name="widget_unavailable">Widget nicht verfügbar. Zum erneuten Hinzufügen tippen</string>
 </resources>
