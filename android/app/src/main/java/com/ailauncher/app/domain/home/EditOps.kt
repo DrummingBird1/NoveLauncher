@@ -178,6 +178,22 @@ fun widgetSpan(
     max: Int,
 ): Int = ceil(minDp / cellDp).toInt().coerceIn(1, max)
 
+/**
+ * The sizes to try for a new item wanting [spanX] by [spanY], largest area first and, at
+ * the same area, the squarer then wider one, so a crowded page doesn't leave it a one-cell sliver.
+ */
+fun sizesUpTo(
+    spanX: Int,
+    spanY: Int,
+): List<Pair<Int, Int>> =
+    (1..spanX)
+        .flatMap { w -> (1..spanY).map { h -> w to h } }
+        .sortedWith(
+            compareByDescending<Pair<Int, Int>> {
+                it.first * it.second
+            }.thenByDescending { minOf(it.first, it.second) }.thenByDescending { it.first },
+        )
+
 /** Rows a built-in block takes when it is put back; all of them span the full width. */
 val HomeBlock.defaultRows: Int
     get() =

@@ -1,5 +1,6 @@
 package com.ailauncher.app.ui.widgets
 
+import android.content.pm.LauncherApps
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -62,13 +63,14 @@ fun WidgetPickerDialog(
     columns: Int,
     rows: Int,
     cellHeightDp: Float,
+    excluded: Set<String>,
     onDismiss: () -> Unit,
     onPick: (WidgetOption) -> Unit,
 ) {
     val context = LocalContext.current
     val cellWidthDp = minOf(LocalConfiguration.current.screenWidthDp, MAX_GRID_WIDTH_DP) / columns.toFloat()
-    val catalog by produceState<List<WidgetOption>?>(null, profiles, columns, rows, cellWidthDp) {
-        value = withContext(Dispatchers.IO) { loadWidgetCatalog(context, profiles, columns, rows, cellWidthDp, cellHeightDp) }
+    val catalog by produceState<List<WidgetOption>?>(null, profiles, columns, rows, cellWidthDp, excluded) {
+        value = withContext(Dispatchers.IO) { loadWidgetCatalog(context, profiles, columns, rows, cellWidthDp, cellHeightDp, excluded) }
     }
     var query by rememberSaveable { mutableStateOf("") }
     var openApp by rememberSaveable { mutableStateOf<String?>(null) }
@@ -132,7 +134,9 @@ private fun AppRow(
     val context = LocalContext.current
     val info = options.first().info
     val icon by rememberDrawable(info.provider.packageName + info.profile) {
-        context.packageManager.getApplicationIcon(info.provider.packageName)
+        // Through LauncherApps: a work app need not exist in the personal profile.
+        val app = context.getSystemService(LauncherApps::class.java).getApplicationInfo(info.provider.packageName, 0, info.profile)
+        context.packageManager.getUserBadgedIcon(app.loadIcon(context.packageManager), info.profile)
     }
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp),

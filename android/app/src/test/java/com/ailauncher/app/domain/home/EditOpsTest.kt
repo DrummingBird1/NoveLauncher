@@ -117,6 +117,13 @@ class EditOpsTest {
         assertEquals(5, widgetSpan(900f, 80f, 5))
     }
 
+    @Test fun `smaller widget sizes go by area then squareness`() {
+        assertEquals(listOf(2 to 2, 2 to 1, 1 to 2, 1 to 1), sizesUpTo(2, 2))
+        val sizes = sizesUpTo(4, 2)
+        assertEquals(4 to 2, sizes.first())
+        assertEquals(true, sizes.indexOf(4 to 1) < sizes.indexOf(1 to 2))
+    }
+
     @Test fun `missing blocks are the ones on no page`() {
         val layout = two.add("custom_1", HomeContent.Block(HomeBlock.SEARCH), 5, 1)!!
         assertEquals(listOf(HomeBlock.CLOCK, HomeBlock.SUGGESTIONS), layout.missingBlocks())

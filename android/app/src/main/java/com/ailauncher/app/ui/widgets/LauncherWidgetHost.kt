@@ -4,7 +4,6 @@ import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
-import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -41,7 +40,6 @@ class LongPressWidgetView(
         Runnable {
             val action = onLongPress ?: return@Runnable
             fired = true
-            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
             action()
         }
 

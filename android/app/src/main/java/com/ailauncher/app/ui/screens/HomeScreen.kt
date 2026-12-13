@@ -140,6 +140,7 @@ fun HomeScreen(
     onOpenSearch: () -> Unit = {},
 ) {
     val appState by viewModel.appState.collectAsState()
+    val hidden by viewModel.hiddenApps.collectAsState()
     val appearance by viewModel.appearance.collectAsState()
     val layout by viewModel.homeLayout.collectAsState()
     val security by viewModel.security.collectAsState()
@@ -251,7 +252,15 @@ fun HomeScreen(
                                 pickingWidget = true
                             }
                         },
-                        onLongPress = { if (!security.isLayoutLocked) viewModel.setHomeEditing(true) },
+                        onLongPress =
+                            if (security.isLayoutLocked) {
+                                null
+                            } else {
+                                {
+                                    if (smartControl.hapticFeedback) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    viewModel.setHomeEditing(true)
+                                }
+                            },
                     )
                 }
 
@@ -537,6 +546,7 @@ fun HomeScreen(
                 columns = current.columns,
                 rows = current.rows,
                 cellHeightDp = ROW_HEIGHT_DP.toFloat(),
+                excluded = hidden.hiddenPackages + hidden.privateFolderPackages,
                 onDismiss = { pickingWidget = false },
                 onPick = {
                     pickingWidget = false

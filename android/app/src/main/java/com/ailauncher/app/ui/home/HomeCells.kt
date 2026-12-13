@@ -32,7 +32,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -158,10 +157,9 @@ fun SearchBlock(
 fun HomeWidget(
     widgetId: Int,
     onUnavailable: () -> Unit,
-    onLongPress: () -> Unit,
+    onLongPress: (() -> Unit)?,
 ) {
     val host = LocalAppWidgetHost.current
-    val latestOnLongPress by rememberUpdatedState(onLongPress)
     val context = LocalContext.current
     val density = LocalDensity.current
     val info = remember(widgetId) { AppWidgetManager.getInstance(context).getAppWidgetInfo(widgetId) }
@@ -191,10 +189,11 @@ fun HomeWidget(
                 host.createView(ctx, widgetId, info).apply {
                     layoutParams =
                         FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
-                    (this as? LongPressWidgetView)?.onLongPress = { latestOnLongPress() }
                 }
             },
             update = { view ->
+                // None while the layout is locked, so a slow tap still reaches the widget.
+                (view as? LongPressWidgetView)?.onLongPress = onLongPress
                 val (w, h) = sizeDp ?: return@AndroidView
                 val hostView = view as AppWidgetHostView
                 try {

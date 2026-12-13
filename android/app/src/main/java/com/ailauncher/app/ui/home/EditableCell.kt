@@ -98,8 +98,8 @@ fun EditableCell(
     var size by remember { mutableStateOf(IntSize.Zero) }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val resizable = item.content is HomeContent.Widget || item.content is HomeContent.Block
-    // Leaving mid-drag (Home pressed, app uninstalled) cancels nothing by itself.
-    DisposableEffect(item.id) { onDispose { drag.end(item.id) } }
+    // Leaving mid-drag (edit mode closed, app uninstalled) cancels nothing by itself.
+    DisposableEffect(item.id, editing) { onDispose { drag.end(item.id) } }
     Box(
         Modifier
             .fillMaxSize()

@@ -13,7 +13,7 @@ import timber.log.Timber
 
 /**
  * v11: the widgets of the personal and work profiles, sorted by app. Private Space widgets
- * are left out: the home screen never shows anything from there.
+ * and those of [excluded] packages (hidden, or in the personal zone) are left out.
  */
 fun loadWidgetCatalog(
     context: Context,
@@ -22,6 +22,7 @@ fun loadWidgetCatalog(
     rows: Int,
     cellWidthDp: Float,
     cellHeightDp: Float,
+    excluded: Set<String>,
 ): List<WidgetOption> {
     val manager = AppWidgetManager.getInstance(context)
     val userManager = context.getSystemService(UserManager::class.java)
@@ -42,7 +43,8 @@ fun loadWidgetCatalog(
                 Timber.w(e, "Widgets of a profile could not be listed")
                 emptyList()
             }
-        }.map { info ->
+        }.filterNot { it.provider.packageName in excluded }
+        .map { info ->
             val pkg = info.provider.packageName
             val appName =
                 try {

@@ -36,6 +36,7 @@ import com.ailauncher.app.domain.home.renameFolder
 import com.ailauncher.app.domain.home.reorderInFolder
 import com.ailauncher.app.domain.home.resize
 import com.ailauncher.app.domain.home.resolve
+import com.ailauncher.app.domain.home.sizesUpTo
 import com.ailauncher.app.domain.home.withoutApp
 import com.ailauncher.app.domain.home.withoutPagesExcept
 import com.ailauncher.app.domain.models.AdaptiveDisplaySettings
@@ -617,9 +618,8 @@ class LauncherViewModel
                 },
             ) { layout ->
                 // The size the list showed, else whatever smaller size still fits.
-                (spanY.coerceIn(1, layout.rows) downTo 1).firstNotNullOfOrNull { h ->
-                    (spanX.coerceIn(1, layout.columns) downTo 1).firstNotNullOfOrNull { w -> layout.add(pageId, content, w, h) }
-                }
+                sizesUpTo(spanX.coerceIn(1, layout.columns), spanY.coerceIn(1, layout.rows))
+                    .firstNotNullOfOrNull { (w, h) -> layout.add(pageId, content, w, h) }
             }
         }
 
