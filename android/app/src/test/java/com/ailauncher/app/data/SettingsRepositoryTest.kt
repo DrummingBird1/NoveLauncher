@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ApplicationProvider
+import com.ailauncher.app.R
 import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeBlock
 import com.ailauncher.app.domain.home.HomeContent
@@ -241,6 +242,20 @@ class SettingsRepositoryTest {
             repo.saveHomeLayout(HomeLayout().add("home", HomeContent.Block(HomeBlock.CLOCK), 5, 2)!!)
             assertTrue(repo.importAllSettings(old))
             assertNull(repo.homeLayoutFlow.first())
+        }
+
+    @Test fun `a page name is not tied to a stored resource id`() =
+        runBlocking {
+            ds.edit {
+                it[stringPreferencesKey("pages")] =
+                    """{"enabledPages":[{"id":"apps","displayName":"Apps","iconName":"apps","displayNameRes":2131755459}]}"""
+            }
+            val page =
+                repo.pagesFlow
+                    .first()
+                    .enabledPages
+                    .single()
+            assertEquals(R.string.page_apps, page.displayNameRes)
         }
 
     @Test fun `an unreadable grid falls back to the previous one and is kept aside`() =
