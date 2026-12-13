@@ -85,6 +85,7 @@ fun EditableCell(
     onDrop: () -> Unit,
     onRemove: () -> Unit,
     onResize: (spanX: Int, spanY: Int) -> Unit,
+    folderTarget: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val latestItem by rememberUpdatedState(item)
@@ -127,7 +128,15 @@ fun EditableCell(
             Modifier
                 .matchParentSize()
                 .padding(2.dp)
-                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
+                // A thick, filled outline says "let go and this becomes a folder".
+                .border(
+                    if (folderTarget) 3.dp else 1.dp,
+                    MaterialTheme.colorScheme.primary.copy(alpha = if (folderTarget) 1f else 0.6f),
+                    RoundedCornerShape(14.dp),
+                ).background(
+                    MaterialTheme.colorScheme.primary.copy(alpha = if (folderTarget) 0.25f else 0f),
+                    RoundedCornerShape(14.dp),
+                )
                 // Swallows taps on their way to the content below.
                 .pointerInput(Unit) {
                     awaitPointerEventScope {

@@ -78,6 +78,30 @@ class EditOpsTest {
         assertEquals(1, result.items(page).count { it.content == app("a") })
     }
 
+    @Test fun `dropping squarely on an icon makes a folder`() {
+        val result = two.drop(1, page, 1, 0, squarely = true, newFolderName = "New")!!
+        val folder = result.items(page).single()
+        assertEquals(HomeContent.Folder("New", listOf(AppRef("b"), AppRef("a"))), folder.content)
+        assertEquals(1, folder.x)
+    }
+
+    @Test fun `dropping off-centre on an icon swaps instead`() {
+        val result = two.drop(1, page, 1, 0, squarely = false, newFolderName = "New")!!
+        assertEquals(Triple(page, 1, 0), result.at(1))
+        assertEquals(Triple(page, 0, 0), result.at(2))
+    }
+
+    @Test fun `a widget is never a folder target`() {
+        val layout = two.add(page, HomeContent.Widget(7), 1, 1, at = 0 to 1)!!
+        assertNull(layout.folderTarget(1, page, 0, 1))
+        assertNull(layout.folderTarget(3, page, 0, 0))
+    }
+
+    @Test fun `a drop is square only near a cell`() {
+        assertEquals(true, isSquarelyOnCell(110f, 190f, 100f, 100f))
+        assertEquals(false, isSquarelyOnCell(140f, 200f, 100f, 100f))
+    }
+
     @Test fun `missing blocks are the ones on no page`() {
         val layout = two.add("custom_1", HomeContent.Block(HomeBlock.SEARCH), 5, 1)!!
         assertEquals(listOf(HomeBlock.CLOCK, HomeBlock.SUGGESTIONS), layout.missingBlocks())

@@ -54,6 +54,7 @@ import com.ailauncher.app.ui.LocalIconCache
 fun EditBar(
     missingBlocks: List<HomeBlock>,
     onAddApps: () -> Unit,
+    onSuggestFolders: () -> Unit,
     onAddWidget: () -> Unit,
     onAddBlock: (HomeBlock) -> Unit,
     onGridSize: () -> Unit,
@@ -85,6 +86,7 @@ fun EditBar(
                     )
                 }
                 Entry(R.string.add_apps, onAddApps)
+                Entry(R.string.suggest_folders, onSuggestFolders)
                 Entry(R.string.action_widgets, onAddWidget)
                 missingBlocks.forEach { block -> Entry(block.label) { onAddBlock(block) } }
             }

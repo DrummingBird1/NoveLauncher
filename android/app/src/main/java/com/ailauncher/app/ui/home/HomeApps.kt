@@ -1,5 +1,6 @@
 package com.ailauncher.app.ui.home
 
+import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.resolve
 import com.ailauncher.app.domain.models.RankedApp
@@ -18,6 +19,9 @@ class HomeApps(
 
     fun app(content: HomeContent.App): RankedApp? = content.app.resolve(apps, profileSerials)?.let { byKey[it.key] }
 
-    fun folder(content: HomeContent.Folder): List<RankedApp> =
-        content.apps.mapNotNull { ref -> ref.resolve(apps, profileSerials)?.let { byKey[it.key] } }
+    fun folder(content: HomeContent.Folder): List<RankedApp> = folderEntries(content).map { it.second }
+
+    /** The folder's apps that can be shown, each with the stored entry it came from. */
+    fun folderEntries(content: HomeContent.Folder): List<Pair<AppRef, RankedApp>> =
+        content.apps.mapNotNull { ref -> ref.resolve(apps, profileSerials)?.let { byKey[it.key] }?.let { ref to it } }
 }

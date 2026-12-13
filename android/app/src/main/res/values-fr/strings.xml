@@ -569,4 +569,25 @@
     <string name="grid_rows">Lignes</string>
     <string name="grid_size_refused">Les éléments ne tiennent pas dans cette taille</string>
     <string name="action_resize">Redimensionner</string>
+    <string name="folder_default_name">Dossier</string>
+    <string name="folder_name">Nom du dossier</string>
+    <string name="folder_edit">Modifier</string>
+    <string name="folder_move_up">Monter %1$s</string>
+    <string name="folder_move_down">Descendre %1$s</string>
+    <string name="folder_take_out">Sortir %1$s du dossier</string>
+    <string name="suggest_folders">Proposer des dossiers</string>
+    <string name="suggest_folders_none">Aucune proposition : les applications à regrouper sont déjà à l’écran.</string>
+    <string name="suggest_folders_create">Créer</string>
+    <string name="folder_group_communication">Communication</string>
+    <string name="folder_group_money">Argent</string>
+    <string name="folder_group_transport">Transport</string>
+    <string name="folder_group_security">Sécurité</string>
+    <string name="folder_group_smart_home">Maison connectée</string>
+    <string name="folder_group_health">Santé</string>
+    <string name="folder_group_shopping">Achats</string>
+    <string name="folder_group_entertainment">Divertissement</string>
+    <string name="folder_group_games">Jeux</string>
+    <string name="folder_group_ai_creative">IA et création</string>
+    <string name="folder_group_work">Travail</string>
+    <string name="folder_group_tools">Outils</string>
 </resources>

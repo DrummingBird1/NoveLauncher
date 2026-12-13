@@ -568,4 +568,25 @@
     <string name="grid_rows">Rows</string>
     <string name="grid_size_refused">The items don\'t fit in that size</string>
     <string name="action_resize">Resize</string>
+    <string name="folder_default_name">Folder</string>
+    <string name="folder_name">Folder name</string>
+    <string name="folder_edit">Edit</string>
+    <string name="folder_move_up">Move %1$s up</string>
+    <string name="folder_move_down">Move %1$s down</string>
+    <string name="folder_take_out">Take %1$s out of the folder</string>
+    <string name="suggest_folders">Suggest folders</string>
+    <string name="suggest_folders_none">No suggestions: the apps that could be grouped are already on the screen.</string>
+    <string name="suggest_folders_create">Create</string>
+    <string name="folder_group_communication">Communication</string>
+    <string name="folder_group_money">Money</string>
+    <string name="folder_group_transport">Transport</string>
+    <string name="folder_group_security">Security</string>
+    <string name="folder_group_smart_home">Smart home</string>
+    <string name="folder_group_health">Health</string>
+    <string name="folder_group_shopping">Shopping</string>
+    <string name="folder_group_entertainment">Entertainment</string>
+    <string name="folder_group_games">Games</string>
+    <string name="folder_group_ai_creative">AI and creativity</string>
+    <string name="folder_group_work">Work</string>
+    <string name="folder_group_tools">Tools</string>
 </resources>
