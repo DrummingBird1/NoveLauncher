@@ -4,11 +4,11 @@
 
     <string name="whats_new_title">Novedades</string>
     <string-array name="whats_new_items">
-        <item>Reloj en tres estilos: digital, analógico y minimalista</item>
-        <item>Fija apps en el dock con una pulsación larga</item>
-        <item>Las fuentes elegidas ahora se aplican de verdad en toda la interfaz</item>
-        <item>El selector de idioma funciona también en Android 8–12</item>
-        <item>La ubicación aproximada se pide en contexto — para el tiempo y los horarios de Shabat</item>
+        <item>La pantalla de inicio es tuya: arrastra, cambia el tamaño y quita lo que quieras</item>
+        <item>Crea tus carpetas o deja que la aplicación las proponga</item>
+        <item>Widgets de cualquier tamaño, desde una lista nueva con vista previa</item>
+        <item>Las aplicaciones pueden fijar accesos directos y widgets en el inicio</item>
+        <item>Un dock de hasta diez elementos, carpetas incluidas</item>
     </string-array>
 
     <string name="page_home">Inicio</string>
@@ -598,4 +598,12 @@
     <string name="pin_locked">El diseño de la pantalla de inicio está bloqueado</string>
     <string name="pin_failed">No se pudo añadir a la pantalla de inicio</string>
     <string name="shortcut_unavailable">Este acceso directo no está disponible</string>
+    <string name="action_nudge_up">Subir</string>
+    <string name="action_nudge_down">Bajar</string>
+    <string name="action_nudge_left">Mover a la izquierda</string>
+    <string name="action_nudge_right">Mover a la derecha</string>
+    <string name="action_wider">Ensanchar</string>
+    <string name="action_narrower">Estrechar</string>
+    <string name="action_taller">Hacer más alto</string>
+    <string name="action_shorter">Hacer más bajo</string>
 </resources>

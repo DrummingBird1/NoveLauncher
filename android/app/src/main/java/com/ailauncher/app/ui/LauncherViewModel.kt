@@ -29,6 +29,7 @@ import com.ailauncher.app.domain.home.defaultRows
 import com.ailauncher.app.domain.home.drop
 import com.ailauncher.app.domain.home.holds
 import com.ailauncher.app.domain.home.migrateHome
+import com.ailauncher.app.domain.home.nudge
 import com.ailauncher.app.domain.home.ref
 import com.ailauncher.app.domain.home.regrid
 import com.ailauncher.app.domain.home.remove
@@ -500,6 +501,12 @@ class LauncherViewModel
             squarely: Boolean,
             newFolderName: String,
         ) = editHome(onRefused = {}) { it.drop(id, zone, x, y, squarely, newFolderName) }
+
+        fun nudgeHomeItem(
+            id: Long,
+            dx: Int,
+            dy: Int,
+        ) = editHome { it.nudge(id, dx, dy) }
 
         fun renameHomeFolder(
             folderId: Long,

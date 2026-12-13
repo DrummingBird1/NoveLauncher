@@ -34,7 +34,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
@@ -89,6 +92,8 @@ fun EditableCell(
     onDrop: () -> Unit,
     onRemove: () -> Unit,
     onResize: (spanX: Int, spanY: Int) -> Unit,
+    label: String,
+    onNudge: (dx: Int, dy: Int) -> Unit,
     folderTarget: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -133,8 +138,15 @@ fun EditableCell(
             },
         contentAlignment = Alignment.Center,
     ) {
-        content()
+        // Arranging, a screen reader meets the item once, with its actions; the content's
+        // own click would launch it straight through the cover.
+        Box(
+            Modifier.matchParentSize().then(if (editing) Modifier.clearAndSetSemantics {} else Modifier),
+            contentAlignment = Alignment.Center,
+            content = content,
+        )
         if (!editing) return@Box
+        val actions = editActions(item, resizable, rtl, onRemove, onNudge, onResize)
         Box(
             Modifier
                 .matchParentSize()
@@ -147,7 +159,10 @@ fun EditableCell(
                 ).background(
                     MaterialTheme.colorScheme.primary.copy(alpha = if (folderTarget) 0.25f else 0f),
                     RoundedCornerShape(14.dp),
-                )
+                ).semantics {
+                    contentDescription = label
+                    customActions = actions
+                }
                 // Swallows taps on their way to the content below.
                 .pointerInput(Unit) {
                     awaitPointerEventScope {
@@ -214,6 +229,42 @@ fun EditableCell(
             }
         }
     }
+}
+
+/** What a screen reader offers instead of dragging. Left and right are the screen's. */
+@Composable
+private fun editActions(
+    item: HomeItem,
+    resizable: Boolean,
+    rtl: Boolean,
+    onRemove: () -> Unit,
+    onNudge: (dx: Int, dy: Int) -> Unit,
+    onResize: (spanX: Int, spanY: Int) -> Unit,
+): List<CustomAccessibilityAction> {
+    fun action(
+        name: String,
+        run: () -> Unit,
+    ) = CustomAccessibilityAction(name) {
+        run()
+        true
+    }
+    val toStart = if (rtl) 1 else -1
+    val moves =
+        listOf(
+            action(stringResource(R.string.action_nudge_up)) { onNudge(0, -1) },
+            action(stringResource(R.string.action_nudge_down)) { onNudge(0, 1) },
+            action(stringResource(R.string.action_nudge_left)) { onNudge(toStart, 0) },
+            action(stringResource(R.string.action_nudge_right)) { onNudge(-toStart, 0) },
+            action(stringResource(R.string.action_remove), onRemove),
+        )
+    if (!resizable) return moves
+    return moves +
+        listOf(
+            action(stringResource(R.string.action_wider)) { onResize(item.spanX + 1, item.spanY) },
+            action(stringResource(R.string.action_narrower)) { onResize(item.spanX - 1, item.spanY) },
+            action(stringResource(R.string.action_taller)) { onResize(item.spanX, item.spanY + 1) },
+            action(stringResource(R.string.action_shorter)) { onResize(item.spanX, item.spanY - 1) },
+        )
 }
 
 /** Stands in, while editing, for an app or folder that can't be shown right now, so it can be removed. */

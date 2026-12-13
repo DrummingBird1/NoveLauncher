@@ -4,11 +4,11 @@
 
     <string name="whats_new_title">Что нового</string>
     <string-array name="whats_new_items">
-        <item>Часы в трёх стилях: цифровые, аналоговые и минимальные</item>
-        <item>Закрепляйте приложения в доке долгим нажатием</item>
-        <item>Выбранные шрифты теперь действительно применяются во всём интерфейсе</item>
-        <item>Выбор языка работает и на Android 8–12</item>
-        <item>Примерное местоположение запрашивается по ситуации — для погоды и времени шаббата</item>
+        <item>Главный экран ваш: перетаскивайте, меняйте размер и убирайте всё</item>
+        <item>Создавайте свои папки или попросите приложение предложить их</item>
+        <item>Виджеты любого размера из нового списка с предпросмотром</item>
+        <item>Приложения могут закреплять ярлыки и виджеты на главном экране</item>
+        <item>Док до десяти элементов, включая папки</item>
     </string-array>
 
     <string name="page_home">Главная</string>
@@ -599,4 +599,12 @@
     <string name="pin_locked">Расположение главного экрана заблокировано</string>
     <string name="pin_failed">Не удалось добавить на главный экран</string>
     <string name="shortcut_unavailable">Этот ярлык недоступен</string>
+    <string name="action_nudge_up">Переместить вверх</string>
+    <string name="action_nudge_down">Переместить вниз</string>
+    <string name="action_nudge_left">Переместить влево</string>
+    <string name="action_nudge_right">Переместить вправо</string>
+    <string name="action_wider">Сделать шире</string>
+    <string name="action_narrower">Сделать уже</string>
+    <string name="action_taller">Сделать выше</string>
+    <string name="action_shorter">Сделать ниже</string>
 </resources>

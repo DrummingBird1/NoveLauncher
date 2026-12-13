@@ -4,11 +4,11 @@
 
     <string name="whats_new_title">Nouveautés</string>
     <string-array name="whats_new_items">
-        <item>Horloge en trois styles : numérique, analogique et minimale</item>
-        <item>Épinglez des applis au dock par appui long</item>
-        <item>Les polices choisies s\'appliquent enfin à toute l\'interface</item>
-        <item>Le choix de la langue fonctionne aussi sous Android 8–12</item>
-        <item>La position approximative est demandée en contexte — pour la météo et les horaires du Chabbat</item>
+        <item>L\'écran d\'accueil est à vous : déplacez, redimensionnez, retirez</item>
+        <item>Créez vos dossiers, ou laissez l\'application les proposer</item>
+        <item>Des widgets à toutes les tailles, dans une nouvelle liste avec aperçus</item>
+        <item>Les applications peuvent épingler raccourcis et widgets sur l\'accueil</item>
+        <item>Un dock jusqu\'à dix éléments, dossiers compris</item>
     </string-array>
 
     <string name="page_home">Accueil</string>
@@ -598,4 +598,12 @@
     <string name="pin_locked">La disposition de l\'écran d\'accueil est verrouillée</string>
     <string name="pin_failed">Impossible d\'ajouter à l\'écran d\'accueil</string>
     <string name="shortcut_unavailable">Ce raccourci n\'est pas disponible</string>
+    <string name="action_nudge_up">Monter</string>
+    <string name="action_nudge_down">Descendre</string>
+    <string name="action_nudge_left">Déplacer à gauche</string>
+    <string name="action_nudge_right">Déplacer à droite</string>
+    <string name="action_wider">Élargir</string>
+    <string name="action_narrower">Rétrécir</string>
+    <string name="action_taller">Agrandir en hauteur</string>
+    <string name="action_shorter">Réduire en hauteur</string>
 </resources>

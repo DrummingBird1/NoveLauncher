@@ -4,11 +4,11 @@
 
     <string name="whats_new_title">What\'s new</string>
     <string-array name="whats_new_items">
-        <item>Clock in three styles: digital, analog and minimal</item>
-        <item>Pin apps to the dock with a long-press</item>
-        <item>Your chosen fonts now really apply, across the whole interface</item>
-        <item>The language picker works on Android 8–12 too</item>
-        <item>Approximate location is asked for in context — for weather and Shabbat times</item>
+        <item>The home screen is yours: drag, resize and remove anything</item>
+        <item>Make your own folders, or let the app suggest them</item>
+        <item>Widgets at any size, from a new list with previews</item>
+        <item>Apps can pin shortcuts and widgets to your home screen</item>
+        <item>A dock for up to ten items, folders included</item>
     </string-array>
 
     <string name="page_home">Home</string>
@@ -597,4 +597,12 @@
     <string name="pin_locked">The home screen layout is locked</string>
     <string name="pin_failed">Couldn\'t add to Home screen</string>
     <string name="shortcut_unavailable">This shortcut is unavailable</string>
+    <string name="action_nudge_up">Move up</string>
+    <string name="action_nudge_down">Move down</string>
+    <string name="action_nudge_left">Move left</string>
+    <string name="action_nudge_right">Move right</string>
+    <string name="action_wider">Make wider</string>
+    <string name="action_narrower">Make narrower</string>
+    <string name="action_taller">Make taller</string>
+    <string name="action_shorter">Make shorter</string>
 </resources>
