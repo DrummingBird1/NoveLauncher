@@ -564,6 +564,7 @@
     <string name="edit_done">Готово</string>
     <string name="add_apps">Добавить приложения</string>
     <string name="add_to_home">Добавить на главный экран</string>
+    <string name="added_to_home">Добавлено на главный экран</string>
     <string name="block_clock">Часы</string>
     <string name="grid_size">Размер сетки</string>
     <string name="grid_rows">Строки</string>

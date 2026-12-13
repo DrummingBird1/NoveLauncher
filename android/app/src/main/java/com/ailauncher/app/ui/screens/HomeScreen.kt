@@ -448,6 +448,8 @@ fun HomeScreen(
                         .weight(1f)
                         .fillMaxWidth()
                         .padding(horizontal = 8.dp)
+                        // An item dragged towards the dock stays above it.
+                        .then(if (current.dock.none { it.id == drag.id }) Modifier.zIndex(1f) else Modifier)
                         .testTag("home_grid"),
                 itemModifier = raised,
                 onPlaced = { gridCoordinates = it },

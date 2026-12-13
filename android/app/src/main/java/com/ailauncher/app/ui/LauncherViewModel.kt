@@ -246,7 +246,7 @@ class LauncherViewModel
             viewModelScope.launch {
                 installedApps.removed.collect { (packageName, serial) -> editHome { it.withoutApp(packageName, serial) } }
             }
-            viewModelScope.launch { settingsRepo.pagesFlow.collect { dropDeletedPages() } }
+            viewModelScope.launch { settingsRepo.storedPagesFlow.distinctUntilChanged().collect { dropDeletedPages() } }
             // Shabbat mode starting/ending changes which badges should show.
             viewModelScope.launch { shabbatModeActive.drop(1).collect { refreshInternal() } }
             // Icon-pack switch → rebuild the list with the new icons. Reads the
@@ -514,13 +514,16 @@ class LauncherViewModel
             editHome { layout ->
                 val next = layout.addApps(pageId, apps)
                 val placed = next.items(pageId).map { it.content }
-                if (apps.all { HomeContent.App(it) in placed }) {
-                    next
-                } else {
-                    // Some didn't fit: keep what did, and say so.
-                    viewModelScope.launch { _toastRes.emit(com.ailauncher.app.R.string.home_no_room) }
-                    next
-                }
+                // Some may not fit: keep what did. Either way say what happened, since the
+                // app was often added from a page where the result can't be seen.
+                val message =
+                    if (apps.all { HomeContent.App(it) in placed }) {
+                        com.ailauncher.app.R.string.added_to_home
+                    } else {
+                        com.ailauncher.app.R.string.home_no_room
+                    }
+                viewModelScope.launch { _toastRes.emit(message) }
+                next
             }
         }
 
@@ -536,7 +539,8 @@ class LauncherViewModel
         private suspend fun dropDeletedPages() {
             homeMutex.withLock {
                 val layout = settingsRepo.homeLayoutFlow.first() ?: return@withLock
-                val pages = settingsRepo.pagesFlow.first()
+                // Never from defaults: that would read as "every custom page was deleted".
+                val pages = settingsRepo.storedPagesFlow.first() ?: return@withLock
                 val keep = (pages.enabledPages + pages.customPages).mapTo(hashSetOf(LauncherPage.HOME.id)) { it.id }
                 val (next, widgetIds) = layout.withoutPagesExcept(keep)
                 if (next == layout) return@withLock

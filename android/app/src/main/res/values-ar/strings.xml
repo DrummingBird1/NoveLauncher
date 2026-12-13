@@ -566,6 +566,7 @@
     <string name="edit_done">تم</string>
     <string name="add_apps">إضافة تطبيقات</string>
     <string name="add_to_home">إضافة إلى الشاشة الرئيسية</string>
+    <string name="added_to_home">تمت الإضافة إلى الشاشة الرئيسية</string>
     <string name="block_clock">الساعة</string>
     <string name="grid_size">حجم الشبكة</string>
     <string name="grid_rows">الصفوف</string>

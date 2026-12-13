@@ -562,6 +562,7 @@
     <string name="edit_done">Fertig</string>
     <string name="add_apps">Apps hinzufügen</string>
     <string name="add_to_home">Zum Startbildschirm hinzufügen</string>
+    <string name="added_to_home">Zum Startbildschirm hinzugefügt</string>
     <string name="block_clock">Uhr</string>
     <string name="grid_size">Rastergröße</string>
     <string name="grid_rows">Zeilen</string>

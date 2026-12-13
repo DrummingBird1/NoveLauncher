@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.QuestionMark
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,16 +51,22 @@ class HomeDrag {
     var offset by mutableStateOf(Offset.Zero)
         private set
 
+    /** One drag at a time: a second finger on another item is ignored. */
     fun start(itemId: Long) {
+        if (id != null) return
         id = itemId
         offset = Offset.Zero
     }
 
-    fun move(amount: Offset) {
-        offset += amount
+    fun move(
+        itemId: Long,
+        amount: Offset,
+    ) {
+        if (id == itemId) offset += amount
     }
 
-    fun end() {
+    fun end(itemId: Long) {
+        if (id != itemId) return
         id = null
         offset = Offset.Zero
     }
@@ -86,6 +93,8 @@ fun EditableCell(
     var size by remember { mutableStateOf(IntSize.Zero) }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val resizable = item.content is HomeContent.Widget || item.content is HomeContent.Block
+    // Leaving mid-drag (Home pressed, app uninstalled) cancels nothing by itself.
+    DisposableEffect(item.id) { onDispose { drag.end(item.id) } }
     Box(
         Modifier
             .fillMaxSize()
@@ -96,13 +105,13 @@ fun EditableCell(
                     onDragStart = { drag.start(item.id) },
                     onDrag = { change, amount ->
                         change.consume()
-                        drag.move(amount)
+                        drag.move(item.id, amount)
                     },
                     onDragEnd = {
-                        latestDrop()
-                        drag.end()
+                        if (drag.id == item.id) latestDrop()
+                        drag.end(item.id)
                     },
-                    onDragCancel = { drag.end() },
+                    onDragCancel = { drag.end(item.id) },
                 )
             }.graphicsLayer {
                 if (drag.id == item.id) {

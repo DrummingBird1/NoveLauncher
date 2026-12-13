@@ -612,6 +612,7 @@
     <string name="edit_done">סיום</string>
     <string name="add_apps">הוספת אפליקציות</string>
     <string name="add_to_home">הוסף למסך הבית</string>
+    <string name="added_to_home">נוסף למסך הבית</string>
     <string name="block_clock">שעון</string>
     <string name="grid_size">גודל הרשת</string>
     <string name="grid_rows">שורות</string>

@@ -102,6 +102,10 @@ class SettingsRepository(
 
     override val appearanceFlow: Flow<AppearanceSettings> = flow(K_APPEARANCE, AppearanceSettings())
     override val pagesFlow: Flow<PagesSettings> = flow(K_PAGES, PagesSettings())
+    override val storedPagesFlow: Flow<PagesSettings?> =
+        dataStore.data.map { prefs ->
+            prefs[K_PAGES]?.let { runCatching { json.decodeFromString<PagesSettings>(it) }.getOrNull() }
+        }
 
     /**
      * v8: tries decrypt → plain-JSON fallback for legacy values. Both paths feed the

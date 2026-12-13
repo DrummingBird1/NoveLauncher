@@ -562,6 +562,7 @@
     <string name="edit_done">Done</string>
     <string name="add_apps">Add apps</string>
     <string name="add_to_home">Add to home screen</string>
+    <string name="added_to_home">Added to Home screen</string>
     <string name="block_clock">Clock</string>
     <string name="grid_size">Grid size</string>
     <string name="grid_rows">Rows</string>

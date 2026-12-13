@@ -32,6 +32,9 @@ import kotlinx.coroutines.flow.Flow
 interface SettingsRepository {
     val appearanceFlow: Flow<AppearanceSettings>
     val pagesFlow: Flow<PagesSettings>
+
+    /** v11: the page settings as saved; null when absent or unreadable, never a default. */
+    val storedPagesFlow: Flow<PagesSettings?>
     val securityFlow: Flow<SecuritySettings>
     val backupFlow: Flow<BackupSettings>
     val widgetsFlow: Flow<List<WidgetSlot>>
