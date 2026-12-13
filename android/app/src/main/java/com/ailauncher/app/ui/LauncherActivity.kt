@@ -27,6 +27,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.ailauncher.app.AppLocales
@@ -74,7 +75,10 @@ class LauncherActivity : FragmentActivity() {
     val homeRequest = mutableStateOf<HomeRequest?>(null)
 
     private val widgets =
-        WidgetHostController(this, { widgetHost }) { id, spanX, spanY, provider -> viewModel?.addWidget(id, spanX, spanY, provider) }
+        WidgetHostController(this, { widgetHost }) { id, spanX, spanY, provider ->
+            // Not the field: after process death the result arrives before the UI is composed.
+            ViewModelProvider(this)[LauncherViewModel::class.java].addWidget(id, spanX, spanY, provider)
+        }
 
     // v9.3: without this, POST_NOTIFICATIONS (API 33+) is never granted, so
     // ScheduledBackupWorker's failure alert silently no-ops forever — see

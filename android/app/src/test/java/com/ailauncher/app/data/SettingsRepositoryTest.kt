@@ -230,11 +230,15 @@ class SettingsRepositoryTest {
             assertEquals(grid, repo.homeLayoutFlow.first())
         }
 
-    @Test fun `restoring a backup without a home grid drops the current one`() =
+    @Test fun `restoring a pre-11 backup keeps an arranged grid and rebuilds an untouched one`() =
         runBlocking {
             val old = repo.exportAllSettings().replace(Regex(",\\s*\"homeLayout\": null"), "")
             assertFalse(old.contains("homeLayout"))
             repo.saveHomeLayout(grid)
+            assertTrue(repo.importAllSettings(old))
+            assertEquals(grid, repo.homeLayoutFlow.first())
+
+            repo.saveHomeLayout(HomeLayout().add("home", HomeContent.Block(HomeBlock.CLOCK), 5, 2)!!)
             assertTrue(repo.importAllSettings(old))
             assertNull(repo.homeLayoutFlow.first())
         }

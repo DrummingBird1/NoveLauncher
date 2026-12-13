@@ -59,6 +59,7 @@ fun PagesSection(
     onUpdate: (PagesSettings) -> Unit,
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<LauncherPage?>(null) }
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { SectionLabel(stringResource(R.string.settings_pages)) }
@@ -111,9 +112,7 @@ fun PagesSection(
                     }
                     if (page.isRemovable) {
                         IconButton(onClick = {
-                            val newPages = pages.enabledPages.filter { it.id != page.id }
-                            val newCustom = pages.customPages.filter { it.id != page.id }
-                            onUpdate(pages.copy(enabledPages = newPages, customPages = newCustom))
+                            deleting = page
                         }) { Icon(Icons.Rounded.Close, stringResource(R.string.action_remove), modifier = Modifier.size(18.dp)) }
                     }
                 }
@@ -176,6 +175,26 @@ fun PagesSection(
                 Text(stringResource(R.string.action_create_new_page))
             }
         }
+    }
+
+    deleting?.let { page ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text(stringResource(R.string.page_delete_title)) },
+            text = { Text(stringResource(R.string.page_delete_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleting = null
+                    onUpdate(
+                        pages.copy(
+                            enabledPages = pages.enabledPages.filter { it.id != page.id },
+                            customPages = pages.customPages.filter { it.id != page.id },
+                        ),
+                    )
+                }) { Text(stringResource(R.string.action_remove)) }
+            },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.action_cancel)) } },
+        )
     }
 
     if (showAddDialog) {

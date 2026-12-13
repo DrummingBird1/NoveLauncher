@@ -605,4 +605,6 @@
     <string name="action_narrower">Schmaler</string>
     <string name="action_taller">Höher</string>
     <string name="action_shorter">Niedriger</string>
+    <string name="page_delete_title">Diese Seite löschen?</string>
+    <string name="page_delete_message">Alles darauf wird vom Startbildschirm entfernt.</string>
 </resources>

@@ -28,6 +28,9 @@ fun AppRef.sameApp(other: AppRef): Boolean =
     packageName == other.packageName && userSerial == other.userSerial &&
         (activityName == other.activityName || activityName.isEmpty() || other.activityName.isEmpty())
 
+/** Keeps the first entry of each app, so one folder never lists an app twice. */
+fun List<AppRef>.distinctApps(): List<AppRef> = fold(emptyList()) { kept, app -> if (kept.any { it.sameApp(app) }) kept else kept + app }
+
 /**
  * The installed app [this] points at, or null. Falls back to the same package in the same
  * profile (the app renamed its launcher activity), then to the personal copy when the

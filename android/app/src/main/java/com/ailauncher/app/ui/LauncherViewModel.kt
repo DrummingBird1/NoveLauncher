@@ -36,6 +36,7 @@ import com.ailauncher.app.domain.home.remove
 import com.ailauncher.app.domain.home.removeFromFolder
 import com.ailauncher.app.domain.home.renameFolder
 import com.ailauncher.app.domain.home.reorderInFolder
+import com.ailauncher.app.domain.home.replaceContent
 import com.ailauncher.app.domain.home.resize
 import com.ailauncher.app.domain.home.resolve
 import com.ailauncher.app.domain.home.shortcutIds
@@ -448,7 +449,10 @@ class LauncherViewModel
                             widgets = widgetSlots,
                             columns = columns,
                             rows = rows,
-                            present = dockablePackages(),
+                            present =
+                                dockablePackages() +
+                                    hiddenApps.value.hiddenPackages +
+                                    hiddenApps.value.privateFolderPackages,
                             providers = widgetSlots.associate { it.widgetId to providerOf(it.widgetId) },
                         )
                     if (migrated.overflowPageIds.isNotEmpty()) {
@@ -528,7 +532,11 @@ class LauncherViewModel
             app: AppRef,
         ) {
             val pageId = gridPageId()
-            editHome { it.removeFromFolder(folderId, app, placeOn = pageId) }
+            editHome { layout ->
+                // This page first, then another one; with no room anywhere it just leaves the folder.
+                (listOf(pageId) + layout.pages.keys).firstNotNullOfOrNull { layout.removeFromFolder(folderId, app, placeOn = it) }
+                    ?: layout.removeFromFolder(folderId, app)
+            }
         }
 
         fun addToHomeFolder(
@@ -605,7 +613,7 @@ class LauncherViewModel
                     left = next
                     next
                 }
-                widgetIds.forEach(::releaseWidget)
+                widgetIds.filterNot { left.holdsWidget(it) }.forEach(::releaseWidget)
                 unpinned.distinctBy { it.packageName to it.userSerial }.forEach {
                     appLauncher.keepPinned(it.packageName, it.userSerial, left.shortcutIds(it.packageName, it.userSerial))
                 }
@@ -621,6 +629,14 @@ class LauncherViewModel
             }
         }
 
+        /** The unavailable widget the next added one takes the place of. */
+        var widgetToReplace: Long? = null
+
+        private fun HomeLayout.holdsWidget(
+            widgetId: Int,
+            except: Long? = null,
+        ): Boolean = zones.any { zone -> items(zone).any { it.id != except && (it.content as? HomeContent.Widget)?.widgetId == widgetId } }
+
         fun addWidget(
             widgetId: Int,
             spanX: Int,
@@ -629,6 +645,21 @@ class LauncherViewModel
         ) {
             val pageId = gridPageId()
             val content = HomeContent.Widget(widgetId, provider)
+            val replaced = widgetToReplace
+            widgetToReplace = null
+            val old =
+                replaced?.let {
+                    homeLayout.value
+                        ?.find(it)
+                        ?.second
+                        ?.content as? HomeContent.Widget
+                }
+            if (replaced != null && old != null) {
+                // Takes over the unavailable one's place and size.
+                editHome { it.replaceContent(replaced, content) }
+                if (homeLayout.value?.holdsWidget(old.widgetId, except = replaced) != true) releaseWidget(old.widgetId)
+                return
+            }
             editHome(
                 onRefused = {
                     releaseWidget(widgetId)
@@ -648,7 +679,8 @@ class LauncherViewModel
             editHome { it.remove(id) }
             when (content) {
                 is HomeContent.Widget -> {
-                    releaseWidget(content.widgetId)
+                    // Two items can carry one id after a restore; the other one keeps it.
+                    if (!layout.holdsWidget(content.widgetId, except = id)) releaseWidget(content.widgetId)
                 }
 
                 is HomeContent.Shortcut -> {

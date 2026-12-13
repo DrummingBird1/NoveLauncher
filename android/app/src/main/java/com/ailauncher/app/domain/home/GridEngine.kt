@@ -164,10 +164,11 @@ fun HomeLayout.sanitized(): HomeLayout {
             val content =
                 when (val c = original.content) {
                     is HomeContent.Folder -> {
-                        when (c.apps.size) {
+                        val apps = c.apps.distinctApps()
+                        when (apps.size) {
                             0 -> continue
-                            1 -> HomeContent.App(c.apps.single())
-                            else -> c
+                            1 -> HomeContent.App(apps.single())
+                            else -> c.copy(apps = apps)
                         }
                     }
 

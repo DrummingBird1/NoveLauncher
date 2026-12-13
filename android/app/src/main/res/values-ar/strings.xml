@@ -609,4 +609,6 @@
     <string name="action_narrower">تضييق</string>
     <string name="action_taller">زيادة الارتفاع</string>
     <string name="action_shorter">تقليل الارتفاع</string>
+    <string name="page_delete_title">حذف هذه الصفحة؟</string>
+    <string name="page_delete_message">سيتم حذف كل ما عليها من الشاشة الرئيسية.</string>
 </resources>

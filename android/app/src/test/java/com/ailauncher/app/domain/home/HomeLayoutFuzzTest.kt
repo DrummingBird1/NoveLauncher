@@ -99,6 +99,7 @@ class HomeLayoutFuzzTest {
     @Test fun `any stored layout is made sound`() {
         repeat(2_000) { seed ->
             val random = Random(seed)
+
             fun items() =
                 List(random.nextInt(0, 30)) { i ->
                     HomeItem(

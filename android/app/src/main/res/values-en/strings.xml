@@ -605,4 +605,6 @@
     <string name="action_narrower">Make narrower</string>
     <string name="action_taller">Make taller</string>
     <string name="action_shorter">Make shorter</string>
+    <string name="page_delete_title">Delete this page?</string>
+    <string name="page_delete_message">Everything on it will be removed from the home screen.</string>
 </resources>

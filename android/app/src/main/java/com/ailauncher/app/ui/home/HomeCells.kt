@@ -213,13 +213,22 @@ fun SearchBlock(
 @Composable
 fun HomeWidget(
     widgetId: Int,
+    provider: String,
     onUnavailable: () -> Unit,
     onLongPress: (() -> Unit)?,
+    onScrollClaimed: () -> Unit,
 ) {
     val host = LocalAppWidgetHost.current
     val context = LocalContext.current
     val density = LocalDensity.current
-    val info = remember(widgetId) { AppWidgetManager.getInstance(context).getAppWidgetInfo(widgetId) }
+    // A restored layout may carry an id that another widget has since been given here.
+    val info =
+        remember(widgetId, provider) {
+            AppWidgetManager
+                .getInstance(context)
+                .getAppWidgetInfo(widgetId)
+                ?.takeIf { provider.isEmpty() || it.provider.flattenToString() == provider }
+        }
     if (info == null) {
         Box(
             Modifier
@@ -250,7 +259,10 @@ fun HomeWidget(
             },
             update = { view ->
                 // None while the layout is locked, so a slow tap still reaches the widget.
-                (view as? LongPressWidgetView)?.onLongPress = onLongPress
+                (view as? LongPressWidgetView)?.let {
+                    it.onLongPress = onLongPress
+                    it.onScrollClaimed = onScrollClaimed
+                }
                 val (w, h) = sizeDp ?: return@AndroidView
                 val hostView = view as AppWidgetHostView
                 try {

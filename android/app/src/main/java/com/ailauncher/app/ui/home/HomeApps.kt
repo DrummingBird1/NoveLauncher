@@ -23,5 +23,7 @@ class HomeApps(
 
     /** The folder's apps that can be shown, each with the stored entry it came from. */
     fun folderEntries(content: HomeContent.Folder): List<Pair<AppRef, RankedApp>> =
-        content.apps.mapNotNull { ref -> ref.resolve(apps, profileSerials)?.let { byKey[it.key] }?.let { ref to it } }
+        content.apps
+            .mapNotNull { ref -> ref.resolve(apps, profileSerials)?.let { byKey[it.key] }?.let { ref to it } }
+            .distinctBy { it.second.app.key }
 }
