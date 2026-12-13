@@ -346,17 +346,23 @@ class PinRequestActivity : ComponentActivity() {
             done(R.string.pin_failed)
             return
         }
-        val grid = settingsRepo.homeLayoutFlow.first() ?: HomeLayout()
-        val (spanX, spanY) =
-            info.gridSpan(
-                context = this@PinRequestActivity,
-                columns = grid.columns,
-                rows = grid.rows,
-                cellWidthDp = homeCellWidthDp(resources.configuration.screenWidthDp, grid.columns),
-                cellHeightDp = HOME_ROW_HEIGHT_DP.toFloat(),
-            )
-        val saved = save(HomeContent.Widget(id, info.provider.flattenToString()), spanX, spanY)
-        if (saved) widgetId = AppWidgetManager.INVALID_APPWIDGET_ID else releaseWidget()
+        // The request is spent: a dialog recreated from here on must not release the id.
+        widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+        var saved = false
+        try {
+            val grid = settingsRepo.homeLayoutFlow.first() ?: HomeLayout()
+            val (spanX, spanY) =
+                info.gridSpan(
+                    context = this@PinRequestActivity,
+                    columns = grid.columns,
+                    rows = grid.rows,
+                    cellWidthDp = homeCellWidthDp(resources.configuration.screenWidthDp, grid.columns),
+                    cellHeightDp = HOME_ROW_HEIGHT_DP.toFloat(),
+                )
+            saved = save(HomeContent.Widget(id, info.provider.flattenToString()), spanX, spanY)
+        } finally {
+            if (!saved) widgetHost.deleteAppWidgetId(id)
+        }
     }
 
     private suspend fun save(
