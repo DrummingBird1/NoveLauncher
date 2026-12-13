@@ -121,6 +121,9 @@ import com.ailauncher.app.ui.widgets.WidgetPickerDialog
 private const val RESERVED_HEIGHT_DP = 200
 internal const val HOME_ROW_HEIGHT_DP = 80
 
+/** Below this height edit mode doesn't hold space open for an empty dock row. */
+private const val SHORT_SCREEN_DP = 500
+
 /** What an icon's cell needs besides the icon: padding, spacing and one line of label. */
 private val LABEL_ROOM = 40.dp
 
@@ -597,11 +600,13 @@ fun HomeScreen(
 
             // v11: up to two dock rows, shared by every grid page. While editing both rows
             // are open, so there is somewhere to drop.
+            // A short screen (a phone on its side) has no room to spare for an empty one.
+            val usedDockRows = current.dock.maxOfOrNull { it.y + 1 } ?: 0
             val dockRows =
-                if (editing) {
-                    HomeLayout.DOCK_ROWS
-                } else {
-                    current.dock.maxOfOrNull { it.y + 1 } ?: 0
+                when {
+                    !editing -> usedDockRows
+                    configuration.screenHeightDp < SHORT_SCREEN_DP -> usedDockRows.coerceAtLeast(1)
+                    else -> HomeLayout.DOCK_ROWS
                 }
             if (dockRows > 0) {
                 val dockOutline = MaterialTheme.colorScheme.outlineVariant
