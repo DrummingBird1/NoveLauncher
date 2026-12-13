@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.sanitized
 import com.ailauncher.app.domain.models.AdaptiveDisplaySettings
@@ -348,12 +349,12 @@ class SettingsRepository(
                 putJson(K_ADAPTIVE, s.adaptiveDisplay, AdaptiveDisplaySettings.serializer())
                 putJson(K_REPAIR, s.repair, RepairSettings.serializer())
                 putJson(K_ONBOARDING, s.onboarding, OnboardingState.serializer())
-                // A backup from before 11 has no home grid: drop ours so it is rebuilt from
-                // the restored pages and widgets instead of showing unrelated items.
+                // A backup from before 11 has no home grid. A grid the user arranged stays; one
+                // holding only the built-in blocks is rebuilt from the restored dock and widgets.
                 val home = s.homeLayout?.sanitized()
                 if (home != null) {
                     prefs.putHome(home)
-                } else {
+                } else if (prefs[K_HOME] == null || decodeHome(prefs[K_HOME])?.isUntouched() == true) {
                     prefs.remove(K_HOME)
                     prefs.remove(K_HOME_PREVIOUS)
                 }
@@ -363,6 +364,8 @@ class SettingsRepository(
             false
         }
     }
+
+    private fun HomeLayout.isUntouched(): Boolean = zones.all { zone -> items(zone).all { it.content is HomeContent.Block } }
 
     override suspend fun importAllSettingsEncrypted(
         content: String,

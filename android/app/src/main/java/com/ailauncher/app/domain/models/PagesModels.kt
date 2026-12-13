@@ -10,9 +10,9 @@ import kotlinx.serialization.Serializable
  */
 
 /**
- * v9: Hybrid display name. Built-in pages set [displayNameRes] so the label follows
- * the active locale; custom pages created by the user leave it null and the
- * user-provided [displayName] is shown verbatim. Use [localizedName] to resolve.
+ * Built-in pages are named from their [id] so the label follows the active locale; custom
+ * pages show the user's [displayName]. The string resource is looked up, never stored:
+ * resource ids change between builds, and a saved one crashed or mislabelled after an update.
  */
 @Serializable data class LauncherPage(
     val id: String,
@@ -20,15 +20,25 @@ import kotlinx.serialization.Serializable
     val iconName: String,
     val isBuiltIn: Boolean = true,
     val isRemovable: Boolean = true,
-    @StringRes val displayNameRes: Int? = null,
 ) {
+    @get:StringRes
+    val displayNameRes: Int?
+        get() =
+            when (id) {
+                "home" -> R.string.page_home
+                "apps" -> R.string.page_apps
+                "news" -> R.string.page_news
+                "personal" -> R.string.page_personal
+                else -> null
+            }
+
     fun localizedName(context: Context): String = displayNameRes?.let { context.getString(it) } ?: displayName
 
     companion object {
-        val HOME = LauncherPage("home", "Home", "home", isRemovable = false, displayNameRes = R.string.page_home)
-        val APPS = LauncherPage("apps", "Apps", "apps", displayNameRes = R.string.page_apps)
-        val NEWS = LauncherPage("news", "News", "newspaper", displayNameRes = R.string.page_news)
-        val PERSONAL = LauncherPage("personal", "Personal zone", "shield", displayNameRes = R.string.page_personal)
+        val HOME = LauncherPage("home", "Home", "home", isRemovable = false)
+        val APPS = LauncherPage("apps", "Apps", "apps")
+        val NEWS = LauncherPage("news", "News", "newspaper")
+        val PERSONAL = LauncherPage("personal", "Personal zone", "shield")
         val BUILT_IN = listOf(HOME, APPS, NEWS, PERSONAL)
     }
 }

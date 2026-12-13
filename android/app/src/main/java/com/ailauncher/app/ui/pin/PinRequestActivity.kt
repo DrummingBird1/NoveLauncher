@@ -3,9 +3,11 @@ package com.ailauncher.app.ui.pin
 import android.app.Activity
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
 import android.content.Intent
 import android.content.pm.LauncherApps
+import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Bundle
@@ -21,14 +23,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -48,9 +53,11 @@ import com.ailauncher.app.ui.theme.AILauncherTheme
 import com.ailauncher.app.ui.widgets.gridSpan
 import com.ailauncher.app.ui.widgets.homeCellWidthDp
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
@@ -73,6 +80,9 @@ class PinRequestActivity : ComponentActivity() {
     private lateinit var request: LauncherApps.PinItemRequest
     private var widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     private var adding = false
+
+    // The installed provider behind a widget request, never the one the request describes.
+    private var provider: AppWidgetProviderInfo? = null
 
     private val binder =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -115,6 +125,9 @@ class PinRequestActivity : ComponentActivity() {
                     onDismissRequest = ::finish,
                     title = { Text(stringResource(R.string.pin_confirm_title)) },
                     text = {
+                        // No taps through another app's overlay (Android 8–11 let them pass).
+                        val view = LocalView.current
+                        SideEffect { view.rootView.filterTouchesWhenObscured = true }
                         Column(
                             Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -122,6 +135,11 @@ class PinRequestActivity : ComponentActivity() {
                         ) {
                             preview.icon?.let { Image(it, null, Modifier.size(96.dp)) }
                             Text(preview.label, textAlign = TextAlign.Center)
+                            Text(
+                                preview.owner,
+                                textAlign = TextAlign.Center,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
                         }
                     },
                     confirmButton = { TextButton(onClick = ::add) { Text(stringResource(R.string.pin_add)) } },
@@ -156,6 +174,7 @@ class PinRequestActivity : ComponentActivity() {
     private class Preview(
         val label: String,
         val icon: ImageBitmap?,
+        val owner: String,
     )
 
     /** What is being pinned, or null when it can't go on the home screen. */
@@ -163,16 +182,17 @@ class PinRequestActivity : ComponentActivity() {
         try {
             when (request.requestType) {
                 LauncherApps.PinItemRequest.REQUEST_TYPE_SHORTCUT -> {
-                    request.shortcutInfo?.takeUnless { isPrivate(it.userHandle) }?.let { info ->
+                    request.shortcutInfo?.takeUnless { isPrivate(it.userHandle) || isKeptAway(it.`package`) }?.let { info ->
                         val label = (info.shortLabel ?: info.longLabel ?: info.id).toString()
-                        Preview(label, appLauncher.shortcutIcon(info)?.scaled())
+                        Preview(label, appLauncher.shortcutIcon(info)?.scaled(), appName(info.`package`))
                     }
                 }
 
                 LauncherApps.PinItemRequest.REQUEST_TYPE_APPWIDGET -> {
-                    request.getAppWidgetProviderInfo(this)?.takeUnless { isPrivate(it.profile) }?.let { info ->
+                    installedProvider()?.let { info ->
+                        provider = info
                         val image = info.loadPreviewImage(this, 0) ?: info.loadIcon(this, 0)
-                        Preview(info.loadLabel(packageManager), image?.scaled())
+                        Preview(info.loadLabel(packageManager), image?.scaled(), appName(info.provider.packageName))
                     }
                 }
 
@@ -183,6 +203,29 @@ class PinRequestActivity : ComponentActivity() {
         } catch (e: Exception) {
             Timber.w(e, "Pin request could not be read")
             null
+        }
+
+    private fun installedProvider(): AppWidgetProviderInfo? {
+        val asked = request.getAppWidgetProviderInfo(this) ?: return null
+        if (isPrivate(asked.profile) || isKeptAway(asked.provider.packageName)) return null
+        return AppWidgetManager
+            .getInstance(this)
+            .getInstalledProvidersForProfile(asked.profile)
+            .firstOrNull { it.provider == asked.provider }
+    }
+
+    private fun appName(packageName: String): String =
+        try {
+            packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString()
+        } catch (_: PackageManager.NameNotFoundException) {
+            // A work-profile app with no personal copy.
+            packageName
+        }
+
+    // Hidden and personal-zone apps don't get onto the home screen.
+    private fun isKeptAway(packageName: String): Boolean =
+        runBlocking { settingsRepo.hiddenAppsFlow.first() }.let {
+            packageName in it.hiddenPackages || packageName in it.privateFolderPackages
         }
 
     private fun Drawable.scaled(): ImageBitmap {
@@ -204,24 +247,41 @@ class PinRequestActivity : ComponentActivity() {
         if (adding) return
         adding = true
         lifecycleScope.launch {
-            val layout = settingsRepo.homeLayoutFlow.first()
-            when {
-                settingsRepo.securityFlow.first().isLayoutLocked -> {
-                    done(R.string.pin_locked)
-                }
+            guarded { addRequested() }
+        }
+    }
 
-                // Ask for room before accepting: an accepted request can't be given back.
-                layout == null || layout.addPinned(gridPages(), requested()) == null -> {
-                    done(R.string.home_no_room)
-                }
+    // Every call on the request goes to the app that made it, and any of them may throw.
+    private suspend fun guarded(block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "Pin request failed")
+            releaseWidget()
+            done(R.string.pin_failed)
+        }
+    }
 
-                request.requestType == LauncherApps.PinItemRequest.REQUEST_TYPE_SHORTCUT -> {
-                    withContext(NonCancellable) { acceptShortcut() }
-                }
+    private suspend fun addRequested() {
+        val layout = settingsRepo.homeLayoutFlow.first()
+        when {
+            settingsRepo.securityFlow.first().isLayoutLocked -> {
+                done(R.string.pin_locked)
+            }
 
-                else -> {
-                    bindWidget()
-                }
+            // Ask for room before accepting: an accepted request can't be given back.
+            layout == null || layout.addPinned(gridPages(), requested()) == null -> {
+                done(R.string.home_no_room)
+            }
+
+            request.requestType == LauncherApps.PinItemRequest.REQUEST_TYPE_SHORTCUT -> {
+                withContext(NonCancellable) { acceptShortcut() }
+            }
+
+            else -> {
+                bindWidget()
             }
         }
     }
@@ -241,15 +301,16 @@ class PinRequestActivity : ComponentActivity() {
     private suspend fun acceptShortcut() {
         val info = request.shortcutInfo ?: return done(R.string.pin_failed)
         val serial = getSystemService(UserManager::class.java).getSerialNumberForUser(info.userHandle)
-        val label = (info.shortLabel ?: info.longLabel ?: info.id).toString()
-        if (!accept() || appLauncher.homeShortcut(info.`package`, info.id, serial, pinnedOnly = true) == null) {
-            return done(R.string.pin_failed)
-        }
+        if (!accept()) return done(R.string.pin_failed)
+        val pinned =
+            appLauncher.homeShortcut(info.`package`, info.id, serial, pinnedOnly = true)
+                ?: return done(R.string.pin_failed)
+        val label = (pinned.shortLabel ?: pinned.longLabel ?: pinned.id).toString()
         save(HomeContent.Shortcut(info.`package`, info.id, label, serial))
     }
 
     private fun bindWidget() {
-        val info = request.getAppWidgetProviderInfo(this) ?: return done(R.string.pin_failed)
+        val info = provider ?: return done(R.string.pin_failed)
         widgetId = widgetHost.allocateAppWidgetId()
         try {
             if (AppWidgetManager.getInstance(this).bindAppWidgetIdIfAllowed(widgetId, info.profile, info.provider, null)) {
@@ -272,14 +333,23 @@ class PinRequestActivity : ComponentActivity() {
     // The asking app configures a pinned widget itself, so no configuration screen here.
     private fun acceptWidget() {
         lifecycleScope.launch(NonCancellable) {
-            val id = widgetId
-            val info = request.getAppWidgetProviderInfo(this@PinRequestActivity)
-            val options = Bundle().apply { putInt(AppWidgetManager.EXTRA_APPWIDGET_ID, id) }
-            if (info == null || !accept(options)) {
-                releaseWidget()
-                done(R.string.pin_failed)
-                return@launch
-            }
+            guarded { addWidget() }
+        }
+    }
+
+    private suspend fun addWidget() {
+        val id = widgetId
+        val info = provider
+        val options = Bundle().apply { putInt(AppWidgetManager.EXTRA_APPWIDGET_ID, id) }
+        if (info == null || !accept(options)) {
+            releaseWidget()
+            done(R.string.pin_failed)
+            return
+        }
+        // The request is spent: a dialog recreated from here on must not release the id.
+        widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+        var saved = false
+        try {
             val grid = settingsRepo.homeLayoutFlow.first() ?: HomeLayout()
             val (spanX, spanY) =
                 info.gridSpan(
@@ -289,8 +359,9 @@ class PinRequestActivity : ComponentActivity() {
                     cellWidthDp = homeCellWidthDp(resources.configuration.screenWidthDp, grid.columns),
                     cellHeightDp = HOME_ROW_HEIGHT_DP.toFloat(),
                 )
-            val saved = save(HomeContent.Widget(id, info.provider.flattenToString()), spanX, spanY)
-            if (saved) widgetId = AppWidgetManager.INVALID_APPWIDGET_ID else releaseWidget()
+            saved = save(HomeContent.Widget(id, info.provider.flattenToString()), spanX, spanY)
+        } finally {
+            if (!saved) widgetHost.deleteAppWidgetId(id)
         }
     }
 

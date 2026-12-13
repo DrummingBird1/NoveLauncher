@@ -607,4 +607,6 @@
     <string name="action_narrower">Сделать уже</string>
     <string name="action_taller">Сделать выше</string>
     <string name="action_shorter">Сделать ниже</string>
+    <string name="page_delete_title">Удалить эту страницу?</string>
+    <string name="page_delete_message">Всё на ней будет убрано с главного экрана.</string>
 </resources>

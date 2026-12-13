@@ -655,4 +655,6 @@
     <string name="action_narrower">הצרה</string>
     <string name="action_taller">הגבהה</string>
     <string name="action_shorter">הנמכה</string>
+    <string name="page_delete_title">למחוק את הדף?</string>
+    <string name="page_delete_message">כל מה שעליו יוסר ממסך הבית.</string>
 </resources>

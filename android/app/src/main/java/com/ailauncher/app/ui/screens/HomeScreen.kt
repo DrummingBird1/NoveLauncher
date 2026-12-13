@@ -27,10 +27,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddToHomeScreen
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SystemUpdate
@@ -86,6 +88,7 @@ import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.appsOnHome
 import com.ailauncher.app.domain.home.dropCell
 import com.ailauncher.app.domain.home.folderTarget
+import com.ailauncher.app.domain.home.freeSpot
 import com.ailauncher.app.domain.home.isSquarelyOnCell
 import com.ailauncher.app.domain.home.missingBlocks
 import com.ailauncher.app.domain.models.IconShape
@@ -117,6 +120,9 @@ import com.ailauncher.app.ui.widgets.WidgetPickerDialog
 /** Status bar, dock and navigation bar, to work out how many rows fit. */
 private const val RESERVED_HEIGHT_DP = 200
 internal const val HOME_ROW_HEIGHT_DP = 80
+
+/** Below this height edit mode doesn't hold space open for an empty dock row. */
+private const val SHORT_SCREEN_DP = 500
 
 /** What an icon's cell needs besides the icon: padding, spacing and one line of label. */
 private val LABEL_ROOM = 40.dp
@@ -162,6 +168,8 @@ fun HomeScreen(
     val editRequested by viewModel.homeEditing.collectAsState()
     val editing = editRequested && !security.isLayoutLocked
     val drag = remember { HomeDrag() }
+    // Set by a widget that took the current gesture to scroll its own list.
+    val widgetScrolled = remember { BooleanArray(1) }
     var gridCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var dockCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -175,6 +183,21 @@ fun HomeScreen(
         if ((longPressTarget != null || showMenu) && smartControl.hapticFeedback) {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         }
+    }
+
+    // Home pressed closes whatever is open over the grid.
+    val homeRequest = context.findLauncherActivity()?.homeRequest?.value
+    LaunchedEffect(homeRequest) {
+        if (homeRequest == null) return@LaunchedEffect
+        showClockSettings = false
+        showMenu = false
+        openFolder = null
+        addingApps = false
+        addingToFolder = null
+        suggestingFolders = false
+        sizingGrid = false
+        pickingWidget = false
+        longPressTarget = null
     }
 
     // The first launch of 11 builds the grid for this screen's size.
@@ -245,14 +268,29 @@ fun HomeScreen(
                 }
 
                 is HomeContent.Widget -> {
+                    // The system's word on whose widget this is, not what was stored.
+                    val owner =
+                        remember(content.widgetId) {
+                            AppWidgetManager
+                                .getInstance(context)
+                                .getAppWidgetInfo(content.widgetId)
+                                ?.provider
+                                ?.packageName
+                        }
+                    if (owner != null && (owner in hidden.hiddenPackages || owner in hidden.privateFolderPackages)) {
+                        if (editing) MissingItem()
+                        return@BoxWithConstraints
+                    }
                     HomeWidget(
                         content.widgetId,
+                        content.provider,
                         onUnavailable = {
                             if (!security.isLayoutLocked) {
-                                viewModel.removeHomeItem(item.id)
+                                viewModel.widgetToReplace = item.id
                                 pickingWidget = true
                             }
                         },
+                        onScrollClaimed = { widgetScrolled[0] = true },
                         onLongPress =
                             if (security.isLayoutLocked) {
                                 null
@@ -480,13 +518,14 @@ fun HomeScreen(
                     var dx = 0f
                     var dy = 0f
                     var fired = false
+                    widgetScrolled[0] = false
                     while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
                         val change = event.changes.firstOrNull { it.id == down.id } ?: break
                         if (!change.pressed) break
                         dx += change.position.x - change.previousPosition.x
                         dy += change.position.y - change.previousPosition.y
-                        if (!latestEditing.value && !fired && kotlin.math.abs(dy) > threshold &&
+                        if (!latestEditing.value && !fired && !widgetScrolled[0] && kotlin.math.abs(dy) > threshold &&
                             kotlin.math.abs(dy) > 1.5f * kotlin.math.abs(dx)
                         ) {
                             fired = true
@@ -519,12 +558,21 @@ fun HomeScreen(
         }
 
         val current = layout
+        // With no search block and no empty cell to long-press, nothing else opens the menu.
+        if (!editing && current != null && !current.hasSearchBlock() && current.freeSpot(pageId) == null) {
+            IconButton(onClick = { showMenu = true }, modifier = Modifier.align(Alignment.End)) {
+                Icon(Icons.Rounded.MoreVert, stringResource(R.string.home_menu_title))
+            }
+        }
         if (editing && current != null) {
             EditBar(
                 missingBlocks = current.missingBlocks(),
                 onAddApps = { addingApps = true },
                 onSuggestFolders = { suggestingFolders = true },
-                onAddWidget = { pickingWidget = true },
+                onAddWidget = {
+                    viewModel.widgetToReplace = null
+                    pickingWidget = true
+                },
                 onAddBlock = { viewModel.addBlock(it, pageId) },
                 onGridSize = { sizingGrid = true },
                 onDone = { viewModel.setHomeEditing(false) },
@@ -552,11 +600,13 @@ fun HomeScreen(
 
             // v11: up to two dock rows, shared by every grid page. While editing both rows
             // are open, so there is somewhere to drop.
+            // A short screen (a phone on its side) has no room to spare for an empty one.
+            val usedDockRows = current.dock.maxOfOrNull { it.y + 1 } ?: 0
             val dockRows =
-                if (editing) {
-                    HomeLayout.DOCK_ROWS
-                } else {
-                    current.dock.maxOfOrNull { it.y + 1 } ?: 0
+                when {
+                    !editing -> usedDockRows
+                    configuration.screenHeightDp < SHORT_SCREEN_DP -> usedDockRows.coerceAtLeast(1)
+                    else -> HomeLayout.DOCK_ROWS
                 }
             if (dockRows > 0) {
                 val dockOutline = MaterialTheme.colorScheme.outlineVariant
@@ -617,6 +667,10 @@ fun HomeScreen(
     }
 
     val folderItem = openFolder?.let { layout?.find(it)?.second }
+    // A folder down to one app is an icon again; it must not reopen when it grows back.
+    LaunchedEffect(layout != null && folderItem?.content !is HomeContent.Folder) {
+        if (layout != null && folderItem?.content !is HomeContent.Folder) openFolder = null
+    }
     (folderItem?.content as? HomeContent.Folder)?.let { folder ->
         FolderDialog(
             name = folder.name,
@@ -646,7 +700,10 @@ fun HomeScreen(
             onSearch = onOpenSearch,
             onEdit = { viewModel.setHomeEditing(true) },
             onAddApps = { addingApps = true },
-            onAddWidget = { pickingWidget = true },
+            onAddWidget = {
+                viewModel.widgetToReplace = null
+                pickingWidget = true
+            },
             onSettings = { context.startActivity(Intent(context, SettingsActivity::class.java)) },
         )
     }
@@ -686,6 +743,9 @@ fun HomeScreen(
     }
 }
 
+private fun HomeLayout.hasSearchBlock(): Boolean =
+    pages.values.any { items -> items.any { (it.content as? HomeContent.Block)?.block == HomeBlock.SEARCH } }
+
 /** v11: what a long press on empty space offers. */
 @Composable
 private fun HomeMenu(
@@ -719,7 +779,7 @@ private fun HomeMenu(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.home_menu_title)) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Entry(Icons.Rounded.Search, R.string.action_search, onSearch)
                 if (!layoutLocked) {
                     Entry(Icons.Rounded.Edit, R.string.edit_home, onEdit)

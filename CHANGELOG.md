@@ -28,6 +28,8 @@ All notable changes to NoveLauncher. Versions follow the app's
 ### Fixed
 - NoveLauncher no longer offers an empty widget of its own that only showed an
   error.
+- A crash (or a wrong page name) after updating, once page settings had been
+  saved by an earlier version.
 
 ---
 

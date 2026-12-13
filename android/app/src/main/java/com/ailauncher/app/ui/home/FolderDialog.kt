@@ -80,7 +80,7 @@ fun FolderDialog(
         text = {
             if (editing) {
                 Column {
-                    LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                    LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 360.dp)) {
                         itemsIndexed(entries, key = { _, entry -> entry.second.app.key }) { i, (ref, app) ->
                             FolderRow(
                                 app = app,

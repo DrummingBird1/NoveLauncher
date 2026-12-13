@@ -606,4 +606,6 @@
     <string name="action_narrower">Rétrécir</string>
     <string name="action_taller">Agrandir en hauteur</string>
     <string name="action_shorter">Réduire en hauteur</string>
+    <string name="page_delete_title">Supprimer cette page ?</string>
+    <string name="page_delete_message">Tout ce qu\'elle contient sera retiré de l\'écran d\'accueil.</string>
 </resources>

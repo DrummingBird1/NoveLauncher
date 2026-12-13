@@ -606,4 +606,6 @@
     <string name="action_narrower">Estrechar</string>
     <string name="action_taller">Hacer más alto</string>
     <string name="action_shorter">Hacer más bajo</string>
+    <string name="page_delete_title">¿Eliminar esta página?</string>
+    <string name="page_delete_message">Todo lo que contiene se quitará de la pantalla de inicio.</string>
 </resources>

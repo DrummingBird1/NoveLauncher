@@ -32,6 +32,9 @@ class LongPressWidgetView(
 ) : AppWidgetHostView(context) {
     var onLongPress: (() -> Unit)? = null
 
+    /** A list inside the widget took the current gesture. */
+    var onScrollClaimed: (() -> Unit)? = null
+
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
     private var downX = 0f
     private var downY = 0f
@@ -75,7 +78,10 @@ class LongPressWidgetView(
 
     // A list inside the widget took the gesture to scroll.
     override fun requestDisallowInterceptTouchEvent(disallowIntercept: Boolean) {
-        if (disallowIntercept) removeCallbacks(longPress)
+        if (disallowIntercept) {
+            removeCallbacks(longPress)
+            onScrollClaimed?.invoke()
+        }
         super.requestDisallowInterceptTouchEvent(disallowIntercept)
     }
 

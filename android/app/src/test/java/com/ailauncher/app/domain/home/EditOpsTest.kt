@@ -136,6 +136,17 @@ class EditOpsTest {
         )
     }
 
+    @Test fun `a folder never takes the same app twice`() {
+        // An entry carried over from the old dock has no activity name.
+        val layout =
+            HomeLayout()
+                .add("home", HomeContent.App(AppRef("gmail")))!!
+                .add("home", HomeContent.App(AppRef("gmail", ".Main")))!!
+        val (first, second) = layout.items("home").map { it.id }
+        assertEquals(null, layout.combine(second, first, "F"))
+        assertEquals(listOf(AppRef("a")), listOf(AppRef("a"), AppRef("a", ".Main")).distinctApps())
+    }
+
     @Test fun `smaller widget sizes go by area then squareness`() {
         assertEquals(listOf(2 to 2, 2 to 1, 1 to 2, 1 to 1), sizesUpTo(2, 2))
         val sizes = sizesUpTo(4, 2)

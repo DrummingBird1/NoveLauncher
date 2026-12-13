@@ -29,11 +29,11 @@ fun HomeLayout.combine(
         when (val c = target.content) {
             is HomeContent.App -> {
                 val name = (dragged.content as? HomeContent.Folder)?.name ?: newFolderName
-                HomeContent.Folder(name, (listOf(c.app) + incoming).distinct())
+                HomeContent.Folder(name, (listOf(c.app) + incoming).distinctApps())
             }
 
             is HomeContent.Folder -> {
-                c.copy(apps = (c.apps + incoming).distinct())
+                c.copy(apps = (c.apps + incoming).distinctApps())
             }
 
             else -> {
