@@ -51,6 +51,8 @@ PERMISSIONS
 • Contacts (optional): to show contacts in search.
 • Accessibility service (optional): used only for double-tap to lock and swipe down for notifications. It cannot read your screen.
 
+Built with the help of AI and reviewed by the developer.
+
 ## whats_new
 Version 10:
 • Work profile and Private Space support, plus long-press app shortcuts

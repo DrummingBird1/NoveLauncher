@@ -15,7 +15,7 @@ NoveLauncher - Smart AI Launcher
 
 ## Description
 
-_3061 chars of 4000 max; no published limit; Google Play's limit used_
+_3119 chars of 4000 max; no published limit; Google Play's limit used_
 
 ```text
 NoveLauncher is an Android home screen that learns which apps you need and puts them in front of you. It doesn't send anything about you anywhere: every suggestion is worked out on your phone.
@@ -52,6 +52,8 @@ PERMISSIONS
 • Approximate location (optional): for weather and Shabbat times.
 • Contacts (optional): to show contacts in search.
 • Accessibility service (optional): used only for double-tap to lock and swipe down for notifications. It cannot read your screen.
+
+Built with the help of AI and reviewed by the developer.
 ```
 
 ## Release notes (news)

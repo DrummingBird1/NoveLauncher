@@ -28,6 +28,8 @@
 
 ---
 
+🤖 Mit Hilfe von KI entwickelt und vom Entwickler geprüft.
+
 ## Was es ist
 
 NoveLauncher ersetzt den Android-Startbildschirm. Er sortiert und gruppiert
