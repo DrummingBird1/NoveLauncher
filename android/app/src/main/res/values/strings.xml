@@ -4,11 +4,11 @@
 
     <string name="whats_new_title">מה חדש</string>
     <string-array name="whats_new_items">
-        <item>שעון בשלושה סגנונות: דיגיטלי, אנלוגי ומינימלי</item>
-        <item>הצמדת אפליקציות ל-Dock בלחיצה ארוכה</item>
-        <item>הגופנים שנבחרו באמת מוחלים עכשיו, בכל הממשק</item>
-        <item>בורר השפה עובד גם באנדרואיד 8–12</item>
-        <item>מיקום משוער נשאל בהקשר — למזג האוויר ולזמני שבת</item>
+        <item>מסך הבית בידיים שלכם: גוררים, משנים גודל ומסירים כל דבר</item>
+        <item>תיקיות משלכם, ואפשר לבקש מהאפליקציה להציע אותן</item>
+        <item>ווידג\'טים בכל גודל, מרשימה חדשה עם תצוגה מקדימה</item>
+        <item>אפליקציות יכולות להצמיד קיצורים וווידג\'טים למסך הבית</item>
+        <item>דוק של עד עשרה פריטים, כולל תיקיות</item>
     </string-array>
 
     <!-- Pages -->
@@ -647,4 +647,12 @@
     <string name="pin_locked">פריסת מסך הבית נעולה</string>
     <string name="pin_failed">לא ניתן להוסיף למסך הבית</string>
     <string name="shortcut_unavailable">הקיצור אינו זמין</string>
+    <string name="action_nudge_up">הזזה למעלה</string>
+    <string name="action_nudge_down">הזזה למטה</string>
+    <string name="action_nudge_left">הזזה שמאלה</string>
+    <string name="action_nudge_right">הזזה ימינה</string>
+    <string name="action_wider">הרחבה</string>
+    <string name="action_narrower">הצרה</string>
+    <string name="action_taller">הגבהה</string>
+    <string name="action_shorter">הנמכה</string>
 </resources>

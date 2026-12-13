@@ -117,6 +117,25 @@ class EditOpsTest {
         assertEquals(5, widgetSpan(900f, 80f, 5))
     }
 
+    @Test fun `a nudge passes over what cannot change places`() {
+        val layout =
+            HomeLayout(columns = 4, rows = 4)
+                .add("home", HomeContent.Widget(1), at = 0 to 0)!!
+                .add("home", HomeContent.Widget(2), 4, 1, at = 0 to 1)!!
+        val id = layout.items("home").first().id
+        val moved = layout.nudge(id, 0, 1)!!
+        assertEquals(0 to 2, moved.find(id)!!.second.let { it.x to it.y })
+        assertEquals(null, layout.nudge(id, -1, 0))
+        assertEquals(
+            1 to 0,
+            layout
+                .nudge(id, 1, 0)!!
+                .find(id)!!
+                .second
+                .let { it.x to it.y },
+        )
+    }
+
     @Test fun `smaller widget sizes go by area then squareness`() {
         assertEquals(listOf(2 to 2, 2 to 1, 1 to 2, 1 to 1), sizesUpTo(2, 2))
         val sizes = sizesUpTo(4, 2)

@@ -4,11 +4,11 @@
 
     <string name="whats_new_title">ما الجديد</string>
     <string-array name="whats_new_items">
-        <item>ساعة بثلاثة أنماط: رقمية وتناظرية وبسيطة</item>
-        <item>تثبيت التطبيقات في الشريط السفلي بالضغط المطوّل</item>
-        <item>الخطوط التي تختارها تُطبَّق الآن فعلاً في كل الواجهة</item>
-        <item>منتقي اللغة يعمل الآن على أندرويد 8–12 أيضاً</item>
-        <item>يُطلب الموقع التقريبي عند الحاجة فقط — للطقس وأوقات السبت</item>
+        <item>الشاشة الرئيسية لك: اسحب وغيّر الحجم وأزل أي شيء</item>
+        <item>أنشئ مجلداتك، أو دع التطبيق يقترحها</item>
+        <item>ويدجت بأي حجم، من قائمة جديدة مع معاينة</item>
+        <item>يمكن للتطبيقات تثبيت اختصارات وويدجت على الشاشة الرئيسية</item>
+        <item>شريط سفلي يتسع لعشرة عناصر، بما فيها المجلدات</item>
     </string-array>
 
     <string name="page_home">الرئيسية</string>
@@ -601,4 +601,12 @@
     <string name="pin_locked">تخطيط الشاشة الرئيسية مقفل</string>
     <string name="pin_failed">تعذرت الإضافة إلى الشاشة الرئيسية</string>
     <string name="shortcut_unavailable">هذا الاختصار غير متاح</string>
+    <string name="action_nudge_up">نقل لأعلى</string>
+    <string name="action_nudge_down">نقل لأسفل</string>
+    <string name="action_nudge_left">نقل لليسار</string>
+    <string name="action_nudge_right">نقل لليمين</string>
+    <string name="action_wider">توسيع</string>
+    <string name="action_narrower">تضييق</string>
+    <string name="action_taller">زيادة الارتفاع</string>
+    <string name="action_shorter">تقليل الارتفاع</string>
 </resources>

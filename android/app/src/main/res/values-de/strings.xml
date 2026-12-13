@@ -4,11 +4,11 @@
 
     <string name="whats_new_title">Neuigkeiten</string>
     <string-array name="whats_new_items">
-        <item>Uhr in drei Stilen: digital, analog und minimal</item>
-        <item>Apps per langem Druck im Dock anheften</item>
-        <item>Die gewählten Schriften gelten jetzt wirklich in der ganzen Oberfläche</item>
-        <item>Die Sprachauswahl funktioniert auch unter Android 8–12</item>
-        <item>Der ungefähre Standort wird im Kontext abgefragt — für Wetter und Schabbat-Zeiten</item>
+        <item>Der Startbildschirm gehört dir: ziehen, Größe ändern, entfernen</item>
+        <item>Eigene Ordner anlegen oder Vorschläge holen</item>
+        <item>Widgets in jeder Größe, aus einer neuen Liste mit Vorschau</item>
+        <item>Apps können Verknüpfungen und Widgets auf dem Startbildschirm ablegen</item>
+        <item>Ein Dock für bis zu zehn Elemente, auch Ordner</item>
     </string-array>
 
     <string name="page_home">Start</string>
@@ -597,4 +597,12 @@
     <string name="pin_locked">Das Layout des Startbildschirms ist gesperrt</string>
     <string name="pin_failed">Konnte nicht zum Startbildschirm hinzugefügt werden</string>
     <string name="shortcut_unavailable">Diese Verknüpfung ist nicht verfügbar</string>
+    <string name="action_nudge_up">Nach oben</string>
+    <string name="action_nudge_down">Nach unten</string>
+    <string name="action_nudge_left">Nach links</string>
+    <string name="action_nudge_right">Nach rechts</string>
+    <string name="action_wider">Breiter</string>
+    <string name="action_narrower">Schmaler</string>
+    <string name="action_taller">Höher</string>
+    <string name="action_shorter">Niedriger</string>
 </resources>

@@ -34,6 +34,22 @@ fun HomeLayout.moveOrSwap(
     return placed.withItems(fromZone, placed.items(fromZone) + displaced)
 }
 
+/**
+ * Moves an item one step towards ([dx], [dy]), for people who can't drag it: to the nearest
+ * cell that way that takes it, passing over what can't change places with it. Null when
+ * there is none.
+ */
+fun HomeLayout.nudge(
+    id: Long,
+    dx: Int,
+    dy: Int,
+): HomeLayout? {
+    val (zone, item) = find(id) ?: return null
+    return generateSequence(item.x + dx to item.y + dy) { (x, y) -> x + dx to y + dy }
+        .takeWhile { (x, y) -> x >= 0 && y >= 0 && x + item.spanX <= columns && y + item.spanY <= rowsIn(zone) }
+        .firstNotNullOfOrNull { (x, y) -> moveOrSwap(id, zone, x, y) }
+}
+
 /** The logical cell under a dragged item's top-left corner, kept inside the grid. */
 fun dropCell(
     leftPx: Float,

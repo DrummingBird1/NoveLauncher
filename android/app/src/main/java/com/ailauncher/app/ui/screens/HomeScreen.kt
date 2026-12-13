@@ -395,6 +395,47 @@ fun HomeScreen(
         }
     }
 
+    /** The name a screen reader gives an item while arranging. */
+    @Composable
+    fun labelOf(item: HomeItem): String =
+        when (val content = item.content) {
+            is HomeContent.App -> {
+                homeApps
+                    .app(content)
+                    ?.app
+                    ?.label
+                    .orEmpty()
+            }
+
+            is HomeContent.Folder -> {
+                content.name
+            }
+
+            is HomeContent.Shortcut -> {
+                content.label
+            }
+
+            is HomeContent.Widget -> {
+                remember(content.widgetId) {
+                    AppWidgetManager
+                        .getInstance(context)
+                        .getAppWidgetInfo(content.widgetId)
+                        ?.loadLabel(context.packageManager)
+                        .orEmpty()
+                }
+            }
+
+            is HomeContent.Block -> {
+                stringResource(
+                    when (content.block) {
+                        HomeBlock.CLOCK -> R.string.block_clock
+                        HomeBlock.SEARCH -> R.string.action_search
+                        HomeBlock.SUGGESTIONS -> R.string.recommended_now
+                    },
+                )
+            }
+        }
+
     @Composable
     fun Cell(item: HomeItem) {
         val current = layout ?: return
@@ -407,6 +448,8 @@ fun HomeScreen(
             onDrop = { drop(item.id) },
             onRemove = { viewModel.removeHomeItem(item.id) },
             onResize = { spanX, spanY -> viewModel.resizeHomeItem(item.id, spanX, spanY) },
+            label = if (editing) labelOf(item) else "",
+            onNudge = { dx, dy -> viewModel.nudgeHomeItem(item.id, dx, dy) },
             folderTarget = folderTargetId == item.id,
         ) { Item(item) }
     }

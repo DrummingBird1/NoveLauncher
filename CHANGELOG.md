@@ -5,6 +5,32 @@ All notable changes to NoveLauncher. Versions follow the app's
 
 ---
 
+## v11.0.0 — A home screen you arrange
+*Not released yet · versionCode 16.*
+
+### Added
+- **A free grid home screen.** Apps, folders, widgets, pinned shortcuts and the
+  built-in blocks (clock, search, suggestions) go anywhere on it. Drag, resize
+  and remove in edit mode; several pages; the grid size can be changed.
+- **Folders you make yourself**, by dragging one app onto another, plus
+  "Suggest folders", which proposes groups that you edit before they are made.
+- **Its own widget list** with previews and sizes; widgets resize in both
+  directions.
+- **Pin requests**: other apps can add shortcuts and widgets to the home screen.
+- Screen readers can move, resize and remove items without dragging.
+
+### Changed
+- The dock holds up to two rows and takes folders. The row of three buttons under
+  the clock is gone; long-press empty space, or use the search bar's menu.
+- The old widget list and dock are converted on the first start. The layout is
+  part of settings export and backup.
+
+### Fixed
+- NoveLauncher no longer offers an empty widget of its own that only showed an
+  error.
+
+---
+
 ## v10.2.0 — Quick tasks and notes
 *Not released yet · versionCode 15, for Play internal testing.*
 
