@@ -54,9 +54,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.ailauncher.app.R
+import com.ailauncher.app.domain.models.LauncherFont
 import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.ui.LocalAppWidgetHost
 import com.ailauncher.app.ui.LocalIconCache
+import com.ailauncher.app.ui.theme.launcherFontFamily
 
 /** v11: a folder on the grid or in the dock: up to four of its icons and its name. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -66,6 +68,7 @@ fun FolderTile(
     apps: List<RankedApp>,
     iconSize: Dp,
     fontSizeSp: Int,
+    font: LauncherFont,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
 ) {
@@ -98,6 +101,7 @@ fun FolderTile(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
+            fontFamily = launcherFontFamily(font),
             modifier = Modifier.width(72.dp),
         )
     }

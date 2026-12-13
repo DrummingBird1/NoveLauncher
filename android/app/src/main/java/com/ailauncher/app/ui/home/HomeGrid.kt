@@ -1,12 +1,12 @@
 package com.ailauncher.app.ui.home
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -33,6 +33,7 @@ fun HomeGrid(
     items: List<HomeItem>,
     columns: Int,
     rows: Int,
+    scrollState: ScrollState,
     modifier: Modifier = Modifier,
     content: @Composable (HomeItem) -> Unit,
 ) {
@@ -41,7 +42,7 @@ fun HomeGrid(
         val tooShort = maxHeight / rows < MIN_CELL_HEIGHT
         val sizing =
             if (tooShort) {
-                Modifier.verticalScroll(rememberScrollState()).width(width).height(SCROLLING_CELL_HEIGHT * rows)
+                Modifier.verticalScroll(scrollState).width(width).height(SCROLLING_CELL_HEIGHT * rows)
             } else {
                 Modifier.width(width).fillMaxHeight()
             }

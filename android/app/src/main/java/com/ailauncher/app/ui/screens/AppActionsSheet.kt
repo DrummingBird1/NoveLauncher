@@ -68,7 +68,6 @@ fun AppActionsSheet(
     val context = LocalContext.current
     val appLauncher = LocalAppLauncher.current
     val app = target.app
-    val pages by viewModel.pagesSettings.collectAsState()
     val security by viewModel.security.collectAsState()
     val homeLayout by viewModel.homeLayout.collectAsState()
     val pinned = viewModel.dockItemFor(homeLayout, app) != null

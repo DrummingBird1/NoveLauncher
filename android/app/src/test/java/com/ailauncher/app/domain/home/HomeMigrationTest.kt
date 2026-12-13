@@ -53,4 +53,9 @@ class HomeMigrationTest {
                 .mapNotNull { (it.content as? HomeContent.Widget)?.widgetId }
         assertEquals((0 until 6).toList(), placed.sorted())
     }
+
+    @Test fun `suggestions shrink to one row when that is all that is left`() {
+        val items = migrate(listOf(slot(10, 0, 2)), rows = 6).layout.items("home")
+        assertEquals(1, items.single { it.content == HomeContent.Block(HomeBlock.SUGGESTIONS) }.spanY)
+    }
 }

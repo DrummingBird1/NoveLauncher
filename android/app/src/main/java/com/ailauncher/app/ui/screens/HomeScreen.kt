@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -159,6 +160,7 @@ fun HomeScreen(
         app: RankedApp,
         maxSize: Dp,
         fromSuggestions: Boolean = false,
+        onLaunch: () -> Unit = {},
     ) {
         HomeAppItem(
             rankedApp = app,
@@ -170,6 +172,7 @@ fun HomeScreen(
             onClick = {
                 // v10: a tap here is the "this suggestion was right" signal.
                 if (fromSuggestions) viewModel.recordSuggestionTap(app.app.packageName)
+                onLaunch()
                 launchApp(context, app.app)
             },
             onLongClick = { longPressTarget = app },
@@ -191,7 +194,8 @@ fun HomeScreen(
                         name = content.name,
                         apps = homeApps.folder(content),
                         iconSize = minOf(appearance.iconSizeDp.dp, iconRoom),
-                        fontSizeSp = appearance.fontSizeSp,
+                        fontSizeSp = appearance.folderFontSizeSp,
+                        font = appearance.folderFont,
                         onClick = { openFolder = item.id },
                     )
                 }
@@ -273,6 +277,7 @@ fun HomeScreen(
     val latestOnSwipeUp = rememberUpdatedState(onSwipeUp)
     val latestOnSwipeDown = rememberUpdatedState(onSwipeDown)
     val latestOnDoubleTap = rememberUpdatedState(onDoubleTap)
+    val gridScroll = rememberScrollState()
     Column(
         Modifier
             .fillMaxSize()
@@ -284,6 +289,9 @@ fun HomeScreen(
                 val threshold = 48.dp.toPx()
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    // A grid too tall for the screen scrolls; a swipe only counts from its edge.
+                    val atTop = !gridScroll.canScrollBackward
+                    val atBottom = !gridScroll.canScrollForward
                     var dx = 0f
                     var dy = 0f
                     var fired = false
@@ -295,7 +303,11 @@ fun HomeScreen(
                         dy += change.position.y - change.previousPosition.y
                         if (!fired && kotlin.math.abs(dy) > threshold && kotlin.math.abs(dy) > 1.5f * kotlin.math.abs(dx)) {
                             fired = true
-                            if (dy > 0) latestOnSwipeDown.value?.invoke() else latestOnSwipeUp.value?.invoke()
+                            if (dy > 0 && atTop) {
+                                latestOnSwipeDown.value?.invoke()
+                            } else if (dy < 0 && atBottom) {
+                                latestOnSwipeUp.value?.invoke()
+                            }
                         }
                     }
                 }
@@ -327,6 +339,7 @@ fun HomeScreen(
                 items = current.items(pageId),
                 columns = current.columns,
                 rows = current.rows,
+                scrollState = gridScroll,
                 modifier =
                     Modifier
                         .weight(1f)
@@ -355,7 +368,12 @@ fun HomeScreen(
 
     val folderItem = openFolder?.let { layout?.find(it)?.second }
     (folderItem?.content as? HomeContent.Folder)?.let { folder ->
-        FolderDialog(folder.name, homeApps.folder(folder), onDismiss = { openFolder = null }) { app -> AppIcon(app, 56.dp) }
+        FolderDialog(folder.name, homeApps.folder(folder), onDismiss = { openFolder = null }) { app ->
+            AppIcon(app, 56.dp, onLaunch = {
+                openFolder =
+                    null
+            })
+        }
     }
 
     longPressTarget?.let { target ->

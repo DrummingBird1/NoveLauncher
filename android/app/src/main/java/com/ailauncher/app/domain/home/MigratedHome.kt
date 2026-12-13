@@ -61,7 +61,8 @@ fun migrateHome(
                 }
         }
 
-    layout = layout.add(home, HomeContent.Block(HomeBlock.SUGGESTIONS), layout.columns, SUGGESTION_ROWS) ?: layout
+    val suggestions = HomeContent.Block(HomeBlock.SUGGESTIONS)
+    layout = (SUGGESTION_ROWS downTo 1).firstNotNullOfOrNull { layout.add(home, suggestions, layout.columns, it) } ?: layout
 
     pages.dockPackages(present).forEach { packageName ->
         layout = layout.add(HomeLayout.DOCK, HomeContent.App(AppRef(packageName))) ?: layout

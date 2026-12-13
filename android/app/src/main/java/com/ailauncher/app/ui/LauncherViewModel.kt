@@ -427,10 +427,11 @@ class LauncherViewModel
                             providers = widgetSlots.associate { it.widgetId to providerOf(it.widgetId) },
                         )
                     if (migrated.overflowPageIds.isNotEmpty()) {
+                        // A run that was cut short may have saved these pages already.
                         val extra =
-                            migrated.overflowPageIds.mapIndexed { i, id ->
-                                LauncherPage(id, "${i + 2}", "home", isBuiltIn = false)
-                            }
+                            migrated.overflowPageIds
+                                .mapIndexed { i, id -> LauncherPage(id, "${i + 2}", "home", isBuiltIn = false) }
+                                .filter { page -> (pages.enabledPages + pages.customPages).none { it.id == page.id } }
                         val after = pages.enabledPages.indexOfFirst { it.id == LauncherPage.HOME.id } + 1
                         settingsRepo.savePages(
                             pages.copy(

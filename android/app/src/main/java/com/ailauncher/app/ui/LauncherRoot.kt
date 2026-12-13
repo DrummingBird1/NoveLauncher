@@ -61,6 +61,9 @@ import com.ailauncher.app.ui.theme.launcherFontFamily
 import com.ailauncher.app.ui.wallpaper.WallpaperLayer
 import kotlinx.coroutines.launch
 
+/** Pages that are lists over the wallpaper, so it is dimmed behind them; the rest are grids. */
+private val LIST_PAGE_IDS = setOf("apps", "news", "personal")
+
 /**
  * The launcher's page pager, bottom navigation and overlays. v10: moved out of
  * LauncherActivity.kt, and now also draws the wallpaper and wires the home
@@ -162,7 +165,7 @@ fun LauncherRoot(
     val currentPageId = enabledPages.getOrNull(pagerState.currentPage)?.id ?: "home"
 
     Box(Modifier.fillMaxSize().background(if (showSystemWallpaper) Color.Transparent else MaterialTheme.colorScheme.background)) {
-        WallpaperLayer(appearance.wallpaper, pageId = currentPageId, dimmed = currentPageId != "home")
+        WallpaperLayer(appearance.wallpaper, pageId = currentPageId, dimmed = currentPageId in LIST_PAGE_IDS)
 
         Column(
             Modifier
