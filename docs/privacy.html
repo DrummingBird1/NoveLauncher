@@ -214,6 +214,9 @@
         </table>
         <p>Like any internet request, each of these reveals your IP address to the server it reaches; those services' own privacy policies govern what they do with it. Links you open — news articles, a web search, the website or store page from Settings → About — open in your browser or the relevant app, not in the launcher. Widgets on your home screen are drawn by the app that provides them, under that app's own policy.</p>
         <p>Shipped builds contain no analytics, advertising or tracking SDKs. The source code includes an optional crash-reporting library, but no reporting endpoint is configured in any published build, so it is inactive and sends nothing.</p>
+        <!-- Uncomment together with the Cloudflare Web Analytics snippet, and update "Last updated".
+        <p><strong>This website.</strong> The project website (not the app) uses Cloudflare Web Analytics to count page visits. It sets no cookies. Cloudflare receives the standard details of each visit, such as the page address, the referrer and browser information, under its own privacy policy.</p>
+        -->
 
         <h2>4. Data Retention</h2>
         <ul>
@@ -247,5 +250,11 @@
   <p style="margin-top:10px">&copy; 2026 NoveLauncher</p>
 </footer>
 
+<!-- Cloudflare Web Analytics (no cookies). INACTIVE until a token exists.
+     To switch it on: replace CF_BEACON_TOKEN in index.html, privacy.html and
+     terms.html, remove this comment around the script, and in the same commit
+     uncomment the "This website" paragraph in privacy.html.
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "CF_BEACON_TOKEN"}'></script>
+-->
 </body>
 </html>
