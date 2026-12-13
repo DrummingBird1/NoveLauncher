@@ -142,3 +142,55 @@ fun HomeLayout.regrid(
     }
     return result
 }
+
+/**
+ * A layout from disk or a backup made safe to draw: grid size within limits, unique ids,
+ * nothing overlapping or outside its grid. Misplaced items move to a free spot; only what
+ * has no room at all, or an empty folder, is left out. A sound layout comes back unchanged.
+ */
+fun HomeLayout.sanitized(): HomeLayout {
+    var result =
+        copy(
+            columns = columns.coerceIn(HomeLayout.MIN_COLUMNS, HomeLayout.MAX_COLUMNS),
+            rows = rows.coerceIn(HomeLayout.MIN_ROWS, HomeLayout.MAX_ROWS),
+            pages = pages.mapValues { emptyList() },
+            dock = emptyList(),
+        )
+    val used = mutableSetOf<Long>()
+    var next = maxOf(nextId, (zones.flatMap { items(it) }.maxOfOrNull { it.id } ?: 0) + 1)
+    val misplaced = mutableListOf<Pair<String, HomeItem>>()
+    for (zone in zones) {
+        for (original in items(zone)) {
+            val content =
+                when (val c = original.content) {
+                    is HomeContent.Folder -> {
+                        when (c.apps.size) {
+                            0 -> continue
+                            1 -> HomeContent.App(c.apps.single())
+                            else -> c
+                        }
+                    }
+
+                    else -> {
+                        c
+                    }
+                }
+            val id = if (original.id > 0 && used.add(original.id)) original.id else next++.also { used.add(it) }
+            val item = original.copy(id = id, content = content)
+            if (result.fits(zone, item)) {
+                result = result.withItems(zone, result.items(zone) + item)
+            } else {
+                misplaced += zone to item
+            }
+        }
+    }
+    // After every well-placed item has claimed its cells, so a bad one can't push a good one.
+    for ((zone, item) in misplaced) {
+        val spanX = item.spanX.coerceIn(1, result.columns)
+        val spanY = item.spanY.coerceIn(1, result.rowsIn(zone))
+        val (x, y) = result.freeSpot(zone, spanX, spanY) ?: continue
+        val moved = item.copy(x = x, y = y, spanX = spanX, spanY = spanY)
+        if (result.fits(zone, moved)) result = result.withItems(zone, result.items(zone) + moved)
+    }
+    return result.copy(nextId = next)
+}

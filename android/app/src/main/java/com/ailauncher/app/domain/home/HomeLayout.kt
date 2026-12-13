@@ -22,14 +22,19 @@ val AppInfo.ref: AppRef get() = AppRef(packageName, activityName, userSerial)
 
 /**
  * The installed app [this] points at, or null. Falls back to the same package in the same
- * profile (the app renamed its launcher activity), then to the personal copy (a restore on
- * another device, where profile serial numbers differ).
+ * profile (the app renamed its launcher activity), then to the personal copy when the
+ * stored profile doesn't exist here (a restore on another device). [profileSerials] lists
+ * the device's profiles including paused ones, whose apps are missing from [apps]: a paused
+ * work app must resolve to nothing, never to the personal account.
  */
-fun AppRef.resolve(apps: List<AppInfo>): AppInfo? {
+fun AppRef.resolve(
+    apps: List<AppInfo>,
+    profileSerials: Set<Long>,
+): AppInfo? {
     val samePackage = apps.filter { it.packageName == packageName }
     return samePackage.firstOrNull { it.activityName == activityName && it.userSerial == userSerial }
         ?: samePackage.firstOrNull { it.userSerial == userSerial }
-        ?: samePackage.firstOrNull { it.profile == AppProfile.PERSONAL }
+        ?: samePackage.firstOrNull { it.profile == AppProfile.PERSONAL && userSerial !in profileSerials }
 }
 
 /** The launcher's own blocks that can sit on the grid next to apps and widgets. */

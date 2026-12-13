@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.sanitized
 import com.ailauncher.app.domain.models.AdaptiveDisplaySettings
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.BackupSettings
@@ -166,7 +167,7 @@ class SettingsRepository(
             }
 
     private fun decodeHome(raw: String?): HomeLayout? =
-        raw?.let { runCatching { json.decodeFromString(HomeLayout.serializer(), it) }.getOrNull() }
+        raw?.let { runCatching { json.decodeFromString(HomeLayout.serializer(), it).sanitized() }.getOrNull() }
 
     private fun MutablePreferences.putHome(layout: HomeLayout) {
         this[K_HOME]?.let { old ->
@@ -335,7 +336,7 @@ class SettingsRepository(
                 putJson(K_ONBOARDING, s.onboarding, OnboardingState.serializer())
                 // A backup from before 11 has no home grid: drop ours so it is rebuilt from
                 // the restored pages and widgets instead of showing unrelated items.
-                val home = s.homeLayout
+                val home = s.homeLayout?.sanitized()
                 if (home != null) {
                     prefs.putHome(home)
                 } else {

@@ -1,6 +1,8 @@
 package com.ailauncher.app.domain.home
 
 import com.ailauncher.app.domain.home.HomeLayout.Companion.DOCK
+import com.ailauncher.app.domain.models.AppCategory
+import com.ailauncher.app.domain.models.AppInfo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -92,6 +94,63 @@ class GridEngineTest {
         val twice = once.combine(3, 2, "ignored")!!
         assertEquals(3, (twice.find(2)!!.second.content as HomeContent.Folder).apps.size)
         assertEquals(listOf(2L), twice.ids("home"))
+    }
+
+    @Test fun `the same app twice makes no folder, a folder keeps its name`() {
+        val twins = empty.add("home", app("a"))!!.add("home", app("a"))!!
+        assertNull(twins.combine(1, 2, "x"))
+        val layout = empty.add("home", HomeContent.Folder("kept", listOf(AppRef("a"), AppRef("b"))))!!.add("home", app("c"))!!
+        assertEquals(
+            "kept",
+            (
+                layout
+                    .combine(1, 2, "New")!!
+                    .find(2)!!
+                    .second.content as HomeContent.Folder
+            ).name,
+        )
+    }
+
+    @Test fun `a damaged layout is made safe without losing what still fits`() {
+        val damaged =
+            HomeLayout(
+                columns = 0,
+                rows = 99,
+                pages =
+                    mapOf(
+                        "home" to
+                            listOf(
+                                HomeItem(1, 0, 0, content = app("a")),
+                                HomeItem(1, 0, 0, content = app("b")),
+                                HomeItem(3, 9, 9, content = app("c")),
+                                HomeItem(4, 1, 1, content = HomeContent.Folder("f", emptyList())),
+                            ),
+                    ),
+                dock = listOf(HomeItem(5, 0, 0, 2, 2, widget)),
+            )
+        val safe = damaged.sanitized()
+        assertEquals(HomeLayout.MIN_COLUMNS to HomeLayout.MAX_ROWS, safe.columns to safe.rows)
+        assertEquals(3, safe.items("home").size)
+        assertTrue(safe.items("home").all { safe.fits("home", it) })
+        assertEquals(
+            3,
+            safe
+                .items("home")
+                .map { it.id }
+                .toSet()
+                .size,
+        )
+        assertTrue(safe.items("home").all { it.id < safe.nextId })
+        assertTrue(safe.dock.isEmpty())
+        assertEquals(safe, safe.sanitized())
+    }
+
+    @Test fun `a paused profile's app never resolves to the personal copy`() {
+        val personal =
+            AppInfo("mail", "Mail", null, AppCategory.WORK, false, 0, 0, activityName = ".Main", userSerial = 0)
+        val workRef = AppRef("mail", ".Main", 10)
+        assertNull(workRef.resolve(listOf(personal), profileSerials = setOf(0L, 10L)))
+        assertEquals(personal, workRef.resolve(listOf(personal), profileSerials = setOf(0L)))
     }
 
     @Test fun `widgets cannot be combined`() {
@@ -190,6 +249,7 @@ class GridEngineTest {
                     }
                 layout = next ?: before
                 layout.assertSound(apps, "seed $seed step $it")
+                assertEquals(layout, layout.sanitized())
             }
         }
     }

@@ -7,8 +7,9 @@ package com.ailauncher.app.domain.home
 
 /**
  * Drops the app or folder [draggedId] onto [targetId]: app onto app makes a folder named
- * [newFolderName] in the target's place, app or folder onto folder merges into it.
- * Null for any other pair (widgets, blocks, shortcuts, itself).
+ * [newFolderName] in the target's place, a folder onto an app keeps its own name, and app
+ * or folder onto folder merges into it. Null for any other pair (widgets, blocks,
+ * shortcuts, itself) and for two icons of the same app.
  */
 fun HomeLayout.combine(
     draggedId: Long,
@@ -26,10 +27,20 @@ fun HomeLayout.combine(
         }
     val folder =
         when (val c = target.content) {
-            is HomeContent.App -> HomeContent.Folder(newFolderName, (listOf(c.app) + incoming).distinct())
-            is HomeContent.Folder -> c.copy(apps = (c.apps + incoming).distinct())
-            else -> return null
+            is HomeContent.App -> {
+                val name = (dragged.content as? HomeContent.Folder)?.name ?: newFolderName
+                HomeContent.Folder(name, (listOf(c.app) + incoming).distinct())
+            }
+
+            is HomeContent.Folder -> {
+                c.copy(apps = (c.apps + incoming).distinct())
+            }
+
+            else -> {
+                return null
+            }
         }
+    if (folder.apps.size < 2) return null
     return remove(draggedId)?.replaceContent(targetId, folder)
 }
 
