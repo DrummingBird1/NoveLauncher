@@ -26,6 +26,7 @@ import com.ailauncher.app.domain.home.addFolders
 import com.ailauncher.app.domain.home.addToFolder
 import com.ailauncher.app.domain.home.defaultRows
 import com.ailauncher.app.domain.home.drop
+import com.ailauncher.app.domain.home.holds
 import com.ailauncher.app.domain.home.migrateHome
 import com.ailauncher.app.domain.home.ref
 import com.ailauncher.app.domain.home.regrid
@@ -557,11 +558,10 @@ class LauncherViewModel
         ) {
             editHome { layout ->
                 val next = layout.addApps(pageId, apps)
-                val placed = next.items(pageId).map { it.content }
                 // Some may not fit: keep what did. Either way say what happened, since the
                 // app was often added from a page where the result can't be seen.
                 val message =
-                    if (apps.all { HomeContent.App(it) in placed }) {
+                    if (apps.all { next.holds(pageId, it) }) {
                         com.ailauncher.app.R.string.added_to_home
                     } else {
                         com.ailauncher.app.R.string.home_no_room

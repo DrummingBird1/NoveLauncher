@@ -66,7 +66,10 @@ fun isSquarelyOnCell(
         position: Float,
         cell: Float,
     ) = abs(position / cell - (position / cell).roundToInt())
-    return off(leftPx, cellWidth) <= SQUARE_DROP && off(topPx, cellHeight) <= SQUARE_DROP
+
+    // Past the grid's start it is not on any cell, however round the number.
+    return leftPx >= -cellWidth * SQUARE_DROP && topPx >= -cellHeight * SQUARE_DROP &&
+        off(leftPx, cellWidth) <= SQUARE_DROP && off(topPx, cellHeight) <= SQUARE_DROP
 }
 
 private const val SQUARE_DROP = 0.25f
@@ -154,12 +157,18 @@ fun HomeLayout.addApps(
     apps: List<AppRef>,
 ): HomeLayout =
     apps.distinct().fold(this) { layout, app ->
-        if (layout.items(zone).any { it.content == HomeContent.App(app) }) {
+        if (layout.holds(zone, app)) {
             layout
         } else {
             layout.add(zone, HomeContent.App(app)) ?: layout
         }
     }
+
+/** Whether [zone] has an icon of its own for [app]. */
+fun HomeLayout.holds(
+    zone: String,
+    app: AppRef,
+): Boolean = items(zone).any { (it.content as? HomeContent.App)?.app?.sameApp(app) == true }
 
 /** Rows a built-in block takes when it is put back; all of them span the full width. */
 val HomeBlock.defaultRows: Int

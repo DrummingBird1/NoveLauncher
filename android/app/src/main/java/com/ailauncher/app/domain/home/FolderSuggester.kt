@@ -166,7 +166,7 @@ fun suggestFolders(
 ): List<SuggestedFolder> {
     val byGroup =
         candidates
-            .filter { it.app !in taken }
+            .filter { candidate -> taken.none { it.sameApp(candidate.app) } }
             .distinctBy { it.app }
             .groupBy { folderGroupOf(it.app.packageName, it.category) }
     return FolderGroup.entries.mapNotNull { group ->

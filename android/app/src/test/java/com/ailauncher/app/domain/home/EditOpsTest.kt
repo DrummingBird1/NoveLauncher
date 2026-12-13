@@ -1,5 +1,6 @@
 package com.ailauncher.app.domain.home
 
+import com.ailauncher.app.domain.models.AppCategory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -100,6 +101,14 @@ class EditOpsTest {
     @Test fun `a drop is square only near a cell`() {
         assertEquals(true, isSquarelyOnCell(110f, 190f, 100f, 100f))
         assertEquals(false, isSquarelyOnCell(140f, 200f, 100f, 100f))
+    }
+
+    @Test fun `an entry from the old dock counts as the same app`() {
+        val migrated = HomeLayout().add(page, HomeContent.App(AppRef("a")))!!
+        val full = AppRef("a", "a.Main")
+        assertEquals(1, migrated.addApps(page, listOf(full)).items(page).size)
+        val suggested = suggestFolders(listOf(SuggestionCandidate(full, AppCategory.GAMES)), migrated.appsOnHome())
+        assertEquals(emptyList<SuggestedFolder>(), suggested)
     }
 
     @Test fun `missing blocks are the ones on no page`() {
