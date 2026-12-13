@@ -1,0 +1,83 @@
+package com.ailauncher.app.domain.home
+
+/*
+ * Folder editing on top of GridEngine. A folder always holds at least two apps: taking the
+ * second-to-last one out turns it back into a plain app icon, and the last one removes it.
+ */
+
+/**
+ * Drops the app or folder [draggedId] onto [targetId]: app onto app makes a folder named
+ * [newFolderName] in the target's place, app or folder onto folder merges into it.
+ * Null for any other pair (widgets, blocks, shortcuts, itself).
+ */
+fun HomeLayout.combine(
+    draggedId: Long,
+    targetId: Long,
+    newFolderName: String,
+): HomeLayout? {
+    if (draggedId == targetId) return null
+    val dragged = find(draggedId)?.second ?: return null
+    val target = find(targetId)?.second ?: return null
+    val incoming =
+        when (val c = dragged.content) {
+            is HomeContent.App -> listOf(c.app)
+            is HomeContent.Folder -> c.apps
+            else -> return null
+        }
+    val folder =
+        when (val c = target.content) {
+            is HomeContent.App -> HomeContent.Folder(newFolderName, (listOf(c.app) + incoming).distinct())
+            is HomeContent.Folder -> c.copy(apps = (c.apps + incoming).distinct())
+            else -> return null
+        }
+    return remove(draggedId)?.replaceContent(targetId, folder)
+}
+
+fun HomeLayout.renameFolder(
+    folderId: Long,
+    name: String,
+): HomeLayout? {
+    val folder = find(folderId)?.second?.content as? HomeContent.Folder ?: return null
+    return replaceContent(folderId, folder.copy(name = name))
+}
+
+fun HomeLayout.addToFolder(
+    folderId: Long,
+    apps: List<AppRef>,
+): HomeLayout? {
+    val folder = find(folderId)?.second?.content as? HomeContent.Folder ?: return null
+    return replaceContent(folderId, folder.copy(apps = (folder.apps + apps).distinct()))
+}
+
+/** Moves the app at [from] to position [to] inside the folder. */
+fun HomeLayout.reorderInFolder(
+    folderId: Long,
+    from: Int,
+    to: Int,
+): HomeLayout? {
+    val folder = find(folderId)?.second?.content as? HomeContent.Folder ?: return null
+    if (from !in folder.apps.indices || to !in folder.apps.indices) return null
+    val apps = folder.apps.toMutableList().apply { add(to, removeAt(from)) }
+    return replaceContent(folderId, folder.copy(apps = apps))
+}
+
+/**
+ * Takes [app] out of a folder. With [placeOn] it lands in that zone's first free spot (null
+ * result when there is none, leaving the folder as it was); without, it is just removed.
+ */
+fun HomeLayout.removeFromFolder(
+    folderId: Long,
+    app: AppRef,
+    placeOn: String? = null,
+): HomeLayout? {
+    val folder = find(folderId)?.second?.content as? HomeContent.Folder ?: return null
+    if (app !in folder.apps) return null
+    val left = folder.apps - app
+    val shrunk =
+        when (left.size) {
+            0 -> remove(folderId)
+            1 -> replaceContent(folderId, HomeContent.App(left.single()))
+            else -> replaceContent(folderId, folder.copy(apps = left))
+        } ?: return null
+    return if (placeOn == null) shrunk else shrunk.add(placeOn, HomeContent.App(app))
+}

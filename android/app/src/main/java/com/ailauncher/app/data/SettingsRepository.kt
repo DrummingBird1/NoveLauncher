@@ -2,10 +2,12 @@ package com.ailauncher.app.data
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.models.AdaptiveDisplaySettings
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.BackupSettings
@@ -20,6 +22,7 @@ import com.ailauncher.app.domain.models.SmartControlSettings
 import com.ailauncher.app.domain.models.WidgetSlot
 import com.ailauncher.app.security.SecureCrypto
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
@@ -73,6 +76,12 @@ class SettingsRepository(
         private val K_ADAPTIVE = stringPreferencesKey("adaptive_display")
         private val K_REPAIR = stringPreferencesKey("repair")
         private val K_ONBOARDING = stringPreferencesKey("onboarding")
+
+        // v11: the home grid. PREVIOUS is the last readable value before the latest write;
+        // UNREADABLE keeps a value this version couldn't decode, so nothing is thrown away.
+        private val K_HOME = stringPreferencesKey("home_layout")
+        private val K_HOME_PREVIOUS = stringPreferencesKey("home_layout_previous")
+        private val K_HOME_UNREADABLE = stringPreferencesKey("home_layout_unreadable")
     }
 
     private inline fun <reified T> flow(
@@ -142,6 +151,33 @@ class SettingsRepository(
     override val adaptiveDisplayFlow: Flow<AdaptiveDisplaySettings> = flow(K_ADAPTIVE, AdaptiveDisplaySettings())
     override val repairFlow: Flow<RepairSettings> = flow(K_REPAIR, RepairSettings())
     override val onboardingFlow: Flow<OnboardingState> = flow(K_ONBOARDING, OnboardingState())
+
+    /**
+     * v11: null until a layout has ever been saved (the launcher then builds one from the
+     * old settings). A stored value that can't be decoded falls back to the previous one,
+     * then to an empty grid — never back to null, which would rebuild over it.
+     */
+    override val homeLayoutFlow: Flow<HomeLayout?> =
+        dataStore.data
+            .map { it[K_HOME] to it[K_HOME_PREVIOUS] }
+            .distinctUntilChanged()
+            .map { (current, previous) ->
+                if (current == null) null else decodeHome(current) ?: decodeHome(previous) ?: HomeLayout()
+            }
+
+    private fun decodeHome(raw: String?): HomeLayout? =
+        raw?.let { runCatching { json.decodeFromString(HomeLayout.serializer(), it) }.getOrNull() }
+
+    private fun MutablePreferences.putHome(layout: HomeLayout) {
+        this[K_HOME]?.let { old ->
+            this[if (decodeHome(old) != null) K_HOME_PREVIOUS else K_HOME_UNREADABLE] = old
+        }
+        this[K_HOME] = json.encodeToString(HomeLayout.serializer(), layout)
+    }
+
+    override suspend fun saveHomeLayout(layout: HomeLayout) {
+        dataStore.edit { it.putHome(layout) }
+    }
 
     override suspend fun saveAppearance(s: AppearanceSettings) = save(K_APPEARANCE, s)
 
@@ -246,6 +282,7 @@ class SettingsRepository(
                 adaptiveDisplay = decode(K_ADAPTIVE, AdaptiveDisplaySettings(), AdaptiveDisplaySettings.serializer()),
                 repair = decode(K_REPAIR, RepairSettings(), RepairSettings.serializer()),
                 onboarding = decode(K_ONBOARDING, OnboardingState(), OnboardingState.serializer()),
+                homeLayout = decodeHome(prefs[K_HOME]) ?: decodeHome(prefs[K_HOME_PREVIOUS]),
             )
         return full
     }
@@ -296,6 +333,15 @@ class SettingsRepository(
                 putJson(K_ADAPTIVE, s.adaptiveDisplay, AdaptiveDisplaySettings.serializer())
                 putJson(K_REPAIR, s.repair, RepairSettings.serializer())
                 putJson(K_ONBOARDING, s.onboarding, OnboardingState.serializer())
+                // A backup from before 11 has no home grid: drop ours so it is rebuilt from
+                // the restored pages and widgets instead of showing unrelated items.
+                val home = s.homeLayout
+                if (home != null) {
+                    prefs.putHome(home)
+                } else {
+                    prefs.remove(K_HOME)
+                    prefs.remove(K_HOME_PREVIOUS)
+                }
             }
             true
         } catch (_: Exception) {
