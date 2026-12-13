@@ -23,7 +23,9 @@ NoveLauncher is a private Android launcher that organizes your home screen aroun
 
 🧠 **On-device AI** — Ranks apps by time of day, frequency, recency and category, and "Recommended now" learns from which suggestions you actually tap. Everything runs on your phone — your usage data is never uploaded.
 
-📂 **Smart Folders** — Apps are auto-sorted into categories: Work, Social, Entertainment, Games, Shopping, Health, Education and more. No manual sorting needed.
+🏠 **Your Home Screen** — Arrange it yourself: apps, folders, widgets and shortcuts anywhere on a grid, up to a two-row dock. Drag, resize and remove anything.
+
+📂 **Folders** — Make your own folders by dragging one app onto another, or let the app suggest a set that you edit. The apps page also sorts itself into categories.
 
 💼 **Work Profile & Private Space** — Work apps keep their badge and can be paused with one tap. Android 15's Private Space gets its own lockable section and never mixes into your suggestions.
 
@@ -49,7 +51,7 @@ NoveLauncher is a private Android launcher that organizes your home screen aroun
 
 💾 **Backups** — Back up your settings on the phone or to your own NAS. Schedule them, and optionally encrypt them with a password only you hold.
 
-🧩 **Widgets** — Add any widget, run its setup, and make it one to four rows tall.
+🧩 **Widgets** — Add any widget from a list with previews, at any size that fits the grid. Apps can also pin shortcuts and widgets to your home screen.
 
 📱 **Custom Pages** — Create new pages, reorder them, enable or disable individual pages.
 
@@ -77,7 +79,15 @@ hebrew launcher, RTL, dark mode, app drawer, smart folders, productivity,
 no ads, on-device AI, customizable, work profile, private space, wallpapers,
 gestures, icon packs, jewish calendar, shabbat mode
 
-## What's New (release notes for v10.1.0, max 500 chars)
+## What's New (release notes for v11.0.0, max 500 chars)
+
+- A home screen you arrange: drag, resize and remove anything
+- Your own folders, or suggested ones you can edit
+- Widgets at any size, from a new list with previews
+- Apps can pin shortcuts and widgets to the home screen
+- A dock of up to ten items, folders included
+
+## What's New (earlier release: v10.1.0, kept for reference)
 
 - Clock styles: digital, analog or minimal
 - 16 fonts that really change the look, for the whole interface and for folders
