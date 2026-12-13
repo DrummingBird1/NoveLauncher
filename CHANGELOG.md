@@ -5,6 +5,19 @@ All notable changes to NoveLauncher. Versions follow the app's
 
 ---
 
+## v10.2.0 — Quick tasks and notes
+*Not released yet · versionCode 15, for Play internal testing.*
+
+### Added
+- **Quick tasks and notes** card in the Personal Zone. They are stored on the
+  device only and are not part of any app backup.
+
+### Changed
+- Updated libraries and build tools, including androidx.biometric 1.4.0 (used
+  by the fingerprint and face app lock). The database moves to schema 4.
+
+---
+
 ## v10.1.0 — Settings that do what their screens say
 *Released 2026-10-29 · versionCode 14. Clock styles, bundled fonts, pin to dock, and location and language fixes.*
 
