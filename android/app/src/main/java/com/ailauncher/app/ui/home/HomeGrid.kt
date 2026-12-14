@@ -23,7 +23,10 @@ import com.ailauncher.app.domain.home.HomeItem
 import kotlin.math.roundToInt
 
 private val MAX_GRID_WIDTH = 600.dp
-val MIN_CELL_HEIGHT = 64.dp
+
+// The shortest cell that still holds an icon over its label. A phone held upright fits ten or
+// eleven rows at this, so the grid shrinks its cells rather than start to scroll.
+val MIN_CELL_HEIGHT = 52.dp
 
 // While editing, a drag on an item moves it, so a full grid has nowhere to scroll from:
 // the cells shrink further instead.

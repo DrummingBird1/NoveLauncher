@@ -29,6 +29,8 @@ All notable changes to NoveLauncher. Versions follow the app's
 - NoveLauncher no longer offers an empty widget of its own that only showed an
   error.
 - Editing a full grid keeps every row on screen.
+- A grid of ten or eleven rows on a phone held upright shrinks its cells to fit
+  instead of starting to scroll.
 - App names wrapped in invisible direction marks (some "Google" labels) sort
   with their letters instead of after all the Hebrew names.
 - Searching in the app and widget pickers shows the results from the top.
