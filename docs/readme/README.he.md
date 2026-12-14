@@ -169,4 +169,4 @@ NoveLauncher חינמי, בלי פרסומות ובלי רכישות מובנו�
 ראה [LICENSE](../../LICENSE). הקוד מפורסם לשקיפות וביקורת — הוא אינו משוחרר
 ברישיון קוד פתוח.
 
-נוצר על ידי Solvaris · [עוד משחקים, תוספים וכלים](https://solvaris-website.vercel.app/he/)
+נוצר על ידי Solvaris · [עוד משחקים, תוספים וכלים](https://solvaris-website.pages.dev/he/)

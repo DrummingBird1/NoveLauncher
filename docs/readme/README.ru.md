@@ -182,4 +182,4 @@ NoveLauncher бесплатен, без рекламы и встроенных �
 См. [LICENSE](../../LICENSE). Исходный код опубликован для прозрачности и
 аудита — он не распространяется под лицензией с открытым исходным кодом.
 
-Made by Solvaris · [More games, extensions and tools](https://solvaris-website.vercel.app)
+Made by Solvaris · [More games, extensions and tools](https://solvaris-website.pages.dev)
