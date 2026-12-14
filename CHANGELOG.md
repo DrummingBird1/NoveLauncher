@@ -33,6 +33,8 @@ All notable changes to NoveLauncher. Versions follow the app's
   with their letters instead of after all the Hebrew names.
 - Searching in the app and widget pickers shows the results from the top.
 - The clock changes with the minute.
+- Icons on a tall grid are no longer tiny, and dock rows match the grid rows.
+- The app picker lists the closest match first.
 - A crash (or a wrong page name) after updating, once page settings had been
   saved by an earlier version.
 

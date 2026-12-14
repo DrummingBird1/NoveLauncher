@@ -121,7 +121,19 @@ fun AddAppsDialog(
         remember(apps) {
             apps.filter { it.app.profile != AppProfile.PRIVATE }.sortedBy { it.app.label.sortKey() }
         }
-    val shown = if (query.isBlank()) sorted else sorted.filter { SearchMatcher.score(query, it.app.label, it.app.packageName) > 0 }
+    // Best match first: a loose sound-alike must not sit above the name that was typed.
+    val shown =
+        remember(sorted, query) {
+            if (query.isBlank()) {
+                sorted
+            } else {
+                sorted
+                    .map { it to SearchMatcher.score(query, it.app.label, it.app.packageName) }
+                    .filter { it.second > 0 }
+                    .sortedByDescending { it.second }
+                    .map { it.first }
+            }
+        }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.add_apps)) },
