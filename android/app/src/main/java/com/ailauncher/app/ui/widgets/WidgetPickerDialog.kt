@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -30,6 +31,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -104,7 +106,10 @@ fun WidgetPickerDialog(
                     if (groups.isEmpty()) {
                         Text(stringResource(R.string.widget_none), modifier = Modifier.padding(vertical = 24.dp))
                     }
-                    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    // Rows are keyed, so the list would otherwise stay where the old first row went.
+                    val list = rememberLazyListState()
+                    LaunchedEffect(query) { list.scrollToItem(0) }
+                    LazyColumn(Modifier.fillMaxSize(), list, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         groups.forEach { (app, options) ->
                             // While searching, the matches are what the user came for.
                             val open = query.isNotBlank() || openApp == app

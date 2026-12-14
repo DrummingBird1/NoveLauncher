@@ -32,6 +32,7 @@ import com.ailauncher.app.domain.home.ref
 import com.ailauncher.app.domain.home.suggestFolders
 import com.ailauncher.app.domain.models.AppProfile
 import com.ailauncher.app.domain.models.RankedApp
+import com.ailauncher.app.domain.models.sortKey
 import com.ailauncher.app.ui.LocalIconCache
 
 private val FolderGroup.label: Int
@@ -69,7 +70,7 @@ fun FolderSuggestionsDialog(
         remember {
             suggestFolders(
                 byRef.values
-                    .sortedBy { it.app.label.lowercase() }
+                    .sortedBy { it.app.label.sortKey() }
                     .map { SuggestionCandidate(it.app.ref, it.app.category) },
                 taken,
             )

@@ -97,6 +97,7 @@ import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.findLauncherActivity
 import com.ailauncher.app.ui.home.AddAppsDialog
+import com.ailauncher.app.ui.home.EDITING_MIN_CELL_HEIGHT
 import com.ailauncher.app.ui.home.EditBar
 import com.ailauncher.app.ui.home.EditableCell
 import com.ailauncher.app.ui.home.FolderDialog
@@ -107,6 +108,7 @@ import com.ailauncher.app.ui.home.HomeApps
 import com.ailauncher.app.ui.home.HomeDrag
 import com.ailauncher.app.ui.home.HomeGrid
 import com.ailauncher.app.ui.home.HomeWidget
+import com.ailauncher.app.ui.home.MIN_CELL_HEIGHT
 import com.ailauncher.app.ui.home.MissingItem
 import com.ailauncher.app.ui.home.SearchBlock
 import com.ailauncher.app.ui.home.ShortcutTile
@@ -586,6 +588,7 @@ fun HomeScreen(
                 columns = current.columns,
                 rows = current.rows,
                 scrollState = gridScroll,
+                minCellHeight = if (editing) EDITING_MIN_CELL_HEIGHT else MIN_CELL_HEIGHT,
                 modifier =
                     Modifier
                         .weight(1f)

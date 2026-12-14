@@ -26,6 +26,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.ailauncher.app.R
 import com.ailauncher.app.domain.calendar.JewishDayInfo
 import com.ailauncher.app.domain.models.ClockSettings
@@ -53,18 +56,24 @@ fun ClockHeader(
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
 
     val timePattern = clockTimePattern(clock)
-    LaunchedEffect(timePattern, locale) {
+    // Restarted on return to the screen: a delay doesn't count the time the phone slept.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(timePattern, locale, lifecycleOwner) {
         // Locale-aware date pattern: getBestDateTimePattern picks the right ordering
         // and connectors per locale (e.g. Hebrew "5 בינואר", English "January 5",
         // French "5 janvier").
         val datePattern =
             android.text.format.DateFormat
                 .getBestDateTimePattern(locale, "EEEEdMMMM")
-        while (true) {
-            val now = Date()
-            time.value = SimpleDateFormat(timePattern, locale).format(now)
-            date.value = SimpleDateFormat(datePattern, locale).format(now)
-            kotlinx.coroutines.delay(if (timePattern.contains("ss")) 1000L else 30_000L)
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                val now = Date()
+                time.value = SimpleDateFormat(timePattern, locale).format(now)
+                date.value = SimpleDateFormat(datePattern, locale).format(now)
+                // Wake as the next minute (or second) starts, so it matches the status bar.
+                val step = if (timePattern.contains("ss")) 1000L else 60_000L
+                kotlinx.coroutines.delay(step - now.time % step)
+            }
         }
     }
 

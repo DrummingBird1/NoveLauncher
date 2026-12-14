@@ -13,6 +13,7 @@ import com.ailauncher.app.domain.models.AppProfile
 import com.ailauncher.app.domain.models.ProfileState
 import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.domain.models.SmartFolder
+import com.ailauncher.app.domain.models.sortKey
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -92,7 +93,7 @@ class GetRankedAppsUseCase
                 rankedApps = shared,
                 smartFolders = folders,
                 hasUsagePermission = hasPermission,
-                privateSpaceApps = privateApps.sortedBy { it.app.label.lowercase() },
+                privateSpaceApps = privateApps.sortedBy { it.app.label.sortKey() },
                 profiles = installedAppsRepo.getProfiles(),
             )
         }

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
@@ -30,6 +31,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +48,7 @@ import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.ref
 import com.ailauncher.app.domain.models.AppProfile
 import com.ailauncher.app.domain.models.RankedApp
+import com.ailauncher.app.domain.models.sortKey
 import com.ailauncher.app.domain.search.SearchMatcher
 import com.ailauncher.app.ui.LocalIconCache
 
@@ -116,7 +119,7 @@ fun AddAppsDialog(
     var chosen by remember { mutableStateOf(emptyList<AppRef>()) }
     val sorted =
         remember(apps) {
-            apps.filter { it.app.profile != AppProfile.PRIVATE }.sortedBy { it.app.label.lowercase() }
+            apps.filter { it.app.profile != AppProfile.PRIVATE }.sortedBy { it.app.label.sortKey() }
         }
     val shown = if (query.isBlank()) sorted else sorted.filter { SearchMatcher.score(query, it.app.label, it.app.packageName) > 0 }
     AlertDialog(
@@ -132,7 +135,10 @@ fun AddAppsDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(8.dp))
-                LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                // Rows are keyed, so the list would otherwise stay where the old first row went.
+                val list = rememberLazyListState()
+                LaunchedEffect(query) { list.scrollToItem(0) }
+                LazyColumn(Modifier.heightIn(max = 360.dp), list) {
                     items(shown, key = { it.app.key }) { app ->
                         val ref = app.app.ref
                         val toggle = { chosen = if (ref in chosen) chosen - ref else chosen + ref }

@@ -55,6 +55,7 @@ import com.ailauncher.app.R
 import com.ailauncher.app.data.SettingsRepository
 import com.ailauncher.app.domain.models.LockMethod
 import com.ailauncher.app.domain.models.SecuritySettings
+import com.ailauncher.app.domain.models.sortKey
 import com.ailauncher.app.security.AppLockManager
 import com.ailauncher.app.security.RootDetection
 import kotlinx.coroutines.launch
@@ -300,7 +301,7 @@ fun AppLockListSection(
                     val pkg = ri.activityInfo?.packageName ?: return@mapNotNull null
                     if (pkg == context.packageName) return@mapNotNull null
                     pkg to ri.loadLabel(pm).toString()
-                }.sortedBy { it.second }
+                }.sortedBy { it.second.sortKey() }
         }
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

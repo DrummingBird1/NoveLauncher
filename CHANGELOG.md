@@ -28,6 +28,11 @@ All notable changes to NoveLauncher. Versions follow the app's
 ### Fixed
 - NoveLauncher no longer offers an empty widget of its own that only showed an
   error.
+- Editing a full grid keeps every row on screen.
+- App names wrapped in invisible direction marks (some "Google" labels) sort
+  with their letters instead of after all the Hebrew names.
+- Searching in the app and widget pickers shows the results from the top.
+- The clock changes with the minute.
 - A crash (or a wrong page name) after updating, once page settings had been
   saved by an earlier version.
 

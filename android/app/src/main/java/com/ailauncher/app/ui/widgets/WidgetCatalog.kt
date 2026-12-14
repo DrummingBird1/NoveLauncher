@@ -10,6 +10,7 @@ import android.os.UserManager
 import com.ailauncher.app.domain.home.widgetSpan
 import com.ailauncher.app.domain.models.AppProfile
 import com.ailauncher.app.domain.models.ProfileState
+import com.ailauncher.app.domain.models.sortKey
 import timber.log.Timber
 
 private const val MAX_GRID_WIDTH_DP = 600
@@ -77,5 +78,5 @@ fun loadWidgetCatalog(
                 }.toString()
             val (spanX, spanY) = info.gridSpan(context, columns, rows, cellWidthDp, cellHeightDp)
             WidgetOption(info = info, appName = appName, label = info.loadLabel(packages), spanX = spanX, spanY = spanY)
-        }.sortedWith(compareBy({ it.appName.lowercase() }, { it.label.lowercase() }))
+        }.sortedWith(compareBy({ it.appName.sortKey() }, { it.label.sortKey() }))
 }
