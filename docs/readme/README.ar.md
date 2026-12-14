@@ -172,4 +172,4 @@ NoveLauncher مجاني وبدون إعلانات وبدون عمليات شرا
 راجع [LICENSE](../../LICENSE). الكود منشور للشفافية والمراجعة — وهو غير مُرخَّص
 كمصدر مفتوح.
 
-Made by Solvaris · [More games, extensions and tools](https://solvaris-website.vercel.app)
+Made by Solvaris · [More games, extensions and tools](https://solvaris-website.pages.dev)
