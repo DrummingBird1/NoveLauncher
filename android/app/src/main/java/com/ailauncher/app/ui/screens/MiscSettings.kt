@@ -48,6 +48,7 @@ import com.ailauncher.app.R
 import com.ailauncher.app.domain.models.HiddenAppsSettings
 import com.ailauncher.app.domain.models.NewsSettings
 import com.ailauncher.app.domain.models.NewsSource
+import com.ailauncher.app.domain.models.sortKey
 
 /*
  * v9: extracted from SettingsActivity.kt. Two small SettingsPages that share a
@@ -231,7 +232,7 @@ fun HiddenAppsSection(
                     val pkg = ri.activityInfo?.packageName ?: return@mapNotNull null
                     if (pkg == context.packageName) return@mapNotNull null
                     pkg to ri.loadLabel(pm).toString()
-                }.sortedBy { it.second }
+                }.sortedBy { it.second.sortKey() }
         }
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -17,12 +17,17 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ailauncher.app.domain.home.HomeItem
 import kotlin.math.roundToInt
 
 private val MAX_GRID_WIDTH = 600.dp
-private val MIN_CELL_HEIGHT = 64.dp
+val MIN_CELL_HEIGHT = 64.dp
+
+// While editing, a drag on an item moves it, so a full grid has nowhere to scroll from:
+// the cells shrink further instead.
+val EDITING_MIN_CELL_HEIGHT = 40.dp
 private val SCROLLING_CELL_HEIGHT = 80.dp
 
 /**
@@ -37,13 +42,14 @@ fun HomeGrid(
     rows: Int,
     scrollState: ScrollState,
     modifier: Modifier = Modifier,
+    minCellHeight: Dp = MIN_CELL_HEIGHT,
     itemModifier: (HomeItem) -> Modifier = { Modifier },
     onPlaced: (LayoutCoordinates) -> Unit = {},
     content: @Composable (HomeItem) -> Unit,
 ) {
     BoxWithConstraints(modifier, contentAlignment = Alignment.TopCenter) {
         val width = minOf(maxWidth, MAX_GRID_WIDTH)
-        val tooShort = maxHeight / rows < MIN_CELL_HEIGHT
+        val tooShort = maxHeight / rows < minCellHeight
         val sizing =
             if (tooShort) {
                 Modifier.verticalScroll(scrollState).width(width).height(SCROLLING_CELL_HEIGHT * rows)

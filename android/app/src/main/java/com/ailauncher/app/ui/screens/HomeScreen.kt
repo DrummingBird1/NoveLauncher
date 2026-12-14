@@ -67,6 +67,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -75,6 +76,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -97,6 +99,7 @@ import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.findLauncherActivity
 import com.ailauncher.app.ui.home.AddAppsDialog
+import com.ailauncher.app.ui.home.EDITING_MIN_CELL_HEIGHT
 import com.ailauncher.app.ui.home.EditBar
 import com.ailauncher.app.ui.home.EditableCell
 import com.ailauncher.app.ui.home.FolderDialog
@@ -107,6 +110,7 @@ import com.ailauncher.app.ui.home.HomeApps
 import com.ailauncher.app.ui.home.HomeDrag
 import com.ailauncher.app.ui.home.HomeGrid
 import com.ailauncher.app.ui.home.HomeWidget
+import com.ailauncher.app.ui.home.MIN_CELL_HEIGHT
 import com.ailauncher.app.ui.home.MissingItem
 import com.ailauncher.app.ui.home.SearchBlock
 import com.ailauncher.app.ui.home.ShortcutTile
@@ -124,8 +128,11 @@ internal const val HOME_ROW_HEIGHT_DP = 80
 /** Below this height edit mode doesn't hold space open for an empty dock row. */
 private const val SHORT_SCREEN_DP = 500
 
-/** What an icon's cell needs besides the icon: padding, spacing and one line of label. */
-private val LABEL_ROOM = 40.dp
+// A home label is one tight line, so that a short cell still has room for a real icon.
+private const val HOME_LABEL_LINE = 1.25f
+
+// The padding above and below a home icon and its label, and the gap between them.
+private val HOME_CELL_PADDING = 8.dp
 
 private val SUGGESTIONS_TITLE_HEIGHT = 24.dp
 
@@ -230,6 +237,7 @@ fun HomeScreen(
             iconShape = appearance.iconShape,
             font = appearance.appFont,
             showScore = false,
+            compact = true,
             onClick = {
                 // v10: a tap here is the "this suggestion was right" signal.
                 if (fromSuggestions) viewModel.recordSuggestionTap(app.app.packageName)
@@ -244,7 +252,9 @@ fun HomeScreen(
     fun Item(item: HomeItem) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             // What's left of a cell for the icon once the label and padding are in.
-            val iconRoom = (minOf(maxWidth - 12.dp, maxHeight - LABEL_ROOM)).coerceAtLeast(24.dp)
+            val labelSize = maxOf(appearance.fontSizeSp, appearance.folderFontSizeSp)
+            val labelRoom = with(LocalDensity.current) { (labelSize * HOME_LABEL_LINE).sp.toDp() } + HOME_CELL_PADDING
+            val iconRoom = (minOf(maxWidth - 12.dp, maxHeight - labelRoom)).coerceAtLeast(24.dp)
             when (val content = item.content) {
                 is HomeContent.App -> {
                     val app = homeApps.app(content)
@@ -351,7 +361,7 @@ fun HomeScreen(
                                     viewModel.homeSuggestions(appState.rankedApps, shabbatActive, item.spanX * rows)
                                 }
                             val rowHeight = available / rows
-                            val rowIcon = (rowHeight - LABEL_ROOM).coerceIn(24.dp, iconRoom)
+                            val rowIcon = (rowHeight - labelRoom).coerceIn(24.dp, iconRoom)
                             Column(Modifier.fillMaxSize()) {
                                 Text(
                                     stringResource(R.string.recommended_now),
@@ -581,23 +591,6 @@ fun HomeScreen(
         if (current == null) {
             Spacer(Modifier.weight(1f))
         } else {
-            HomeGrid(
-                items = current.items(pageId),
-                columns = current.columns,
-                rows = current.rows,
-                scrollState = gridScroll,
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp)
-                        // An item dragged towards the dock stays above it.
-                        .then(if (current.dock.none { it.id == drag.id }) Modifier.zIndex(1f) else Modifier)
-                        .testTag("home_grid"),
-                itemModifier = raised,
-                onPlaced = { gridCoordinates = it },
-            ) { Cell(it) }
-
             // v11: up to two dock rows, shared by every grid page. While editing both rows
             // are open, so there is somewhere to drop.
             // A short screen (a phone on its side) has no room to spare for an empty one.
@@ -608,22 +601,45 @@ fun HomeScreen(
                     configuration.screenHeightDp < SHORT_SCREEN_DP -> usedDockRows.coerceAtLeast(1)
                     else -> HomeLayout.DOCK_ROWS
                 }
-            if (dockRows > 0) {
-                val dockOutline = MaterialTheme.colorScheme.outlineVariant
-                HomeGrid(
-                    items = current.dock,
-                    columns = current.columns,
-                    rows = dockRows,
-                    scrollState = rememberScrollState(),
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .height(HOME_ROW_HEIGHT_DP.dp * dockRows)
-                            .padding(horizontal = 8.dp)
-                            .then(if (editing) Modifier.border(1.dp, dockOutline, RoundedCornerShape(16.dp)) else Modifier),
-                    itemModifier = raised,
-                    onPlaced = { dockCoordinates = it },
-                ) { Cell(it) }
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                // Dock rows are as tall as the grid's, so their icons match, up to the usual row.
+                val rowHeight = (maxHeight / (current.rows + dockRows)).coerceIn(MIN_CELL_HEIGHT, HOME_ROW_HEIGHT_DP.dp)
+                Column(Modifier.fillMaxSize()) {
+                    HomeGrid(
+                        items = current.items(pageId),
+                        columns = current.columns,
+                        rows = current.rows,
+                        scrollState = gridScroll,
+                        minCellHeight = if (editing) EDITING_MIN_CELL_HEIGHT else MIN_CELL_HEIGHT,
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .padding(horizontal = 8.dp)
+                                // An item dragged towards the dock stays above it.
+                                .then(if (current.dock.none { it.id == drag.id }) Modifier.zIndex(1f) else Modifier)
+                                .testTag("home_grid"),
+                        itemModifier = raised,
+                        onPlaced = { gridCoordinates = it },
+                    ) { Cell(it) }
+                    if (dockRows > 0) {
+                        val dockOutline = MaterialTheme.colorScheme.outlineVariant
+                        HomeGrid(
+                            items = current.dock,
+                            columns = current.columns,
+                            rows = dockRows,
+                            scrollState = rememberScrollState(),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(rowHeight * dockRows)
+                                    .padding(horizontal = 8.dp)
+                                    .then(if (editing) Modifier.border(1.dp, dockOutline, RoundedCornerShape(16.dp)) else Modifier),
+                            itemModifier = raised,
+                            onPlaced = { dockCoordinates = it },
+                        ) { Cell(it) }
+                    }
+                }
             }
         }
     }
@@ -832,6 +848,7 @@ fun HomeAppItem(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
     showScore: Boolean = true,
+    compact: Boolean = false,
 ) {
     val shape =
         when (iconShape) {
@@ -854,7 +871,7 @@ fun HomeAppItem(
         modifier =
             Modifier
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                .padding(4.dp),
+                .padding(horizontal = 4.dp, vertical = if (compact) 2.dp else 4.dp),
     ) {
         val icon = rankedApp.app.icon
         // v9: hand off to the process-lifetime IconCache so page swipes and
@@ -894,10 +911,11 @@ fun HomeAppItem(
                 }
             }
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(if (compact) 2.dp else 4.dp))
         Text(
             rankedApp.app.label,
             fontSize = fontSizeSp.sp,
+            lineHeight = if (compact) (fontSizeSp * HOME_LABEL_LINE).sp else TextUnit.Unspecified,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

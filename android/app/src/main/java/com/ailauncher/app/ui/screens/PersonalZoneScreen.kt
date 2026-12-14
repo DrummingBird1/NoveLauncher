@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ailauncher.app.R
+import com.ailauncher.app.domain.models.sortKey
 import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.launchApp
 import kotlinx.coroutines.launch
@@ -75,7 +76,7 @@ fun PersonalZoneScreen(viewModel: LauncherViewModel) {
                     } catch (_: Exception) {
                         null
                     }
-                }.sortedBy { it.second }
+                }.sortedBy { it.second.sortKey() }
         }
 
     val wrongCodeText = stringResource(R.string.auth_wrong)

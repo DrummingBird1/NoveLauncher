@@ -77,7 +77,7 @@ fun FolderTile(
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(4.dp),
+        modifier = Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(horizontal = 4.dp, vertical = 2.dp),
     ) {
         val mini = (iconSize - 12.dp) / 2
         Box(
@@ -96,10 +96,11 @@ fun FolderTile(
                 }
             }
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(2.dp))
         Text(
             name,
             fontSize = fontSizeSp.sp,
+            lineHeight = (fontSizeSp * 1.25f).sp,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -146,7 +147,7 @@ fun ShortcutTile(
     }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(4.dp),
+        modifier = Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(horizontal = 4.dp, vertical = 2.dp),
     ) {
         Box(Modifier.size(iconSize), contentAlignment = Alignment.Center) {
             val bitmap = icon
@@ -156,10 +157,11 @@ fun ShortcutTile(
                 Box(Modifier.fillMaxSize().clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant))
             }
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(2.dp))
         Text(
             pin.label,
             fontSize = fontSizeSp.sp,
+            lineHeight = (fontSizeSp * 1.25f).sp,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
