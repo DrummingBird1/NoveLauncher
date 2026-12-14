@@ -4,11 +4,15 @@ import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.widget.RemoteViews
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asExecutor
 import kotlin.math.abs
 
 /** v11: a widget host whose views also notice a long press, to arrange the widget. */
@@ -88,6 +92,20 @@ class LongPressWidgetView(
     // Inside a Compose layer, text that an update or a resize changed can stay undrawn
     // until something else repaints it, so ask for that once the new layout is in.
     private val redraw = Runnable { invalidateTree(this) }
+
+    // Widgets are inflated off the main thread, so they don't hold up the home screen's
+    // first frame. The view tree is updated by a message the task posts as it ends, so the
+    // redraw posted after it runs once the new views are in.
+    init {
+        val pool = Dispatchers.Default.asExecutor()
+        val main = Handler(Looper.getMainLooper())
+        setExecutor { task ->
+            pool.execute {
+                task.run()
+                main.post(redraw)
+            }
+        }
+    }
 
     override fun updateAppWidget(remoteViews: RemoteViews?) {
         super.updateAppWidget(remoteViews)
