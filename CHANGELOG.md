@@ -16,6 +16,15 @@ All notable changes to NoveLauncher. Versions follow the app's
 - Updated libraries and build tools, including androidx.biometric 1.4.0 (used
   by the fingerprint and face app lock). The database moves to schema 4.
 
+### Fixed
+- **Clock on light themes.** With Snow, or in light mode, the clock, date and
+  weather line stayed white and could hardly be read. Until you pick a clock
+  colour they now follow the theme. A colour you picked is kept. If you picked
+  white before this version, pick it again: a stored white now means "follow
+  the theme".
+- **Instant answers in Hebrew** read left to right again: "5 km = 5000 m", not
+  "km = 5000 m 5". The copied value is unchanged.
+
 ---
 
 ## v10.1.0 — Settings that do what their screens say

@@ -43,6 +43,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,9 +60,13 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -224,29 +229,7 @@ fun GlobalSearchScreen(
             LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 answer?.let { a ->
                     item(key = "answer") {
-                        Card(
-                            Modifier.fillMaxWidth().clickable { copyToClipboard(context, a.copyValue) },
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
-                        ) {
-                            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Rounded.Calculate, null, tint = MaterialTheme.colorScheme.primary)
-                                Spacer(Modifier.width(12.dp))
-                                Text(
-                                    a.display,
-                                    fontSize = 20.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Icon(
-                                    Icons.Rounded.ContentCopy,
-                                    stringResource(R.string.search_copy_result),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
+                        QuickAnswerCard(a, onClick = { copyToClipboard(context, a.copyValue) })
                     }
                 }
                 if (query.isNotBlank() && !hasLocalMatches) {
@@ -350,6 +333,43 @@ private fun searchContacts(
         out
     } catch (_: Exception) {
         emptyList()
+    }
+}
+
+/**
+ * A calculation or conversion result. The text is numbers and Latin unit symbols,
+ * so it always runs left to right: as a right-to-left paragraph "5 km = 5000 m" is
+ * drawn with its ends swapped. It still sits next to the icon in either layout.
+ */
+@Composable
+internal fun QuickAnswerCard(
+    answer: QuickAnswers.Answer,
+    onClick: () -> Unit,
+) {
+    Card(
+        Modifier.fillMaxWidth().clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Calculate, null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(12.dp))
+            Text(
+                answer.display,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextAlign.Right else TextAlign.Left,
+                style = LocalTextStyle.current.copy(textDirection = TextDirection.Ltr),
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                Icons.Rounded.ContentCopy,
+                stringResource(R.string.search_copy_result),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+        }
     }
 }
 
