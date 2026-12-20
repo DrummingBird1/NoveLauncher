@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -265,7 +266,7 @@ fun LivePreview(appearance: AppearanceSettings) {
                 // Shrunk to fit the card; the home screen uses clock.analogSize.
                 AnalogClock(
                     sizeDp = clock.analogSize.coerceAtMost(72),
-                    handsColor = parseHexColor(clock.analogColor, 0xFFFFFFFF).copy(alpha = clock.opacity),
+                    handsColor = clockHandsColor(clock, fgColor).copy(alpha = clock.opacity),
                     accentColor = parseHexColor(clock.analogAccentColor, 0xFF7C7CFF).copy(alpha = clock.opacity),
                 )
             } else {
@@ -283,7 +284,7 @@ fun LivePreview(appearance: AppearanceSettings) {
                     sample,
                     fontSize = clockTimeFontSize(clock),
                     fontWeight = clockTimeFontWeight(clock),
-                    color = parseHexColor(clock.fontColor).copy(alpha = clock.opacity),
+                    color = clockTextColor(clock, fgColor).copy(alpha = clock.opacity),
                     fontFamily = launcherFontFamily(clock.font),
                 )
             }
@@ -642,12 +643,16 @@ fun IconShapesSection(
     }
 }
 
+private fun Color.toHex(): String = String.format(java.util.Locale.ROOT, "#%06X", toArgb() and 0xFFFFFF)
+
 @Composable
 fun ClockSection(
     appearance: AppearanceSettings,
     onUpdate: (AppearanceSettings) -> Unit,
 ) {
     val clock = appearance.clock
+    // Until a colour is picked the pickers show the theme's, which is what the clock uses.
+    val themeColor = MaterialTheme.colorScheme.onBackground
 
     fun updateClock(c: ClockSettings) = onUpdate(appearance.copy(clock = c))
 
@@ -674,8 +679,8 @@ fun ClockSection(
             // Keyed: the pickers keep their hex text field in remembered state, and
             // switching style shifts the item indices.
             item(key = "clock_hands_color") {
-                FullColorPicker(stringResource(R.string.clock_analog_hands_color), clock.analogColor) {
-                    updateClock(clock.copy(analogColor = it))
+                FullColorPicker(stringResource(R.string.clock_analog_hands_color), clockHandsColor(clock, themeColor).toHex()) {
+                    updateClock(clock.copy(analogColor = it, analogColorChosen = true))
                 }
             }
             item(key = "clock_accent_color") {
@@ -712,7 +717,9 @@ fun ClockSection(
         }
         // For ANALOG this colours the date and weather lines under the dial.
         item(key = "clock_font_color") {
-            FullColorPicker(stringResource(R.string.clock_color), clock.fontColor) { updateClock(clock.copy(fontColor = it)) }
+            FullColorPicker(stringResource(R.string.clock_color), clockTextColor(clock, themeColor).toHex()) {
+                updateClock(clock.copy(fontColor = it, fontColorChosen = true))
+            }
         }
         item { SectionLabel(stringResource(R.string.section_clock_font)) }
         item {

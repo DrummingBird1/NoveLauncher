@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -48,6 +49,8 @@ fun ClockHeader(
     val time = remember { mutableStateOf("") }
     val date = remember { mutableStateOf("") }
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val themeColor = MaterialTheme.colorScheme.onBackground
+    val textColor = clockTextColor(clock, themeColor)
 
     val timePattern = clockTimePattern(clock)
     LaunchedEffect(timePattern, locale) {
@@ -72,7 +75,7 @@ fun ClockHeader(
         if (clock.clockStyle == ClockStyle.ANALOG) {
             AnalogClock(
                 sizeDp = clock.analogSize,
-                handsColor = parseHexColor(clock.analogColor, 0xFFFFFFFF).copy(alpha = clock.opacity),
+                handsColor = clockHandsColor(clock, themeColor).copy(alpha = clock.opacity),
                 accentColor = parseHexColor(clock.analogAccentColor, 0xFF7C7CFF).copy(alpha = clock.opacity),
             )
         } else {
@@ -80,7 +83,7 @@ fun ClockHeader(
                 text = time.value,
                 fontSize = clockTimeFontSize(clock),
                 fontWeight = clockTimeFontWeight(clock),
-                color = parseHexColor(clock.fontColor).copy(alpha = clock.opacity),
+                color = textColor.copy(alpha = clock.opacity),
                 letterSpacing = if (clock.clockStyle == ClockStyle.MINIMAL) 0.sp else (-2).sp,
                 fontFamily = launcherFontFamily(clock.font),
             )
@@ -89,7 +92,7 @@ fun ClockHeader(
             Text(
                 text = date.value,
                 fontSize = clock.dateFontSize.sp,
-                color = parseHexColor(clock.fontColor).copy(alpha = clock.opacity * 0.7f),
+                color = textColor.copy(alpha = clock.opacity * 0.7f),
                 fontFamily = launcherFontFamily(clock.font),
             )
         }
@@ -99,12 +102,24 @@ fun ClockHeader(
             Text(
                 text = "${w.icon} ${kotlin.math.round(w.temperature).toInt()}° · ${stringResource(w.descriptionRes)}",
                 fontSize = 14.sp,
-                color = parseHexColor(clock.fontColor).copy(alpha = clock.opacity * 0.85f),
+                color = textColor.copy(alpha = clock.opacity * 0.85f),
                 fontFamily = launcherFontFamily(clock.font),
             )
         }
     }
 }
+
+/** The colour the user picked for the clock text, or [themeColor] (the theme's text colour) if they never picked one. */
+internal fun clockTextColor(
+    clock: ClockSettings,
+    themeColor: Color,
+): Color = if (clock.hasOwnFontColor) parseHexColor(clock.fontColor) else themeColor
+
+/** Same as [clockTextColor], for the hands and dial of the analog clock. */
+internal fun clockHandsColor(
+    clock: ClockSettings,
+    themeColor: Color,
+): Color = if (clock.hasOwnAnalogColor) parseHexColor(clock.analogColor, 0xFFFFFFFF) else themeColor
 
 /**
  * The digital time format. MINIMAL drops seconds and the AM/PM marker whatever
@@ -244,7 +259,7 @@ fun JewishCalendarLines(
 ) {
     if (day == null) return
     val context = LocalContext.current
-    val color = parseHexColor(clock.fontColor).copy(alpha = clock.opacity * 0.8f)
+    val color = clockTextColor(clock, MaterialTheme.colorScheme.onBackground).copy(alpha = clock.opacity * 0.8f)
     val font = launcherFontFamily(clock.font)
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val timeFormat = remember(clock.use24Hour, locale) { calendarTimeFormat(clock.use24Hour, locale) }
