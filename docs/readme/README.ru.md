@@ -160,18 +160,6 @@ Issues и pull requests приветствуются — см.
 [CONTRIBUTING.md](../../CONTRIBUTING.md). По вопросам безопасности сначала
 прочитайте [SECURITY.md](../../SECURITY.md) и сообщайте приватно.
 
-## Поддержать проект
-
-NoveLauncher бесплатен, без рекламы и встроенных покупок. Если хотите
-поддержать разработку:
-
-<div align="center">
-
-[![Patreon](https://img.shields.io/badge/Patreon-Support-FF424D?style=for-the-badge&logo=patreon&logoColor=white)](https://www.patreon.com/c/Solvaris)
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Support-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/solvaris)
-
-</div>
-
 ## Контакты
 
 Вопросы, ошибки или предложения: **solvaris2@gmail.com** или
@@ -182,4 +170,29 @@ NoveLauncher бесплатен, без рекламы и встроенных �
 См. [LICENSE](../../LICENSE). Исходный код опубликован для прозрачности и
 аудита — он не распространяется под лицензией с открытым исходным кодом.
 
-Made by Solvaris · [More games, extensions and tools](https://solvaris-website.pages.dev)
+<!-- solvaris-links:start -->
+
+---
+
+<p align="center">
+  <b>Создано Solvaris</b><br>
+  <a href="https://solvaris-website.pages.dev/ru/projects/nove-launcher/">Страница проекта</a> · <a href="https://solvaris-website.pages.dev/ru/">Другие приложения, игры и расширения</a>
+</p>
+
+<p align="center">
+  <a href="https://www.youtube.com/@solvaris-studio"><img src="https://img.shields.io/badge/YouTube-FF0000?logo=youtube&amp;logoColor=white" alt="YouTube"></a>
+  <a href="https://www.instagram.com/sol.varis/"><img src="https://img.shields.io/badge/Instagram-E4405F?logo=instagram&amp;logoColor=white" alt="Instagram"></a>
+  <a href="https://www.tiktok.com/@solvaris1"><img src="https://img.shields.io/badge/TikTok-000000?logo=tiktok&amp;logoColor=white" alt="TikTok"></a>
+</p>
+
+<p align="center">
+  Проект бесплатный. Если он вам полезен, можно поддержать разработку:
+</p>
+
+<p align="center">
+  <a href="https://ko-fi.com/solvaris1"><img src="https://img.shields.io/badge/Ko--fi-FF5E5B?logo=kofi&amp;logoColor=white" alt="Ko-fi"></a>
+  <a href="https://buymeacoffee.com/solvaris"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&amp;logoColor=black" alt="Buy Me a Coffee"></a>
+  <a href="https://www.patreon.com/c/Solvaris"><img src="https://img.shields.io/badge/Patreon-FF424D?logo=patreon&amp;logoColor=white" alt="Patreon"></a>
+</p>
+
+<!-- solvaris-links:end -->
