@@ -9,4 +9,6 @@
     <string name="weekend_saturday_sunday">Samstag und Sonntag</string>
     <string name="weekend_friday">Nur Freitag</string>
     <string name="weekend_sunday">Nur Sonntag</string>
+    <string name="hidden_apps_work_paused">Arbeits-Apps sind pausiert. Ausgeblendete Apps, die es nur im Arbeitsprofil gibt, erscheinen hier, sobald es wieder eingeschaltet ist.</string>
+    <string name="action_show_again">Wieder anzeigen</string>
 </resources>

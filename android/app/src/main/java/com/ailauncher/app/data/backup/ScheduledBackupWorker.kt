@@ -24,7 +24,6 @@ import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectIndexed
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.util.concurrent.TimeUnit
 
@@ -43,12 +42,14 @@ class ScheduledBackupWorker
         private val settingsRepo: SettingsRepository,
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
-            val settings = settingsRepo.backupFlow.first()
+            val lastAttempt = runAttemptCount + 1 >= MAX_ATTEMPTS
+            // Settings that can't be read don't say that automatic backup is off.
+            val settings = settingsRepo.backupOrNull() ?: return if (lastAttempt) Result.failure() else Result.retry()
             if (settings.activeSchedule == BackupSchedule.MANUAL) return Result.success()
             val result = backupManager.backup(settings.autoBackupDestination)
             if (result !is BackupManager.BackupResult.Error) return Result.success()
             // The server may just be out of reach. The next scheduled run comes either way.
-            if (runAttemptCount + 1 < MAX_ATTEMPTS) return Result.retry()
+            if (!lastAttempt) return Result.retry()
             notifyFailure(result.message)
             return Result.failure()
         }

@@ -15,8 +15,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
@@ -36,9 +34,6 @@ class AppLockManager(
     // dispatchers (verify), hence the concurrent types.
     private val unlockCache = ConcurrentHashMap<String, Long>()
     private val changeAllowedUntil = ConcurrentHashMap<LockScope, Long>()
-
-    /** Serialises read-then-write of the settings, so two edits can't undo each other. */
-    private val editing = Mutex()
 
     private val _launcherLocked = MutableStateFlow(true)
 
@@ -177,24 +172,18 @@ class AppLockManager(
 
     private suspend fun security(): SecuritySettings = settingsRepo.securityFlow.first()
 
-    private suspend fun edit(change: (SecuritySettings) -> SecuritySettings) =
-        editing.withLock {
-            val current = security()
-            val next = change(current)
-            if (next != current) settingsRepo.saveSecurity(next)
-        }
 
     /**
      * Replaces codes that are readable as they are with hashes. The launcher password was
      * stored that way until 10.x. Runs once per process, in the background.
      */
     suspend fun hashPlainCodes() {
-        settingsRepo.noteLockedScopes()
+        settingsRepo.recoverStored()
         val stored = security()
         val plain = Slot.entries.filter { CredentialHash.isPlain(it.read(stored)) }
         if (plain.isEmpty()) return
         val hashed = withContext(Dispatchers.Default) { plain.associateWith { CredentialHash.create(it.read(stored)) } }
-        edit { current ->
+        settingsRepo.editSecurity { current ->
             hashed.entries.fold(current) { s, (slot, value) -> if (slot.read(s) == slot.read(stored)) slot.write(s, value) else s }
         }
     }
@@ -238,7 +227,7 @@ class AppLockManager(
             return false
         }
         if (upgraded != stored) {
-            edit { s -> slotOf(scope, s)?.takeIf { it.read(s) == stored }?.write?.invoke(s, upgraded) ?: s }
+            settingsRepo.editSecurity { s -> slotOf(scope, s)?.takeIf { it.read(s) == stored }?.write?.invoke(s, upgraded) ?: s }
         }
         forgetAttempts(scope)
         // The screen went off while this was checked: everything locked again after the code was typed.
@@ -289,15 +278,16 @@ class AppLockManager(
     /** Leaving Settings or the home screen: the next change asks again. */
     fun forgetChangePermission() = changeAllowedUntil.clear()
 
-    /** False, with nothing changed, when [scope] is locked and wasn't opened first. */
+    /**
+     * False, with nothing changed, when [scope] is locked and wasn't opened first, or when the
+     * stored locks can't be read just now. [newLock] is for a lock the user sets or removes: that
+     * works even then, or a phone whose keystore is broken could never have a lock again.
+     */
     private suspend fun change(
         scope: LockScope,
+        newLock: Boolean = true,
         change: (SecuritySettings) -> SecuritySettings,
-    ): Boolean {
-        if (!mayChange(scope)) return false
-        edit(change)
-        return true
-    }
+    ): Boolean = mayChange(scope) && settingsRepo.editSecurity(evenIfUnreadable = newLock, change)
 
     /**
      * Sets how the chosen apps are locked. [code] is the new PIN, password or pattern
@@ -354,19 +344,22 @@ class AppLockManager(
         return withContext(Dispatchers.Default) { CredentialHash.create(code) }
     }
 
-    /** Locking one more app is always fine; taking one off the list needs [mayChange]. */
+    /**
+     * Locking one more app is always fine; taking one off the list needs [mayChange]. False when
+     * nothing changed, which is also so while the stored locks can't be read.
+     */
     suspend fun setAppLocked(
         packageName: String,
         locked: Boolean,
-    ): Boolean {
+    ): Boolean =
         if (locked) {
-            edit { it.copy(lockedAppPackages = it.lockedAppPackages + packageName) }
-            return true
+            settingsRepo.editSecurity { it.copy(lockedAppPackages = it.lockedAppPackages + packageName) }
+        } else {
+            change(LockScope.APPS, newLock = false) { it.copy(lockedAppPackages = it.lockedAppPackages - packageName) }
         }
-        return change(LockScope.APPS) { it.copy(lockedAppPackages = it.lockedAppPackages - packageName) }
-    }
 
-    suspend fun setLayoutLocked(locked: Boolean) = edit { it.copy(isLayoutLocked = locked) }
+    /** False when the stored locks can't be read just now. */
+    suspend fun setLayoutLocked(locked: Boolean): Boolean = settingsRepo.editSecurity { it.copy(isLayoutLocked = locked) }
 
     companion object {
         /** A pattern as the text [verify] and [setAppLock] take. */

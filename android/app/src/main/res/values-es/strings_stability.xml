@@ -9,4 +9,6 @@
     <string name="weekend_saturday_sunday">Sábado y domingo</string>
     <string name="weekend_friday">Solo viernes</string>
     <string name="weekend_sunday">Solo domingo</string>
+    <string name="hidden_apps_work_paused">Las apps de trabajo están en pausa. Las apps ocultas que solo están en el perfil de trabajo aparecerán aquí cuando vuelva a activarse.</string>
+    <string name="action_show_again">Mostrar de nuevo</string>
 </resources>

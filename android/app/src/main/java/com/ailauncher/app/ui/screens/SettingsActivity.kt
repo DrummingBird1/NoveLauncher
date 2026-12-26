@@ -38,6 +38,7 @@ import com.ailauncher.app.data.iconpack.IconPackManager
 import com.ailauncher.app.data.ml.SuggestionFeedbackRepository
 import com.ailauncher.app.data.update.UpdateChecker
 import com.ailauncher.app.domain.models.AppInfo
+import com.ailauncher.app.domain.models.AppProfile
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.BackupSettings
 import com.ailauncher.app.domain.models.HiddenAppsSettings
@@ -55,6 +56,7 @@ import com.ailauncher.app.ui.theme.AILauncherTheme
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -324,7 +326,7 @@ fun SettingsRoot(
                         backup,
                         deps.backupManager,
                         beforeFullBackup = deps.prompter::beforeTakingCodes,
-                    ) { change -> scope.launch { settingsRepo.editBackup(change) } }
+                    ) { change -> scope.launch { settingsRepo.editBackup(evenIfUnreadable = true, change) } }
                 }
 
                 SettingsPage.SECURITY -> {
@@ -348,11 +350,18 @@ fun SettingsRoot(
                         R.string.personal_zone_enter_pin,
                         onCancelled = { goUp() },
                     ) {
-                        val installedApps by produceState(emptyList<AppInfo>()) {
-                            val style = settingsRepo.appearanceFlow.first().appStyle(settingsRepo.appLooksFlow.first())
-                            value = deps.installedAppsRepo.getInstalledApps(style)
+                        val repo = deps.installedAppsRepo
+                        val installed by produceState(emptyList<AppInfo>() to false) {
+                            // Again on every change: work apps come and go when they are paused.
+                            repo.changes.onStart { emit(Unit) }.collect {
+                                val style = settingsRepo.appearanceFlow.first().appStyle(settingsRepo.appLooksFlow.first())
+                                val paused = repo.getProfiles().any { it.profile == AppProfile.WORK && it.isQuietModeEnabled }
+                                value = repo.getInstalledApps(style) to paused
+                            }
                         }
-                        HiddenAppsSection(hidden, installedApps) { scope.launch { settingsRepo.saveHiddenApps(it) } }
+                        HiddenAppsSection(hidden, installed.first, workAppsPaused = installed.second) {
+                            scope.launch { settingsRepo.saveHiddenApps(it) }
+                        }
                     }
                 }
 

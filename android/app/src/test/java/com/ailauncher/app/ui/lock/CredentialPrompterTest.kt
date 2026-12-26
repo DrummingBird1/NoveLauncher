@@ -71,6 +71,33 @@ class CredentialPrompterTest {
         assertEquals(1, taken)
     }
 
+    @Test fun `a lock is asked for once, even when the last one is forgotten meanwhile`() {
+        methods[LockScope.APPS] = LockMethod.PIN
+        methods[LockScope.PERSONAL_ZONE] = LockMethod.PIN
+        // Android 8 and 9: the phone's lock covers Settings, which then forgets what was opened.
+        every { locks.allowChanges(any()) } answers {
+            opened.clear()
+            opened += firstArg<LockScope>()
+        }
+
+        composeRule.runOnIdle { prompter.beforeTakingCodes { taken++ } }
+        answer(R.string.backup_confirm_apps, "2468")
+        answer(R.string.backup_confirm_zone, "2468")
+
+        assertEquals(1, taken)
+    }
+
+    @Test fun `the zone's notes are asked for even when its code is lost`() {
+        methods[LockScope.PERSONAL_ZONE] = LockMethod.FINGERPRINT
+
+        composeRule.runOnIdle { prompter.beforeTakingCodes { taken++ } }
+        composeRule.waitForIdle()
+
+        // This phone has no lock of its own any more, so it opens without a question, but through the lock.
+        assertEquals(setOf(LockScope.PERSONAL_ZONE), opened)
+        assertEquals(1, taken)
+    }
+
     @Test fun `without a code there is nothing to ask`() {
         composeRule.runOnIdle { prompter.beforeTakingCodes { taken++ } }
         composeRule.waitForIdle()

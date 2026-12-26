@@ -46,6 +46,7 @@ class AppActionsSheetTest {
         mockk<LauncherViewModel>(relaxed = true) {
             every { security } returns this@AppActionsSheetTest.security
             every { homeLayout } returns MutableStateFlow(HomeLayout())
+            every { appState } returns MutableStateFlow(LauncherViewModel.AppListState())
             every { dockItemFor(any(), any()) } returns null
         }
     private val app = AppInfo("mail", "Post", null, AppCategory.UTILITIES, false, 0, 0, "mail.Main", originalLabel = "Mail")

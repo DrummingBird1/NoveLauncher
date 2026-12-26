@@ -120,7 +120,8 @@ class HideAppCopiesTest {
 
         composeRule.onNodeWithText("Mail").assertExists()
         composeRule.onAllNodesWithText("Other").assertCountEquals(0) // not hidden, and not a personal app to offer here
-        composeRule.onAllNodesWithContentDescription(str(R.string.action_hide))[0].performClick()
+        composeRule.onAllNodesWithContentDescription(str(R.string.label_private_folder)).assertCountEquals(0) // it opens personal apps only
+        composeRule.onAllNodesWithContentDescription(str(R.string.action_show_again))[0].performClick()
 
         assertEquals(HiddenAppsSettings(), hidden)
     }
@@ -144,6 +145,22 @@ class HideAppCopiesTest {
             HiddenAppsSection(HiddenAppsSettings(setOf("com.example.mail")), listOf(appInfo(AppProfile.WORK))) {}
         }
 
-        composeRule.onAllNodesWithContentDescription(str(R.string.action_hide)).assertCountEquals(1)
+        composeRule.onAllNodesWithContentDescription(str(R.string.action_show_again)).assertCountEquals(1)
+        composeRule.onAllNodesWithContentDescription(str(R.string.label_private_folder)).assertCountEquals(1)
+    }
+
+    @Test fun `a work app that is in the Personal Zone can be taken out`() {
+        var hidden by mutableStateOf(HiddenAppsSettings(privateFolderPackages = setOf("com.example.mail")))
+        composeRule.setContent { HiddenAppsSection(hidden, listOf(appInfo(AppProfile.WORK))) { hidden = it } }
+
+        composeRule.onAllNodesWithContentDescription(str(R.string.label_private_folder))[0].performClick()
+
+        assertEquals(HiddenAppsSettings(), hidden)
+    }
+
+    @Test fun `while work apps are paused the list says why some are missing`() {
+        composeRule.setContent { HiddenAppsSection(HiddenAppsSettings(setOf("com.example.mail")), emptyList(), workAppsPaused = true) {} }
+
+        composeRule.onNodeWithText(str(R.string.hidden_apps_work_paused)).assertExists()
     }
 }

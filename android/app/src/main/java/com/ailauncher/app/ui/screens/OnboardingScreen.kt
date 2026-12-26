@@ -1,8 +1,6 @@
 package com.ailauncher.app.ui.screens
 
-import android.app.role.RoleManager
 import android.content.Intent
-import android.os.Build
 import android.provider.Settings
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -54,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import com.ailauncher.app.R
 import com.ailauncher.app.ui.location.rememberLocationPermission
 import com.ailauncher.app.ui.openOutside
+import com.ailauncher.app.ui.rememberHomeRoleRequest
 import kotlinx.coroutines.launch
 
 data class OnboardingStep(
@@ -101,6 +100,7 @@ fun OnboardingScreen(onComplete: () -> Unit) {
     val scope = rememberCoroutineScope()
     val reduceMotion = com.ailauncher.app.ui.LocalReduceMotion.current
     val location = rememberLocationPermission()
+    val becomeHome = rememberHomeRoleRequest()
 
     Column(
         modifier =
@@ -164,25 +164,7 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                             }
 
                             "set_default" -> {
-                                // v8 FIX: previously both branches were identical (Settings.ACTION_HOME_SETTINGS).
-                                // On API 29+ RoleManager is the documented way to request the HOME role;
-                                // it shows the actual "set as default home app" dialog instead of dumping
-                                // the user into a settings list.
-                                val homeSettings = Intent(Settings.ACTION_HOME_SETTINGS)
-                                val roleManager =
-                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                                        context.getSystemService(RoleManager::class.java)
-                                    } else {
-                                        null
-                                    }
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
-                                    roleManager?.isRoleAvailable(RoleManager.ROLE_HOME) == true &&
-                                    !roleManager.isRoleHeld(RoleManager.ROLE_HOME)
-                                ) {
-                                    context.openOutside(roleManager.createRequestRoleIntent(RoleManager.ROLE_HOME), homeSettings)
-                                } else {
-                                    context.openOutside(homeSettings)
-                                }
+                                becomeHome()
                             }
                         }
                     }, shape = RoundedCornerShape(16.dp)) {
