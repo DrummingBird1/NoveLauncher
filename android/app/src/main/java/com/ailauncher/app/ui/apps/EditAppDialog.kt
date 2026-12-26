@@ -28,7 +28,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +37,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.ailauncher.app.R
@@ -43,6 +48,7 @@ import com.ailauncher.app.domain.home.ref
 import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.domain.models.AppLook
 import com.ailauncher.app.ui.openOutside
+import kotlinx.serialization.json.Json
 
 /** v20: another name and icon for one app, everywhere in the launcher. The system keeps calling it by its own. */
 @Composable
@@ -51,12 +57,13 @@ fun EditAppDialog(
     onDismiss: () -> Unit,
     viewModel: EditAppViewModel = hiltViewModel(),
 ) {
-    var name by remember { mutableStateOf(app.label) }
+    // Saveable, all of it: while another app picks the picture, the launcher may lock or be closed by the system.
+    var name by rememberSaveable { mutableStateOf(app.label) }
     // The look may have been saved for an activity the app no longer has; from here on it is for this one.
-    var look by remember { mutableStateOf((app.look ?: AppLook(app.ref)).copy(app = app.ref)) }
-    var choosing by remember { mutableStateOf(false) }
-    var picked by remember { mutableStateOf<Uri?>(null) }
-    var unreadable by remember { mutableStateOf(false) }
+    var look by rememberSaveable(stateSaver = LookSaver) { mutableStateOf((app.look ?: AppLook(app.ref)).copy(app = app.ref)) }
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    var picked by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var unreadable by rememberSaveable { mutableStateOf(false) }
 
     val preview by produceState<ImageBitmap?>(null, look) { value = viewModel.preview(app, look) }
     val context = LocalContext.current
@@ -107,10 +114,14 @@ fun EditAppDialog(
                 if (look.hasIcon) {
                     TextButton(onClick = { look = look.withOriginalIcon() }) { Text(stringResource(R.string.app_look_original_icon)) }
                 }
-                if (unreadable) {
-                    Text(stringResource(R.string.app_look_picture_failed), color = MaterialTheme.colorScheme.error)
-                }
-                Spacer(Modifier.height(8.dp))
+                // Always there, with or without words in it: a screen reader reads a change, not a line that is new.
+                Text(
+                    if (unreadable) stringResource(R.string.app_look_picture_failed) else "",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                )
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
@@ -143,3 +154,9 @@ fun EditAppDialog(
         dismissButton = { TextButton(onClick = ::cancel) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
+
+private val LookSaver =
+    Saver<AppLook, String>(
+        save = { Json.encodeToString(AppLook.serializer(), it) },
+        restore = { Json.decodeFromString(AppLook.serializer(), it) },
+    )

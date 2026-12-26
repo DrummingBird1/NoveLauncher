@@ -64,7 +64,7 @@ interface SettingsRepository {
 
     suspend fun editDrawer(change: (DrawerSettings) -> DrawerSettings)
 
-    /** v20: reads and writes in one step, then deletes the pictures no app uses any more. */
+    /** v20: reads and writes in one step, then deletes the pictures no app uses, except those of the last hour. */
     suspend fun editAppLooks(change: (AppLooks) -> AppLooks)
 
     suspend fun saveAppearance(s: AppearanceSettings)

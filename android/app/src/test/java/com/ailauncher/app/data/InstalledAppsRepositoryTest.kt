@@ -11,6 +11,8 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Looper
 import android.os.Process
+import android.os.UserHandle
+import android.os.UserManager
 import androidx.test.core.app.ApplicationProvider
 import com.ailauncher.app.data.iconpack.IconPackManager
 import com.ailauncher.app.data.icons.AppIcons
@@ -76,11 +78,12 @@ class InstalledAppsRepositoryTest {
     private fun entry(
         pkg: String,
         name: String,
+        user: UserHandle = Process.myUserHandle(),
     ): LauncherActivityInfo =
         mockk(relaxed = true) {
             every { componentName } returns ComponentName(pkg, "$pkg.Main")
             every { label } returns name
-            every { user } returns Process.myUserHandle()
+            every { this@mockk.user } returns user
             every { getIcon(any()) } returns ownIcon
         }
 
@@ -98,6 +101,28 @@ class InstalledAppsRepositoryTest {
             assertEquals("Mail", app.originalLabel)
             assertEquals("mail.Main", app.activityName)
             assertEquals("Calendar", app("cal", styleWith(mail.copy(name = "Post"))).label)
+        }
+
+    /** The mail app is also in a second profile of this [type], and a look is saved for that copy. */
+    private suspend fun namesWithSecondProfile(type: String): List<String> {
+        val other = UserHandle.getUserHandleForUid(1_010_000)
+        val users = shadowOf(real.getSystemService(UserManager::class.java))
+        users.addUser(10, "other", 0)
+        every { launcherApps.profiles } returns listOf(Process.myUserHandle(), other)
+        every { launcherApps.getLauncherUserInfo(other) } returns mockk { every { userType } returns type }
+        every { launcherApps.getActivityList(null, other) } returns listOf(entry("mail", "Mail", other))
+        val serial = real.getSystemService(UserManager::class.java).getSerialNumberForUser(other)
+        val style = styleWith(mail.copy(app = mail.app.copy(userSerial = serial), name = "Office mail"))
+        return repo.getInstalledApps(style).filter { it.packageName == "mail" }.map { it.label }
+    }
+
+    @Test
+    @Config(sdk = [35])
+    fun `a work app's look stays off a Private Space app with the same number`() =
+        runTest {
+            assertEquals(listOf("Mail", "Office mail"), namesWithSecondProfile(UserManager.USER_TYPE_PROFILE_MANAGED))
+            repo.invalidate()
+            assertEquals(listOf("Mail", "Mail"), namesWithSecondProfile(UserManager.USER_TYPE_PROFILE_PRIVATE))
         }
 
     @Test fun `changing a name or icon does not scan the apps again, and undoing it brings the original back`() =

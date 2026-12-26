@@ -32,9 +32,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +64,20 @@ import com.ailauncher.app.ui.sayNothingOpens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** v20: the menu of the app with this key, once it is in [apps]: after a restart the list comes later than the key. */
+@Composable
+internal fun LongPressedApp(
+    appKey: String?,
+    apps: List<RankedApp>,
+    viewModel: LauncherViewModel,
+    onDismiss: () -> Unit,
+) {
+    if (appKey == null) return
+    val target = apps.firstOrNull { it.app.key == appKey } ?: return
+    // Or what was saved for an app that is gone by now would turn up in the menu of the next one.
+    key(appKey) { AppActionsSheet(target, viewModel, onDismiss) }
+}
+
 /**
  * v8: long-press menu for an app icon. v10: shared by Home and Apps (it used
  * to be duplicated in both), shows the app's own shortcuts at the top
@@ -86,7 +102,7 @@ fun AppActionsSheet(
     val homeLayout by viewModel.homeLayout.collectAsState()
     val pinned = viewModel.dockItemFor(homeLayout, app) != null
     val dockFull = homeLayout?.freeSpot(HomeLayout.DOCK) == null
-    var editing by remember { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf(false) }
 
     if (editing) {
         EditAppDialog(app, onDismiss)

@@ -110,7 +110,8 @@ fun AppsScreen(
     val query by viewModel.debouncedSearchQuery.collectAsState()
     val context = LocalContext.current
     // v8: long-press target shared between grid + folders.
-    var longPressTarget by remember { mutableStateOf<RankedApp?>(null) }
+    // v20: by its key, so that the name being typed for it is still there after the launcher was locked.
+    var longPressed by rememberSaveable { mutableStateOf<String?>(null) }
     // v10: Personal / Work filter, shown only when a work profile exists.
     var profileFilter by rememberSaveable { mutableStateOf(ProfileFilter.ALL) }
     val drawer by viewModel.drawer.collectAsState()
@@ -122,18 +123,20 @@ fun AppsScreen(
     // v9: honour the SmartControl haptic setting on long-press (see HomeScreen).
     val smartControl by viewModel.smartControl.collectAsState()
     val haptics = LocalHapticFeedback.current
-    LaunchedEffect(longPressTarget) {
-        if (longPressTarget != null && smartControl.hapticFeedback) {
+    LaunchedEffect(longPressed) {
+        if (longPressed != null && smartControl.hapticFeedback) {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         }
     }
 
-    // Home pressed closes whatever is open over the page: this may be the page it goes to.
+    // Home pressed closes whatever is open over the page: this may be the page it goes to. A press from
+    // before the page was made is an old one, and the app menu that came back with the page stays.
     val homeRequest = context.findLauncherActivity()?.homeRequest?.value
+    val oldRequest = remember { homeRequest }
     LaunchedEffect(homeRequest) {
-        if (homeRequest == null) return@LaunchedEffect
+        if (homeRequest === oldRequest) return@LaunchedEffect
         folderDialogs.closeAll()
-        longPressTarget = null
+        longPressed = null
     }
 
     val workProfile = appState.profiles.firstOrNull { it.profile == AppProfile.WORK }
@@ -261,7 +264,7 @@ fun AppsScreen(
                         iconShape = appearance.iconShape,
                         font = appearance.appFont,
                         onAppClick = { launchApp(context, it.app) },
-                        onAppLongClick = { longPressTarget = it },
+                        onAppLongClick = { longPressed = it.app.key },
                         header =
                             if (workProfile != null && workProfile.isQuietModeEnabled && profileFilter != ProfileFilter.PERSONAL) {
                                 {
@@ -295,7 +298,7 @@ fun AppsScreen(
                                                 )
                                             },
                                             onAppClick = { launchApp(context, it.app) },
-                                            onAppLongClick = { longPressTarget = it },
+                                            onAppLongClick = { longPressed = it.app.key },
                                         )
                                     }
                                     if (workProfile != null && !workProfile.isQuietModeEnabled && profileFilter == ProfileFilter.WORK) {
@@ -368,14 +371,12 @@ fun AppsScreen(
             },
             onLongClick = {
                 folderDialogs.opened = null
-                longPressTarget = app
+                longPressed = app.app.key
             },
         )
     }
 
-    longPressTarget?.let { target ->
-        AppActionsSheet(target = target, viewModel = viewModel, onDismiss = { longPressTarget = null })
-    }
+    LongPressedApp(longPressed, appState.rankedApps + appState.privateSpaceApps, viewModel) { longPressed = null }
 }
 
 private enum class ProfileFilter(

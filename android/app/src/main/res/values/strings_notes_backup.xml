@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="backup_notes_left_out">ההערות והמשימות שבאזור האישי לא נכללו בגיבוי, כי הן מוגנות ב־PIN. גיבוי עם סיסמה כולל גם אותן.</string>
-    <string name="backup_auto_notes_left_out">כשיש PIN לאזור האישי, גם ההערות והמשימות שבו לא נכללות.</string>
+    <string name="backup_auto_notes_left_out">כשיש PIN לאזור האישי, גם ההערות והמשימות שבו לא נכללות, וגם לא השמות והאייקונים שנבחרו לאפליקציות שבו.</string>
     <string name="restore_notes_left_out">ההערות והמשימות מהאזור האישי לא נמצאות בגיבוי הזה, כי הן היו מוגנות ב־PIN כשהגיבוי נוצר.</string>
     <string name="backup_confirm_apps">הקוד של נעילת האפליקציות נכלל בגיבוי. כדי להמשיך צריך להזין אותו.</string>
     <string name="backup_confirm_launcher">הקוד של נעילת הלאנצ\'ר נכלל בגיבוי. כדי להמשיך צריך להזין אותו.</string>

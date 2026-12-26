@@ -30,6 +30,8 @@ class EditAppViewModel
         private val iconPacks: IconPackManager,
         private val pictures: IconPictures,
     ) : ViewModel() {
+        private var tried = emptySet<String>()
+
         /** [app]'s icon as [look] would make it. */
         suspend fun preview(
             app: AppInfo,
@@ -37,7 +39,7 @@ class EditAppViewModel
         ): ImageBitmap? = withContext(Dispatchers.Default) { installedApps.preview(app, look).icon?.asIcon() }
 
         /** Copies [picture] into the app; returns its name for [AppLook.withPicture], or null if it can't be read. */
-        suspend fun import(picture: Uri): String? = pictures.import(picture)
+        suspend fun import(picture: Uri): String? = pictures.import(picture)?.also { tried += it }
 
         suspend fun packs(): List<IconPackInfo> = withContext(Dispatchers.IO) { iconPacks.getAvailableIconPacks() }
 
@@ -52,12 +54,24 @@ class EditAppViewModel
             app: AppInfo,
             look: AppLook,
         ) {
-            viewModelScope.launch { settingsRepo.editAppLooks { it.replace(app.look, look) } }
+            viewModelScope.launch {
+                settingsRepo.editAppLooks { it.replace(app.look, look) }
+                app.look?.let { tried += it.picture }
+                dropTried()
+            }
         }
 
         /** Changes nothing, but lets go of a picture that was tried out. */
         fun cancel() {
-            viewModelScope.launch { settingsRepo.editAppLooks { it } }
+            viewModelScope.launch { dropTried() }
+        }
+
+        /** Without this they would stay until the first change after an hour, see [IconPictures.keepOnly]. */
+        private suspend fun dropTried() {
+            val names = tried
+            tried = emptySet()
+            withContext(Dispatchers.IO) { pictures.release(names) }
+            settingsRepo.editAppLooks { it }
         }
 
         private fun Drawable.asIcon(): ImageBitmap? = runCatching { toBitmap(ICON_PX, ICON_PX).asImageBitmap() }.getOrNull()

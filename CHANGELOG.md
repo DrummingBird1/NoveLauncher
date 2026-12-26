@@ -17,7 +17,8 @@ All notable changes to NoveLauncher. Versions follow the app's
   flashlight, new alarm, new timer and battery saver. Shortcuts of hidden and
   locked apps are left out, and an action that opens a locked app asks for its code.
 - Rename any app and change its icon, from an icon pack or your own picture:
-  long-press it and choose "Name and icon". Backups include it.
+  long-press it and choose "Name and icon". Backups include it, except that one
+  without a password leaves out the apps of a Personal Zone that has a PIN.
 - Today's date on calendar icons, and icons in the system colours on Android 13
   and up. Both are off until you turn them on in Settings → Appearance.
 - **A free grid home screen.** Apps, folders, widgets, pinned shortcuts and the
@@ -40,6 +41,8 @@ All notable changes to NoveLauncher. Versions follow the app's
   backup with a password holds them, and the app says so.
 
 ### Changed
+- A new icon: a house that is also the Hebrew letter bet, with a themed version, a
+  matching splash screen, and a small icon for notifications and the Quick Settings tile.
 - The weekend follows the phone's region instead of being Friday and Saturday for
   everyone, and can be chosen in Settings → Appearance.
 - News stays on screen when a source doesn't answer, marked as not up to date.

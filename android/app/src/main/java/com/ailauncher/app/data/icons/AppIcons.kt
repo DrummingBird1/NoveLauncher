@@ -1,6 +1,5 @@
 package com.ailauncher.app.data.icons
 
-import android.content.ComponentName
 import android.content.Context
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.PackageManager
@@ -9,9 +8,13 @@ import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.os.Build
+import android.os.Bundle
+import android.os.Process
+import android.os.UserHandle
 import android.os.UserManager
 import androidx.annotation.ColorInt
 import androidx.annotation.RequiresApi
+import androidx.core.graphics.drawable.toBitmap
 import androidx.core.graphics.drawable.toDrawable
 import com.ailauncher.app.data.iconpack.IconPackManager
 import com.ailauncher.app.domain.models.AppLook
@@ -85,10 +88,10 @@ class AppIcons
                 }
             val found =
                 fromPack
-                    ?: state.day?.let { day -> dateIcon(component, day)?.let { AppIcon(it, "day:$day") } }
+                    ?: state.day?.let { day -> dateIcon(activity, day)?.let { AppIcon(it, "day:$day") } }
                     ?: AppIcon(runCatching { activity.getIcon(0) }.getOrNull(), "")
             val icon = state.colors?.let { themed(found, it) } ?: found
-            return icon.copy(drawable = icon.drawable?.let { packageManager.getUserBadgedIcon(it, activity.user) })
+            return icon.copy(drawable = icon.drawable?.let { badged(it, activity.user) })
         }
 
         /** The icon the user chose in [look]; null if there is none, or if its pack or picture is gone. */
@@ -104,7 +107,7 @@ class AppIcons
                 } ?: return null
             val user = userManager.getUserForSerialNumber(userSerial)
             return AppIcon(
-                drawable = if (user != null) packageManager.getUserBadgedIcon(icon, user) else icon,
+                drawable = if (user != null) badged(icon, user) else icon,
                 variant = look.picture.ifEmpty { packVariant(look.iconPack, look.iconName) },
             )
         }
@@ -117,18 +120,31 @@ class AppIcons
             name: String,
         ) = "pack:$pack/$name"
 
+        /**
+         * [icon] with the badge that tells a work app from the personal one. Android draws it on a bitmap of
+         * the icon's own size, and throws for an icon that has none; without a badge is better than without apps.
+         */
+        private fun badged(
+            icon: Drawable,
+            user: UserHandle,
+        ): Drawable =
+            runCatching { packageManager.getUserBadgedIcon(icon, user) }
+                .recoverCatching {
+                    packageManager.getUserBadgedIcon(icon.toBitmap(BADGED_PX, BADGED_PX).toDrawable(context.resources), user)
+                }.getOrDefault(icon)
+
         /** The icon a calendar app itself draws for [day]: 31 drawables, named in its activity's meta-data. */
         private fun dateIcon(
-            component: ComponentName,
+            activity: LauncherActivityInfo,
             day: Int,
         ): Drawable? =
             try {
-                val metaData = packageManager.getActivityInfo(component, PackageManager.GET_META_DATA).metaData
+                val metaData = metaDataOf(activity)
                 val array =
-                    listOf("${component.packageName}.dynamic_icons", "com.teslacoilsw.launcher.calendarIconArray")
+                    listOf("${activity.componentName.packageName}.dynamic_icons", "com.teslacoilsw.launcher.calendarIconArray")
                         .firstNotNullOfOrNull { key -> metaData?.getInt(key)?.takeIf { it != 0 } }
                 array?.let {
-                    val resources = packageManager.getResourcesForApplication(component.packageName)
+                    val resources = packageManager.getResourcesForApplication(activity.applicationInfo)
                     val days = resources.obtainTypedArray(it)
                     val id = days.getResourceId(day - 1, 0)
                     days.recycle()
@@ -137,6 +153,23 @@ class AppIcons
             } catch (_: Exception) {
                 null
             }
+
+        /**
+         * LauncherApps leaves meta-data out, and the package manager only answers for this profile. A calendar
+         * that is only in the work profile it still describes as part of its whole package, not by itself.
+         */
+        private fun metaDataOf(activity: LauncherActivityInfo): Bundle? {
+            val component = activity.componentName
+            if (activity.user == Process.myUserHandle()) {
+                return packageManager.getActivityInfo(component, PackageManager.GET_META_DATA).metaData
+            }
+            val flags = PackageManager.GET_ACTIVITIES or PackageManager.GET_META_DATA or PackageManager.MATCH_UNINSTALLED_PACKAGES
+            return packageManager
+                .getPackageInfo(component.packageName, flags)
+                .activities
+                ?.firstOrNull { it.name == component.className }
+                ?.metaData
+        }
 
         private fun themed(
             icon: AppIcon,
@@ -181,4 +214,8 @@ class AppIcons
         @RequiresApi(Build.VERSION_CODES.S)
         private fun lightColors() =
             ThemedColors(context.getColor(android.R.color.system_accent1_100), context.getColor(android.R.color.system_neutral2_700))
+
+        private companion object {
+            const val BADGED_PX = 192
+        }
     }

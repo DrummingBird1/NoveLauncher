@@ -1,0 +1,179 @@
+package com.ailauncher.app.ui.screens
+
+import android.app.Application
+import android.content.Context
+import android.content.ContextWrapper
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.test.core.app.ApplicationProvider
+import com.ailauncher.app.R
+import com.ailauncher.app.data.IconCache
+import com.ailauncher.app.data.launcher.AppLauncher
+import com.ailauncher.app.domain.drawer.DrawerSettings
+import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.models.AppCategory
+import com.ailauncher.app.domain.models.AppInfo
+import com.ailauncher.app.domain.models.AppearanceSettings
+import com.ailauncher.app.domain.models.RankedApp
+import com.ailauncher.app.domain.models.SecuritySettings
+import com.ailauncher.app.domain.models.SmartControlSettings
+import com.ailauncher.app.ui.HomeRequest
+import com.ailauncher.app.ui.LauncherActivity
+import com.ailauncher.app.ui.LauncherViewModel
+import com.ailauncher.app.ui.LocalAppLauncher
+import com.ailauncher.app.ui.LocalIconCache
+import com.ailauncher.app.ui.apps.EditAppViewModel
+import dagger.hilt.internal.GeneratedComponent
+import dagger.hilt.internal.GeneratedComponentManager
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.lang.reflect.Proxy
+
+/** A new name takes a while, and choosing a picture leaves the launcher: it may lock or be closed on the way. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [33], application = Application::class)
+class LongPressedAppTest {
+    @get:Rule val composeRule = createComposeRule()
+
+    private val context = ApplicationProvider.getApplicationContext<Application>()
+    private val apps = listOf("Mail", "Maps").map { AppInfo(it, it, null, AppCategory.UTILITIES, false, 0, 0, "$it.Main") }
+    private val ranked = apps.map { RankedApp(it, 0f, 0, 0, 0, it.category) }
+    private val appState = MutableStateFlow(LauncherViewModel.AppListState(isLoading = false, rankedApps = ranked))
+    private val viewModel =
+        mockk<LauncherViewModel>(relaxed = true) {
+            every { appState } returns this@LongPressedAppTest.appState
+            every { viewMode } returns MutableStateFlow(LauncherViewModel.ViewMode.GRID)
+            every { appearance } returns MutableStateFlow(AppearanceSettings())
+            every { debouncedSearchQuery } returns MutableStateFlow("")
+            every { smartControl } returns MutableStateFlow(SmartControlSettings())
+            every { security } returns MutableStateFlow(SecuritySettings())
+            every { homeLayout } returns MutableStateFlow(HomeLayout())
+            every { drawer } returns MutableStateFlow(DrawerSettings())
+            every { profileSerials() } returns emptySet()
+            every { dockItemFor(any(), any()) } returns null
+            every { filteredApps() } answers { this@LongPressedAppTest.appState.value.rankedApps }
+        }
+    private val editor = mockk<EditAppViewModel>(relaxed = true) { coEvery { preview(any(), any()) } returns null }
+
+    // hiltViewModel() looks here before it makes a new one.
+    private val owner =
+        object : ViewModelStoreOwner {
+            override val viewModelStore = ViewModelStore()
+        }.also {
+            val factory =
+                object : ViewModelProvider.Factory {
+                    @Suppress("UNCHECKED_CAST")
+                    override fun <T : ViewModel> create(modelClass: Class<T>): T = editor as T
+                }
+            ViewModelProvider(it, factory)[EditAppViewModel::class.java]
+        }
+
+    /** What was saved comes back before the list of apps does. */
+    private var appsAfterRestart = emptyList<RankedApp>()
+
+    /** Home was pressed at some point before; that must not close what comes back. */
+    private val activityOfLauncher =
+        mockk<LauncherActivity> { every { homeRequest } returns mutableStateOf<HomeRequest?>(HomeRequest(animate = false)) }
+
+    private fun text(id: Int) = composeRule.onNodeWithText(context.getString(id))
+
+    private fun show(): StateRestorationTester {
+        val launcher = mockk<AppLauncher>(relaxed = true) { every { shortcutsFor(any(), any()) } returns emptyList() }
+        val restoration = StateRestorationTester(composeRule)
+        restoration.setContent {
+            val activity = LocalContext.current
+            DisposableEffect(Unit) { onDispose { appState.value = appState.value.copy(rankedApps = appsAfterRestart) } }
+            CompositionLocalProvider(
+                LocalContext provides
+                    remember {
+                        val inLauncher =
+                            object : ContextWrapper(activity) {
+                                override fun getBaseContext(): Context = activityOfLauncher
+                            }
+                        ActivityWithHilt(inLauncher)
+                    },
+                LocalAppLauncher provides launcher,
+                LocalIconCache provides IconCache(context),
+                LocalViewModelStoreOwner provides owner,
+            ) { AppsScreen(viewModel, gridColumns = 4) }
+        }
+        return restoration
+    }
+
+    private fun startRenaming(app: String) {
+        composeRule.onNodeWithText(app).performTouchInput { longClick() }
+        text(R.string.app_look_title).performClick()
+    }
+
+    @Test fun `a name that is being typed comes back, once the list of apps is there again`() {
+        val restoration = show()
+        startRenaming("Mail")
+        composeRule.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).performTextReplacement("Post")
+
+        restoration.emulateSavedInstanceStateRestore()
+        text(R.string.app_look_save).assertDoesNotExist()
+        appState.value = appState.value.copy(rankedApps = ranked)
+        text(R.string.app_look_save).performClick()
+
+        verify { editor.save(apps[0], match { it.name == "Post" && it.app.packageName == "Mail" }) }
+    }
+
+    @Test fun `what was typed for an app that is gone does not turn up at the next one`() {
+        val restoration = show()
+        startRenaming("Mail")
+        composeRule.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).performTextReplacement("Post")
+
+        appsAfterRestart = ranked.drop(1)
+        restoration.emulateSavedInstanceStateRestore()
+        composeRule.onNodeWithText("Maps").performTouchInput { longClick() }
+
+        text(R.string.action_app_info).assertExists()
+        composeRule.onNodeWithText("Post").assertDoesNotExist()
+    }
+}
+
+/** hiltViewModel() wants an activity made by Hilt, even for a view model that is already there. */
+private class ActivityWithHilt(
+    base: Context,
+) : ComponentActivity(),
+    GeneratedComponentManager<Any> {
+    init {
+        attachBaseContext(base)
+    }
+
+    override fun generatedComponent(): Any {
+        val asked = Class.forName("dagger.hilt.android.internal.lifecycle.HiltViewModelFactory\$ActivityCreatorEntryPoint")
+        return Proxy.newProxyInstance(asked.classLoader, arrayOf(asked, GeneratedComponent::class.java)) { _, method, _ ->
+            if (method.returnType == Map::class.java) emptyMap<Class<*>, Boolean>() else null
+        }
+    }
+}

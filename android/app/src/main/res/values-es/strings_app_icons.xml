@@ -15,6 +15,7 @@
     <string name="app_look_no_packs_hint">Instala un paquete de iconos compatible con Nova, ADW o Lawnchair para elegir uno.</string>
     <string name="section_icons">Iconos</string>
     <string name="icons_calendar_date">Fecha de hoy en el icono del calendario</string>
+    <string name="icons_calendar_date_hint">Funciona con las aplicaciones de calendario y los paquetes de iconos que tienen un icono para cada día del mes.</string>
     <string name="icons_themed">Iconos con los colores del sistema</string>
     <string name="icons_themed_hint">Las aplicaciones sin icono de un solo color conservan el normal.</string>
 </resources>
