@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- v20: widget stacks, and widgets in the dock -->
+    <string name="action_stack">مجموعة أدوات</string>
+    <string name="stack_title">الأدوات في هذا المكان</string>
+    <string name="stack_add">إضافة أداة هنا</string>
+    <string name="stack_with">تجميع مع %1$s</string>
+    <string name="stack_take_out">إخراج %1$s من المجموعة</string>
+    <string name="stack_full">يتسع المكان الواحد لما يصل إلى %1$d أدوات</string>
+    <string name="stack_auto">عرض الأداة التالية عند العودة إلى الشاشة الرئيسية</string>
+    <string name="stack_label">مجموعة: %1$s</string>
+    <string name="stack_position">%1$d من %2$d: %3$s</string>
+    <string name="stack_next">الأداة التالية</string>
+    <string name="stack_previous">الأداة السابقة</string>
+    <string name="home_item_hidden">عنصر مخفي</string>
+    <string name="action_to_dock">نقل إلى الشريط السفلي</string>
+    <string name="action_from_dock">نقل إلى هذه الصفحة</string>
+    <string name="dock_no_room">لا يوجد مكان في الشريط السفلي</string>
+</resources>

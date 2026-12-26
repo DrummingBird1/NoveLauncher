@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- v20: widget stacks, and widgets in the dock -->
+    <string name="action_stack">Widget stack</string>
+    <string name="stack_title">Widgets in this place</string>
+    <string name="stack_add">Add a widget here</string>
+    <string name="stack_with">Stack with %1$s</string>
+    <string name="stack_take_out">Take %1$s out</string>
+    <string name="stack_full">Up to %1$d widgets fit in one place</string>
+    <string name="stack_auto">Show the next one when I come back to the home screen</string>
+    <string name="stack_label">Stack: %1$s</string>
+    <string name="stack_position">%1$d of %2$d: %3$s</string>
+    <string name="stack_next">Next widget</string>
+    <string name="stack_previous">Previous widget</string>
+    <string name="home_item_hidden">Hidden item</string>
+    <string name="action_to_dock">Move to the dock</string>
+    <string name="action_from_dock">Move to this page</string>
+    <string name="dock_no_room">No room in the dock</string>
+</resources>

@@ -47,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -77,9 +78,12 @@ import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.appsOnHome
+import com.ailauncher.app.domain.home.entries
 import com.ailauncher.app.domain.home.freeSpot
 import com.ailauncher.app.domain.home.hasSearchBlock
+import com.ailauncher.app.domain.home.isStackable
 import com.ailauncher.app.domain.home.missingBlocks
+import com.ailauncher.app.domain.home.stackKey
 import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.domain.models.IconShape
 import com.ailauncher.app.domain.models.LauncherFont
@@ -107,6 +111,8 @@ import com.ailauncher.app.ui.home.MissingItem
 import com.ailauncher.app.ui.home.SearchBlock
 import com.ailauncher.app.ui.home.SeenEffect
 import com.ailauncher.app.ui.home.ShortcutTile
+import com.ailauncher.app.ui.home.StackedContent
+import com.ailauncher.app.ui.home.StackedEntry
 import com.ailauncher.app.ui.home.SuggestionRows
 import com.ailauncher.app.ui.home.blocks.LiveBlock
 import com.ailauncher.app.ui.home.blocks.calendarApps
@@ -181,6 +187,7 @@ fun HomeScreen(
     val canUndo by viewModel.canUndoHomeEdit.collectAsState()
     val editing = editRequested && !security.isLayoutLocked
     val touch = rememberHomeTouch()
+    val gridScroll = rememberScrollState()
     BackHandler(enabled = editing) { viewModel.setHomeEditing(false) }
     var longPressed by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -267,11 +274,92 @@ fun HomeScreen(
     val labelHeight =
         with(LocalDensity.current) { (maxOf(appearance.fontSizeSp, appearance.folderFontSizeSp) * HOME_LABEL_LINE).sp.toDp() }
 
+    /** One entry of a place that can hold several. */
+    @Composable
+    fun Entry(
+        item: HomeItem,
+        content: HomeContent,
+        stacked: StackedEntry,
+    ) {
+        val startEditing = { viewModel.setHomeEditing(true) }
+        when (content) {
+            is HomeContent.Widget -> {
+                HomeWidget(
+                    content.widgetId,
+                    content.provider,
+                    onUnavailable = {
+                        if (!security.isLayoutLocked) {
+                            widgetToReplace = item.id
+                            pickingWidget = true
+                        }
+                    },
+                    onScrollClaimed = touch::cancel,
+                    onLongPress =
+                        if (security.isLayoutLocked) {
+                            null
+                        } else {
+                            {
+                                if (smartControl.hapticFeedback) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                startEditing()
+                            }
+                        },
+                    shows = stacked.shows,
+                    onView = stacked.onWidget,
+                )
+            }
+
+            is HomeContent.Block -> {
+                if (content.block == HomeBlock.CLOCK) {
+                    val weather by viewModel.weather.collectAsState()
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.fillMaxWidth().scaleDownToFit(),
+                    ) {
+                        ClockHeader(
+                            appearance.clock,
+                            weather,
+                            topPadding = 8.dp,
+                            bottomPadding = 4.dp,
+                            onClick = { showClockSettings = true },
+                        )
+                        JewishCalendarLines(jewishDay, appearance.jewishCalendar, shabbatActive, appearance.clock)
+                    }
+                } else {
+                    LiveBlock(
+                        block = content.block,
+                        use24Hour = appearance.clock.use24Hour,
+                        guarded = guarded,
+                        homeRequest = homeRequest,
+                        onLongClick = if (security.isLayoutLocked) null else startEditing,
+                    )
+                }
+            }
+
+            is HomeContent.App, is HomeContent.Folder, is HomeContent.Shortcut -> {
+                Unit
+            }
+        }
+    }
+
     @Composable
     fun Item(
         item: HomeItem,
         hideLabel: Boolean,
     ) {
+        if (item.content.isStackable) {
+            val shown = item.entries.filter { entry -> key(entry.stackKey) { !isOfHiddenApp(entry, hidden) } }
+            if (shown.isEmpty() && editing) MissingItem()
+            StackedContent(
+                item = item,
+                shown = shown,
+                fronts = viewModel.stackFronts,
+                enabled = !editing,
+                touch = touch,
+                pageScrolls = { gridScroll.canScrollForward || gridScroll.canScrollBackward },
+                label = { homeItemLabel(it, homeApps, hidden) },
+            ) { entry, stacked -> Entry(item, entry, stacked) }
+            return
+        }
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             if (isOfHiddenApp(item.content, hidden)) {
                 if (editing) MissingItem()
@@ -301,29 +389,6 @@ fun HomeScreen(
                     )
                 }
 
-                is HomeContent.Widget -> {
-                    HomeWidget(
-                        content.widgetId,
-                        content.provider,
-                        onUnavailable = {
-                            if (!security.isLayoutLocked) {
-                                widgetToReplace = item.id
-                                pickingWidget = true
-                            }
-                        },
-                        onScrollClaimed = touch::cancel,
-                        onLongPress =
-                            if (security.isLayoutLocked) {
-                                null
-                            } else {
-                                {
-                                    if (smartControl.hapticFeedback) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    viewModel.setHomeEditing(true)
-                                }
-                            },
-                    )
-                }
-
                 is HomeContent.Shortcut -> {
                     ShortcutTile(
                         pin = content,
@@ -338,23 +403,6 @@ fun HomeScreen(
 
                 is HomeContent.Block -> {
                     when (content.block) {
-                        HomeBlock.CLOCK -> {
-                            val weather by viewModel.weather.collectAsState()
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.fillMaxWidth().scaleDownToFit(),
-                            ) {
-                                ClockHeader(
-                                    appearance.clock,
-                                    weather,
-                                    topPadding = 8.dp,
-                                    bottomPadding = 4.dp,
-                                    onClick = { showClockSettings = true },
-                                )
-                                JewishCalendarLines(jewishDay, appearance.jewishCalendar, shabbatActive, appearance.clock)
-                            }
-                        }
-
                         HomeBlock.SEARCH -> {
                             SearchBlock(onSearch = onOpenSearch, onMenu = { showMenu = true })
                         }
@@ -388,16 +436,15 @@ fun HomeScreen(
                             }
                         }
 
-                        HomeBlock.BATTERY, HomeBlock.MUSIC, HomeBlock.WEATHER, HomeBlock.AGENDA -> {
-                            LiveBlock(
-                                block = content.block,
-                                use24Hour = appearance.clock.use24Hour,
-                                guarded = guarded,
-                                homeRequest = homeRequest,
-                                onLongClick = if (security.isLayoutLocked) null else ({ viewModel.setHomeEditing(true) }),
-                            )
+                        // Drawn by Entry.
+                        else -> {
+                            Unit
                         }
                     }
+                }
+
+                is HomeContent.Widget -> {
+                    Unit
                 }
             }
         }
@@ -431,7 +478,6 @@ fun HomeScreen(
         ) { Item(item, hideLabel) }
     }
 
-    val gridScroll = rememberScrollState()
     val menuLabel = stringResource(R.string.home_menu_title)
     val needsMenuButton = !editing && layout?.hasSearchBlock(pageId) == false
     val hasEmptyCell = layout?.freeSpot(pageId) != null

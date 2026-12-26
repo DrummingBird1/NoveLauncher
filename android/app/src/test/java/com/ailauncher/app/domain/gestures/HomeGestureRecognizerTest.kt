@@ -168,6 +168,31 @@ class HomeGestureRecognizerTest {
 
     // Double tap
 
+    @Test fun `over a stack one finger up or down is no gesture`() {
+        send(Finger(1, 200f, 600f))
+        recognizer.onOwnSwipes()
+        for (step in 1..20) send(Finger(1, 200f, 600f - step * 15f))
+        send(Finger(1, 200f, 300f, down = false))
+        expect()
+        oneFinger(200f to 600f, 200f to 400f)
+        expect(SWIPE_UP)
+    }
+
+    @Test fun `over a stack two fingers still count, also when the second lands late`() {
+        for (second in 0..3) {
+            seen.clear()
+            now += 1_000
+            // A fast first finger is past every limit before the second one lands.
+            for (step in 0..20) {
+                val y = 200f + step * 20f
+                send(*listOfNotNull(Finger(1, 200f, y), Finger(2, 300f, y).takeIf { step >= second }).toTypedArray())
+                if (step == 0) recognizer.onOwnSwipes()
+            }
+            send(Finger(1, 200f, 600f, down = false), Finger(2, 300f, 600f, down = false))
+            expect(TWO_FINGER_SWIPE_DOWN)
+        }
+    }
+
     private fun tap(
         x: Float = 200f,
         y: Float = 400f,

@@ -74,6 +74,7 @@ import com.ailauncher.app.domain.search.searchScore
 import com.ailauncher.app.domain.usecases.GetRankedAppsUseCase
 import com.ailauncher.app.security.AppLockManager
 import com.ailauncher.app.ui.home.HomeEditor
+import com.ailauncher.app.ui.home.StackFronts
 import com.ailauncher.app.ui.widgets.WidgetTarget
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -576,6 +577,9 @@ class LauncherViewModel
         fun undoHomeEdit() {
             viewModelScope.launch { home.undo() }
         }
+
+        /** v20: which entry each stack on the home screen shows. */
+        val stackFronts = StackFronts()
 
         private val _homeEditing = MutableStateFlow(false)
 

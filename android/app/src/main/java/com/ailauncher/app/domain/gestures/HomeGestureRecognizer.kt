@@ -66,6 +66,7 @@ class HomeGestureRecognizer(
     private var atTop = false
     private var atBottom = false
     private var onEmptySpace = false
+    private var onOwnSwipes = false
     private var first = Track(0, 0f, 0f)
     private var second: Track? = null
 
@@ -120,6 +121,11 @@ class HomeGestureRecognizer(
         onEmptySpace = true
     }
 
+    /** The first finger landed on something that uses one-finger vertical swipes itself. Two fingers stay the launcher's. */
+    fun onOwnSwipes() {
+        onOwnSwipes = true
+    }
+
     /** Something else took this touch: a widget's own list, edit mode, an open menu. */
     fun cancel() {
         lastTap = null
@@ -137,6 +143,7 @@ class HomeGestureRecognizer(
         this.atTop = atTop
         this.atBottom = atBottom
         onEmptySpace = false
+        onOwnSwipes = false
         first = Track(finger.id, finger.x, finger.y)
         second = null
         previousTap = lastTap
@@ -166,6 +173,10 @@ class HomeGestureRecognizer(
         if (first.isSwipe()) {
             // Two fingers never land at the same moment. A quick flick waits for the other one.
             if (!lifted && timeMs - startedAt < SECOND_FINGER_MS) return null
+            if (onOwnSwipes) {
+                phase = Phase.DONE
+                return null
+            }
             return if (first.dy < 0) HomeGesture.SWIPE_UP else HomeGesture.SWIPE_DOWN
         }
         return if (lifted) tap(timeMs) else null

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- v20: widget stacks, and widgets in the dock -->
+    <string name="action_stack">Pila de widgets</string>
+    <string name="stack_title">Widgets en este lugar</string>
+    <string name="stack_add">Añadir un widget aquí</string>
+    <string name="stack_with">Apilar con %1$s</string>
+    <string name="stack_take_out">Sacar %1$s de la pila</string>
+    <string name="stack_full">Caben hasta %1$d widgets en un mismo lugar</string>
+    <string name="stack_auto">Mostrar el siguiente al volver a la pantalla de inicio</string>
+    <string name="stack_label">Pila: %1$s</string>
+    <string name="stack_position">%1$d de %2$d: %3$s</string>
+    <string name="stack_next">Widget siguiente</string>
+    <string name="stack_previous">Widget anterior</string>
+    <string name="home_item_hidden">Elemento oculto</string>
+    <string name="action_to_dock">Mover al dock</string>
+    <string name="action_from_dock">Mover a esta página</string>
+    <string name="dock_no_room">No queda espacio en el dock</string>
+</resources>
