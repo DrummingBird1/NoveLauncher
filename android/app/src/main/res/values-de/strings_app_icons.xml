@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v20: names and icons the user gives apps, the date on calendar icons, themed icons. -->
+<resources>
+    <string name="app_look_title">Name und Symbol</string>
+    <string name="app_look_name">Name</string>
+    <string name="app_look_original_name">Ursprünglicher Name: %1$s</string>
+    <string name="app_look_restore_name">Ursprünglichen Namen wiederherstellen</string>
+    <string name="app_look_from_pack">Symbol aus einem Icon-Paket</string>
+    <string name="app_look_from_picture">Bild vom Telefon</string>
+    <string name="app_look_original_icon">Ursprüngliches Symbol wiederherstellen</string>
+    <string name="app_look_picture_failed">Das Bild konnte nicht geöffnet werden.</string>
+    <string name="app_look_save">Speichern</string>
+    <string name="app_look_choose_icon">Symbol auswählen</string>
+    <string name="app_look_no_icons">Keine passenden Symbole.</string>
+    <string name="app_look_no_packs_hint">Installiere ein Icon-Paket für Nova, ADW oder Lawnchair, um daraus zu wählen.</string>
+    <string name="section_icons">Symbole</string>
+    <string name="icons_calendar_date">Heutiges Datum auf dem Kalendersymbol</string>
+    <string name="icons_themed">Symbole in den Systemfarben</string>
+    <string name="icons_themed_hint">Apps ohne einfarbiges Symbol behalten ihr normales.</string>
+</resources>

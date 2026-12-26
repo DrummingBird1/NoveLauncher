@@ -219,6 +219,23 @@ fun AppearanceSection(
             }
         }
 
+        item { SectionLabel(stringResource(R.string.section_icons)) }
+        item {
+            SwitchSetting(stringResource(R.string.icons_calendar_date), appearance.calendarDateIcons) {
+                onUpdate(appearance.copy(calendarDateIcons = it))
+            }
+        }
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            item {
+                Column {
+                    SwitchSetting(stringResource(R.string.icons_themed), appearance.themedIcons) {
+                        onUpdate(appearance.copy(themedIcons = it))
+                    }
+                    Text(stringResource(R.string.icons_themed_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+
         item { SectionLabel(stringResource(R.string.section_more_menus)) }
         val subMenus =
             listOf(

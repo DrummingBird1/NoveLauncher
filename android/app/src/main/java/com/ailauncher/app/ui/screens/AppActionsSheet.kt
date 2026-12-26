@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddToHomeScreen
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PushPin
@@ -29,7 +30,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,6 +53,7 @@ import com.ailauncher.app.domain.models.LockScope
 import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.LocalAppLauncher
+import com.ailauncher.app.ui.apps.EditAppDialog
 import com.ailauncher.app.ui.findLauncherActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -75,6 +80,12 @@ fun AppActionsSheet(
     val homeLayout by viewModel.homeLayout.collectAsState()
     val pinned = viewModel.dockItemFor(homeLayout, app) != null
     val dockFull = homeLayout?.freeSpot(HomeLayout.DOCK) == null
+    var editing by remember { mutableStateOf(false) }
+
+    if (editing) {
+        EditAppDialog(app, onDismiss)
+        return
+    }
 
     val shortcuts by produceState(emptyList<Pair<ShortcutInfo, ImageBitmap?>>(), app.key) {
         value =
@@ -88,6 +99,13 @@ fun AppActionsSheet(
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(16.dp)) {
             Text(app.label, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            if (app.label != app.originalLabel) {
+                Text(
+                    stringResource(R.string.app_look_original_name, app.originalLabel),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             profileLabel(app.profile)?.let {
                 Text(stringResource(it), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
             }
@@ -119,8 +137,10 @@ fun AppActionsSheet(
                 HorizontalDivider(Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.surfaceVariant)
             }
 
-            // Private Space apps never appear on the home screen or the dock.
+            // Private Space apps never appear on the home screen or the dock. Nor can they be given a name
+            // or icon: it would stay in the settings, and in backups, while the space is locked.
             if (app.profile != AppProfile.PRIVATE && !security.isLayoutLocked) {
+                ActionRow(Icons.Rounded.Edit, stringResource(R.string.app_look_title)) { editing = true }
                 ActionRow(Icons.Rounded.AddToHomeScreen, stringResource(R.string.add_to_home)) {
                     viewModel.addAppsToHome(listOf(app.ref))
                     onDismiss()
