@@ -96,7 +96,7 @@ class NovaImporterTest {
             assertEquals(added.id, layouts.activeId)
             assertEquals("Nova", layouts.saved.single().name)
             assertEquals(4, layouts.active.columns)
-            assertEquals("home-2", pageIds().last())
+            assertEquals(listOf("home", "home-2", "apps", "news"), pageIds())
             // All the ids in all the layouts, since the list replaces the one before it.
             verify(exactly = 1) { launcher.keepPinned("chat", 0, listOf("old", "mom", "gone")) }
             assertEquals(listOf("mom"), layouts.active.shortcuts().map { it.shortcutId })
@@ -124,7 +124,7 @@ class NovaImporterTest {
             val added = importer.add(plan)!!
             repo.editHomeLayouts { all -> all.copy(main = all.main.add("home-2", HomeContent.App(AppRef("c")))!!) }
             importer.undo(added)
-            assertEquals("home-2", pageIds().last())
+            assertEquals(listOf("home", "home-2", "apps", "news"), pageIds())
         }
 
     @Test fun `with no home screen yet, or a locked one, nothing changes`() =

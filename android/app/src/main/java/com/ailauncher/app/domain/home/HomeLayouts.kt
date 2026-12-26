@@ -96,7 +96,13 @@ fun PagesSettings.withPagesOf(layout: HomeLayout): PagesSettings {
         (layout.pages.filterValues { it.isNotEmpty() }.keys - here).mapIndexed { i, id ->
             customPages.firstOrNull { it.id == id } ?: LauncherPage(id, "${gridPages + i + 1}", "home", isBuiltIn = false)
         }
-    return copy(enabledPages = enabledPages + back, customPages = (customPages + back).distinctBy { it.id })
+    // Beside Home and the user's other pages, not after Apps and News, or a swipe from Home wouldn't lead there.
+    val home = enabledPages.indexOfFirst { it.id == LauncherPage.HOME.id }
+    val at = if (home < 0) enabledPages.size else maxOf(home, enabledPages.indexOfLast { !it.isBuiltIn }) + 1
+    return copy(
+        enabledPages = enabledPages.take(at) + back + enabledPages.drop(at),
+        customPages = (customPages + back).distinctBy { it.id },
+    )
 }
 
 /**
