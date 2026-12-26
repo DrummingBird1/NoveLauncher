@@ -277,4 +277,30 @@ class SettingsRepositoryTest {
             ds.edit { it[stringPreferencesKey("home_layout")] = "not json" }
             assertEquals(HomeLayout(), repo.homeLayoutFlow.first())
         }
+
+    /** What a later version may write: a block and a kind of item this one has never heard of. */
+    private fun withUnknownItems(json: String): String {
+        val known = "\"content\": {"
+        assertTrue(json.contains(known))
+        val block = """{"id":90,"x":0,"y":3,"spanX":5,"content":{"type":"block","block":"FROM_THE_FUTURE"}}"""
+        val kind = """{"id":91,"x":0,"y":4,"content":{"type":"hologram","depth":3}}"""
+        return json.replaceFirst("\"home\": [", "\"home\": [$block,$kind,")
+    }
+
+    @Test fun `a stored grid with an unknown block keeps everything else`() =
+        runBlocking {
+            val key = stringPreferencesKey("home_layout")
+            repo.saveHomeLayout(grid)
+            ds.edit { it[key] = withUnknownItems(it[key]!!) }
+            assertEquals(grid, repo.homeLayoutFlow.first())
+        }
+
+    @Test fun `a backup with an unknown block is restored without it`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            val backup = withUnknownItems(repo.exportAllSettings())
+            repo.saveHomeLayout(HomeLayout())
+            assertEquals(ImportResult.OK, repo.importAllSettings(backup))
+            assertEquals(grid, repo.homeLayoutFlow.first())
+        }
 }
