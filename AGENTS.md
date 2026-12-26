@@ -48,8 +48,8 @@ Single source of truth for any AI agent working in this repository (Claude, Code
 .\gradlew.bat installDebug         # install on connected device
 .\gradlew.bat lint                 # AGP lint: errors block in CI, warnings do not
 .\gradlew.bat ktlintCheck          # blocking in CI; ktlintFormat fixes most findings
-.\gradlew.bat testDebugUnitTest    # unit + Robolectric + Paparazzi tests
-.\gradlew.bat verifyPaparazziDebug # screenshot tests only
+.\gradlew.bat testDebugUnitTest    # unit + Robolectric tests
+.\gradlew.bat verifyPaparazziDebug # screenshot tests (*SnapshotTest), in a call of their own
 ```
 
 Gradle Configuration Cache and `android.enableR8.fullMode` are both on ([gradle.properties](android/gradle.properties)) — a config-cache-incompatible plugin bump will fail loudly and clearly at build time, not silently.
@@ -161,8 +161,8 @@ This is a short list with its own numbering. The numbered Pitfalls that code com
 
 ```powershell
 # From android/
-.\gradlew.bat testDebugUnitTest      # everything below, in one task
-.\gradlew.bat verifyPaparazziDebug   # screenshot tests only
+.\gradlew.bat testDebugUnitTest      # everything below except the screenshot tests
+.\gradlew.bat verifyPaparazziDebug   # screenshot tests: a separate call, they need a fresh JVM
 ```
 
 Key files: [AppCategoryProviderTest.kt](android/app/src/test/java/com/ailauncher/app/data/AppCategoryProviderTest.kt) (ranking math), [GetRankedAppsUseCaseTest.kt](android/app/src/test/java/com/ailauncher/app/domain/usecases/GetRankedAppsUseCaseTest.kt) (badge suppression), [IconCacheTest.kt](android/app/src/test/java/com/ailauncher/app/data/IconCacheTest.kt) (disk round-trip), [WeatherServiceTest.kt](android/app/src/test/java/com/ailauncher/app/data/api/WeatherServiceTest.kt) (MockWebServer contract test), [LauncherDatabaseMigrationTest.kt](android/app/src/test/java/com/ailauncher/app/data/db/LauncherDatabaseMigrationTest.kt) (Room migration), [HomeAppItemSnapshotTest.kt](android/app/src/test/java/com/ailauncher/app/ui/screens/HomeAppItemSnapshotTest.kt) (Paparazzi screenshots), [SettingsRepositoryTest.kt](android/app/src/test/java/com/ailauncher/app/data/SettingsRepositoryTest.kt) (real DataStore round-trip), [PortableBackupCryptoTest.kt](android/app/src/test/java/com/ailauncher/app/security/PortableBackupCryptoTest.kt) (encrypted-backup crypto).
