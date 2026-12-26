@@ -40,6 +40,17 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+/**
+ * Outside the test class on purpose: JUnit loads every type in a test class's signatures, this
+ * lambda's too, and Paparazzi's tests fail once Android's View is loaded in the JVM they share.
+ */
+@Composable
+private fun FakeWidget(onCreate: () -> Unit) =
+    AndroidView({ context ->
+        onCreate()
+        View(context)
+    })
+
 /** Dragging an item within a page and to another one, over a real pager. The page between them isn't a grid. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -115,10 +126,7 @@ class HomeDragTest {
                 label = "",
                 onNudge = { _, _ -> },
             ) {
-                AndroidView({ context ->
-                    viewsMade++
-                    View(context)
-                })
+                FakeWidget { viewsMade++ }
             }
         }
     }
