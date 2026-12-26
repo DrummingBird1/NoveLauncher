@@ -11,7 +11,7 @@ import kotlin.random.Random
  * leave their grid, ids stay unique, and nothing disappears unless it was removed.
  */
 class HomeLayoutFuzzTest {
-    private val zones = listOf("home", "second", HomeLayout.DOCK)
+    private val zones = listOf("home", "second") + List(MAX_DOCK_PAGES, ::dockZone)
 
     @Test fun `random edits keep the layout sound and lose nothing`() {
         repeat(200) { seed ->
@@ -29,7 +29,7 @@ class HomeLayoutFuzzTest {
                 val y = random.nextInt(-1, layout.rowsIn(zone) + 1)
                 val w = random.nextInt(0, 5)
                 val h = random.nextInt(0, 4)
-                val op = random.nextInt(19)
+                val op = random.nextInt(21)
                 history.addLast("$op zone=$zone at=$x,$y size=${w}x$h item=$item")
                 if (history.size > 5) history.removeFirst()
 
@@ -75,6 +75,7 @@ class HomeLayoutFuzzTest {
                                         page,
                                         dock.takeIf { random.nextBoolean() },
                                         random.nextBoolean(),
+                                        dockZone(random.nextInt(MAX_DOCK_PAGES)),
                                     )
                                 assertTrue("seed $seed: $to", to.x in 0 until layout.columns && to.y in 0 until layout.rowsIn(to.zone))
                                 layout.drop(it.id, to.zone, to.x, to.y, to.squarely, "New")
@@ -91,6 +92,18 @@ class HomeLayoutFuzzTest {
 
                         10 -> {
                             item?.let { layout.moveToPage(it.id, if (random.nextBoolean()) "home" else "second") }
+                        }
+
+                        18 -> {
+                            val content = HomeContent.App(AppRef("pinned.$nextThing"))
+                            layout.pinToDock(content)?.also {
+                                nextThing++
+                                expected += things(content)
+                            }
+                        }
+
+                        17 -> {
+                            item?.let { layout.moveToDock(it.id) }
                         }
 
                         in 11..16 -> {
@@ -340,13 +353,14 @@ class HomeLayoutFuzzTest {
         // Found another way: as SettingsRepository.storedWidgetIds reads them, from the text.
         val inText = WIDGET_ID.findAll(Json.encodeToString(HomeLayout.serializer(), layout)).map { it.groupValues[1].toInt() }
         assertEquals("$trace\nwidget ids", inText.toSet(), listOf(layout).widgetIds())
+        assertTrue("$trace\ndock pages", layout.moreDock.size < MAX_DOCK_PAGES && layout.moreDock.lastOrNull()?.isEmpty() != true)
         for (zone in layout.zones) {
             for (item in layout.items(zone)) {
                 assertTrue("$trace\nmisplaced in $zone: $item", layout.fits(zone, item))
                 if (item.stacked.isEmpty()) {
                     assertTrue("$trace\nnothing to change to: $item", !item.autoChange)
                 } else {
-                    assertTrue("$trace\na stack in the dock", zone != HomeLayout.DOCK)
+                    assertTrue("$trace\na stack in the dock", !isDock(zone))
                     assertTrue("$trace\n$item", item.entries.size in 2..MAX_STACK && item.entries.all { it.isStackable })
                     assertEquals("$trace\nthe same twice", item.entries.size, item.entries.toSet().size)
                 }

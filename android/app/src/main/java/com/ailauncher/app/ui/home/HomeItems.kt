@@ -27,6 +27,7 @@ import com.ailauncher.app.R
 import com.ailauncher.app.domain.home.HomeBlock
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeItem
+import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.entries
 import com.ailauncher.app.domain.home.isStackable
 import com.ailauncher.app.domain.home.stackKey
@@ -246,7 +247,7 @@ private fun HomeItemContent(
                             }
                         SeenEffect(
                             packages = remember(suggested) { suggested.map { it.app.packageName } },
-                            onThisPage = look.currentPageId == zone && !look.editing,
+                            onThisPage = look.shows(zone) && !look.editing,
                             onSeen = ui.viewModel::recordImpressions,
                         )
                         val rowHeight = available / rows
@@ -306,13 +307,16 @@ fun HomeCell(
         item = item,
         drag = ui.drag,
         columns = current.columns,
-        rows = current.rows,
+        rows = current.rowsIn(zone),
         onRemove = { ui.viewModel.removeHomeItem(item.id) },
         onResize = { spanX, spanY, gesture -> ui.viewModel.resizeHomeItem(item.id, spanX, spanY, gesture) },
         label = if (look.editing) homeItemLabel(item, look.homeApps, look.hidden) else "",
         onNudge = { dx, dy -> ui.viewModel.nudgeHomeItem(item.id, dx, dy) },
         onPreviousPage = page?.let { moveTo(it - 1) },
         onNextPage = page?.let { moveTo(it + 1) },
+        onToDock = { ui.viewModel.moveHomeItemToDock(item.id) }.takeIf { page != null && item.stacked.isEmpty() },
+        onFromDock =
+            look.pageFor(zone).takeIf { zone == HomeLayout.DOCK }?.let { to -> { ui.viewModel.moveHomeItemToPage(item.id, to) {} } },
         joinTarget = joinTarget,
         onStack = { ui.open.stack = item.id }.takeIf { page != null && item.content.isStackable },
     ) { HomeItemContent(ui, look, item, hideLabel, zone, pageScrolls) }

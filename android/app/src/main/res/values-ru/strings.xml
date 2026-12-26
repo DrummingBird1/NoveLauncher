@@ -8,7 +8,7 @@
         <item>Создавайте свои папки или попросите приложение предложить их</item>
         <item>Виджеты любого размера из нового списка с предпросмотром</item>
         <item>Приложения могут закреплять ярлыки и виджеты на главном экране</item>
-        <item>Док до десяти элементов, включая папки</item>
+        <item>Док для приложений, папок и виджетов</item>
     </string-array>
 
     <string name="page_home">Главная</string>
@@ -549,7 +549,7 @@
     <string name="clock_analog_accent_color">Цвет секундной стрелки</string>
     <string name="action_pin_dock">Закрепить в доке</string>
     <string name="action_unpin_dock">Убрать из дока</string>
-    <string name="dock_full">Док заполнен (не больше %1$d приложений)</string>
+    <string name="dock_full">Док заполнен</string>
     <string name="gesture_haptic_long_press">Вибрация при долгом нажатии на приложение</string>
     <string name="quick_tab_tasks">Задачи</string>
     <string name="quick_tab_notes">Заметки</string>

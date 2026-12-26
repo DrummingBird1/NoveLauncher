@@ -68,7 +68,7 @@ fun HomeLayout.stackTarget(
     y: Int,
     squarely: Boolean,
 ): HomeItem? {
-    if (zone == HomeLayout.DOCK) return null
+    if (isDock(zone)) return null
     val item = find(id)?.second ?: return null
 
     // In half cells, or the middle of an even size would be on the line between two items.
@@ -88,7 +88,7 @@ fun HomeLayout.stackOnto(
     if (id == targetId) return null
     val item = find(id)?.second ?: return null
     val (zone, target) = find(targetId) ?: return null
-    if (zone == HomeLayout.DOCK) return null
+    if (isDock(zone)) return null
     val joined = target.joined(item) ?: return null
     val layout =
         remove(id)?.changeItem(targetId) { it.copy(autoChange = it.autoChange || item.autoChange).withEntries(joined) } ?: return null
@@ -98,7 +98,7 @@ fun HomeLayout.stackOnto(
 /** The items on the same page that could be one stack with [id]. */
 fun HomeLayout.stackPartners(id: Long): List<HomeItem> {
     val (zone, item) = find(id) ?: return emptyList()
-    if (zone == HomeLayout.DOCK) return emptyList()
+    if (isDock(zone)) return emptyList()
     return items(zone).filter { it.id != id && it.joined(item) != null }
 }
 
@@ -111,7 +111,7 @@ fun HomeLayout.addToStack(
     content: HomeContent,
 ): HomeLayout? {
     val (zone, item) = find(id) ?: return null
-    if (zone == HomeLayout.DOCK || !item.content.isStackable || !content.isStackable) return null
+    if (isDock(zone) || !item.content.isStackable || !content.isStackable) return null
     if (content in item.entries) return this
     if (item.entries.size >= MAX_STACK) return null
     return changeItem(id) { it.withEntries(it.entries + content) }

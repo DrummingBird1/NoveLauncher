@@ -5,6 +5,8 @@ import com.ailauncher.app.domain.home.HomeBlock
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.MAX_DOCK_PAGES
+import com.ailauncher.app.domain.home.dockZone
 import com.ailauncher.app.domain.home.ref
 import com.ailauncher.app.domain.home.sameApp
 import com.ailauncher.app.domain.home.sizesUpTo
@@ -227,7 +229,7 @@ private class NovaPlanner(
     // Nova's own size. Its settings can be missing or behind, so it is at least what is in use.
     private val novaColumns = maxOf(backup.grid.columns ?: HomeLayout.DEFAULT_COLUMNS, home.maxOfOrNull { usedBy(it.x, it.spanX) } ?: 0)
     private val novaRows = maxOf(backup.grid.rows ?: HomeLayout.DEFAULT_ROWS, home.maxOfOrNull { usedBy(it.y, it.spanY) } ?: 0)
-    private val dockColumns = maxOf(backup.grid.dockColumns ?: novaColumns, dock.maxOfOrNull { usedBy(it.x, 1.0) } ?: 0)
+    private val dockColumns = maxOf(backup.grid.dockColumns ?: novaColumns, dock.maxOfOrNull { usedBy(it.x, it.spanX) } ?: 0)
     private val columns = novaColumns.coerceIn(HomeLayout.MIN_COLUMNS, HomeLayout.MAX_COLUMNS)
     private val rows = novaRows.coerceIn(HomeLayout.MIN_ROWS, HomeLayout.MAX_ROWS)
 
@@ -240,7 +242,8 @@ private class NovaPlanner(
     private val privateSpaceLocked = phone.profiles.any { it.profile == AppProfile.PRIVATE && it.isQuietModeEnabled }
 
     private val pages = mutableListOf<Grid>()
-    private val dockGrid = Grid(columns, HomeLayout.DOCK_ROWS)
+    private val dockScreens = dock.map { it.screen }.distinct().sorted()
+    private val dockGrids = List(dockScreens.size.coerceIn(1, MAX_DOCK_PAGES)) { Grid(columns, HomeLayout.DOCK_ROWS) }
     private val leftOut = mutableMapOf<NovaSkip, Int>()
     private val missingApps = mutableListOf<String>()
     private val names = mutableMapOf<AppRef, String>()
@@ -270,16 +273,22 @@ private class NovaPlanner(
         (settle(pieces, page) + beside).forEach { placeOn(own, it) }
     }
 
-    /** Returns what doesn't fit in the dock. */
+    /** Each page of Nova's dock on one here, as far as there are. Returns what doesn't fit in the dock. */
     private fun placeDock(): List<Piece> {
-        val dockPages = dock.map { it.screen }.distinct().sorted()
-        val pieces =
-            dock.mapNotNull { row ->
-                contentOf(row)?.let { piece(row, it, dockColumns, dockPages.indexOf(row.screen).toDouble()) }
+        val tooTall = mutableListOf<Piece>()
+        val left =
+            dockScreens.flatMapIndexed { index, screen ->
+                val pieces =
+                    dock.filter { it.screen == screen }.mapNotNull { row ->
+                        contentOf(row)?.let { piece(row, it, dockColumns, 0.0) }
+                    }
+                val (low, tall) = pieces.partition { it.spanY.roundToInt() <= HomeLayout.DOCK_ROWS }
+                tooTall += tall
+                val own = dockGrids.getOrNull(index)
+                val rest = (if (own == null) low else settle(low, own)) + takeBesideFolder()
+                rest.filterNot { own != null && putNearest(own, it) }
             }
-        val (widgets, icons) = pieces.partition { it.content is HomeContent.Widget }
-        val left = widgets + settle(icons, dockGrid) + takeBesideFolder()
-        return left.filterNot { it.content !is HomeContent.Widget && putNearest(dockGrid, it) }
+        return left.filterNot { piece -> dockGrids.any { putNearest(it, piece) } } + tooTall
     }
 
     private fun takeBesideFolder(): List<Piece> = besideFolder.toList().also { besideFolder.clear() }
@@ -532,11 +541,15 @@ private class NovaPlanner(
 
     private fun layout(pageIds: List<String>): HomeLayout {
         var nextId = 1L
-        val (dockItems, pageItems) =
-            (listOf(dockGrid) + pages)
-                .map { grid -> grid.items.map { (at, content) -> HomeItem(nextId++, at.x, at.y, at.spanX, at.spanY, content) } }
-                .let { it.first() to it.drop(1) }
-        return HomeLayout(columns, rows, pageIds.zip(pageItems).toMap(), dockItems, nextId)
+        val zones = dockGrids.indices.map(::dockZone) + pageIds
+        return zones
+            .zip(dockGrids + pages)
+            .fold(HomeLayout(columns, rows)) { layout, (zone, grid) ->
+                layout.withItems(
+                    zone,
+                    grid.items.map { (at, content) -> HomeItem(nextId++, at.x, at.y, at.spanX, at.spanY, content) },
+                )
+            }.copy(nextId = nextId)
     }
 
     private fun report(layout: HomeLayout): NovaReport {

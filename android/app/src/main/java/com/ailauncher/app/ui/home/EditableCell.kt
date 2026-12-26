@@ -85,6 +85,9 @@ fun EditableCell(
     // To the grid pages beside this one, null where there is none.
     onPreviousPage: (() -> Unit)? = null,
     onNextPage: (() -> Unit)? = null,
+    // From a page to the dock, and from the dock to the page on screen.
+    onToDock: (() -> Unit)? = null,
+    onFromDock: (() -> Unit)? = null,
     // Whether what is dragged over this would join it, in a folder or a stack.
     joinTarget: Boolean = false,
     // Opens the list of what is in this place. Null where only one thing can be.
@@ -147,6 +150,8 @@ fun EditableCell(
                 onNudge,
                 onPreviousPage,
                 onNextPage,
+                onToDock,
+                onFromDock,
                 onStack,
             ) { spanX, spanY -> onResize(spanX, spanY, null) }
         Box(
@@ -278,6 +283,8 @@ private fun editActions(
     onNudge: (dx: Int, dy: Int) -> Unit,
     onPreviousPage: (() -> Unit)?,
     onNextPage: (() -> Unit)?,
+    onToDock: (() -> Unit)?,
+    onFromDock: (() -> Unit)?,
     onStack: (() -> Unit)?,
     onResize: (spanX: Int, spanY: Int) -> Unit,
 ): List<CustomAccessibilityAction> {
@@ -297,6 +304,8 @@ private fun editActions(
             action(stringResource(R.string.action_nudge_right)) { onNudge(-toStart, 0) },
             onPreviousPage?.let { action(stringResource(R.string.action_previous_page), it) },
             onNextPage?.let { action(stringResource(R.string.action_next_page), it) },
+            onToDock?.let { action(stringResource(R.string.action_to_dock), it) },
+            onFromDock?.let { action(stringResource(R.string.action_from_dock), it) },
             onStack?.let { action(stringResource(R.string.action_stack), it) },
             action(stringResource(R.string.action_remove), onRemove),
         )

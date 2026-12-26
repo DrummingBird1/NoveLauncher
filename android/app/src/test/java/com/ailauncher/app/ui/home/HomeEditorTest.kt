@@ -14,6 +14,7 @@ import com.ailauncher.app.domain.gestures.HomeGesture
 import com.ailauncher.app.domain.gestures.withGesture
 import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeContent
+import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
 import com.ailauncher.app.domain.home.HomeTemplate
@@ -21,6 +22,7 @@ import com.ailauncher.app.domain.home.TemplateApps
 import com.ailauncher.app.domain.home.add
 import com.ailauncher.app.domain.home.addToStack
 import com.ailauncher.app.domain.home.delete
+import com.ailauncher.app.domain.home.dockZone
 import com.ailauncher.app.domain.home.editActiveKeepingCopy
 import com.ailauncher.app.domain.home.remove
 import com.ailauncher.app.domain.home.removeFromStack
@@ -375,15 +377,20 @@ class HomeEditorTest {
 
     @Test fun `a stack stays whole through a ready-made home and another layout`() =
         runBlocking {
-            val stacked = grid.addToStack(1, HomeContent.Widget(6, "p/v"))!!
+            // And a second dock page, which a ready-made home clears like the first.
+            val stacked =
+                grid
+                    .addToStack(1, HomeContent.Widget(6, "p/v"))!!
+                    .add(dockZone(1), HomeContent.Widget(7, "p/u"), 2, 1)!!
             repo.saveHomeLayout(stacked)
             assertTrue(applyReadyMadeHome())
             assertEquals(emptyList<Int>(), released)
+            assertEquals(emptyList<HomeItem>(), repo.homeLayoutFlow.first()!!.items(dockZone(1)))
             editor.editAll { it.switchTo("before") }
             assertEquals(stacked, repo.homeLayoutFlow.first())
 
             editor.editAll { it.delete("before") }
-            assertEquals(setOf(5, 6), released.toSet())
+            assertEquals(setOf(5, 6, 7), released.toSet())
         }
 
     @Test fun `a locked home layout takes no ready-made home`() =

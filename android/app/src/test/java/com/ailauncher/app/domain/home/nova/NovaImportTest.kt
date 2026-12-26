@@ -5,7 +5,10 @@ import com.ailauncher.app.domain.home.HomeBlock
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.dockZone
+import com.ailauncher.app.domain.home.dockZones
 import com.ailauncher.app.domain.home.fits
+import com.ailauncher.app.domain.home.isDock
 import com.ailauncher.app.domain.home.ref
 import com.ailauncher.app.domain.home.sanitized
 import com.ailauncher.app.domain.models.AppCategory
@@ -186,25 +189,38 @@ class NovaImportTest {
         assertEquals(1, plan.report.widgets)
     }
 
-    @Test fun `dock pages become dock rows, and the rest finds a place`() {
+    @Test fun `dock pages stay pages, and what a wider dock had goes to the second row`() {
         val slots = (0..6).map { app('a' + it, it.toDouble(), 0.0, container = DOCK) }
         val plan = plan(*slots.toTypedArray(), app('m', 1.0, 0.0, 1, DOCK), app('n', 2.0, 0.0, 2, DOCK), grid = NovaGrid(5, 6, 7))
         val dock = plan.places(HomeLayout.DOCK)
         assertEquals((0..4).map { listOf(it, 0, 1, 1) }, "abcde".map { dock[it.toString()] })
-        assertEquals(listOf(1, 1, 1, 1), dock["m"])
-        assertEquals(9, dock.size)
-
-        val crowded = (0..11).map { app('a' + it, (it % 6).toDouble(), 0.0, it / 6L, DOCK) } + app('z', 0.0, 0.0)
-        val full = plan(*crowded.toTypedArray())
-        assertEquals(10, full.layout.dock.size)
-        assertEquals(setOf("z", "f", "l"), full.places().keys)
+        assertEquals(setOf(1), "fg".map { dock.getValue(it.toString())[1] }.toSet())
+        assertEquals(mapOf("m" to listOf(1, 0, 1, 1)), plan.places(dockZone(1)))
+        assertEquals(mapOf("n" to listOf(2, 0, 1, 1)), plan.places(dockZone(2)))
+        assertEquals("only the two in the second row", 2, plan.report.moved)
+        assertEquals(setOf("home"), plan.layout.pages.keys)
     }
 
-    @Test fun `a widget in the dock goes to a page`() {
-        val plan = plan(widget(0.0, 0.0, 4.0, 1.0).copy(container = DOCK), app('a', 0.0, 0.0))
-        assertTrue(plan.layout.dock.isEmpty())
-        assertEquals(1, plan.report.widgets)
-        assertEquals(setOf("a", "widget"), plan.places().keys)
+    @Test fun `a full or a further dock page goes to the others, then to the home pages`() {
+        val four = (0..3).map { app('a' + it, 0.0, 0.0, it.toLong(), DOCK) }
+        val further = plan(*four.toTypedArray())
+        assertEquals(setOf("a", "d"), further.places(HomeLayout.DOCK).keys)
+        assertEquals(3, further.layout.dockZones.size)
+
+        val wide = (0..11).map { app('a' + it, it.toDouble(), 0.0, container = DOCK) }
+        val full = plan(*wide.toTypedArray())
+        assertEquals(10, full.layout.dock.size)
+        assertEquals("no page Nova didn't have", 1, full.layout.dockZones.size)
+        assertEquals(2, full.places().size)
+    }
+
+    @Test fun `a widget in the dock stays there if it is low enough`() {
+        val low = plan(widget(0.0, 0.0, 4.0, 1.0).copy(container = DOCK), app('a', 0.0, 0.0))
+        assertEquals(mapOf("widget" to listOf(0, 0, 4, 1)), low.places(HomeLayout.DOCK))
+        val tall = plan(widget(0.0, 0.0, 4.0, 3.0).copy(container = DOCK), app('a', 0.0, 0.0))
+        assertTrue(tall.layout.dock.isEmpty())
+        assertEquals(1, tall.report.widgets)
+        assertEquals(setOf("a", "widget"), tall.places().keys)
     }
 
     @Test fun `a folder keeps its order, and what isn't an app goes next to it`() {
@@ -458,7 +474,7 @@ class NovaImportTest {
             assertTrue(trace, report.moved <= counted)
             for (zone in plan.layout.zones) {
                 plan.layout.items(zone).forEach { assertTrue("$trace\n$zone: $it", plan.layout.fits(zone, it)) }
-                assertTrue("$trace\nempty page $zone", zone == HomeLayout.DOCK || zone == "home" || plan.layout.items(zone).isNotEmpty())
+                assertTrue("$trace\nempty page $zone", isDock(zone) || zone == "home" || plan.layout.items(zone).isNotEmpty())
             }
             assertEquals("$trace\nchanged on reload", plan.layout, plan.layout.sanitized())
             assertEquals(trace, plan.layout.pages.keys - phone.pages.toSet(), plan.newPages.toSet())

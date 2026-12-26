@@ -38,7 +38,9 @@ import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.dockZones
 import com.ailauncher.app.domain.home.ref
+import com.ailauncher.app.domain.home.usedDockRows
 import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.ui.gestures.rememberGridScroll
 import com.ailauncher.app.ui.home.HomeGrid
@@ -61,8 +63,19 @@ fun NovaPreview(
                 Picture(title, layout.items(page), layout.columns, layout.rows, byRef, "nova_page_$index")
             }
         }
-        if (layout.dock.isNotEmpty()) {
-            Picture(stringResource(R.string.nova_dock), layout.dock, layout.columns, layout.dock.maxOf { it.y } + 1, byRef, "nova_dock")
+        val docks = layout.dockZones.map(layout::items).filter { it.isNotEmpty() }
+        if (docks.isNotEmpty()) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                itemsIndexed(docks) { index, items ->
+                    val title =
+                        if (docks.size == 1) {
+                            stringResource(R.string.nova_dock)
+                        } else {
+                            stringResource(R.string.dock_position, index + 1, docks.size)
+                        }
+                    Picture(title, items, layout.columns, layout.usedDockRows(), byRef, "nova_dock_$index")
+                }
+            }
         }
     }
 }

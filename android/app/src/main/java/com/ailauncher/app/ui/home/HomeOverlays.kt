@@ -2,6 +2,7 @@ package com.ailauncher.app.ui.home
 
 import android.content.Intent
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,12 +28,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ailauncher.app.R
 import com.ailauncher.app.domain.home.HomeContent
+import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.appsOnHome
 import com.ailauncher.app.domain.home.entries
 import com.ailauncher.app.domain.home.isStackable
@@ -48,15 +52,34 @@ import com.ailauncher.app.ui.screens.SwitchSetting
 import com.ailauncher.app.ui.widgets.WidgetPickerDialog
 import com.ailauncher.app.ui.widgets.WidgetTarget
 
-/** v20: whatever is open over the home screen. What it adds goes to [pageId]. */
+/** v20: whatever is open over the home screen. What it adds goes to the page on screen. */
 @Composable
-fun HomeOverlays(
-    ui: HomeUi,
-    look: HomeLook,
-    pageId: String,
-) {
+fun HomeOverlays(ui: HomeUi) {
+    val look = rememberHomeLook(ui.viewModel)
+    val pageId = look.pageFor(HomeLayout.DOCK)
     val open = ui.open
     val context = LocalContext.current
+    BackHandler(enabled = look.editing && look.currentPageId in look.pages.gridPages) { ui.viewModel.setHomeEditing(false) }
+
+    // v9: honour the SmartControl haptic setting when the long-press menu opens.
+    val smartControl by ui.viewModel.smartControl.collectAsState()
+    val haptics = LocalHapticFeedback.current
+    LaunchedEffect(open.longPressed, open.menu) {
+        if ((open.longPressed != null || open.menu) && smartControl.hapticFeedback) {
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        }
+    }
+
+    // Home pressed closes whatever is open over the grid.
+    LaunchedEffect(look.homeRequest) { if (look.homeRequest != null) open.closeAll() }
+    LaunchedEffect(look.editing) { if (!look.editing) open.stack = null }
+    LayoutChangeEffect(
+        ui.viewModel.homeLayouts
+            .collectAsState()
+            .value
+            ?.activeId,
+        open::closeForOtherLayout,
+    )
 
     open.addingToFolder?.let { folderId ->
         AddAppsDialog(look.apps.rankedApps, onDismiss = { open.addingToFolder = null }) { ui.viewModel.addToHomeFolder(folderId, it) }

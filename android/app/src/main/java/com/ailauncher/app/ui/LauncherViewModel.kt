@@ -32,13 +32,16 @@ import com.ailauncher.app.domain.home.addToFolder
 import com.ailauncher.app.domain.home.addToStack
 import com.ailauncher.app.domain.home.defaultRows
 import com.ailauncher.app.domain.home.delete
+import com.ailauncher.app.domain.home.dockZones
 import com.ailauncher.app.domain.home.drop
 import com.ailauncher.app.domain.home.entries
 import com.ailauncher.app.domain.home.holds
 import com.ailauncher.app.domain.home.migrateHome
 import com.ailauncher.app.domain.home.missingBlocks
+import com.ailauncher.app.domain.home.moveToDock
 import com.ailauncher.app.domain.home.moveToPage
 import com.ailauncher.app.domain.home.nudge
+import com.ailauncher.app.domain.home.pinToDock
 import com.ailauncher.app.domain.home.ref
 import com.ailauncher.app.domain.home.regrid
 import com.ailauncher.app.domain.home.remove
@@ -707,6 +710,9 @@ class LauncherViewModel
             }
         }
 
+        fun moveHomeItemToDock(id: Long) =
+            editHome(onRefused = { _toastRes.emit(com.ailauncher.app.R.string.dock_no_room) }) { it.moveToDock(id) }
+
         fun renameHomeFolder(
             folderId: Long,
             name: String,
@@ -869,7 +875,7 @@ class LauncherViewModel
         ): HomeItem? {
             val serials = profileSerials()
             val apps = listOf(app)
-            return layout?.dock?.firstOrNull { item ->
+            return layout?.dockZones?.flatMap(layout::items)?.firstOrNull { item ->
                 (item.content as? HomeContent.App)?.app?.resolve(apps, serials) != null
             }
         }
@@ -878,7 +884,7 @@ class LauncherViewModel
         fun toggleDockApp(app: AppInfo) {
             editHome(onRefused = {}) { layout ->
                 val pinned = dockItemFor(layout, app)
-                if (pinned != null) layout.remove(pinned.id) else layout.add(HomeLayout.DOCK, HomeContent.App(app.ref))
+                if (pinned != null) layout.remove(pinned.id) else layout.pinToDock(HomeContent.App(app.ref))
             }
         }
 

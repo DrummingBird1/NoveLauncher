@@ -15,5 +15,6 @@
     <string name="home_item_hidden">פריט מוסתר</string>
     <string name="action_to_dock">העברה ל-Dock</string>
     <string name="action_from_dock">העברה לעמוד הזה</string>
+    <string name="dock_position">עמוד %1$d מתוך %2$d ב-Dock</string>
     <string name="dock_no_room">אין מקום פנוי ב-Dock</string>
 </resources>

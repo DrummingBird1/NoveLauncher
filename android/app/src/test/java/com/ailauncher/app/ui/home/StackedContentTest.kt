@@ -141,10 +141,9 @@ class StackedContentTest {
                     Box(
                         Modifier.fillMaxSize().testTag("page$page").homeGestures(
                             touch,
-                            scroll,
+                            { scroll },
                             blocked = { false },
                             onGesture = { gesture, _ -> gestures.add(gesture) },
-                            onLongPress = {},
                         ),
                     ) {
                         if (page == 0) {

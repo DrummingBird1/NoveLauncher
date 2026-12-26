@@ -190,10 +190,12 @@ internal object HomeItemsSerializer : KnownOnly<HomeItem>(HomeItem.serializer())
 internal object HomeContentsSerializer : KnownOnly<HomeContent>(HomeContent.serializer())
 
 /**
- * [pages] is keyed by LauncherPage.id. The dock is addressed as the zone [DOCK], a
- * [columns]-wide grid of [DOCK_ROWS] rows that only holds single cells.
+ * [pages] is keyed by LauncherPage.id. The first page of the dock is addressed as the zone [DOCK], a
+ * [columns]-wide grid of [DOCK_ROWS] rows, see [isDockable].
  */
-@Serializable data class HomeLayout(
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class HomeLayout(
     val columns: Int = DEFAULT_COLUMNS,
     val rows: Int = DEFAULT_ROWS,
     val pages: Map<
@@ -203,19 +205,44 @@ internal object HomeContentsSerializer : KnownOnly<HomeContent>(HomeContent.seri
     > = emptyMap(),
     @Serializable(HomeItemsSerializer::class)
     val dock: List<HomeItem> = emptyList(),
+    /** v20: the dock's further pages, see DockPages.kt. Never ends with an empty one. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val moreDock: List<
+        @Serializable(HomeItemsSerializer::class)
+        List<HomeItem>,
+    > = emptyList(),
     val nextId: Long = 1,
 ) {
-    fun items(zone: String): List<HomeItem> = if (zone == DOCK) dock else pages[zone].orEmpty()
+    fun items(zone: String): List<HomeItem> =
+        when (val page = dockPage(zone)) {
+            null -> pages[zone].orEmpty()
+            0 -> dock
+            else -> moreDock.getOrNull(page - 1).orEmpty()
+        }
 
-    fun rowsIn(zone: String): Int = if (zone == DOCK) DOCK_ROWS else rows
+    fun rowsIn(zone: String): Int = if (isDock(zone)) DOCK_ROWS else rows
 
     fun withItems(
         zone: String,
         items: List<HomeItem>,
-    ): HomeLayout = if (zone == DOCK) copy(dock = items) else copy(pages = pages + (zone to items))
+    ): HomeLayout =
+        when (val page = dockPage(zone)) {
+            null -> {
+                copy(pages = pages + (zone to items))
+            }
+
+            0 -> {
+                copy(dock = items)
+            }
+
+            else -> {
+                val filled = List(maxOf(moreDock.size, page)) { if (it == page - 1) items else moreDock.getOrNull(it).orEmpty() }
+                copy(moreDock = filled.dropLastWhile { it.isEmpty() })
+            }
+        }
 
     /** Every zone that has been written to, the dock first. */
-    val zones: List<String> get() = listOf(DOCK) + pages.keys
+    val zones: List<String> get() = dockZones + pages.keys
 
     fun find(id: Long): Pair<String, HomeItem>? =
         zones.firstNotNullOfOrNull { zone -> items(zone).firstOrNull { it.id == id }?.let { zone to it } }

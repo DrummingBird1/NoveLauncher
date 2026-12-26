@@ -101,8 +101,12 @@ fun isSquarelyOnCell(
 
 private const val SQUARE_DROP = 0.25f
 
-/** Whether [pageId] has the search block, and with it a button for the home menu. */
-fun HomeLayout.hasSearchBlock(pageId: String): Boolean = items(pageId).any { (it.content as? HomeContent.Block)?.block == HomeBlock.SEARCH }
+/** Whether [pageId], or the first page of the dock under it, has the search block, and with it a button for the home menu. */
+fun HomeLayout.hasSearchBlock(pageId: String): Boolean =
+    (items(pageId) + dock).any {
+        (it.content as? HomeContent.Block)?.block ==
+            HomeBlock.SEARCH
+    }
 
 /** The other single-cell icon at [x], [y] that [id] could be dropped into. */
 fun HomeLayout.folderTarget(
@@ -111,10 +115,10 @@ fun HomeLayout.folderTarget(
     x: Int,
     y: Int,
 ): HomeItem? {
-    fun HomeItem.isIcon() = content is HomeContent.App || content is HomeContent.Folder
-    if (find(id)?.second?.isIcon() != true) return null
+    fun HomeItem.joins() = isIcon() && content !is HomeContent.Shortcut
+    if (find(id)?.second?.joins() != true) return null
     return items(zone).firstOrNull {
-        it.id != id && it.x == x && it.y == y && it.spanX == 1 && it.spanY == 1 && it.isIcon()
+        it.id != id && it.x == x && it.y == y && it.joins()
     }
 }
 
@@ -133,7 +137,15 @@ fun HomeLayout.drop(
         }
     }
     stackTarget(id, zone, x, y, squarely)?.let { return stackOnto(id, it.id) }
-    return moveOrSwap(id, zone, x, y)
+    val sized = if (isDock(zone)) lowEnoughForDock(id) else this
+    return sized.moveOrSwap(id, zone, x, y)
+}
+
+/** Dropped on the dock, a widget or block too tall for it becomes as tall as it is. */
+private fun HomeLayout.lowEnoughForDock(id: Long): HomeLayout {
+    val (zone, item) = find(id) ?: return this
+    if (item.stacked.isNotEmpty() || item.spanY <= HomeLayout.DOCK_ROWS) return this
+    return withItems(zone, items(zone).map { if (it.id == id) it.copy(spanY = HomeLayout.DOCK_ROWS) else it })
 }
 
 /** The size a resize drag of [delta] pixels asks for. */
@@ -172,7 +184,7 @@ fun HomeLayout.withoutApp(
             }
         }
     // sanitized() turns a folder left with one app into that app, and drops an empty one.
-    return copy(pages = pages.mapValues { clean(it.value) }, dock = clean(dock)).sanitized()
+    return copy(pages = pages.mapValues { clean(it.value) }, dock = clean(dock), moreDock = moreDock.map(::clean)).sanitized()
 }
 
 /** Forgets every page not in [keep]. */

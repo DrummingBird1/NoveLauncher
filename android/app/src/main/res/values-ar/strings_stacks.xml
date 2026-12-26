@@ -15,5 +15,6 @@
     <string name="home_item_hidden">عنصر مخفي</string>
     <string name="action_to_dock">نقل إلى الشريط السفلي</string>
     <string name="action_from_dock">نقل إلى هذه الصفحة</string>
+    <string name="dock_position">صفحة %1$d من %2$d في الشريط السفلي</string>
     <string name="dock_no_room">لا يوجد مكان في الشريط السفلي</string>
 </resources>

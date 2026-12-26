@@ -23,15 +23,22 @@ fun HomeLayout.fits(
         item.spanY >= 1 &&
         item.x + item.spanX <= columns &&
         item.y + item.spanY <= rowsIn(zone) &&
-        (zone != HomeLayout.DOCK || item.isDockable()) &&
+        (dockPage(zone)?.let { it < MAX_DOCK_PAGES && item.isDockable() } ?: true) &&
         items(zone).none { it.id != item.id && it.overlaps(item) }
 
-/** The dock takes single cells only: apps, folders and shortcuts. */
-fun HomeItem.isDockable(): Boolean =
+/** One cell that is an app, a folder or a shortcut. */
+fun HomeItem.isIcon(): Boolean =
     spanX == 1 &&
         spanY == 1 &&
-        stacked.isEmpty() &&
         (content is HomeContent.App || content is HomeContent.Folder || content is HomeContent.Shortcut)
+
+/**
+ * v20: the dock takes icons, and widgets and blocks up to its own height. No stacks: a swipe up on
+ * the dock is the launcher's.
+ */
+fun HomeItem.isDockable(): Boolean =
+    stacked.isEmpty() &&
+        (isIcon() || (spanY <= HomeLayout.DOCK_ROWS && (content is HomeContent.Widget || content is HomeContent.Block)))
 
 /** First free rectangle of the given size, row by row from the top-left, as (x, y). */
 fun HomeLayout.freeSpot(
@@ -117,7 +124,8 @@ fun HomeLayout.remove(id: Long): HomeLayout? {
 
 /**
  * Changes the grid size. Items that still fit keep their place, the rest move to the first
- * free spot on their own page (shrunk to the new width/height if needed). Null when some
+ * free spot on their own page (shrunk to the new width/height if needed), or from a full page
+ * of the dock to its next one. Null when some
  * item can't be placed at all, so the caller can keep the current size.
  */
 fun HomeLayout.regrid(
@@ -126,7 +134,8 @@ fun HomeLayout.regrid(
 ): HomeLayout? {
     if (newColumns !in HomeLayout.MIN_COLUMNS..HomeLayout.MAX_COLUMNS) return null
     if (newRows !in HomeLayout.MIN_ROWS..HomeLayout.MAX_ROWS) return null
-    var result = copy(columns = newColumns, rows = newRows, pages = emptyMap(), dock = emptyList())
+    var result = copy(columns = newColumns, rows = newRows, pages = emptyMap(), dock = emptyList(), moreDock = emptyList())
+    val toMove = mutableListOf<Pair<String, HomeItem>>()
     for (zone in zones) {
         // Reading order, so items that have to move keep their relative order.
         val (staying, moving) =
@@ -134,14 +143,24 @@ fun HomeLayout.regrid(
                 .sortedWith(compareBy({ it.y }, { it.x }))
                 .partition { it.x + it.spanX <= newColumns && it.y + it.spanY <= result.rowsIn(zone) }
         result = result.withItems(zone, staying)
-        for (item in moving) {
-            val spanX = item.spanX.coerceAtMost(newColumns)
-            val spanY = item.spanY.coerceAtMost(result.rowsIn(zone))
-            val (x, y) = result.freeSpot(zone, spanX, spanY) ?: return null
-            result = result.withItems(zone, result.items(zone) + item.copy(x = x, y = y, spanX = spanX, spanY = spanY))
-        }
+        toMove += moving.map { zone to it }
     }
+    for ((zone, item) in toMove) result = result.placeNear(zone, item) ?: return null
     return result
+}
+
+/** Puts [item] in the first free spot of [zone], or of the dock's further pages if that is where it was. */
+private fun HomeLayout.placeNear(
+    zone: String,
+    item: HomeItem,
+): HomeLayout? {
+    val spanX = item.spanX.coerceIn(1, columns)
+    val spanY = item.spanY.coerceIn(1, rowsIn(zone))
+    return nextZones(zone).firstNotNullOfOrNull { to ->
+        val (x, y) = freeSpot(to, spanX, spanY) ?: return@firstNotNullOfOrNull null
+        val moved = item.copy(x = x, y = y, spanX = spanX, spanY = spanY)
+        if (fits(to, moved)) withItems(to, items(to) + moved) else null
+    }
 }
 
 /**
@@ -156,6 +175,7 @@ fun HomeLayout.sanitized(): HomeLayout {
             rows = rows.coerceIn(HomeLayout.MIN_ROWS, HomeLayout.MAX_ROWS),
             pages = pages.mapValues { emptyList() },
             dock = emptyList(),
+            moreDock = emptyList(),
         )
     val used = mutableSetOf<Long>()
     var next = maxOf(nextId, (zones.flatMap { items(it) }.maxOfOrNull { it.id } ?: 0) + 1)
@@ -187,12 +207,6 @@ fun HomeLayout.sanitized(): HomeLayout {
         }
     }
     // After every well-placed item has claimed its cells, so a bad one can't push a good one.
-    for ((zone, item) in misplaced) {
-        val spanX = item.spanX.coerceIn(1, result.columns)
-        val spanY = item.spanY.coerceIn(1, result.rowsIn(zone))
-        val (x, y) = result.freeSpot(zone, spanX, spanY) ?: continue
-        val moved = item.copy(x = x, y = y, spanX = spanX, spanY = spanY)
-        if (result.fits(zone, moved)) result = result.withItems(zone, result.items(zone) + moved)
-    }
+    for ((zone, item) in misplaced) result = result.placeNear(zone, item) ?: result
     return result.copy(nextId = next)
 }
