@@ -204,6 +204,19 @@ fun BackupSection(
     // The end of a restore is shown in a dialog: it changes the length of this very page, so a
     // line of text in it is easily out of view.
     var restoreResult by remember { mutableStateOf<String?>(null) }
+    var restored by remember { mutableStateOf(false) }
+
+    // Only a backup that fails by itself posts a notification, so this is asked for when one is
+    // scheduled. Whatever the answer is, the backup runs; without it a failure only shows on this page.
+    val mayNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    val askToNotify = { if (context.mustAskToNotify()) mayNotify.launch(POST_NOTIFICATIONS) }
+
+    fun closeRestoreResult() {
+        restoreResult = null
+        // The restored settings may have brought a schedule along.
+        if (restored && backup.activeSchedule != BackupSchedule.MANUAL) askToNotify()
+        restored = false
+    }
     var downloading by remember { mutableStateOf(false) }
     // null = not fetched yet. Fetched on demand: it's a network call.
     var driveBackups by remember { mutableStateOf<List<DriveClient.DriveFile>?>(null) }
@@ -240,6 +253,7 @@ fun BackupSection(
             val result = backupManager.restoreFromJson(content, password)
             encryptedWrongPassword = result.settings == ImportResult.WRONG_PASSWORD
             encryptedPending = content.takeIf { encryptedWrongPassword }
+            restored = result.settings.isRestored
             val message =
                 when (result.settings) {
                     ImportResult.OK -> restoredText
@@ -286,10 +300,10 @@ fun BackupSection(
 
     restoreResult?.let { message ->
         AlertDialog(
-            onDismissRequest = { restoreResult = null },
+            onDismissRequest = ::closeRestoreResult,
             title = { Text(stringResource(R.string.section_restore)) },
             text = { Text(message, Modifier.verticalScroll(rememberScrollState())) },
-            confirmButton = { TextButton(onClick = { restoreResult = null }) { Text(stringResource(R.string.action_ok)) } },
+            confirmButton = { TextButton(onClick = ::closeRestoreResult) { Text(stringResource(R.string.action_ok)) } },
         )
     }
 
@@ -400,7 +414,7 @@ fun BackupSection(
 
         item { SectionLabel(stringResource(R.string.backup_auto_section)) }
         item {
-            AutomaticBackup(backup, availableDestinations, onUpdate)
+            AutomaticBackup(backup, availableDestinations, askToNotify, onUpdate)
         }
 
         item { SectionLabel("NAS") }
@@ -544,19 +558,16 @@ private fun Context.mustAskToNotify() =
 private fun AutomaticBackup(
     backup: BackupSettings,
     destinations: List<BackupDestination>,
+    askToNotify: () -> Unit,
     onUpdate: ((BackupSettings) -> BackupSettings) -> Unit,
 ) {
-    val context = LocalContext.current
-    // Only a backup that fails by itself posts a notification, so this is where it is asked for.
-    // Whatever the answer is, the backup runs; without the permission a failure only shows on this page.
-    val mayNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             BackupSchedule.entries.forEach { schedule ->
                 FilterChip(
                     selected = backup.activeSchedule == schedule,
                     onClick = {
-                        if (schedule != BackupSchedule.MANUAL && context.mustAskToNotify()) mayNotify.launch(POST_NOTIFICATIONS)
+                        if (schedule != BackupSchedule.MANUAL) askToNotify()
                         onUpdate {
                             it.copy(
                                 schedule = schedule,

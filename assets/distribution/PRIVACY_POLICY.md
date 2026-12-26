@@ -1,7 +1,7 @@
 # Privacy Policy — NoveLauncher
 
 **Effective date:** April 25, 2026
-**Last updated:** October 17, 2026
+**Last updated:** December 26, 2026
 
 > The published version is <https://drummingbird1.github.io/NoveLauncher/privacy.html>
 > (source: [`docs/privacy.html`](../../docs/privacy.html)). Keep this file and
@@ -85,7 +85,7 @@ These are all the connections NoveLauncher itself makes:
 
 | Service | When | Data sent |
 |---|---|---|
-| Open-Meteo (`api.open-meteo.com`) | When the launcher starts, for the weather line on the home screen | Your approximate latitude/longitude if you granted location permission; otherwise the coordinates of the default city |
+| Open-Meteo (`api.open-meteo.com`) | When the launcher starts and when you return to it, about every 30 minutes at most, while the clock with its weather line is on the home screen | Your approximate latitude/longitude if you granted location permission; otherwise the coordinates of the default city |
 | RSS news feeds (the publishers you enable) | When the News page loads. By default ynet, Walla and Google News Israel are enabled; you can change them and add your own feeds | No personal data — a standard request for the feed |
 | Your NAS (opt-in, the address you enter) | When a backup to the NAS runs | Your backup file and the NAS username/password you entered, over HTTPS |
 | GitHub releases API (opt-in, `api.github.com`) | At most once a day while "Check for updates automatically" is on (off by default), or when you tap "Check now" in Settings → About | No personal data — the request names the app version in its User-Agent. The app only shows a link to the release; it never downloads or installs anything itself |

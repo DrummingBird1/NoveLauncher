@@ -30,6 +30,7 @@ import com.ailauncher.app.domain.home.defaultRows
 import com.ailauncher.app.domain.home.drop
 import com.ailauncher.app.domain.home.holds
 import com.ailauncher.app.domain.home.migrateHome
+import com.ailauncher.app.domain.home.missingBlocks
 import com.ailauncher.app.domain.home.nudge
 import com.ailauncher.app.domain.home.ref
 import com.ailauncher.app.domain.home.regrid
@@ -253,6 +254,8 @@ class LauncherViewModel
         val update: StateFlow<UpdateChecker.UpdateInfo?> = _update.asStateFlow()
 
         fun refreshWeather() {
+            // The weather is part of the clock. Without one, nothing is asked for and no place is sent.
+            if (homeLayout.value?.let { HomeBlock.CLOCK in it.missingBlocks() } != false) return
             viewModelScope.launch {
                 try {
                     weatherUpdates.refresh()
@@ -271,7 +274,13 @@ class LauncherViewModel
             // LauncherActivity.kt. Without that gate, the 15-minute UsageStats + ML
             // wakeups were still firing while the launcher was buried under another
             // foreground app, burning battery for state the user can't see anyway.
-            refreshWeather()
+            viewModelScope.launch {
+                homeLayout
+                    .filterNotNull()
+                    .map { HomeBlock.CLOCK in it.missingBlocks() }
+                    .distinctUntilChanged()
+                    .collect { refreshWeather() }
+            }
             viewModelScope.launch { appLockManager.hashPlainCodes() }
 
             // v10: app installs/removals and profile changes (work apps paused,

@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.graphics.Color
@@ -59,7 +60,11 @@ class InstalledAppsRepositoryTest {
             override fun getSystemService(name: String): Any? =
                 if (name == Context.LAUNCHER_APPS_SERVICE) launcherApps else super.getSystemService(name)
         }
-    private val packs = mockk<IconPackManager> { every { iconFor(any(), any(), any()) } returns null }
+    private val packs =
+        mockk<IconPackManager> {
+            every { iconFor(any(), any(), any()) } returns null
+            every { forget(any()) } returns false
+        }
     private var today = LocalDate.of(2026, 12, 26)
     private val iconCache = IconCache(real).apply { ioScope = CoroutineScope(UnconfinedTestDispatcher()) }
     private val categories = mockk<AppCategoryProvider>(relaxed = true)
@@ -180,4 +185,33 @@ class InstalledAppsRepositoryTest {
         real.sendBroadcast(Intent(action))
         shadowOf(Looper.getMainLooper()).idle()
     }
+
+    @Test fun `a list whose reading was overtaken by a change isn't kept`() =
+        runTest {
+            every { launcherApps.getActivityList(null, any()) } answers {
+                // Uninstalled while the list is being read.
+                every { launcherApps.getActivityList(null, any()) } returns listOf(entry("cal", "Calendar"))
+                callback.captured.onPackageRemoved("mail", Process.myUserHandle())
+                listOf(entry("mail", "Mail"), entry("cal", "Calendar"))
+            }
+            repo.getInstalledApps(AppStyle())
+
+            assertEquals(listOf("cal"), repo.getInstalledApps(AppStyle()).map { it.packageName })
+        }
+
+    @Test fun `an updated app has another place in the icon cache`() =
+        runTest {
+            fun installedIn(folder: String) =
+                entry("mail", "Mail").also {
+                    every { it.applicationInfo } returns
+                        ApplicationInfo().apply { sourceDir = "/data/app/$folder/base.apk" }
+                }
+            every { launcherApps.getActivityList(null, any()) } answers { listOf(installedIn("one")) }
+            val before = app("mail", AppStyle()).iconKey
+
+            every { launcherApps.getActivityList(null, any()) } answers { listOf(installedIn("two")) }
+            callback.captured.onPackageAdded("mail", Process.myUserHandle())
+
+            assertNotEquals(before, app("mail", AppStyle()).iconKey)
+        }
 }

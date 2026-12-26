@@ -33,8 +33,10 @@ class WeatherUpdates(
         if (!moved && !due) return
         triedAt = start
         triedWithLocation = located
+        if (moved) loadedAt = null // so that a failure is tried again soon, and doesn't leave the other place's weather
 
         val data = fetch()
+        if (located != triedWithLocation) return // moved again meanwhile: that load is the one that counts
         if (data != null) {
             _weather.value = data
             loadedAt = now()

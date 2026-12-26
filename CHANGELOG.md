@@ -55,7 +55,9 @@ All notable changes to NoveLauncher. Versions follow the app's
   removes a lock that is set on the phone.
 
 ### Fixed
-- The weather follows the time of day; it stayed at that of the launcher's start.
+- The weather is renewed while you use the phone, about every half hour, if the clock
+  is on the home screen; it stayed at that of the launcher's start.
+- An app that was updated while the launcher was closed shows its new icon.
 - The long-press menu of an app scrolls, so its last actions can be reached on a
   small screen.
 - NoveLauncher no longer offers an empty widget of its own that only showed an

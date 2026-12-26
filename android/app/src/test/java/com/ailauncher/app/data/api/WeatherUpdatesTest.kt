@@ -1,12 +1,17 @@
 package com.ailauncher.app.data.api
 
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class WeatherUpdatesTest {
     private val sunny = mockk<WeatherData>()
     private val rainy = mockk<WeatherData>()
@@ -87,6 +92,36 @@ class WeatherUpdatesTest {
             time -= 24 * 60 * 60_000L
 
             updates.refresh()
+
+            assertSame(rainy, updates.weather.value)
+        }
+
+    @Test fun `when the load after allowing the location fails, the other place's weather goes and it is tried again`() =
+        runTest {
+            updates.refresh()
+            located = true
+            online = null
+            updates.refresh()
+            assertNull(updates.weather.value)
+
+            online = rainy
+            minutes(5)
+            updates.refresh()
+            assertSame(rainy, updates.weather.value)
+        }
+
+    @Test fun `a slow load for the place before doesn't replace the newer one`() =
+        runTest {
+            var answer = CompletableDeferred<WeatherData?>()
+            val updates = WeatherUpdates({ answer.await() }, { located }, { time })
+            val slow = answer
+            launch(UnconfinedTestDispatcher(testScheduler)) { updates.refresh() }
+
+            located = true
+            answer = CompletableDeferred(rainy)
+            updates.refresh()
+            slow.complete(sunny)
+            testScheduler.runCurrent()
 
             assertSame(rainy, updates.weather.value)
         }
