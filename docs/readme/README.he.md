@@ -6,7 +6,7 @@
 
 **לאנצ'ר אנדרואיד שלומד את ההרגלים שלך — בלי לשלוח אותם לשום מקום.**
 
-[![גרסה](https://img.shields.io/badge/%D7%92%D7%A8%D7%A1%D7%94-10.1.0-7C7CFF?style=for-the-badge)](https://github.com/DrummingBird1/NoveLauncher/releases/latest)
+[![גרסה](https://img.shields.io/badge/version-10.1.0-7C7CFF?style=for-the-badge)](https://github.com/DrummingBird1/NoveLauncher/releases/latest)
 [![פלטפורמה](https://img.shields.io/badge/Android-8.0%2B-4ECDC4?style=for-the-badge&logo=android&logoColor=white)](#דרישות-מערכת)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](https://kotlinlang.org)
 
@@ -27,6 +27,8 @@
 </div>
 
 ---
+
+<div dir="rtl">
 
 🤖 האפליקציה נבנתה בעזרת AI ונסקרה בידי המפתח.
 
@@ -132,11 +134,15 @@ NoveLauncher מחליף את מסך הבית של אנדרואיד. הוא מד�
 
 ## בנייה מהמקור
 
+<div dir="ltr">
+
 ```bash
 git clone https://github.com/DrummingBird1/NoveLauncher.git
 cd NoveLauncher/android
 ./gradlew assembleDebug
 ```
+
+</div>
 
 פתח את התיקייה **`android/`** בגרסת Android Studio שתומכת ב-Android Gradle
 Plugin 9.4 — לא את שורש המאגר, שאינו פרויקט Gradle. כדי להריץ את Gradle צריך
@@ -148,17 +154,6 @@ Plugin 9.4 — לא את שורש המאגר, שאינו פרויקט Gradle. כ
 באגים ובקשות משיכה מתקבלים בברכה — ראה [CONTRIBUTING.md](../../CONTRIBUTING.md).
 לנושאי אבטחה, קרא קודם את [SECURITY.md](../../SECURITY.md) ודווח באופן פרטי.
 
-## תמיכה בפרויקט
-
-NoveLauncher חינמי, בלי פרסומות ובלי רכישות מובנות. אם בא לך לתמוך בפיתוח:
-
-<div align="center">
-
-[![Patreon](https://img.shields.io/badge/Patreon-%D7%AA%D7%9E%D7%99%D7%9B%D7%94-FF424D?style=for-the-badge&logo=patreon&logoColor=white)](https://www.patreon.com/c/Solvaris)
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-%D7%AA%D7%9E%D7%99%D7%9B%D7%94-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/solvaris)
-
-</div>
-
 ## יצירת קשר
 
 שאלות, באגים או בקשות לתכונות: **solvaris2@gmail.com** או
@@ -169,4 +164,31 @@ NoveLauncher חינמי, בלי פרסומות ובלי רכישות מובנו�
 ראה [LICENSE](../../LICENSE). הקוד מפורסם לשקיפות וביקורת — הוא אינו משוחרר
 ברישיון קוד פתוח.
 
-נוצר על ידי Solvaris · [עוד משחקים, תוספים וכלים](https://solvaris-website.vercel.app/he/)
+</div>
+
+<!-- solvaris-links:start -->
+
+---
+
+<p align="center" dir="rtl">
+  <b>נוצר על ידי Solvaris</b><br>
+  <a href="https://solvaris-website.pages.dev/he/projects/nove-launcher/">דף הפרויקט</a> · <a href="https://solvaris-website.pages.dev/he/">עוד אפליקציות, משחקים ותוספים</a>
+</p>
+
+<p align="center">
+  <a href="https://www.youtube.com/@solvaris-studio"><img src="https://img.shields.io/badge/YouTube-FF0000?logo=youtube&amp;logoColor=white" alt="YouTube"></a>
+  <a href="https://www.instagram.com/sol.varis/"><img src="https://img.shields.io/badge/Instagram-E4405F?logo=instagram&amp;logoColor=white" alt="Instagram"></a>
+  <a href="https://www.tiktok.com/@solvaris1"><img src="https://img.shields.io/badge/TikTok-000000?logo=tiktok&amp;logoColor=white" alt="TikTok"></a>
+</p>
+
+<p align="center" dir="rtl">
+  הפרויקט חינמי. אם הוא עוזר לכם, אפשר לתמוך בפיתוח שלו:
+</p>
+
+<p align="center">
+  <a href="https://ko-fi.com/solvaris1"><img src="https://img.shields.io/badge/Ko--fi-FF5E5B?logo=kofi&amp;logoColor=white" alt="Ko-fi"></a>
+  <a href="https://buymeacoffee.com/solvaris"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&amp;logoColor=black" alt="Buy Me a Coffee"></a>
+  <a href="https://www.patreon.com/c/Solvaris"><img src="https://img.shields.io/badge/Patreon-FF424D?logo=patreon&amp;logoColor=white" alt="Patreon"></a>
+</p>
+
+<!-- solvaris-links:end -->

@@ -8,14 +8,14 @@
 # Build tooling
 agp = "9.5.3"
 kotlin = "2.4.21"
-ksp = "2.3.15"
+ksp = "2.3.16"
 ktlint-gradle = "14.2.0"
 paparazzi = "2.0.0-alpha05.1"
 
 # AndroidX core
 activity-compose = "1.13.0"
 appcompat = "1.8.0"
-core-ktx = "1.19.1"
+core-ktx = "1.20.0"
 core-splashscreen = "1.2.0"
 lifecycle = "2.11.0"
 
@@ -53,7 +53,7 @@ profileinstaller = "1.4.1"
 # v10: Baseline Profile generation + startup Macrobenchmark (:baselineprofile module).
 benchmark = "1.5.0"
 uiautomator = "2.4.1"
-sentry = "8.67.0"
+sentry = "8.69.0"
 
 # Logging
 timber = "5.0.1"

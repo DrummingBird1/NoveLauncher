@@ -240,10 +240,12 @@ data class ThemePreset(
     MINIMAL(R.string.clock_style_minimal),
 }
 
+private const val DEFAULT_CLOCK_COLOR = "#FFFFFF"
+
 @Serializable
 data class ClockSettings(
     val fontSize: Int = 64,
-    val fontColor: String = "#FFFFFF",
+    val fontColor: String = DEFAULT_CLOCK_COLOR,
     val showDate: Boolean = true,
     val dateFontSize: Int = 16,
     val use24Hour: Boolean = true,
@@ -252,9 +254,20 @@ data class ClockSettings(
     val opacity: Float = 1f,
     val clockStyle: ClockStyle = ClockStyle.DIGITAL,
     val analogSize: Int = 160,
-    val analogColor: String = "#FFFFFF",
+    val analogColor: String = DEFAULT_CLOCK_COLOR,
     val analogAccentColor: String = "#7C7CFF",
-)
+    // Set when the user picks the colour. Every stored group carries fontColor and
+    // analogColor even if they were never touched (encodeDefaults), so a stored
+    // white on its own doesn't say whether anyone chose it.
+    val fontColorChosen: Boolean = false,
+    val analogColorChosen: Boolean = false,
+) {
+    /** False = the text follows the theme. Any colour but the old default was chosen, also before the flag existed. */
+    val hasOwnFontColor: Boolean get() = fontColorChosen || !fontColor.equals(DEFAULT_CLOCK_COLOR, ignoreCase = true)
+
+    /** Same as [hasOwnFontColor], for the hands and dial of the analog clock. */
+    val hasOwnAnalogColor: Boolean get() = analogColorChosen || !analogColor.equals(DEFAULT_CLOCK_COLOR, ignoreCase = true)
+}
 
 @Serializable enum class WallpaperMode(
     @StringRes val displayNameRes: Int,
