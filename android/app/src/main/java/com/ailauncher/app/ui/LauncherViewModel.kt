@@ -282,6 +282,15 @@ class LauncherViewModel
                     refreshInternal()
                 }
             }
+            // v20: other weekend days change today's suggestions right away. The repository
+            // flow, for the same reason as above.
+            viewModelScope.launch {
+                settingsRepo.smartControlFlow
+                    .map { it.weekend }
+                    .distinctUntilChanged()
+                    .drop(1)
+                    .collect { refreshInternal() }
+            }
             viewModelScope.launch {
                 smartControl.map { it.checkForUpdates }.distinctUntilChanged().collect { enabled ->
                     if (enabled) checkForUpdates(force = false)

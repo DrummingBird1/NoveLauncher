@@ -120,6 +120,10 @@ fun AppearanceSection(
             }
         }
 
+        item {
+            WeekendSetting(smartControl.weekend) { onUpdateSmartControl(smartControl.copy(weekend = it)) }
+        }
+
         item { SectionLabel(stringResource(R.string.section_accessibility)) }
         item {
             SwitchSetting(stringResource(R.string.appearance_reduce_motion), smartControl.reduceMotion) {
