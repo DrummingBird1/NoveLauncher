@@ -34,13 +34,21 @@ data class AppLook(
         typed: String,
         original: String,
     ): AppLook {
-        val clean = typed.replace(WHITESPACE, " ").trim().take(MAX_NAME)
-        return copy(name = if (clean == original) "" else clean)
+        val clean = tidy(typed)
+        // The app's own label may hold a line break or be longer than a name can be: tidied, both are the same.
+        return copy(name = if (clean == tidy(original)) "" else clean)
     }
 
     companion object {
         const val MAX_NAME = 60
         private val WHITESPACE = Regex("\\s+")
+
+        internal fun tidy(name: String): String =
+            name
+                .replace(WHITESPACE, " ")
+                .trim()
+                .take(MAX_NAME)
+                .trimEnd()
     }
 }
 
@@ -66,16 +74,29 @@ data class AppLooks(
         userSerial: Long,
     ) = copy(looks = looks.filterNot { it.app.packageName == packageName && it.app.userSerial == userSerial })
 
+    /** All but those of [packages], in every profile. */
+    fun withoutPackages(packages: Set<String>) = copy(looks = looks.filterNot { it.app.packageName in packages })
+
+    /** For looks from a backup, which anyone may have written: names as [AppLook.named] would have saved them. */
+    fun sanitized() = copy(looks = looks.map { it.copy(name = AppLook.tidy(it.name)) }.filter { it.name.isNotEmpty() || it.hasIcon })
+
     /**
      * The look of each of [apps] that has one, by [AppInfo.key]. Finds an app the way the home
      * grid does (see [resolve]); a look saved for exactly this entry wins over one that only fell back to it.
+     * Unlike there, one saved for a work app is for that profile only: it is what tells the two copies apart.
      */
     fun byApp(
         apps: List<AppInfo>,
         profileSerials: Set<Long>,
     ): Map<String, AppLook> =
         looks
-            .mapNotNull { look -> look.app.resolve(apps, profileSerials)?.let { it to look } }
+            .mapNotNull { look ->
+                look.app
+                    .resolve(apps, profileSerials)
+                    // 0 is the phone's main user, whose looks may be restored where the launcher runs as another one.
+                    ?.takeIf { it.userSerial == look.app.userSerial || look.app.userSerial == 0L }
+                    ?.let { it to look }
+            }
             .sortedBy { (app, look) -> app.activityName == look.app.activityName && app.userSerial == look.app.userSerial }
             .associate { (app, look) -> app.key to look }
 }

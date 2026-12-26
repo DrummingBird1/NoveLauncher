@@ -23,6 +23,31 @@ class AppLooksTest {
         assertEquals(AppLook.MAX_NAME, look.named("x".repeat(500), "Mail").name.length)
     }
 
+    @Test fun `an app's own name is no name even when it would be tidied`() {
+        val look = AppLook(AppRef("mail"))
+        listOf("My  mail", "My\nmail", "A very long name ".repeat(8)).forEach { label ->
+            assertEquals("", look.named(label, label).name)
+        }
+        assertEquals("a name cut after a space", 59, look.named("x".repeat(59) + " yz", "Mail").name.length)
+    }
+
+    @Test fun `looks from a backup are brought into the shape the app saves`() {
+        val huge = mail.copy(name = "x".repeat(5_000_000))
+        val blank = AppLook(AppRef("maps"), name = " \n ")
+        val blankWithIcon = blank.withPackIcon("pack", "ic")
+        assertEquals(
+            listOf(mail.copy(name = "x".repeat(AppLook.MAX_NAME)), blankWithIcon.copy(name = "")),
+            AppLooks(listOf(huge, blank, blankWithIcon)).sanitized().looks,
+        )
+        assertEquals(AppLooks(listOf(mail)), AppLooks(listOf(mail)).sanitized())
+    }
+
+    @Test fun `looks can be left out by package, in every profile`() {
+        val work = mail.copy(app = AppRef("mail", "Main", 10))
+        val maps = AppLook(AppRef("maps"), name = "Map")
+        assertEquals(listOf(maps), AppLooks(listOf(mail, maps, work)).withoutPackages(setOf("mail")).looks)
+    }
+
     @Test fun `a picture and a pack icon replace each other`() {
         val pack = mail.withPackIcon("pack", "ic")
         assertEquals(mail.copy(picture = "p.webp"), pack.withPicture("p.webp"))
@@ -60,6 +85,18 @@ class AppLooksTest {
     @Test fun `the look of a paused work app never moves to the personal one`() {
         val work = AppLook(AppRef("mail", "Main", 10), name = "Work mail")
         assertEquals(emptyMap<String, AppLook>(), AppLooks(listOf(work)).byApp(listOf(app("mail")), setOf(0, 10)))
+    }
+
+    @Test fun `nor does it when the work profile is gone, or has another number after a restore`() {
+        val looks = AppLooks(listOf(AppLook(AppRef("mail", "Main", 10), name = "Work mail")))
+        assertEquals(emptyMap<String, AppLook>(), looks.byApp(listOf(app("mail")), setOf(0)))
+        val apps = listOf(app("mail"), app("mail", serial = 11, profile = AppProfile.WORK))
+        assertEquals(emptyMap<String, AppLook>(), looks.byApp(apps, setOf(0, 11)))
+    }
+
+    @Test fun `looks of the phone's main user are found when the launcher runs as another user`() {
+        val here = app("mail", serial = 12)
+        assertEquals(mapOf(here.key to mail), AppLooks(listOf(mail)).byApp(listOf(here), setOf(12)))
     }
 
     @Test fun `the theme only matters to themed icons`() {
