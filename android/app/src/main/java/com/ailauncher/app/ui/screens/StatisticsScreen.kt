@@ -21,9 +21,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -134,7 +134,7 @@ fun StatisticsScreen(
                     formatDuration(context, totalScreenTimeMs),
                     Icons.Rounded.AccessTime,
                 )
-                SummaryItem(stringResource(R.string.stats_launches), "$totalLaunches", Icons.Rounded.OpenInNew)
+                SummaryItem(stringResource(R.string.stats_launches), "$totalLaunches", Icons.AutoMirrored.Rounded.OpenInNew)
                 SummaryItem(stringResource(R.string.stats_apps), "${topApps.size}", Icons.Rounded.Apps)
             }
         }

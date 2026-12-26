@@ -20,6 +20,9 @@ internal object CredentialHash {
     private const val KEY_LENGTH_BITS = 256
     private const val SALT_BYTES = 16
 
+    /** v20: stands for a code that was set but can't be read any more. Nothing typed matches it. */
+    const val UNREADABLE = "unreadable:"
+
     private val random = SecureRandom()
 
     fun create(input: String): String {
@@ -34,7 +37,11 @@ internal object CredentialHash {
 
     /** Readable as it is: what the first versions stored, and the launcher password until 10.x. */
     fun isPlain(stored: String): Boolean =
-        stored.isNotEmpty() && !isCurrent(stored) && !isBoundToInstall(stored) && !isUnsaltedSha256(stored)
+        stored.isNotEmpty() &&
+            stored != UNREADABLE &&
+            !isCurrent(stored) &&
+            !isBoundToInstall(stored) &&
+            !isUnsaltedSha256(stored)
 
     /** [deviceSalt] is asked for only when [stored] is of the kind that needs it. */
     fun matches(
@@ -43,7 +50,7 @@ internal object CredentialHash {
         deviceSalt: () -> ByteArray,
     ): Boolean =
         when {
-            stored.isEmpty() -> false
+            stored.isEmpty() || stored == UNREADABLE -> false
             isCurrent(stored) -> matchesCurrent(input, stored)
             isBoundToInstall(stored) -> same(DEVICE_SALT_PREFIX + pbkdf2(input, deviceSalt(), ITERATIONS).toHex(), stored)
             isUnsaltedSha256(stored) -> same(MessageDigest.getInstance("SHA-256").digest(input.toByteArray()).toHex(), stored)

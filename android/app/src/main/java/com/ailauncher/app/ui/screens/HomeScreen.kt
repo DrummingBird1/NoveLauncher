@@ -29,7 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AddToHomeScreen
+import androidx.compose.material.icons.automirrored.rounded.AddToHomeScreen
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.MoreVert
@@ -414,7 +414,7 @@ fun HomeScreen(
         val topLeft = start + drag.offset
         val middle = topLeft.y + item.spanY * height / 2f
         val toDock = dock != null && middle >= dock.positionInRoot().y
-        val target = if (toDock) dock!! else grid
+        val target = if (toDock) dock else grid
         val targetZone = if (toDock) HomeLayout.DOCK else pageId
         val (targetWidth, targetHeight) = cellOf(target, targetZone)
         val local = topLeft - target.positionInRoot()
@@ -800,7 +800,7 @@ private fun HomeMenu(
                 Entry(Icons.Rounded.Search, R.string.action_search, onSearch)
                 if (!layoutLocked) {
                     Entry(Icons.Rounded.Edit, R.string.edit_home, onEdit)
-                    Entry(Icons.Rounded.AddToHomeScreen, R.string.add_apps, onAddApps)
+                    Entry(Icons.AutoMirrored.Rounded.AddToHomeScreen, R.string.add_apps, onAddApps)
                     Entry(Icons.Rounded.Widgets, R.string.action_widgets, onAddWidget)
                 }
                 Entry(Icons.Rounded.Settings, R.string.action_settings, onSettings)

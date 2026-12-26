@@ -19,8 +19,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Newspaper
-import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RssFeed
@@ -132,7 +132,11 @@ private fun EmbeddedNewsApp(
                 // Open external app — go through launchApp so AppLockManager gets a say.
                 if (isInstalled) {
                     IconButton(onClick = { launchApp(context, packageName) }) {
-                        Icon(Icons.Rounded.OpenInNew, stringResource(R.string.news_open_in_app), tint = MaterialTheme.colorScheme.primary)
+                        Icon(
+                            Icons.AutoMirrored.Rounded.OpenInNew,
+                            stringResource(R.string.news_open_in_app),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
                     }
                 }
             }

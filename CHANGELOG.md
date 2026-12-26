@@ -25,6 +25,8 @@ All notable changes to NoveLauncher. Versions follow the app's
   screen goes off.
 - **Backups to and from any file you choose**, also on Android 8 and 9.
 - **Automatic backup**: daily, weekly or monthly, to Downloads or a NAS.
+- **Notes and tasks are in the backup.** If the Personal Zone has a PIN, only a
+  backup with a password holds them, and the app says so.
 
 ### Changed
 - The dock holds up to two rows and takes folders. The row of three buttons under
@@ -41,6 +43,8 @@ All notable changes to NoveLauncher. Versions follow the app's
 - Lock codes work after restoring an encrypted backup on another phone. Codes
   from 10.x can't: after such a restore the app asks to set them again.
 - Restoring a backup from an older version keeps the pages you arranged.
+- A fault in the phone's key storage no longer opens every lock and forgets the
+  codes. The phone's own lock opens them until a new code is set.
 - A file that isn't a backup is refused instead of resetting every setting.
 - NAS backups: the address and the folder are joined correctly, a redirect no
   longer counts as success, and a missing folder is named.

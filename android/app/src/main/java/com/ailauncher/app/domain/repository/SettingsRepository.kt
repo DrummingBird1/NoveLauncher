@@ -12,6 +12,7 @@ import com.ailauncher.app.domain.models.RepairSettings
 import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.domain.models.SmartControlSettings
 import com.ailauncher.app.domain.models.WidgetSlot
+import com.ailauncher.app.domain.notes.QuickItems
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -59,6 +60,9 @@ interface SettingsRepository {
 
     suspend fun saveSecurity(s: SecuritySettings)
 
+    /** For locks saved by a version before 20: notes which ones are on, for the day they can't be read. */
+    suspend fun noteLockedScopes()
+
     suspend fun saveBackup(s: BackupSettings)
 
     /** v20: reads and writes in one step, so a backup that ends while the user types loses nothing. */
@@ -78,14 +82,23 @@ interface SettingsRepository {
 
     suspend fun saveOnboarding(s: OnboardingState)
 
-    /** Readable by anyone who gets the file, so it holds no lock codes. */
-    suspend fun exportAllSettings(): String
+    /** Readable by anyone who gets the file, so it holds no lock codes. [quickItems] go in as they are. */
+    suspend fun exportAllSettings(quickItems: QuickItems = QuickItems()): String
 
-    /** Never opens, removes or replaces a lock that is set on this phone. */
-    suspend fun importAllSettings(jsonStr: String): ImportResult
+    /**
+     * Never opens, removes or replaces a lock that is set on this phone. The notes and tasks are
+     * handed to [restoreQuickItems]; if that fails, nothing is restored.
+     */
+    suspend fun importAllSettings(
+        jsonStr: String,
+        restoreQuickItems: suspend (QuickItems) -> Unit = {},
+    ): ImportResult
 
     /** The same with the lock codes, wrapped in password-derived AES-256-GCM (see PortableBackupCrypto). */
-    suspend fun exportAllSettingsEncrypted(password: String): String
+    suspend fun exportAllSettingsEncrypted(
+        password: String,
+        quickItems: QuickItems = QuickItems(),
+    ): String
 
     /**
      * Accepts both a [PortableBackupCrypto]-encrypted export and a legacy plain-JSON
@@ -94,6 +107,7 @@ interface SettingsRepository {
     suspend fun importAllSettingsEncrypted(
         content: String,
         password: String,
+        restoreQuickItems: suspend (QuickItems) -> Unit = {},
     ): ImportResult
 
     suspend fun resetAll()

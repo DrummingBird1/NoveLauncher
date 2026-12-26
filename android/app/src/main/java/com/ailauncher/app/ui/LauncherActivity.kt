@@ -204,6 +204,12 @@ class LauncherActivity : FragmentActivity() {
         }
     }
 
+    override fun onStop() {
+        super.onStop()
+        // The next change of a lock from the long-press menu asks again.
+        if (!isChangingConfigurations) appLockManager.forgetChangePermission()
+    }
+
     /**
      * v10: Home pressed. Without this, pressing Home while on the Apps (or any
      * other) page left you there. Animated only when the launcher was already in

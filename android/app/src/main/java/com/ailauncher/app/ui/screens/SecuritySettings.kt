@@ -68,6 +68,7 @@ import com.ailauncher.app.security.AppLockManager
 import com.ailauncher.app.security.AppLockManager.Companion.asCode
 import com.ailauncher.app.security.RootDetection
 import com.ailauncher.app.ui.lock.CredentialPrompter
+import com.ailauncher.app.ui.lock.NoPhoneLockWarning
 import kotlinx.coroutines.launch
 
 /** A code being chosen in one of the dialogs below. */
@@ -253,20 +254,10 @@ fun SecuritySection(
     }
 
     withoutPhoneLock?.let { code ->
-        AlertDialog(
-            onDismissRequest = { withoutPhoneLock = null },
-            title = { Text(stringResource(R.string.lock_no_phone_lock_title)) },
-            text = { Text(stringResource(R.string.lock_no_phone_lock_message)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    newCode = code
-                    withoutPhoneLock = null
-                }) { Text(stringResource(R.string.action_continue)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { withoutPhoneLock = null }) { Text(stringResource(R.string.action_cancel)) }
-            },
-        )
+        NoPhoneLockWarning(onDismiss = { withoutPhoneLock = null }) {
+            newCode = code
+            withoutPhoneLock = null
+        }
     }
 
     newCode?.let { code ->

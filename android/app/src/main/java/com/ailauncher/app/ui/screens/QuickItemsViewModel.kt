@@ -1,5 +1,8 @@
 package com.ailauncher.app.ui.screens
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ailauncher.app.data.db.QuickItemsDao
@@ -24,6 +27,9 @@ class QuickItemsViewModel
 
         val tasks: StateFlow<List<QuickTaskEntity>> =
             dao.tasksFlow().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+        /** What is being typed. Kept here, because the zone leaves the screen when it locks. */
+        var draft by mutableStateOf("")
 
         fun addNote(raw: String) {
             val text = sanitizeQuickItemText(raw) ?: return

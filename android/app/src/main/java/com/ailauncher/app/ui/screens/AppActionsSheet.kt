@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AddToHomeScreen
+import androidx.compose.material.icons.automirrored.rounded.AddToHomeScreen
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
@@ -126,7 +126,7 @@ fun AppActionsSheet(
 
             // Private Space apps never appear on the home screen or the dock.
             if (app.profile != AppProfile.PRIVATE && !security.isLayoutLocked) {
-                ActionRow(Icons.Rounded.AddToHomeScreen, stringResource(R.string.add_to_home)) {
+                ActionRow(Icons.AutoMirrored.Rounded.AddToHomeScreen, stringResource(R.string.add_to_home)) {
                     viewModel.addAppsToHome(listOf(app.ref))
                     onDismiss()
                 }

@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -307,7 +308,7 @@ private fun WallpaperEntryCard(
 
                 WallpaperMode.DAILY -> {
                     Text(stringResource(R.string.wallpaper_on_day), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    val locale = LocalContext.current.resources.configuration.locales[0]
+                    val locale = LocalConfiguration.current.locales[0]
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         // java.util.Calendar numbering: SUNDAY = 1 … SATURDAY = 7.
                         (1..7).forEach { calDay ->

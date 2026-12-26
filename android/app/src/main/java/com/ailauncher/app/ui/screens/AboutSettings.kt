@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -74,6 +75,7 @@ fun AboutSection(
     updateChecker: com.ailauncher.app.data.update.UpdateChecker,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var updateStatus by remember { mutableStateOf<String?>(null) }
     var checking by remember { mutableStateOf(false) }
@@ -146,7 +148,7 @@ fun AboutSection(
                     scope.launch {
                         val found = updateChecker.check(force = true)
                         checking = false
-                        updateStatus = found?.let { context.getString(R.string.update_available, it.version) } ?: upToDate
+                        updateStatus = found?.let { resources.getString(R.string.update_available, it.version) } ?: upToDate
                         found?.let { open(it.url) }
                     }
                 }, enabled = !checking, modifier = Modifier.fillMaxWidth()) {

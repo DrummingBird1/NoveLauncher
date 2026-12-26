@@ -61,6 +61,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -136,6 +137,7 @@ fun GlobalSearchScreen(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val iconCache = LocalIconCache.current
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<SearchResult>>(emptyList()) }
@@ -172,7 +174,7 @@ fun GlobalSearchScreen(
 
         val settingsMatches =
             SEARCHABLE_SETTINGS_PAGES.mapNotNull { (page, labelRes) ->
-                val label = context.getString(labelRes)
+                val label = resources.getString(labelRes)
                 if (SearchMatcher.score(query, label) >= 58) {
                     SearchResult(ResultType.SETTING, label, "", Icons.Rounded.Settings) {
                         context.startActivity(
@@ -191,7 +193,7 @@ fun GlobalSearchScreen(
 
         // Web search fallback — always offered, even when nothing local matched.
         results = local +
-            SearchResult(ResultType.WEB, context.getString(R.string.search_google_for, query), "", Icons.Rounded.Search) {
+            SearchResult(ResultType.WEB, resources.getString(R.string.search_google_for, query), "", Icons.Rounded.Search) {
                 context.openLink("https://www.google.com/search?q=${Uri.encode(query)}")
             }
     }

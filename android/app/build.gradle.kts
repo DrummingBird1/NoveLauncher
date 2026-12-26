@@ -124,14 +124,11 @@ android {
         buildConfig = true
     }
 
-    // v9: lint is advisory, not a build gate. The codebase has correctly-guarded
-    // API-29 calls (e.g. MediaStore.Downloads behind SDK_INT >= Q) that lint's
-    // interprocedural analysis can't always verify across method boundaries —
-    // those are annotated with @RequiresApi, but we don't want a future false
-    // positive to break CI. The Android CI workflow still runs `lint` and uploads
-    // the HTML report as an artefact for review.
+    // v20: lint errors fail `./gradlew lint`, and with it CI; warnings don't. There is no
+    // baseline: a finding that is meant to be there is suppressed where it is, with the reason.
+    // Release builds skip their own, smaller lint run, because CI runs the full one.
     lint {
-        abortOnError = false
+        abortOnError = true
         checkReleaseBuilds = false
     }
 
@@ -301,7 +298,7 @@ jacoco {
     toolVersion = "0.8.15"
 }
 
-// v10: a hard CI gate (unlike AGP lint above). Rules and style are configured
+// v10: a hard CI gate, like AGP lint above. Rules and style are configured
 // in android/.editorconfig; `./gradlew ktlintFormat` fixes most findings.
 ktlint {
     version.set("1.8.0")

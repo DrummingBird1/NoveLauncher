@@ -715,9 +715,7 @@ class LauncherViewModel
                     appLauncher.keepPinned(content.packageName, content.userSerial, kept)
                 }
 
-                else -> {
-                    Unit
-                }
+                else -> {}
             }
         }
 
