@@ -135,6 +135,14 @@ android {
         checkReleaseBuilds = false
     }
 
+    // v20: Play would deliver only the phone's own languages, and the in-app language
+    // picker offers all seven.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
