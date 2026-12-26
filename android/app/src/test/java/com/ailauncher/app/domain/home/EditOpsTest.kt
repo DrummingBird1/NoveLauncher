@@ -208,10 +208,13 @@ class EditOpsTest {
     }
 
     @Test fun `without dragging it goes to the dock as large as there is room`() {
-        val icons = withWidget.add(HomeLayout.DOCK, app("a"), at = 0 to 0)!!.add(HomeLayout.DOCK, app("b"), at = 3 to 0)!!
+        val icons =
+            (0 until MAX_DOCK_PAGES).fold(withWidget) { layout, i ->
+                layout.add(dockZone(i), app("a$i"), at = 0 to 0)!!.add(dockZone(i), app("b$i"), at = 3 to 0)!!
+            }
         val item = icons.moveToDock(1)!!.dock.single { it.id == 1L }
         assertEquals(listOf(1, 0, 2, 2), listOf(item.x, item.y, item.spanX, item.spanY))
-        val taken = (0 until 8).fold(withWidget) { layout, i -> layout.add(HomeLayout.DOCK, app("app$i"))!! }
+        val taken = (0 until 8 * MAX_DOCK_PAGES).fold(withWidget) { layout, i -> layout.pinToDock(app("app$i"))!! }
         assertNull(taken.moveToDock(1))
     }
 
@@ -223,8 +226,15 @@ class EditOpsTest {
 
     @Test fun `a widget in the dock survives a new grid and a reload`() {
         val layout = withWidget.moveToDock(1)!!.add(HomeLayout.DOCK, app("a"))!!
-        val narrow = layout.regrid(3, 5)
-        assertNull("three columns of widget leave no cell", narrow)
+        assertEquals(
+            "three columns of widget leave no cell",
+            listOf(2L),
+            layout
+                .regrid(3, 5)!!
+                .moreDock
+                .single()
+                .map { it.id },
+        )
         assertEquals(
             setOf(1L, 2L),
             layout

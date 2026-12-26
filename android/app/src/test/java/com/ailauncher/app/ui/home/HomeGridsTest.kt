@@ -99,6 +99,7 @@ class HomeGridsTest {
                 )
                 HomeDock(
                     layout = layout,
+                    dock = rememberDockPages(layout, editing),
                     rows = dockRows,
                     appearance = appearance,
                     editing = editing,

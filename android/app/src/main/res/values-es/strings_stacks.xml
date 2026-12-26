@@ -15,5 +15,6 @@
     <string name="home_item_hidden">Elemento oculto</string>
     <string name="action_to_dock">Mover al dock</string>
     <string name="action_from_dock">Mover a esta página</string>
+    <string name="dock_position">Página %1$d de %2$d del dock</string>
     <string name="dock_no_room">No queda espacio en el dock</string>
 </resources>

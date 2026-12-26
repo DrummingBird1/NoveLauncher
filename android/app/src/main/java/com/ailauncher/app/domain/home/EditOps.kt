@@ -60,15 +60,6 @@ fun HomeLayout.moveToPage(
     return move(id, pageId, x, y)
 }
 
-/** The same into the dock, as large as there is room for. */
-fun HomeLayout.moveToDock(id: Long): HomeLayout? {
-    val (zone, item) = find(id) ?: return null
-    if (zone == HomeLayout.DOCK) return null
-    return sizesUpTo(item.spanX, item.spanY.coerceAtMost(HomeLayout.DOCK_ROWS)).firstNotNullOfOrNull { (w, h) ->
-        withItems(zone, items(zone).map { if (it.id == id) it.copy(spanX = w, spanY = h) else it }).moveToPage(id, HomeLayout.DOCK)
-    }
-}
-
 /** The logical cell under a dragged item's top-left corner, kept inside the grid. */
 fun dropCell(
     leftPx: Float,
@@ -110,7 +101,7 @@ fun isSquarelyOnCell(
 
 private const val SQUARE_DROP = 0.25f
 
-/** Whether [pageId], or the dock under it, has the search block, and with it a button for the home menu. */
+/** Whether [pageId], or the first page of the dock under it, has the search block, and with it a button for the home menu. */
 fun HomeLayout.hasSearchBlock(pageId: String): Boolean =
     (items(pageId) + dock).any {
         (it.content as? HomeContent.Block)?.block ==
@@ -146,7 +137,7 @@ fun HomeLayout.drop(
         }
     }
     stackTarget(id, zone, x, y, squarely)?.let { return stackOnto(id, it.id) }
-    val sized = if (zone == HomeLayout.DOCK) lowEnoughForDock(id) else this
+    val sized = if (isDock(zone)) lowEnoughForDock(id) else this
     return sized.moveOrSwap(id, zone, x, y)
 }
 
@@ -193,7 +184,7 @@ fun HomeLayout.withoutApp(
             }
         }
     // sanitized() turns a folder left with one app into that app, and drops an empty one.
-    return copy(pages = pages.mapValues { clean(it.value) }, dock = clean(dock)).sanitized()
+    return copy(pages = pages.mapValues { clean(it.value) }, dock = clean(dock), moreDock = moreDock.map(::clean)).sanitized()
 }
 
 /** Forgets every page not in [keep]. */

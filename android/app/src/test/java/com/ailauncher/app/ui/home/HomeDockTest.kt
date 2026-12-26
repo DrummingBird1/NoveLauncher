@@ -10,6 +10,9 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -32,6 +35,8 @@ import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.add
+import com.ailauncher.app.domain.home.dockZone
+import com.ailauncher.app.domain.home.remove
 import com.ailauncher.app.domain.models.AppearanceSettings
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -49,11 +54,15 @@ import org.robolectric.annotation.GraphicsMode
 class HomeDockTest {
     @get:Rule val rule = createComposeRule()
 
-    private val layout = HomeLayout(columns = 4, rows = 5).add(HomeLayout.DOCK, HomeContent.App(AppRef("a")), at = 0 to 0)!!
+    private var layout by mutableStateOf(
+        HomeLayout(columns = 4, rows = 5).add(HomeLayout.DOCK, HomeContent.App(AppRef("a")), at = 0 to 0)!!,
+    )
+    private lateinit var dockPager: PagerState
     private val pager = PagerState(currentPage = 1) { 4 }
     private var made = 0
     private var taps = 0
-    private lateinit var lifecycle: Lifecycle
+    private val lifecycles = mutableMapOf<Long, Lifecycle>()
+    private val lifecycle get() = lifecycles.getValue(1)
 
     private fun show(direction: LayoutDirection = LayoutDirection.Ltr) {
         rule.setContent {
@@ -62,6 +71,7 @@ class HomeDockTest {
                     HorizontalPager(pager, Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize()) }
                     HomeDock(
                         layout = layout,
+                        dock = rememberDockPages(layout, false).also { dockPager = it.pager },
                         rows = 1,
                         appearance = AppearanceSettings(),
                         editing = false,
@@ -69,10 +79,10 @@ class HomeDockTest {
                         pager = pager,
                         grids = listOf(false, true, true, false),
                         modifier = Modifier.align(Alignment.BottomCenter).height(80.dp),
-                    ) { _, _, _ ->
+                    ) { item, _, _ ->
                         val owner = LocalLifecycleOwner.current
-                        SideEffect { lifecycle = owner.lifecycle }
-                        Box(Modifier.fillMaxSize().testTag("icon").clickable { taps++ }) {
+                        SideEffect { lifecycles[item.id] = owner.lifecycle }
+                        Box(Modifier.fillMaxSize().testTag(if (item.id == 1L) "icon" else "icon${item.id}").clickable { taps++ }) {
                             AndroidView(factory = { View(it).also { made++ } })
                         }
                     }
@@ -118,6 +128,26 @@ class HomeDockTest {
         assertEquals(0, taps)
         rule.onNodeWithTag("icon").performTouchInput { click() }
         assertEquals(1, taps)
+    }
+
+    @Test fun `with a second page a swipe sideways turns the dock, and what was there keeps its view`() {
+        show()
+        layout = layout.add(dockZone(1), HomeContent.App(AppRef("b")))!!
+        rule.waitForIdle()
+        assertEquals("one more, and the first not again", 2, made)
+        assertEquals(Lifecycle.State.CREATED, lifecycles.getValue(2).currentState)
+        dock { swipe(center, center - Offset(150f, 0f), 100) }
+        assertEquals(1, dockPager.settledPage)
+        assertEquals(Lifecycle.State.RESUMED, lifecycles.getValue(2).currentState)
+        assertEquals(Lifecycle.State.CREATED, lifecycle.currentState)
+        dock { swipe(center, center - Offset(150f, 0f), 100) }
+        assertEquals("the last page is the end", 1, dockPager.settledPage)
+        assertEquals("the launcher's page stays", 1, pager.settledPage)
+        layout = layout.remove(2)!!
+        rule.waitForIdle()
+        dock { swipe(center, center - Offset(150f, 0f), 100) }
+        assertEquals("one page again", 2, pager.settledPage)
+        assertEquals(2, made)
     }
 
     @Test fun `from right to left it turns the other way`() {

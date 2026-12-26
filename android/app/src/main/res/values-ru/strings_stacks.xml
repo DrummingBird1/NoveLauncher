@@ -15,5 +15,6 @@
     <string name="home_item_hidden">Скрытый элемент</string>
     <string name="action_to_dock">Переместить в док</string>
     <string name="action_from_dock">Переместить на эту страницу</string>
+    <string name="dock_position">Страница дока %1$d из %2$d</string>
     <string name="dock_no_room">В доке нет места</string>
 </resources>

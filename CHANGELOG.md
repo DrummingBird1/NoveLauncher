@@ -43,7 +43,8 @@ All notable changes to NoveLauncher. Versions follow the app's
   use "Widget stack" in edit mode: up to five widgets or built-in blocks share the
   place, and a swipe up or down turns to the next one. It can also show the next
   one when you come back to the home screen; that is off until you turn it on.
-- **Widgets and built-in blocks in the dock**, up to two rows tall.
+- **Widgets and built-in blocks in the dock**, up to two rows tall. And up to
+  three dock pages: with more than one, a swipe sideways on the dock turns them.
 - **Its own widget list** with previews and sizes; widgets resize in both
   directions.
 - **Pin requests**: other apps can add shortcuts and widgets to the home screen.

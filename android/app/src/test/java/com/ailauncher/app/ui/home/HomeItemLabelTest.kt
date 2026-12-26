@@ -106,7 +106,18 @@ class HomeItemLabelTest {
                     modifier = Modifier.weight(1f),
                     cell = cell,
                 )
-                HomeDock(layout, 2, AppearanceSettings(), true, drag, pager, listOf(true), Modifier.height(160.dp), cell = cell)
+                HomeDock(
+                    layout,
+                    rememberDockPages(layout, true),
+                    2,
+                    AppearanceSettings(),
+                    true,
+                    drag,
+                    pager,
+                    listOf(true),
+                    Modifier.height(160.dp),
+                    cell = cell,
+                )
             }
         }
 

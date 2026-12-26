@@ -52,8 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.ailauncher.app.R
-import com.ailauncher.app.domain.home.HomeLayout
-import com.ailauncher.app.domain.home.freeSpot
+import com.ailauncher.app.domain.home.hasRoomInDock
 import com.ailauncher.app.domain.home.ref
 import com.ailauncher.app.domain.models.AppProfile
 import com.ailauncher.app.domain.models.LockScope
@@ -107,7 +106,7 @@ fun AppActionsSheet(
     val canBeHidden = remember(app, appState.rankedApps) { app.canBeHidden(appState.rankedApps.map { it.app }) }
     val homeLayout by viewModel.homeLayout.collectAsState()
     val pinned = viewModel.dockItemFor(homeLayout, app) != null
-    val dockFull = homeLayout?.freeSpot(HomeLayout.DOCK) == null
+    val dockFull = homeLayout?.hasRoomInDock() != true
     var editing by rememberSaveable { mutableStateOf(false) }
 
     if (editing) {

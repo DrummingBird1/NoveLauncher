@@ -69,9 +69,21 @@ class HomeDrag(
     internal var finger by mutableStateOf<Offset?>(null)
         private set
 
-    /** The cells of the grid pages, and of the dock over them. */
-    internal val pages = mutableStateMapOf<String, LayoutCoordinates>()
-    internal var dock by mutableStateOf<LayoutCoordinates?>(null)
+    /** The cells of the grid pages and of the dock's pages, by zone. */
+    internal val grids = mutableStateMapOf<String, LayoutCoordinates>()
+
+    /** The dock over the pages, and which page of it shows. */
+    internal var dock by mutableStateOf<DockPages?>(null)
+
+    /** Null while there is no dock. */
+    internal val dockGrid: LayoutCoordinates? get() = dock?.let { grids[it.onScreen] }?.takeIf { it.isAttached }
+
+    /** Whether it would be the dock that takes the item, and the dock has more pages than one to turn. */
+    internal val isOverDockPages: Boolean
+        get() {
+            val top = dockGrid?.positionInRoot()?.y ?: return false
+            return (dock?.zones?.size ?: 0) > 1 && topLeft.y + size.height / 2f >= top
+        }
 
     var size = IntSize.Zero
         private set
@@ -85,8 +97,8 @@ class HomeDrag(
 
     fun isHeldBy(cell: Any): Boolean = this.cell === cell
 
-    /** Whether the item is over [pageId], and that page is at rest. */
-    fun isOver(pageId: String): Boolean = id != null && pageOnScreen() == pageId
+    /** Whether the item is over [pageId], and that page and the dock are at rest. */
+    fun isOver(pageId: String): Boolean = id != null && pageOnScreen() == pageId && dock?.pager?.isScrollInProgress != true
 
     internal fun isDroppedOn(pageId: String): Boolean = isDropped && isOver(pageId)
 
@@ -179,7 +191,7 @@ fun TakeDrops(
 
 /**
  * Draws the dragged item over the pages, and moves to the next grid page while it is held at
- * a side of the screen. [grids] says which of the pager's pages are grids.
+ * a side of the screen, or over the dock to the dock's next page. [grids] says which of the pager's pages are grids.
  */
 @Composable
 fun DraggedItem(
@@ -222,12 +234,19 @@ fun DraggedItem(
     val latestGrids by rememberUpdatedState(grids)
     val reduceMotion = LocalReduceMotion.current
     val scope = rememberCoroutineScope()
-    LaunchedEffect(step) {
+    val overDock by remember(drag) { derivedStateOf { drag.isOverDockPages } }
+    LaunchedEffect(step, overDock) {
         while (step != 0) {
             delay(PAGING_DELAY_MS)
-            val next = nextGridPage(latestGrids, pager.currentPage, step) ?: break
+            val turning = drag.dock?.pager?.takeIf { overDock } ?: pager
+            val next =
+                if (overDock) {
+                    (turning.currentPage + step).takeIf { it in 0 until turning.pageCount }
+                } else {
+                    nextGridPage(latestGrids, pager.currentPage, step)
+                } ?: break
             // Not part of this effect: a finger that leaves the side would stop the pages halfway.
-            scope.launch { if (reduceMotion) pager.scrollToPage(next) else pager.animateScrollToPage(next) }.join()
+            scope.launch { if (reduceMotion) turning.scrollToPage(next) else turning.animateScrollToPage(next) }.join()
         }
     }
 }

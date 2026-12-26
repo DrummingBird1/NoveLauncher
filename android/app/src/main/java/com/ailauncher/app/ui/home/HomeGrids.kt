@@ -46,7 +46,7 @@ fun HomeGrids(
         val to = drag.landing(layout, pageId, dockRows, rtl)
         if (to == null) onStored() else onDrop(id, to, onStored)
     }
-    DisposableEffect(drag, pageId) { onDispose { drag.pages -= pageId } }
+    DisposableEffect(drag, pageId) { onDispose { drag.grids -= pageId } }
     val joinTargetId by rememberJoinTarget(drag, layout, dockRows)
     HomeGrid(
         items = layout.items(pageId),
@@ -55,7 +55,7 @@ fun HomeGrids(
         scrollState = scrollState,
         minCellHeight = if (editing) EDITING_MIN_CELL_HEIGHT else MIN_CELL_HEIGHT,
         modifier = modifier.fillMaxWidth().padding(horizontal = 8.dp).testTag("home_grid"),
-        onPlaced = { drag.pages[pageId] = it },
+        onPlaced = { drag.grids[pageId] = it },
     ) { cell(it, appearance.hideHomeLabels, joinTargetId == it.id) }
 }
 
@@ -67,8 +67,8 @@ private fun HomeDrag.landing(
     rtl: Boolean,
 ): Landing? {
     val item = id?.takeIf { isOver(pageId) }?.let(layout::find)?.second ?: return null
-    val page = pages[pageId]?.takeIf { it.isAttached } ?: return null
-    val dock = dock?.takeIf { it.isAttached && dockRows > 0 }
+    val page = grids[pageId]?.takeIf { it.isAttached } ?: return null
+    val dockGrid = dockGrid?.takeIf { dockRows > 0 }
     return layout.landing(
         item = item,
         left = topLeft.x,
@@ -76,8 +76,9 @@ private fun HomeDrag.landing(
         itemHeight = size.height.toFloat(),
         pageId = pageId,
         page = page.drawn(layout.rows),
-        dock = dock?.drawn(dockRows),
+        dock = dockGrid?.drawn(dockRows),
         rtl = rtl,
+        dockZone = dock?.onScreen ?: HomeLayout.DOCK,
     )
 }
 

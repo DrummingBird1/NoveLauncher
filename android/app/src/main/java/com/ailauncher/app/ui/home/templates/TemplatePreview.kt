@@ -49,6 +49,7 @@ import com.ailauncher.app.domain.home.HomeBlock
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.usedDockRows
 import com.ailauncher.app.domain.models.LauncherPage
 import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.ui.home.label

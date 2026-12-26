@@ -15,5 +15,6 @@
     <string name="home_item_hidden">Ausgeblendetes Element</string>
     <string name="action_to_dock">Ins Dock verschieben</string>
     <string name="action_from_dock">Auf diese Seite verschieben</string>
+    <string name="dock_position">Dock-Seite %1$d von %2$d</string>
     <string name="dock_no_room">Kein Platz im Dock</string>
 </resources>

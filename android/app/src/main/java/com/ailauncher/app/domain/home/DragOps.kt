@@ -21,7 +21,7 @@ data class Landing(
 
 /**
  * Where [item] lands with its top-left corner at ([left], [top]): in the dock if its middle is
- * over it, else on the page [pageId].
+ * over it, on the page [dockZone] of it that shows, else on the page [pageId].
  */
 fun HomeLayout.landing(
     item: HomeItem,
@@ -32,6 +32,7 @@ fun HomeLayout.landing(
     page: DrawnGrid,
     dock: DrawnGrid?,
     rtl: Boolean,
+    dockZone: String = HomeLayout.DOCK,
 ): Landing {
     val toDock = dock != null && top + itemHeight / 2f >= dock.top
     val grid = if (toDock) dock else page
@@ -40,7 +41,7 @@ fun HomeLayout.landing(
     val x = left - grid.left
     val y = top - grid.top
     val (column, row) = dropCell(x, y, cellWidth, cellHeight, columns, grid.rows, item.spanX, item.spanY, rtl)
-    return Landing(if (toDock) HomeLayout.DOCK else pageId, column, row, isSquarelyOnCell(x, y, cellWidth, cellHeight))
+    return Landing(if (toDock) dockZone else pageId, column, row, isSquarelyOnCell(x, y, cellWidth, cellHeight))
 }
 
 /** Which way a finger at [x] asks the pages to move: 1 to the next, -1 to the previous, 0 not at an [edge]. */
