@@ -49,7 +49,7 @@ import com.ailauncher.app.domain.home.ref
 import com.ailauncher.app.domain.models.AppProfile
 import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.domain.models.sortKey
-import com.ailauncher.app.domain.search.SearchMatcher
+import com.ailauncher.app.domain.search.searchScore
 import com.ailauncher.app.ui.LocalIconCache
 
 /** The bar over the grid while editing. */
@@ -128,7 +128,7 @@ fun AddAppsDialog(
                 sorted
             } else {
                 sorted
-                    .map { it to SearchMatcher.score(query, it.app.label, it.app.packageName) }
+                    .map { it to it.app.searchScore(query) }
                     .filter { it.second > 0 }
                     .sortedByDescending { it.second }
                     .map { it.first }
@@ -160,7 +160,7 @@ fun AddAppsDialog(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Checkbox(checked = ref in chosen, onCheckedChange = { toggle() })
-                            val icon = app.app.icon?.let { d -> LocalIconCache.current.getOrLoad(app.app.key) { d } }
+                            val icon = app.app.icon?.let { d -> LocalIconCache.current.getOrLoad(app.app.iconKey) { d } }
                             if (icon != null) Image(icon, null, Modifier.size(32.dp))
                             Text(app.app.label, color = MaterialTheme.colorScheme.onSurface)
                         }

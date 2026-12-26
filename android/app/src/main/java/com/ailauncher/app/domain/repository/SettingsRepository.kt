@@ -2,6 +2,7 @@ package com.ailauncher.app.domain.repository
 
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.models.AdaptiveDisplaySettings
+import com.ailauncher.app.domain.models.AppLooks
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.BackupSettings
 import com.ailauncher.app.domain.models.HiddenAppsSettings
@@ -48,10 +49,16 @@ interface SettingsRepository {
     /** v11: the home grid; null until one has been saved. */
     val homeLayoutFlow: Flow<HomeLayout?>
 
+    /** v20: the names and icons the user gave apps. */
+    val appLooksFlow: Flow<AppLooks>
+
     suspend fun saveHomeLayout(layout: HomeLayout)
 
     /** v11: reads and writes the grid in one step. Null from [change], or no grid yet, writes nothing. */
     suspend fun editHomeLayout(change: (HomeLayout) -> HomeLayout?)
+
+    /** v20: reads and writes in one step, then deletes the pictures no app uses any more. */
+    suspend fun editAppLooks(change: (AppLooks) -> AppLooks)
 
     suspend fun saveAppearance(s: AppearanceSettings)
 

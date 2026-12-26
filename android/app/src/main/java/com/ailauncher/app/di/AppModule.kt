@@ -78,8 +78,8 @@ object AppModule {
         @ApplicationContext context: Context,
         categoryProvider: AppCategoryProvider,
         iconCache: com.ailauncher.app.data.IconCache,
-        iconPackManager: com.ailauncher.app.data.iconpack.IconPackManager,
-    ): InstalledAppsRepository = InstalledAppsRepository(context, categoryProvider, iconCache, iconPackManager)
+        appIcons: com.ailauncher.app.data.icons.AppIcons,
+    ): InstalledAppsRepository = InstalledAppsRepository(context, categoryProvider, iconCache, appIcons)
 
     @Provides @Singleton
     fun provideAppLockManager(

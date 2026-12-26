@@ -13,6 +13,7 @@ import com.ailauncher.app.domain.models.AppProfile
 import com.ailauncher.app.domain.models.ProfileState
 import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.domain.models.SmartFolder
+import com.ailauncher.app.domain.models.appStyle
 import com.ailauncher.app.domain.models.sortKey
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
@@ -54,7 +55,7 @@ class GetRankedAppsUseCase
         suspend fun execute(): Result {
             val hasPermission = usageStatsRepo.hasPermission()
             val appearance = settingsRepo.appearanceFlow.first()
-            val apps = installedAppsRepo.getInstalledApps(appearance.iconPackPackage)
+            val apps = installedAppsRepo.getInstalledApps(appearance.appStyle(settingsRepo.appLooksFlow.first()))
             val snapshots = if (hasPermission) usageStatsRepo.getUsageSnapshots() else emptyMap()
 
             // Get notification counts (v7 — feature #15). Suppressed entirely while

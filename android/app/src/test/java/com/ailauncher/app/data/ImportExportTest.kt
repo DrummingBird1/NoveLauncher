@@ -1,12 +1,17 @@
 package com.ailauncher.app.data
 
 import android.app.Application
+import android.graphics.Bitmap
+import android.net.Uri
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
+import com.ailauncher.app.data.icons.IconPictures
 import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.add
+import com.ailauncher.app.domain.models.AppLook
+import com.ailauncher.app.domain.models.AppLooks
 import com.ailauncher.app.domain.models.BackupSettings
 import com.ailauncher.app.domain.models.HiddenAppsSettings
 import com.ailauncher.app.domain.models.LauncherPage
@@ -33,10 +38,12 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /** v20: what a backup may hold, and what restoring one may never do to the phone. */
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [33], application = Application::class)
 class ImportExportTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -215,5 +222,53 @@ class ImportExportTest {
             repo.editBackup { it.copy(nasAddress = "https://nas.local") }
             repo.editBackup { it.copy(lastBackupTimestamp = 5L) }
             assertEquals(BackupSettings(nasAddress = "https://nas.local", lastBackupTimestamp = 5L), repo.backupFlow.first())
+        }
+
+    // ── v20: names and icons ─────────────────────────────────────────
+
+    private val context get() = ApplicationProvider.getApplicationContext<Application>()
+    private val mail = AppLook(AppRef("mail", "mail.Main"), name = "Post")
+
+    private suspend fun picture(): String {
+        val file = tmp.newFile()
+        file.outputStream().use { Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return IconPictures(context).import(Uri.fromFile(file))!!
+    }
+
+    @Test fun `names, chosen icons and small pictures survive a restore`() =
+        runBlocking {
+            val withPicture = mail.withPicture(picture())
+            val fromPack = AppLook(AppRef("maps", "maps.Main", 10)).withPackIcon("pack", "ic_maps")
+            val looks = AppLooks(listOf(withPicture, fromPack))
+            repo.editAppLooks { looks }
+            val json = repo.exportAllSettings()
+
+            repo.resetAll()
+            assertEquals(AppLooks(), repo.appLooksFlow.first())
+            assertEquals("a reset deletes the pictures", null, IconPictures(context).load(withPicture.picture))
+
+            assertEquals(ImportResult.OK, repo.importAllSettings(json))
+            assertEquals(looks, repo.appLooksFlow.first())
+            assertTrue(IconPictures(context).load(withPicture.picture) != null)
+        }
+
+    @Test fun `a backup from before names could be changed leaves them alone`() =
+        runBlocking {
+            repo.editAppLooks { it.replace(null, mail) }
+            assertEquals(ImportResult.OK, repo.importAllSettings("""{"appearance":{},"pages":{}}"""))
+            assertEquals(listOf(mail), repo.appLooksFlow.first().looks)
+        }
+
+    @Test fun `a picture goes when the last app that used it lets go`() =
+        runBlocking {
+            val name = picture()
+            val first = mail.withPicture(name)
+            val second = AppLook(AppRef("maps")).withPicture(name)
+            repo.editAppLooks { AppLooks(listOf(first, second)) }
+
+            repo.editAppLooks { it.without("mail", 0) }
+            assertTrue(IconPictures(context).load(name) != null)
+            repo.editAppLooks { it.without("maps", 0) }
+            assertEquals(null, IconPictures(context).load(name))
         }
 }

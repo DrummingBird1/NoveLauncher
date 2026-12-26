@@ -879,7 +879,7 @@ fun HomeAppItem(
         val bitmap =
             icon?.let { drw ->
                 com.ailauncher.app.ui.LocalIconCache.current
-                    .getOrLoad(rankedApp.app.key) { drw }
+                    .getOrLoad(rankedApp.app.iconKey) { drw }
             }
         Box(Modifier.size(iconSizeDp.dp)) {
             if (bitmap != null) {

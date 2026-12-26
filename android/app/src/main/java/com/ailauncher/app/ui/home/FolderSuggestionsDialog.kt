@@ -123,7 +123,7 @@ fun FolderSuggestionsDialog(
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
                                         Checkbox(checked = kept, onCheckedChange = { skippedApps[ref] = !it })
-                                        val icon = app.app.icon?.let { d -> LocalIconCache.current.getOrLoad(app.app.key) { d } }
+                                        val icon = app.app.icon?.let { d -> LocalIconCache.current.getOrLoad(app.app.iconKey) { d } }
                                         if (icon != null) Image(icon, null, Modifier.size(28.dp))
                                         Text(app.app.label)
                                     }

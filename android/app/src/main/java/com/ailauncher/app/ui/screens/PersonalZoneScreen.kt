@@ -47,7 +47,6 @@ import androidx.compose.ui.unit.sp
 import com.ailauncher.app.R
 import com.ailauncher.app.domain.models.LockMethod
 import com.ailauncher.app.domain.models.LockScope
-import com.ailauncher.app.domain.models.sortKey
 import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.findLauncherActivity
 import com.ailauncher.app.ui.launchApp
@@ -58,7 +57,7 @@ import com.ailauncher.app.ui.lock.rememberCodeEntry
 @Composable
 fun PersonalZoneScreen(viewModel: LauncherViewModel) {
     val security by viewModel.security.collectAsState()
-    val hidden by viewModel.hiddenApps.collectAsState()
+    val privateApps by viewModel.personalZoneApps.collectAsState()
     val context = LocalContext.current
     val locks = viewModel.appLockManager
     val prompter = context.findLauncherActivity()?.prompter
@@ -67,22 +66,6 @@ fun PersonalZoneScreen(viewModel: LauncherViewModel) {
     val relocks by locks.relocks.collectAsState()
     var isUnlocked by remember(relocks) { mutableStateOf(false) }
     var choosingPin by remember { mutableStateOf(false) }
-
-    val privateApps =
-        remember(hidden) {
-            val pm = context.packageManager
-            hidden.privateFolderPackages
-                .mapNotNull { pkg ->
-                    try {
-                        val info = pm.getApplicationInfo(pkg, 0)
-                        val label = pm.getApplicationLabel(info).toString()
-                        val icon = pm.getApplicationIcon(pkg)
-                        Triple(pkg, label, icon)
-                    } catch (_: Exception) {
-                        null
-                    }
-                }.sortedBy { it.second.sortKey() }
-        }
 
     val hasPin = security.methodOf(LockScope.PERSONAL_ZONE) != LockMethod.NONE
 
@@ -176,26 +159,26 @@ fun PersonalZoneScreen(viewModel: LauncherViewModel) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.weight(1f),
                 ) {
-                    items(privateApps) { (pkg, label, icon) ->
+                    items(privateApps) { app ->
                         val bitmap =
                             com.ailauncher.app.ui.LocalIconCache.current
-                                .getOrLoad(pkg) { icon }
+                                .getOrLoad(app.iconKey) { app.icon }
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.clickable { launchApp(context, pkg) }.padding(4.dp),
+                            modifier = Modifier.clickable { launchApp(context, app.packageName) }.padding(4.dp),
                         ) {
                             if (bitmap !=
                                 null
                             ) {
                                 Image(
                                     bitmap = bitmap,
-                                    contentDescription = label,
+                                    contentDescription = app.label,
                                     modifier = Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)),
                                 )
                             }
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                label,
+                                app.label,
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,

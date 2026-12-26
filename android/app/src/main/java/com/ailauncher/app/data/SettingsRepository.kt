@@ -7,10 +7,12 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.ailauncher.app.data.icons.IconPictures
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.sanitized
 import com.ailauncher.app.domain.models.AdaptiveDisplaySettings
+import com.ailauncher.app.domain.models.AppLooks
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.BackupSettings
 import com.ailauncher.app.domain.models.HiddenAppsSettings
@@ -28,10 +30,12 @@ import com.ailauncher.app.domain.models.WidgetSlot
 import com.ailauncher.app.domain.repository.ImportResult
 import com.ailauncher.app.security.CredentialHash
 import com.ailauncher.app.security.SecureCrypto
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 
@@ -90,10 +94,13 @@ class SettingsRepository(
         private val K_HOME = stringPreferencesKey("home_layout")
         private val K_HOME_PREVIOUS = stringPreferencesKey("home_layout_previous")
         private val K_HOME_UNREADABLE = stringPreferencesKey("home_layout_unreadable")
+        private val K_LOOKS = stringPreferencesKey("app_looks")
 
         /** In every backup any version has written. */
         private val EVERY_BACKUP_HAS = listOf("appearance", "pages")
     }
+
+    private val iconPictures by lazy { IconPictures(context) }
 
     private inline fun <reified T> flow(
         key: Preferences.Key<String>,
@@ -209,6 +216,23 @@ class SettingsRepository(
         }
     }
 
+    override val appLooksFlow: Flow<AppLooks> = flow(K_LOOKS, AppLooks())
+
+    override suspend fun editAppLooks(change: (AppLooks) -> AppLooks) {
+        val saved =
+            dataStore.edit { prefs ->
+                val current = decodeLooks(prefs)
+                val next = change(current)
+                if (next != current) prefs[K_LOOKS] = json.encodeToString(AppLooks.serializer(), next)
+            }
+        withContext(Dispatchers.IO) { iconPictures.keepOnly(decodeLooks(saved).pictures) }
+    }
+
+    private suspend fun dropUnusedPictures() = editAppLooks { it }
+
+    private fun decodeLooks(prefs: Preferences): AppLooks =
+        prefs[K_LOOKS]?.let { runCatching { json.decodeFromString(AppLooks.serializer(), it) }.getOrNull() } ?: AppLooks()
+
     override suspend fun saveAppearance(s: AppearanceSettings) = save(K_APPEARANCE, s)
 
     override suspend fun savePages(s: PagesSettings) = save(K_PAGES, s)
@@ -290,6 +314,7 @@ class SettingsRepository(
         // password. Address/path/username are not secrets and stay so a restore
         // only needs the password re-entered.
         val backup = (prefs[K_BACKUP]?.let(::decodeBackup) ?: BackupSettings()).copy(nasPassword = "")
+        val looks = decodeLooks(prefs)
         val full =
             LauncherSettings(
                 appearance = decode(K_APPEARANCE, AppearanceSettings(), AppearanceSettings.serializer()),
@@ -304,6 +329,8 @@ class SettingsRepository(
                 repair = decode(K_REPAIR, RepairSettings(), RepairSettings.serializer()),
                 onboarding = decode(K_ONBOARDING, OnboardingState(), OnboardingState.serializer()),
                 homeLayout = decodeHome(prefs[K_HOME]) ?: decodeHome(prefs[K_HOME_PREVIOUS]),
+                appLooks = looks,
+                iconPictures = withContext(Dispatchers.IO) { iconPictures.export(looks.pictures) },
             )
         return full
     }
@@ -326,6 +353,7 @@ class SettingsRepository(
             }
         return try {
             var setLocksAgain = false
+            withContext(Dispatchers.IO) { iconPictures.restore(s.iconPictures) }
             dataStore.edit { prefs ->
                 fun <T> putJson(
                     key: Preferences.Key<String>,
@@ -364,7 +392,10 @@ class SettingsRepository(
                     prefs.remove(K_HOME)
                     prefs.remove(K_HOME_PREVIOUS)
                 }
+                // A backup from before 20 says nothing about names and icons, so those here stay.
+                s.appLooks?.let { putJson(K_LOOKS, it, AppLooks.serializer()) }
             }
+            dropUnusedPictures()
             if (setLocksAgain) ImportResult.OK_SET_LOCKS_AGAIN else ImportResult.OK
         } catch (_: Exception) {
             ImportResult.INVALID
@@ -457,6 +488,7 @@ class SettingsRepository(
     /** Reset everything to defaults */
     override suspend fun resetAll() {
         dataStore.edit { it.clear() }
+        dropUnusedPictures()
     }
 
     /** Increment crash counter for repair system */
