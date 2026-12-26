@@ -25,6 +25,7 @@ import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.add
 import com.ailauncher.app.domain.home.addToStack
+import com.ailauncher.app.domain.home.shownDockZones
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.HiddenAppsSettings
 import com.ailauncher.app.ui.gestures.rememberGridScroll
@@ -108,7 +109,7 @@ class HomeItemLabelTest {
                 )
                 HomeDock(
                     layout,
-                    rememberDockPages(layout, true),
+                    rememberDockPages(layout.shownDockZones(true)),
                     2,
                     AppearanceSettings(),
                     true,

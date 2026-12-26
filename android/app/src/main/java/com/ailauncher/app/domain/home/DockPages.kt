@@ -24,9 +24,15 @@ val HomeLayout.dockZones: List<String> get() = List(moreDock.size + 1, ::dockZon
 /** How many rows of the dock hold something, on the fullest of its pages: the dock is as tall on all of them. */
 fun HomeLayout.usedDockRows(): Int = dockZones.flatMap(::items).maxOfOrNull { it.y + it.spanY } ?: 0
 
-/** The pages with something on them. While [arranging] all, and an empty one after the last, to drop on. */
-fun HomeLayout.shownDockZones(arranging: Boolean): List<String> {
-    if (!arranging) return dockZones.filter { items(it).isNotEmpty() }.ifEmpty { listOf(HomeLayout.DOCK) }
+/**
+ * The pages with something on them that isn't [hidden]: a blank page would tell that something is.
+ * While [arranging] all, and an empty one after the last, to drop on.
+ */
+fun HomeLayout.shownDockZones(
+    arranging: Boolean,
+    hidden: (HomeItem) -> Boolean = { false },
+): List<String> {
+    if (!arranging) return dockZones.filterNot { items(it).all(hidden) }.ifEmpty { listOf(HomeLayout.DOCK) }
     val used = dockZones.indexOfLast { items(it).isNotEmpty() } + 1
     return List((used + 1).coerceAtMost(MAX_DOCK_PAGES), ::dockZone)
 }

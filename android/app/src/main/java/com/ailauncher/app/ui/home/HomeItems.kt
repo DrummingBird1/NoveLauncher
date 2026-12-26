@@ -314,7 +314,12 @@ fun HomeCell(
         onNudge = { dx, dy -> ui.viewModel.nudgeHomeItem(item.id, dx, dy) },
         onPreviousPage = page?.let { moveTo(it - 1) },
         onNextPage = page?.let { moveTo(it + 1) },
-        onToDock = { ui.viewModel.moveHomeItemToDock(item.id) }.takeIf { page != null && item.stacked.isEmpty() },
+        onToDock =
+            {
+                ui.viewModel.moveHomeItemToDock(
+                    item.id,
+                ) { ui.movedToDock = item.id }
+            }.takeIf { page != null && item.stacked.isEmpty() },
         onFromDock =
             look.pageFor(zone).takeIf { zone == HomeLayout.DOCK }?.let { to -> { ui.viewModel.moveHomeItemToPage(item.id, to) {} } },
         joinTarget = joinTarget,

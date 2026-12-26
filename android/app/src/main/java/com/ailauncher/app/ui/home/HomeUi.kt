@@ -96,6 +96,9 @@ class HomeUi internal constructor(
     /** How far each composed grid page is scrolled, where it is too tall for the screen. */
     internal val scrolls = mutableMapOf<String, GridScroll>()
 
+    /** An item that was moved to the dock without a drag, until the dock has turned to it. */
+    internal var movedToDock by mutableStateOf<Long?>(null)
+
     fun scrollOnScreen(): GridScroll? = scrolls[viewModel.currentPage.value.id]
 
     /** Arranging, or a menu is open: no gestures then. */

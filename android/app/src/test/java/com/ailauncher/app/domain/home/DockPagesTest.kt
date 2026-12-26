@@ -42,6 +42,18 @@ class DockPagesTest {
         assertEquals(HomeLayout(nextId = 2), third.remove(1))
     }
 
+    @Test fun `a page with only hidden things is left out, but not while arranging`() {
+        val layout = withApps(1).add(second, app("bank"))!!.add(third, app("mail"))!!
+
+        fun shown(
+            arranging: Boolean,
+            vararg hidden: String,
+        ) = layout.shownDockZones(arranging) { (it.content as HomeContent.App).app.packageName in hidden }
+        assertEquals(listOf("@dock", "@dock3"), shown(false, "bank"))
+        assertEquals(listOf("@dock", "@dock2", "@dock3"), shown(true, "bank"))
+        assertEquals("never none", listOf("@dock"), shown(false, "a0", "bank", "mail"))
+    }
+
     @Test fun `while arranging there is one empty page to drop on`() {
         assertEquals(listOf("@dock"), HomeLayout().shownDockZones(arranging = true))
         assertEquals(listOf("@dock", "@dock2"), withApps(1).shownDockZones(arranging = true))

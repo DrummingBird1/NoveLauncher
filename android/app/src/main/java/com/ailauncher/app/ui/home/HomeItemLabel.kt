@@ -50,6 +50,15 @@ internal fun Context.ownerOf(content: HomeContent): String? =
 internal fun HiddenAppsSettings.hides(owner: String?): Boolean =
     owner != null && (owner in hiddenPackages || owner in privateFolderPackages)
 
+/**
+ * v20: whether nothing is drawn for [item] because of what is hidden. Goes by the settings alone:
+ * an app is also missing from [HomeApps] while the list loads or the app is updated.
+ */
+internal fun Context.isHidden(
+    item: HomeItem,
+    hidden: HiddenAppsSettings,
+): Boolean = item.entries.all { hidden.hides((it as? HomeContent.App)?.app?.packageName ?: ownerOf(it)) }
+
 /** v20: the name of one entry of a stack where it has to have one, also when it is hidden or unavailable. */
 @Composable
 fun stackEntryName(

@@ -25,6 +25,7 @@ import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.Landing
 import com.ailauncher.app.domain.home.add
+import com.ailauncher.app.domain.home.shownDockZones
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.ui.gestures.rememberGridScroll
 import org.junit.Assert.assertEquals
@@ -99,7 +100,7 @@ class HomeGridsTest {
                 )
                 HomeDock(
                     layout = layout,
-                    dock = rememberDockPages(layout, editing),
+                    dock = rememberDockPages(layout.shownDockZones(editing)),
                     rows = dockRows,
                     appearance = appearance,
                     editing = editing,
