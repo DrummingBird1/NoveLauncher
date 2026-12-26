@@ -9,11 +9,13 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.ailauncher.app.data.backup.BackupManager
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.sanitized
 import com.ailauncher.app.domain.models.AdaptiveDisplaySettings
 import com.ailauncher.app.domain.models.AppearanceSettings
+import com.ailauncher.app.domain.models.BackupDestination
 import com.ailauncher.app.domain.models.BackupSettings
 import com.ailauncher.app.domain.models.HiddenAppsSettings
 import com.ailauncher.app.domain.models.LauncherPage
@@ -97,6 +99,10 @@ class SettingsRepository(
         private val K_HOME = stringPreferencesKey("home_layout")
         private val K_HOME_PREVIOUS = stringPreferencesKey("home_layout_previous")
         private val K_HOME_UNREADABLE = stringPreferencesKey("home_layout_unreadable")
+
+        private val USER_INFO = Regex("^([a-zA-Z]+://)?.*@")
+
+        private fun withoutUserInfo(address: String) = address.replace(USER_INFO, "$1")
 
         private val KEYSTORE_RETRY_MS = listOf(50L, 200L)
 
@@ -359,9 +365,9 @@ class SettingsRepository(
         // SecuritySettings + BackupSettings both use the encrypted-or-legacy decode path.
         val security = securityIn(prefs)
         // A portable backup file (local .json or Drive) must never carry the NAS
-        // password. Address/path/username are not secrets and stay so a restore
-        // only needs the password re-entered.
-        val backup = backupIn(prefs).copy(nasPassword = "")
+        // password, not even one typed into the address. Address/path/username are not
+        // secrets and stay so a restore only needs the password re-entered.
+        val backup = backupIn(prefs).let { it.copy(nasPassword = "", nasAddress = withoutUserInfo(it.nasAddress)) }
         val full =
             LauncherSettings(
                 appearance = decode(K_APPEARANCE, AppearanceSettings(), AppearanceSettings.serializer()),
@@ -436,10 +442,12 @@ class SettingsRepository(
                 if (home != null) {
                     prefs.putHome(home)
                 } else if (!keepsGrid) {
+                    prefs[K_HOME]?.let { if (decodeHome(it) == null) prefs[K_HOME_UNREADABLE] = it }
                     prefs.remove(K_HOME)
                     prefs.remove(K_HOME_PREVIOUS)
                 }
-                // Last and inside this edit: if the notes fail, the settings stay as they were.
+                // Last and inside this edit: if the notes fail, the settings stay as they were. The other way
+                // round (the store can't be written after this) leaves notes added, which a retry doesn't double.
                 restoreQuickItems(s.quickItems)
             }
             if (setLocksAgain) ImportResult.OK_SET_LOCKS_AGAIN else ImportResult.OK
@@ -502,14 +510,22 @@ class SettingsRepository(
 
     /**
      * No backup holds the NAS password. The one on this phone stays only for the same server and
-     * user, so that a file can't name another server and be sent it.
+     * user, so that a file can't name another server and be sent it. Nor can it start sending
+     * backups there by itself: automatic backup then waits for the user to turn it on.
      */
     private fun restoredBackup(
         theirs: BackupSettings,
         onPhone: BackupSettings,
     ): BackupSettings {
         val sameServer = theirs.nasAddress == onPhone.nasAddress && theirs.nasUsername == onPhone.nasUsername
+        val canRun =
+            when (theirs.autoBackupDestination) {
+                BackupDestination.NAS -> sameServer
+                BackupDestination.LOCAL -> BackupManager.canUseDownloads
+                BackupDestination.GOOGLE_DRIVE, BackupDestination.ONEDRIVE, BackupDestination.BOX -> true
+            }
         return theirs.copy(
+            autoBackupEnabled = theirs.autoBackupEnabled && canRun,
             nasPassword = if (sameServer) onPhone.nasPassword else "",
             lastBackupTimestamp = onPhone.lastBackupTimestamp,
             lastBackupSuccess = onPhone.lastBackupSuccess,

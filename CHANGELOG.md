@@ -34,6 +34,7 @@ All notable changes to NoveLauncher. Versions follow the app's
 - The old widget list and dock are converted on the first start. The layout is
   part of settings export and backup.
 - Changing or removing a lock asks for it first, also from the long-press menu.
+- A backup with a password asks for your lock codes first, because it holds them.
 - A backup without a password no longer holds lock codes. Restoring never opens or
   removes a lock that is set on the phone.
 
