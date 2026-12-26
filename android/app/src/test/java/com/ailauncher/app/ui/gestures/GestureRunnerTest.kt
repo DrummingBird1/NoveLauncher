@@ -1,5 +1,6 @@
 package com.ailauncher.app.ui.gestures
 
+import android.app.Application
 import android.widget.Toast
 import com.ailauncher.app.R
 import com.ailauncher.app.domain.gestures.GestureAction
@@ -24,8 +25,18 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
-/** What a gesture runs, and that it says so instead when its app or page is gone. */
+/**
+ * What a gesture runs, and that it says so instead when its app or page is gone.
+ *
+ * In Robolectric's sandbox because mocking an Activity rewrites the Android classes it extends:
+ * in the shared JVM that makes Paparazzi's snapshot tests fail.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33], application = Application::class)
 class GestureRunnerTest {
     private val chat = AppInfo("com.chat", "Chat", null, AppCategory.UNCATEGORIZED, false, 0L, 0L)
     private val friend = HomeContent.Shortcut("com.chat", "friend", "Friend", 0)
