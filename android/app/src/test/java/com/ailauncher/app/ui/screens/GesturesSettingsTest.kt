@@ -220,13 +220,13 @@ class GesturesSettingsTest {
     @Test fun `the app list finds a renamed app by the name it came with`() {
         show(
             listOf(
-                chat.copy(label = "Friends", originalLabel = "Chat"),
+                chat.copy(label = "Friends", originalLabel = "Talk"),
                 chat.copy(packageName = "com.maps", label = "Maps", originalLabel = "Maps"),
             ),
         )
         open(R.string.gesture_name_rotate)
         pick(str(R.string.gesture_action_app))
-        composeRule.onNode(hasSetTextAction()).performTextInput("chat")
+        composeRule.onNode(hasSetTextAction()).performTextInput("talk")
 
         inDialog("Friends").assertExists()
         inDialog("Maps").assertDoesNotExist()
