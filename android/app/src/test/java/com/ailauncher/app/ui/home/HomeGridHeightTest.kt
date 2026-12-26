@@ -1,20 +1,26 @@
 package com.ailauncher.app.ui.home
 
 import android.app.Application
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ailauncher.app.domain.home.HomeBlock
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeItem
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,5 +58,28 @@ class HomeGridHeightTest {
     @Test fun `a phone on its side still scrolls with full rows`() {
         showGrid(height = 300.dp, rows = 9)
         compose.onNodeWithTag("cell").assertHeightIsEqualTo(80.dp)
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h360dp-land-mdpi")
+    fun `the empty sides of a wide window scroll the grid too`() {
+        val scroll = ScrollState(0)
+        val item = HomeItem(id = 1, x = 0, y = 0, content = HomeContent.Block(HomeBlock.CLOCK))
+        compose.setContent {
+            HomeGrid(listOf(item), columns = 5, rows = 7, scrollState = scroll, modifier = Modifier.fillMaxSize().testTag("page")) {
+                Box(Modifier.fillMaxSize().testTag("cell"))
+            }
+        }
+        // Still 600dp wide, in the middle.
+        assertEquals(
+            100f,
+            compose
+                .onNodeWithTag("cell")
+                .fetchSemanticsNode()
+                .boundsInRoot.left,
+        )
+
+        compose.onNodeWithTag("page").performTouchInput { swipe(Offset(40f, 300f), Offset(40f, 100f)) }
+        compose.runOnIdle { assertTrue(scroll.value > 0) }
     }
 }

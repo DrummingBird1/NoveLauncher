@@ -648,7 +648,7 @@ private fun RestoreFileCard(
 
 /** Password prompt for a password-protected (PortableBackupCrypto) backup. */
 @Composable
-private fun RestorePasswordDialog(
+internal fun RestorePasswordDialog(
     wrongPassword: Boolean,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
@@ -658,7 +658,7 @@ private fun RestorePasswordDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.restore_password_title)) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.restore_password_message), fontSize = 14.sp)
                 Spacer(Modifier.height(8.dp))
                 if (wrongPassword) {

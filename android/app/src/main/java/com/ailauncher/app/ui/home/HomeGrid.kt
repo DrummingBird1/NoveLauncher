@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.verticalScroll
@@ -57,37 +58,37 @@ fun HomeGrid(
     BoxWithConstraints(modifier, contentAlignment = Alignment.TopCenter) {
         val width = minOf(maxWidth, MAX_GRID_WIDTH)
         val tooShort = maxHeight / rows < minCellHeight
-        val sizing =
-            if (tooShort) {
-                Modifier.verticalScroll(scrollState).width(width).height(SCROLLING_CELL_HEIGHT * rows)
-            } else {
-                Modifier.width(width).fillMaxHeight()
-            }
-        Layout(
-            // The cells themselves, for working out where a dragged item is dropped.
-            modifier = sizing.onGloballyPositioned(onPlaced),
-            content = {
-                items.forEach { item ->
-                    key(item.id) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { content(item) }
+        val height = if (tooShort) Modifier.height(SCROLLING_CELL_HEIGHT * rows) else Modifier.fillMaxHeight()
+        // v20: the empty sides of a wide window scroll too. In a full page that is being edited they are
+        // the only place to scroll from.
+        val scroll = if (tooShort) Modifier.fillMaxWidth().verticalScroll(scrollState) else Modifier
+        Box(scroll, contentAlignment = Alignment.TopCenter) {
+            Layout(
+                // The cells themselves, for working out where a dragged item is dropped.
+                modifier = Modifier.width(width).then(height).onGloballyPositioned(onPlaced),
+                content = {
+                    items.forEach { item ->
+                        key(item.id) {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { content(item) }
+                        }
                     }
-                }
-            },
-        ) { measurables, constraints ->
-            val cellWidth = constraints.maxWidth / columns.toFloat()
-            val cellHeight = constraints.maxHeight / rows.toFloat()
-            val placeables =
-                measurables.mapIndexed { i, measurable ->
-                    measurable.measure(
-                        Constraints.fixed(
-                            (items[i].spanX * cellWidth).roundToInt(),
-                            (items[i].spanY * cellHeight).roundToInt(),
-                        ),
-                    )
-                }
-            layout(constraints.maxWidth, constraints.maxHeight) {
-                placeables.forEachIndexed { i, placeable ->
-                    placeable.placeRelative((items[i].x * cellWidth).roundToInt(), (items[i].y * cellHeight).roundToInt())
+                },
+            ) { measurables, constraints ->
+                val cellWidth = constraints.maxWidth / columns.toFloat()
+                val cellHeight = constraints.maxHeight / rows.toFloat()
+                val placeables =
+                    measurables.mapIndexed { i, measurable ->
+                        measurable.measure(
+                            Constraints.fixed(
+                                (items[i].spanX * cellWidth).roundToInt(),
+                                (items[i].spanY * cellHeight).roundToInt(),
+                            ),
+                        )
+                    }
+                layout(constraints.maxWidth, constraints.maxHeight) {
+                    placeables.forEachIndexed { i, placeable ->
+                        placeable.placeRelative((items[i].x * cellWidth).roundToInt(), (items[i].y * cellHeight).roundToInt())
+                    }
                 }
             }
         }

@@ -15,10 +15,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.FolderOff
 import androidx.compose.material.icons.rounded.Lock
@@ -39,7 +43,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -52,11 +58,13 @@ import com.ailauncher.app.domain.models.LockMethod
 import com.ailauncher.app.domain.models.LockScope
 import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.findLauncherActivity
+import com.ailauncher.app.ui.home.SHORT_SCREEN_DP
 import com.ailauncher.app.ui.launchApp
 import com.ailauncher.app.ui.lock.CodeCheck
 import com.ailauncher.app.ui.lock.CodeField
 import com.ailauncher.app.ui.lock.NoPhoneLockWarning
 import com.ailauncher.app.ui.lock.rememberCodeEntry
+import com.ailauncher.app.ui.sideInsets
 
 @Composable
 fun PersonalZoneScreen(viewModel: LauncherViewModel) {
@@ -99,7 +107,12 @@ fun PersonalZoneScreen(viewModel: LauncherViewModel) {
         val entry = rememberCodeEntry(check) { isUnlocked = true }
         // Lock screen
         Column(
-            Modifier.fillMaxSize().statusBarsPadding().padding(32.dp),
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .windowInsetsPadding(sideInsets())
+                .verticalScroll(rememberScrollState())
+                .padding(32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -135,7 +148,13 @@ fun PersonalZoneScreen(viewModel: LauncherViewModel) {
         }
     } else {
         // Unlocked — show private apps
-        Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .windowInsetsPadding(sideInsets())
+                .padding(16.dp),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Shield, null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(8.dp))
@@ -156,48 +175,42 @@ fun PersonalZoneScreen(viewModel: LauncherViewModel) {
             }
             Spacer(Modifier.height(16.dp))
 
-            QuickItemsCard(Modifier.fillMaxWidth())
-            Spacer(Modifier.height(16.dp))
-
-            ZoneApps(privateApps)
+            ZoneApps(privateApps) { QuickItemsCard(Modifier.fillMaxWidth()) }
         }
     }
 }
 
 /** v20: [apps] is null until the first list of the phone's apps is there; "no apps" would not be true before that. */
 @Composable
-internal fun ColumnScope.ZoneApps(apps: List<AppInfo>?) {
+internal fun ColumnScope.ZoneApps(
+    apps: List<AppInfo>?,
+    card: @Composable () -> Unit = {},
+) {
     val context = LocalContext.current
-    if (apps == null) {
-        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-        }
-    } else if (apps.isEmpty()) {
-        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(
-                    Icons.Rounded.FolderOff,
-                    null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(48.dp),
-                )
-                Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.personal_zone_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(
-                    stringResource(R.string.personal_zone_add_hint),
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                )
-            }
-        }
+    // On a phone held sideways the card leaves no room under it, so it scrolls with the apps.
+    val short = LocalConfiguration.current.screenHeightDp < SHORT_SCREEN_DP
+    if (!short) {
+        card()
+        Spacer(Modifier.height(16.dp))
+    }
+    if (!short && apps.isNullOrEmpty()) {
+        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) { NoZoneApps(loading = apps == null) }
     } else {
         LazyVerticalGrid(
             columns = GridCells.Fixed(4),
             verticalArrangement = Arrangement.spacedBy(20.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).testTag("zone_apps"),
         ) {
-            items(apps) { app ->
+            if (short) {
+                item(span = { GridItemSpan(maxLineSpan) }) { card() }
+                if (apps.isNullOrEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Box(contentAlignment = Alignment.Center) { NoZoneApps(loading = apps == null) }
+                    }
+                }
+            }
+            items(apps.orEmpty()) { app ->
                 val bitmap =
                     com.ailauncher.app.ui.LocalIconCache.current
                         .getOrLoad(app.iconKey) { app.icon }
@@ -227,5 +240,28 @@ internal fun ColumnScope.ZoneApps(apps: List<AppInfo>?) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun NoZoneApps(loading: Boolean) {
+    if (loading) {
+        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+        return
+    }
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(
+            Icons.Rounded.FolderOff,
+            null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(48.dp),
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(stringResource(R.string.personal_zone_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            stringResource(R.string.personal_zone_add_hint),
+            fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+        )
     }
 }

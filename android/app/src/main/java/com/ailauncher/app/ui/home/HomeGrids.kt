@@ -33,8 +33,8 @@ import com.ailauncher.app.domain.home.landing
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.ui.screens.HOME_ROW_HEIGHT_DP
 
-/** Below this height edit mode doesn't hold space open for an empty dock row. */
-private const val SHORT_SCREEN_DP = 500
+/** Below this height (a phone on its side) edit mode doesn't hold space open for an empty dock row. */
+internal const val SHORT_SCREEN_DP = 500
 
 /**
  * One grid page and, below it, the dock that all grid pages share. It works out where a dragged

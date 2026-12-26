@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -116,6 +117,7 @@ import com.ailauncher.app.ui.launchApp
 import com.ailauncher.app.ui.location.DefaultCityNote
 import com.ailauncher.app.ui.location.rememberLocationPermission
 import com.ailauncher.app.ui.openLink
+import com.ailauncher.app.ui.sideInsets
 import com.ailauncher.app.ui.theme.launcherFontFamily
 import com.ailauncher.app.ui.widgets.WidgetPickerDialog
 import com.ailauncher.app.ui.widgets.WidgetTarget
@@ -410,6 +412,7 @@ fun HomeScreen(
         Modifier
             .fillMaxSize()
             .statusBarsPadding()
+            .windowInsetsPadding(sideInsets())
             .then(if (bottomInset) Modifier.navigationBarsPadding() else Modifier)
             .homeGestures(
                 touch,
@@ -568,7 +571,7 @@ fun HomeScreen(
             onDismissRequest = { showClockSettings = false },
             title = { Text(stringResource(R.string.clock_settings_title)) },
             text = {
-                Column {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
                     SliderSetting(
                         stringResource(R.string.label_size),
                         clock.fontSize.toFloat(),

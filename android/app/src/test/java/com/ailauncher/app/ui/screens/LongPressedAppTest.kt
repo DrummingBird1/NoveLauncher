@@ -15,12 +15,14 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import androidx.core.graphics.Insets
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -50,6 +52,7 @@ import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.LocalAppLauncher
 import com.ailauncher.app.ui.LocalIconCache
 import com.ailauncher.app.ui.apps.EditAppViewModel
+import com.ailauncher.app.ui.cover
 import com.ailauncher.app.ui.gestures.GesturesViewModel
 import com.ailauncher.app.ui.gestures.fakeGesturesViewModel
 import com.ailauncher.app.ui.home.rememberHomeDrag
@@ -60,6 +63,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -73,7 +77,7 @@ import java.lang.reflect.Proxy
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [33], application = Application::class)
 class LongPressedAppTest {
-    @get:Rule val composeRule = createComposeRule()
+    @get:Rule val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     private val context = ApplicationProvider.getApplicationContext<Application>()
     private val apps = listOf("Mail", "Maps").map { AppInfo(it, it, null, AppCategory.UTILITIES, false, 0, 0, "$it.Main") }
@@ -192,6 +196,20 @@ class LongPressedAppTest {
 
         homePress.value = HomeRequest(animate = true)
         text(R.string.action_app_info).assertDoesNotExist()
+    }
+
+    @Test fun `on a phone held sideways the home page is beside the camera, not under it`() {
+        show { HomeScreen(viewModel, "home", rememberHomeDrag(rememberPagerState { 1 }, listOf("home"))) }
+        val left = {
+            composeRule
+                .onNodeWithText("Mail")
+                .fetchSemanticsNode()
+                .boundsInRoot.center.x
+        }
+        val before = left()
+        composeRule.cover(Insets.of(100, 0, 0, 0), WindowInsetsCompat.Type.displayCutout())
+        // The five columns got narrower too.
+        assertEquals(before + 100 - 10, left(), 2f)
     }
 }
 
