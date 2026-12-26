@@ -139,7 +139,7 @@ class HomeEditingAndTimeTest {
         }
 
     @Test fun `the first screen waits for the time of day only when that is on`() =
-        runBlocking {
+        runBlocking<Unit> {
             val waiting = viewModel()
             kotlinx.coroutines.delay(300)
             assertFalse(waiting.settingsReady.value)
