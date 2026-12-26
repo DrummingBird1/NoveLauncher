@@ -419,7 +419,9 @@ class LauncherViewModel
                         // reaches composition, so a cold-started process doesn't re-decode
                         // every icon from PackageManager on the very first render. No-op
                         // for anything already resident (same-session refreshes).
-                        iconCache.preloadFromDisk((visible + result.privateSpaceApps).map { it.app.iconKey })
+                        val shown = (visible + result.privateSpaceApps).map { it.app }
+                        iconCache.preloadFromDisk(shown.map { it.iconKey })
+                        iconCache.draw(shown)
                         iconCache.trimDisk((result.rankedApps + result.privateSpaceApps).map { it.app.iconKey })
                         installed.value = result.rankedApps.map { it.app }
 

@@ -4,6 +4,8 @@ import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import androidx.test.core.app.ApplicationProvider
+import com.ailauncher.app.domain.models.AppCategory
+import com.ailauncher.app.domain.models.AppInfo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -83,6 +85,19 @@ class IconCacheTest {
 
             restarted.preloadFromDisk(listOf("mail/mail.Main#0"))
             assertFalse(drawsAgain(restarted, "mail/mail.Main#0"))
+        }
+
+    @Test
+    fun `what the disk doesn't have is drawn before it is shown, and saved`() =
+        runTest {
+            val app = AppInfo("mail", "Mail", testDrawable(), AppCategory.UTILITIES, isSystemApp = false, installTime = 0)
+            val cache = newCache()
+            cache.draw(listOf(app, app.copy(packageName = "bare", icon = null)))
+            assertFalse(drawsAgain(cache, app.iconKey))
+
+            val restarted = newCache()
+            restarted.preloadFromDisk(listOf(app.iconKey))
+            assertFalse(drawsAgain(restarted, app.iconKey))
         }
 
     @Test

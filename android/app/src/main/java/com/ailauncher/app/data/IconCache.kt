@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
+import com.ailauncher.app.domain.models.AppInfo
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -95,8 +96,9 @@ class IconCache
 
         // internal + var so a Robolectric test can swap in a scope backed by a
         // TestDispatcher and deterministically await the async disk write instead
-        // of racing a real background thread.
-        internal var ioScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        // of racing a real background thread. v20: one thread, so that deleting the old
+        // icons can't overtake, and delete, a new one that was saved after it.
+        internal var ioScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
 
         /**
          * Returns the cached ImageBitmap for [key], or computes it via [loader] and
@@ -108,14 +110,32 @@ class IconCache
             loader: () -> Drawable?,
         ): ImageBitmap? {
             cache.get(key)?.let { return it }
-            val drawable = loader() ?: return null
-            val bitmap =
-                runCatching { drawable.toBitmap(ICON_PX, ICON_PX).asImageBitmap() }
-                    .getOrNull() ?: return null
-            cache.put(key, bitmap)
-            persistToDiskAsync(key, bitmap)
-            return bitmap
+            // v20: [draw] may be at the same icon, and a Drawable can't be drawn from two threads at once.
+            synchronized(drawing) {
+                cache.get(key)?.let { return it }
+                val drawable = loader() ?: return null
+                val bitmap =
+                    runCatching { drawable.toBitmap(ICON_PX, ICON_PX).asImageBitmap() }
+                        .getOrNull() ?: return null
+                cache.put(key, bitmap)
+                persistToDiskAsync(key, bitmap)
+                return bitmap
+            }
         }
+
+        private val drawing = Any()
+
+        /**
+         * v20: draws the icons of [apps] that [preloadFromDisk] didn't find (new or updated apps, or all of
+         * them after another icon pack or day), so that the first screen with them doesn't do it on the main thread.
+         */
+        suspend fun draw(apps: List<AppInfo>) =
+            withContext(Dispatchers.Default) {
+                for (app in apps.take(capacity)) {
+                    ensureActive()
+                    getOrLoad(app.iconKey) { app.icon }
+                }
+            }
 
         /** v20: see [readAhead]. By file name, because a file doesn't tell its key. */
         @Volatile private var saved: Deferred<Map<String, ImageBitmap>>? = null
@@ -159,7 +179,8 @@ class IconCache
                 val early = saved?.let { reading -> runCatching { reading.await() }.getOrNull() }.orEmpty()
                 ensureActive()
                 saved = null
-                for (key in keys) {
+                // More than fit would only push each other out.
+                for (key in keys.take(capacity)) {
                     if (cache.get(key) != null) continue
                     val file = diskFile(key)
                     val bitmap = early[file.name] ?: if (file.isFile) read(file) else null
