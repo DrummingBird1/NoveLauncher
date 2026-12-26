@@ -33,6 +33,9 @@ enum class LockScope {
     PERSONAL_ZONE,
 }
 
+/** v20: in place of a code that was set but can't be read any more. Nothing typed matches it. */
+const val LOST_CODE = "unreadable:"
+
 /** Used only as the starting point of [SecuritySettings.withoutLock]. */
 private val NO_LOCKS = SecuritySettings()
 
@@ -75,7 +78,11 @@ private val NO_LOCKS = SecuritySettings()
             }
 
             LockScope.PERSONAL_ZONE -> {
-                LockMethod.PIN.takeUnless { personalZonePin.isEmpty() }
+                when (personalZonePin) {
+                    "" -> LockMethod.NONE
+                    LOST_CODE -> LockMethod.FINGERPRINT
+                    else -> LockMethod.PIN
+                }
             }
         } ?: LockMethod.NONE
 
@@ -134,6 +141,46 @@ private val NO_LOCKS = SecuritySettings()
         }
 
     fun withoutLock(scope: LockScope): SecuritySettings = withLockOf(scope, NO_LOCKS)
+
+    /** v20: [scope] stays locked although its code is lost, and the phone's own lock opens it. */
+    fun withLostCode(scope: LockScope): SecuritySettings =
+        withoutLock(scope).let {
+            when (scope) {
+                LockScope.APPS -> {
+                    it.copy(appLockMethod = LockMethod.FINGERPRINT, appLockPin = LOST_CODE)
+                }
+
+                LockScope.LAUNCHER -> {
+                    it.copy(launcherLockEnabled = true, launcherLockMethod = LockMethod.FINGERPRINT, launcherLockPin = LOST_CODE)
+                }
+
+                LockScope.PERSONAL_ZONE -> {
+                    it.copy(personalZonePin = LOST_CODE)
+                }
+            }
+        }
+
+    fun isCodeLost(scope: LockScope): Boolean =
+        LOST_CODE ==
+            when (scope) {
+                LockScope.APPS -> appLockPin
+                LockScope.LAUNCHER -> launcherLockPin
+                LockScope.PERSONAL_ZONE -> personalZonePin
+            }
+
+    /** Without the codes that open nothing now: of a lock that is off, or from before its method was changed. */
+    fun withoutUnusedCodes(): SecuritySettings {
+        val apps = methodOf(LockScope.APPS)
+        val launcher = methodOf(LockScope.LAUNCHER)
+        return copy(
+            appLockPin = appLockPin.takeIf { apps == LockMethod.PIN }.orEmpty(),
+            appLockPassword = appLockPassword.takeIf { apps == LockMethod.PASSWORD }.orEmpty(),
+            appLockPattern = appLockPattern.takeIf { apps == LockMethod.PATTERN }.orEmpty(),
+            appLockPatternHash = appLockPatternHash.takeIf { apps == LockMethod.PATTERN }.orEmpty(),
+            launcherLockPin = launcherLockPin.takeIf { launcher == LockMethod.PIN }.orEmpty(),
+            launcherLockPassword = launcherLockPassword.takeIf { launcher == LockMethod.PASSWORD }.orEmpty(),
+        )
+    }
 }
 
 @Serializable data class HiddenAppsSettings(

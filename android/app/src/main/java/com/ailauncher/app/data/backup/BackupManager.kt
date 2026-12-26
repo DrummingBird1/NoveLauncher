@@ -54,10 +54,14 @@ class BackupManager(
         ) : BackupResult()
     }
 
-    /** [notesLeftOut]: the backup says that it was made without the notes and tasks, see [BackupResult.Success]. */
+    /**
+     * [notesLeftOut]: the backup says that it was made without the notes and tasks, see [BackupResult.Success].
+     * [autoBackupOff]: it has a schedule, but the user has to turn automatic backup on here.
+     */
     data class RestoreResult(
         val settings: ImportResult,
         val notesLeftOut: Boolean = false,
+        val autoBackupOff: Boolean = false,
     )
 
     /** One of the app's own files in Downloads. A file saved anywhere else is picked by the user. */
@@ -86,11 +90,12 @@ class BackupManager(
     ): BackupResult =
         save(password) { data ->
             val fileName = newFileName()
-            val settings = settingsRepo.backupFlow.first()
+            val settings = settingsRepo.backupOrNull()
             when (destination) {
                 BackupDestination.LOCAL -> {
                     backupToDownloads(fileName, data).also {
-                        if (it is BackupResult.Success) pruneLocalBackups(settings.maxLocalBackupsToKeep)
+                        // Unread settings don't say how many files the user wants to keep.
+                        if (it is BackupResult.Success && settings != null) pruneLocalBackups(settings.maxLocalBackupsToKeep)
                     }
                 }
 
@@ -112,7 +117,7 @@ class BackupManager(
                 }
 
                 BackupDestination.NAS -> {
-                    backupToNas(fileName, data, settings)
+                    backupToNas(fileName, data, settings ?: BackupSettings())
                 }
             }
         }
@@ -230,7 +235,8 @@ class BackupManager(
                     quickItems.restore(items)
                     notesLeftOut = items.leftOut
                 }
-            RestoreResult(settings, notesLeftOut)
+            val backup = settingsRepo.backupFlow.first()
+            RestoreResult(settings, notesLeftOut, autoBackupOff = settings.isRestored && backup.schedule != backup.activeSchedule)
         }
 
     private fun backupToDownloads(

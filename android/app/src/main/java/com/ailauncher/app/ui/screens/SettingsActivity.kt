@@ -314,10 +314,8 @@ fun SettingsRoot(
                     BackupSection(
                         backup,
                         deps.backupManager,
-                        beforeFullBackup = { action ->
-                            deps.prompter.beforeChange(LockScope.PERSONAL_ZONE, message = R.string.personal_zone_enter_pin) { action() }
-                        },
-                    ) { change -> scope.launch { settingsRepo.editBackup(change) } }
+                        beforeFullBackup = deps.prompter::beforeTakingCodes,
+                    ) { change -> scope.launch { settingsRepo.editBackup(evenIfUnreadable = true, change) } }
                 }
 
                 SettingsPage.SECURITY -> {

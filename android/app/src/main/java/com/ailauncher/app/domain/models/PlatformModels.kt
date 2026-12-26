@@ -46,6 +46,17 @@ import kotlinx.serialization.Serializable
 ) {
     /** How often a backup really runs by itself. */
     val activeSchedule: BackupSchedule get() = if (autoBackupEnabled) schedule else BackupSchedule.MANUAL
+
+    /** The same server and user, so the password of one fits the other. */
+    fun hasNasOf(other: BackupSettings): Boolean = nasAddress == other.nasAddress && nasUsername == other.nasUsername
+
+    fun withNasOf(other: BackupSettings): BackupSettings =
+        copy(
+            nasAddress = other.nasAddress,
+            nasPath = other.nasPath,
+            nasUsername = other.nasUsername,
+            nasPassword = other.nasPassword,
+        )
 }
 
 @Serializable enum class ScreenType(

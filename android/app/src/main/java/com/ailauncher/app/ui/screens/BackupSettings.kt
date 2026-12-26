@@ -20,7 +20,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Dns
@@ -77,7 +79,8 @@ import kotlinx.coroutines.launch
 fun BackupSection(
     backup: BackupSettings,
     backupManager: BackupManager,
-    // A backup with a password holds the notes behind the Personal Zone's PIN, so that PIN comes first.
+    // A backup with a password holds every lock code and the notes behind the Personal Zone's PIN, so
+    // whoever makes one has to know them.
     beforeFullBackup: (action: () -> Unit) -> Unit = { it() },
     onUpdate: ((BackupSettings) -> BackupSettings) -> Unit,
 ) {
@@ -91,6 +94,7 @@ fun BackupSection(
     val badFileText = stringResource(R.string.restore_error_file)
     val notesLeftOutText = stringResource(R.string.backup_notes_left_out)
     val notesNotInBackupText = stringResource(R.string.restore_notes_left_out)
+    val autoBackupOffText = stringResource(R.string.restore_auto_backup_off)
 
     // Not persisted (not part of BackupSettings) — entered fresh per action, same
     // as any password prompt. Blank = today's plain-JSON behavior, unchanged.
@@ -174,12 +178,21 @@ fun BackupSection(
     // never written to the saved state. Then the file must not quietly come out unencrypted.
     var fileNeedsPassword by rememberSaveable { mutableStateOf(false) }
     val saveError = stringResource(R.string.backup_error_save)
+    val passwordAgainText = stringResource(R.string.backup_error_password_again)
     val saveToFile =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { file ->
             when {
-                file == null -> Unit
-                fileNeedsPassword && backupPassword.isEmpty() -> status = resources.getString(R.string.backup_status_error, saveError)
-                else -> runBackup { backupManager.backupTo(file, backupPassword) }
+                file == null -> {
+                    Unit
+                }
+
+                fileNeedsPassword && backupPassword.isEmpty() -> {
+                    status = resources.getString(R.string.backup_status_error, passwordAgainText)
+                }
+
+                else -> {
+                    runBackup { backupManager.backupTo(file, backupPassword) }
+                }
             }
         }
 
@@ -226,10 +239,18 @@ fun BackupSection(
                 when (result.settings) {
                     ImportResult.OK -> restoredText
                     ImportResult.OK_SET_LOCKS_AGAIN -> setLocksAgainText
+                    ImportResult.OK_LOCKS_UNREADABLE -> resources.getString(R.string.restore_locks_unreadable)
                     ImportResult.WRONG_PASSWORD -> null
                     ImportResult.INVALID -> resources.getString(R.string.backup_status_error, badFileText)
                 }
-            restoreResult = if (result.notesLeftOut) "$message\n\n$notesNotInBackupText" else message
+            restoreResult =
+                message?.let {
+                    listOfNotNull(
+                        it,
+                        notesNotInBackupText.takeIf { result.notesLeftOut },
+                        autoBackupOffText.takeIf { result.autoBackupOff },
+                    ).joinToString("\n\n")
+                }
         }
     }
 
@@ -262,7 +283,7 @@ fun BackupSection(
         AlertDialog(
             onDismissRequest = { restoreResult = null },
             title = { Text(stringResource(R.string.section_restore)) },
-            text = { Text(message) },
+            text = { Text(message, Modifier.verticalScroll(rememberScrollState())) },
             confirmButton = { TextButton(onClick = { restoreResult = null }) { Text(stringResource(R.string.action_ok)) } },
         )
     }
