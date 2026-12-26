@@ -1,6 +1,7 @@
 package com.ailauncher.app.domain.repository
 
 import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.HomeLayouts
 import com.ailauncher.app.domain.models.AdaptiveDisplaySettings
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.BackupSettings
@@ -45,13 +46,20 @@ interface SettingsRepository {
     val repairFlow: Flow<RepairSettings>
     val onboardingFlow: Flow<OnboardingState>
 
-    /** v11: the home grid; null until one has been saved. */
+    /** v20: the main home grid and the saved ones; null until one has been saved. */
+    val homeLayoutsFlow: Flow<HomeLayouts?>
+
+    /** v11: the home grid; null until one has been saved. v20: the active one. */
     val homeLayoutFlow: Flow<HomeLayout?>
 
+    /** Replaces the main layout. */
     suspend fun saveHomeLayout(layout: HomeLayout)
 
-    /** v11: reads and writes the grid in one step. Null from [change], or no grid yet, writes nothing. */
+    /** v11: reads and writes the active grid in one step. Null from [change], or no grid yet, writes nothing. */
     suspend fun editHomeLayout(change: (HomeLayout) -> HomeLayout?)
+
+    /** v20: the same for all layouts. Opening one brings back the pages it has things on. */
+    suspend fun editHomeLayouts(change: (HomeLayouts) -> HomeLayouts?)
 
     suspend fun saveAppearance(s: AppearanceSettings)
 

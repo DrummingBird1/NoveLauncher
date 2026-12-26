@@ -96,6 +96,62 @@ class HomeLayoutFuzzTest {
         }
     }
 
+    @Test fun `random work with several layouts never touches one that isn't open`() {
+        repeat(200) { seed ->
+            val random = Random(seed)
+            var layouts = HomeLayouts(HomeLayout())
+            // What each layout should be, kept separately from the code under test.
+            val expected = mutableMapOf(HomeLayouts.MAIN to layouts.main)
+            var active = HomeLayouts.MAIN
+
+            repeat(200) { n ->
+                val id = (expected.keys + "gone").random(random)
+                val next =
+                    when (random.nextInt(8)) {
+                        0 -> {
+                            layouts.saveCopy("l$n", "Name $n")?.also { expected["l$n"] = expected.getValue(active) }
+                        }
+
+                        1 -> {
+                            layouts.delete(id)?.also {
+                                expected -= id
+                                if (active == id) active = HomeLayouts.MAIN
+                            }
+                        }
+
+                        2, 3 -> {
+                            layouts.switchTo(id)?.also { active = id }
+                        }
+
+                        4 -> {
+                            layouts.rename(id, "Other $n")
+                        }
+
+                        5 -> {
+                            val app = "app.${random.nextInt(n + 1)}"
+                            layouts.editEach { it.withoutApp(app, 0) }.also { expected.replaceAll { _, l -> l.withoutApp(app, 0) } }
+                        }
+
+                        else -> {
+                            val content = content(random, n)
+                            val change = { layout: HomeLayout ->
+                                val gone = layout.items("home").randomOrNull(Random(n))
+                                if (gone != null && n % 3 == 0) layout.remove(gone.id) else layout.add("home", content)
+                            }
+                            layouts.editActive(change)?.also { expected[active] = change(expected.getValue(active))!! }
+                        }
+                    }
+                if (next != null) layouts = next
+
+                assertEquals("seed $seed step $n", expected.keys, layouts.saved.mapTo(mutableSetOf(HomeLayouts.MAIN)) { it.id })
+                assertEquals("seed $seed step $n", expected.size, layouts.all.size)
+                assertEquals("seed $seed step $n", expected.getValue(active), layouts.active)
+                expected.forEach { (key, layout) -> assertEquals("seed $seed step $n: $key", layout, layouts.layout(key)) }
+                layouts.all.forEach { assertSound(it, "seed $seed step $n") }
+            }
+        }
+    }
+
     @Test fun `any stored layout is made sound`() {
         repeat(2_000) { seed ->
             val random = Random(seed)

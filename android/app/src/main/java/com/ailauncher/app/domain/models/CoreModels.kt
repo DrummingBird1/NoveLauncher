@@ -3,6 +3,7 @@ package com.ailauncher.app.domain.models
 import android.graphics.drawable.Drawable
 import androidx.compose.runtime.Immutable
 import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.StoredLayouts
 import kotlinx.serialization.Serializable
 
 /*
@@ -110,4 +111,6 @@ data class UsageSnapshot(
     val homeLayout: HomeLayout? = null,
     // v20: names of the LockScopes that were locked but whose codes this backup doesn't hold.
     val locksLeftOut: Set<String> = emptySet(),
+    // v20: null in backups made before layouts could be saved.
+    val savedLayouts: StoredLayouts? = null,
 )
