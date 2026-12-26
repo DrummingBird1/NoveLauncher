@@ -20,7 +20,9 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.ailauncher.app.AppLocales
 import com.ailauncher.app.BuildConfig
@@ -100,6 +102,18 @@ class LauncherActivity : FragmentActivity() {
         // v9: draw behind the system bars (enforced from targetSdk 35 anyway).
         enableEdgeToEdge()
 
+        // v9: lifecycle-gated periodic refresh — runs only while STARTED, so the
+        // 15-min UsageStats requery + ML prediction don't fire while buried. v20: not from
+        // the composition, because the splash waits for followTime and nothing is drawn under it.
+        val started = ViewModelProvider(this)[LauncherViewModel::class.java]
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { started.refreshOnShabbatChange() }
+                started.followTime(busy = widgets.isAdding)
+                while (true) started.periodicRefreshTick()
+            }
+        }
+
         setContent {
             val vm: LauncherViewModel = hiltViewModel()
             viewModel = vm
@@ -145,17 +159,6 @@ class LauncherActivity : FragmentActivity() {
             LaunchedEffect(vm) {
                 launch { vm.toastMessage.collectLatest { Toast.makeText(this@LauncherActivity, it, Toast.LENGTH_SHORT).show() } }
                 vm.toastRes.collectLatest { Toast.makeText(this@LauncherActivity, getString(it), Toast.LENGTH_SHORT).show() }
-            }
-
-            // v9: lifecycle-gated periodic refresh — runs only while STARTED, so the
-            // 15-min UsageStats requery + ML prediction don't fire while buried.
-            val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-            LaunchedEffect(vm, lifecycleOwner) {
-                lifecycleOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
-                    launch { vm.refreshOnShabbatChange() }
-                    vm.followTime(busy = widgets.isAdding)
-                    while (true) vm.periodicRefreshTick()
-                }
             }
         }
     }
