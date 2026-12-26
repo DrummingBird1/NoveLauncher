@@ -325,7 +325,7 @@ fun SettingsRoot(
                         backup,
                         deps.backupManager,
                         beforeFullBackup = deps.prompter::beforeTakingCodes,
-                    ) { change -> scope.launch { settingsRepo.editBackup(change) } }
+                    ) { change -> scope.launch { settingsRepo.editBackup(evenIfUnreadable = true, change) } }
                 }
 
                 SettingsPage.SECURITY -> {

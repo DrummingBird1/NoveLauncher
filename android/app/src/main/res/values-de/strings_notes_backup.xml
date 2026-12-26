@@ -8,4 +8,7 @@
     <string name="backup_confirm_zone">Die Sicherung enthält den Code des persönlichen Bereichs mit seinen Notizen und Aufgaben. Gib ihn ein, um fortzufahren.</string>
     <string name="backup_error_password_again">Gib das Passwort der Sicherung erneut ein und speichere noch einmal. Die gerade erstellte Datei ist leer.</string>
     <string name="restore_auto_backup_off">Die automatische Sicherung ist aus. Du kannst sie auf dieser Seite einschalten, nachdem du das Ziel geprüft hast.</string>
+    <string name="locks_unreadable_now">Deine gespeicherten Sperren sind gerade nicht lesbar, die Änderung wurde deshalb nicht gespeichert. Versuche es gleich noch einmal. Wenn das wieder passiert, wähle die Sperrmethode unter „Sicherheit“ neu.</string>
+    <string name="restore_locks_unreadable">✓ Wiederhergestellt. Die Codes der Sperren auf diesem Telefon sind nicht lesbar, deshalb öffnet sie die Telefonsperre. Neue Codes kannst du unter „Sicherheit“ wählen.</string>
+    <string name="personal_zone_pin_lost">Die gespeicherte PIN ist nicht lesbar, deshalb öffnet die Telefonsperre diesen Bereich. Eine neue PIN kannst du in den Einstellungen unter „Sicherheit“ wählen.</string>
 </resources>

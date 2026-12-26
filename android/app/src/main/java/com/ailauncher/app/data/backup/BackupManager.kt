@@ -90,11 +90,12 @@ class BackupManager(
     ): BackupResult =
         save(password) { data ->
             val fileName = newFileName()
-            val settings = settingsRepo.backupFlow.first()
+            val settings = settingsRepo.backupOrNull()
             when (destination) {
                 BackupDestination.LOCAL -> {
                     backupToDownloads(fileName, data).also {
-                        if (it is BackupResult.Success) pruneLocalBackups(settings.maxLocalBackupsToKeep)
+                        // Unread settings don't say how many files the user wants to keep.
+                        if (it is BackupResult.Success && settings != null) pruneLocalBackups(settings.maxLocalBackupsToKeep)
                     }
                 }
 
@@ -116,7 +117,7 @@ class BackupManager(
                 }
 
                 BackupDestination.NAS -> {
-                    backupToNas(fileName, data, settings)
+                    backupToNas(fileName, data, settings ?: BackupSettings())
                 }
             }
         }
@@ -234,9 +235,8 @@ class BackupManager(
                     quickItems.restore(items)
                     notesLeftOut = items.leftOut
                 }
-            val restored = settings == ImportResult.OK || settings == ImportResult.OK_SET_LOCKS_AGAIN
             val backup = settingsRepo.backupFlow.first()
-            RestoreResult(settings, notesLeftOut, autoBackupOff = restored && backup.schedule != backup.activeSchedule)
+            RestoreResult(settings, notesLeftOut, autoBackupOff = settings.isRestored && backup.schedule != backup.activeSchedule)
         }
 
     private fun backupToDownloads(

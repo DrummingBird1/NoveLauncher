@@ -421,15 +421,18 @@ class LauncherViewModel
             locked: Boolean,
         ) {
             viewModelScope.launch {
-                appLockManager.setAppLocked(packageName, locked)
-                if (locked && appLockManager.methodOf(LockScope.APPS) == LockMethod.NONE) {
+                if (!appLockManager.setAppLocked(packageName, locked)) {
+                    _toastRes.emit(com.ailauncher.app.R.string.locks_unreadable_now)
+                } else if (locked && appLockManager.methodOf(LockScope.APPS) == LockMethod.NONE) {
                     _toastRes.emit(com.ailauncher.app.R.string.lock_choose_method_first)
                 }
             }
         }
 
         fun setLayoutLocked(l: Boolean) {
-            viewModelScope.launch { appLockManager.setLayoutLocked(l) }
+            viewModelScope.launch {
+                if (!appLockManager.setLayoutLocked(l)) _toastRes.emit(com.ailauncher.app.R.string.locks_unreadable_now)
+            }
         }
 
         /** v10: pause/resume work apps, lock/unlock Private Space. */
