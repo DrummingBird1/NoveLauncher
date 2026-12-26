@@ -29,6 +29,12 @@ All notable changes to NoveLauncher. Versions follow the app's
   backup with a password holds them, and the app says so.
 
 ### Changed
+- The weekend follows the phone's region instead of being Friday and Saturday for
+  everyone, and can be chosen in Settings → Appearance.
+- News stays on screen when a source doesn't answer, marked as not up to date.
+  CNN was removed: its feed is dead.
+- Installs from Google Play include all seven languages, so changing the app's
+  language works without a download.
 - The dock holds up to two rows and takes folders. The row of three buttons under
   the clock is gone; long-press empty space, or use the search bar's menu.
 - The old widget list and dock are converted on the first start. The layout is
@@ -40,6 +46,13 @@ All notable changes to NoveLauncher. Versions follow the app's
 ### Fixed
 - NoveLauncher no longer offers an empty widget of its own that only showed an
   error.
+- A crash when nothing on the phone could open a link, a number or a settings
+  screen. It says so now.
+- A damaged settings file no longer crashes the launcher at every start.
+- A work or private app that can't open no longer opens the personal copy instead,
+  and hiding a work copy no longer hides the personal app.
+- Badges no longer rise when a notification is only updated, suggestions count
+  only when they are on screen, and the analog clock rests in the background.
 - Lock codes work after restoring an encrypted backup on another phone. Codes
   from 10.x can't: after such a restore the app asks to set them again.
 - Restoring a backup from an older version keeps the pages you arranged.

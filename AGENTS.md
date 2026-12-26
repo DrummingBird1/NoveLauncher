@@ -127,7 +127,7 @@ Sensitive ones: `PACKAGE_USAGE_STATS`, `QUERY_ALL_PACKAGES`, `BIND_NOTIFICATION_
 This is a short list with its own numbering. The numbered Pitfalls that code comments and docs cite as `Pitfall #N` (and `CLAUDE.md Pitfall #N`, the old name) are in [agent-notes](assets/docs/agent-notes.md).
 
 1. **Crash handler lives in `AILauncherApp.installCrashHandler`**, installed once per process (not per-Activity) — records via a background `Thread` + `join(2s)` off the Main thread.
-2. **Hebrew weekend in category boost**: `AppCategoryProvider.computeCategoryBoost()` treats Friday+Saturday as weekend. Hardcoded.
+2. **The weekend follows the phone's region**, or the choice in Settings → Appearance (`domain/ranking/Weekend.kt`, `SmartControlSettings.weekend`). Take the region from `AppLocales.phoneLocale`, not from the app's language.
 3. **UsageStats permission prompt fires once per process** — if denied, the user must grant it from Settings → Apps → NoveLauncher → Usage manually until the next app restart.
 4. **OneDrive and Box backups are explicitly disabled** until Microsoft/Box OAuth flows are wired up — `BackupDestination` still lists them (so old exports don't break deserialization) but `backup()` returns a clear error and the Settings UI filters them out of the destination picker.
 5. **Legacy credential migration runs on first verify**: codes in an older form are silently replaced by a salted PBKDF2 value (`CredentialHash`) on the next right entry. Same pattern for `SecuritySettings`/`BackupSettings` DataStore encryption.
