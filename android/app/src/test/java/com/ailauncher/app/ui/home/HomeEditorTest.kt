@@ -9,6 +9,9 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ApplicationProvider
 import com.ailauncher.app.data.SettingsRepository
 import com.ailauncher.app.data.launcher.AppLauncher
+import com.ailauncher.app.domain.gestures.GestureAction
+import com.ailauncher.app.domain.gestures.HomeGesture
+import com.ailauncher.app.domain.gestures.withGesture
 import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
@@ -302,6 +305,59 @@ class HomeEditorTest {
             editor.edit { it.remove(1)?.remove(2)?.remove(4) }
             assertEquals("only the one it doesn't have", listOf(6), released)
             verify(exactly = 0) { launcher.keepPinned(any(), any(), any()) }
+        }
+
+    private val site = HomeContent.Shortcut("chrome", "s1", "Site")
+
+    private suspend fun onPinch(action: GestureAction) = editor.editGestures { it.withGesture(HomeGesture.PINCH_IN, action) }
+
+    @Test fun `a shortcut that leaves the layouts stays pinned for a gesture`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            editor.editAll { it.saveCopy("w", "Work") }
+            onPinch(GestureAction.OpenShortcut(site))
+            editor.edit { it.remove(2) }
+            verify(exactly = 0) { launcher.keepPinned(any(), any(), emptyList()) }
+            editor.editAll { it.delete("w") }
+            verify(exactly = 0) { launcher.keepPinned(any(), any(), emptyList()) }
+
+            onPinch(GestureAction.None)
+            verify(exactly = 1) { launcher.keepPinned("chrome", 0, emptyList()) }
+        }
+
+    @Test fun `a shortcut that leaves a gesture stays pinned for a layout that isn't open`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            editor.editAll { it.saveCopy("w", "Work")!!.switchTo("w") }
+            editor.edit { it.remove(2) }
+            onPinch(GestureAction.OpenShortcut(site.copy(shortcutId = "s2")))
+            verify { launcher.keepPinned("chrome", 0, listOf("s1", "s2")) }
+            onPinch(GestureAction.None)
+            verify(exactly = 1) { launcher.keepPinned("chrome", 0, listOf("s1")) }
+            verify(exactly = 0) { launcher.keepPinned(any(), any(), emptyList()) }
+        }
+
+    @Test fun `and for an undo step, which gives it back only when it is dropped`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            editor.recordUndo(true)
+            onPinch(GestureAction.OpenShortcut(site))
+            editor.edit { it.remove(2) }
+            onPinch(GestureAction.None)
+            verify(exactly = 0) { launcher.keepPinned(any(), any(), emptyList()) }
+            editor.recordUndo(false)
+            verify(exactly = 1) { launcher.keepPinned("chrome", 0, emptyList()) }
+        }
+
+    @Test fun `ending the undo steps leaves a gesture's shortcut pinned`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            editor.recordUndo(true)
+            editor.edit { it.remove(2) }
+            onPinch(GestureAction.OpenShortcut(site.copy(shortcutId = "s2")))
+            editor.recordUndo(false)
+            verify(exactly = 1) { launcher.keepPinned("chrome", 0, listOf("s2")) }
+            verify(exactly = 0) { launcher.keepPinned(any(), any(), emptyList()) }
         }
 
     @Test fun `an editing session ends with the screen it was in`() =

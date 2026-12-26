@@ -22,6 +22,7 @@ import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.LocalAppLauncher
+import com.ailauncher.app.ui.gestures.fakeGesturesViewModel
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -49,6 +50,7 @@ class AppActionsSheetTest {
             every { appState } returns MutableStateFlow(LauncherViewModel.AppListState())
             every { dockItemFor(any(), any()) } returns null
         }
+    private val gestures = fakeGesturesViewModel()
     private val app = AppInfo("mail", "Post", null, AppCategory.UTILITIES, false, 0, 0, "mail.Main", originalLabel = "Mail")
 
     private fun show(app: AppInfo = this.app) {
@@ -57,13 +59,15 @@ class AppActionsSheetTest {
             (1..5).map { ShortcutInfo.Builder(context, "s$it").setShortLabel("Shortcut $it").build() }
         val ranked = RankedApp(app, 0f, 0, 0, 0, app.category)
         composeRule.setContent {
-            CompositionLocalProvider(LocalAppLauncher provides launcher) { AppActionsSheet(ranked, viewModel) {} }
+            CompositionLocalProvider(LocalAppLauncher provides launcher) { AppActionsSheet(ranked, viewModel, gestures) {} }
         }
         composeRule.waitUntil(5_000) { composeRule.onAllNodesWithText("Shortcut 5").fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test fun `on a small screen with many shortcuts the last action can be reached`() {
         show()
+        val none = context.getString(R.string.gesture_action_none)
+        composeRule.onNodeWithText(context.getString(R.string.gesture_icon_row, none)).assertExists()
         val uninstall = composeRule.onNodeWithText(context.getString(R.string.action_uninstall))
 
         repeat(3) { composeRule.onNode(hasScrollAction()).performTouchInput { swipeUp() } }

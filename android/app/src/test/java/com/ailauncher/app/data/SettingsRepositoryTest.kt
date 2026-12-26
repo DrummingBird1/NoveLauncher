@@ -8,6 +8,9 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ApplicationProvider
 import com.ailauncher.app.R
+import com.ailauncher.app.domain.gestures.GestureAction
+import com.ailauncher.app.domain.gestures.HomeGesture
+import com.ailauncher.app.domain.gestures.gestureTable
 import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeBlock
 import com.ailauncher.app.domain.home.HomeContent
@@ -171,6 +174,11 @@ class SettingsRepositoryTest {
         val smart = repo.smartControlFlow.first()
         assertFalse(smart.hapticFeedback)
         assertTrue(smart.reduceMotion)
+        // v20: the switches of the versions before it still decide what the gestures do.
+        assertEquals(
+            mapOf(HomeGesture.SWIPE_UP to GestureAction.AppDrawer, HomeGesture.SWIPE_DOWN to GestureAction.Notifications),
+            smart.gestureTable,
+        )
         assertEquals("upgrading follows the phone's region", WeekendDays.AUTOMATIC, smart.weekend)
         assertEquals(7, repo.adaptiveDisplayFlow.first().tabletColumns)
         assertEquals(setOf("p.x"), repo.hiddenAppsFlow.first().privateFolderPackages)

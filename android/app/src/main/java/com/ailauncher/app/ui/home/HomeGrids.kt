@@ -51,6 +51,7 @@ fun HomeGrids(
     scrollState: ScrollState,
     onDrop: (id: Long, to: Landing, onStored: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
+    dockModifier: Modifier = Modifier,
     cell: @Composable (item: HomeItem, hideLabel: Boolean, folderTarget: Boolean) -> Unit,
 ) {
     // v11: up to two dock rows. While editing both are open, so there is somewhere to drop.
@@ -131,6 +132,7 @@ fun HomeGrids(
                         Modifier
                             .fillMaxWidth()
                             .height(rowHeight * dockRows)
+                            .then(dockModifier)
                             .padding(horizontal = 8.dp)
                             .then(if (editing) Modifier.border(1.dp, dockOutline, RoundedCornerShape(16.dp)) else Modifier),
                     onPlaced = { dockCoordinates = it },

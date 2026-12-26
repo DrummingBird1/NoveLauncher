@@ -14,6 +14,12 @@ All notable changes to NoveLauncher. Versions follow the app's
   without a password leaves out the apps of a Personal Zone that has a PIN.
 - Today's date on calendar icons, and icons in the system colours on Android 13
   and up. Both are off until you turn them on in Settings → Appearance.
+- **Choose what each home screen gesture does**, in Settings → Gestures: open an
+  app, a shortcut or a page, search, notifications, quick settings, turn the
+  screen off and more. New gestures: swipe up or down with two fingers, pinch,
+  and rotate. The ones you already use keep doing what they did.
+- **A swipe up on an app's icon** can open another app or a shortcut. Long-press
+  the icon to choose.
 - **A free grid home screen.** Apps, folders, widgets, pinned shortcuts and the
   built-in blocks (clock, search, suggestions) go anywhere on it. Drag, resize
   and remove in edit mode; several pages; the grid size can be changed.
@@ -40,6 +46,7 @@ All notable changes to NoveLauncher. Versions follow the app's
   backup with a password holds them, and the app says so.
 
 ### Changed
+- A swipe with two fingers no longer counts as a swipe with one.
 - Home no longer opens the system's usage access page, nor asks to send
   notifications, at every start. Usage access is asked for in the introduction and
   on the Statistics page, notifications when automatic backup is turned on.
