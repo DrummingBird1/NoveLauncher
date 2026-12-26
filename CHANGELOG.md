@@ -9,6 +9,13 @@ All notable changes to NoveLauncher. Versions follow the app's
 *Not released yet · versionCode 16.*
 
 ### Added
+- The Apps page can be sorted by use, name or install date. By name, a strip of
+  letters scrolls fast through Hebrew, Latin, Cyrillic and Arabic names.
+- Folders of your own on the Apps page, before the automatic ones, which can be
+  turned off. The order and the folders are in the backup.
+- Search finds app shortcuts ("New message") and quick actions: Wi-Fi, Bluetooth,
+  flashlight, new alarm, new timer and battery saver. Shortcuts of hidden and
+  locked apps are left out, and an action that opens a locked app asks for its code.
 - Rename any app and change its icon, from an icon pack or your own picture:
   long-press it and choose "Name and icon". Backups include it, except that one
   without a password leaves out the apps of a Personal Zone that has a PIN.
@@ -65,6 +72,8 @@ All notable changes to NoveLauncher. Versions follow the app's
   removes a lock that is set on the phone.
 
 ### Fixed
+- The last row in Apps and in Search is no longer hidden under the navigation bar
+  or the keyboard.
 - The weather is renewed while you use the phone, about every half hour, if the clock
   is on the home screen; it stayed at that of the launcher's start.
 - An app that was updated while the launcher was closed shows its new icon.
