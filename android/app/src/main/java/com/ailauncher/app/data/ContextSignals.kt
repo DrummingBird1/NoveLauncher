@@ -3,8 +3,12 @@ package com.ailauncher.app.data
 import android.content.Context
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import com.ailauncher.app.AppLocales
 import com.ailauncher.app.domain.models.AppCategory
+import com.ailauncher.app.domain.models.WeekendDays
+import com.ailauncher.app.domain.ranking.Weekend
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.Calendar
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -14,6 +18,7 @@ import javax.inject.Singleton
  */
 data class DeviceContext(
     val headphonesConnected: Boolean = false,
+    val isWeekend: Boolean = false,
 ) {
     /** 0..1 boost for a category in this situation. */
     fun boostFor(category: AppCategory): Float =
@@ -32,7 +37,11 @@ class ContextSignals
     ) {
         private val audioManager by lazy { context.getSystemService(AudioManager::class.java) }
 
-        fun current(): DeviceContext = DeviceContext(headphonesConnected = headphonesConnected())
+        fun current(weekend: WeekendDays): DeviceContext =
+            DeviceContext(
+                headphonesConnected = headphonesConnected(),
+                isWeekend = Weekend.isWeekend(weekend, Calendar.getInstance().get(Calendar.DAY_OF_WEEK), AppLocales.phoneLocale(context)),
+            )
 
         private fun headphonesConnected(): Boolean =
             try {

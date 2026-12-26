@@ -8,7 +8,6 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
 import com.ailauncher.app.data.backup.BackupManager
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
@@ -40,8 +39,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 
-private val Context.defaultDataStore: DataStore<Preferences> by preferencesDataStore(name = "launcher_settings")
-
 /**
  * v9: now implements [com.ailauncher.app.domain.repository.SettingsRepository] so
  * unit tests can swap in a fake. Class name and package kept stable — existing
@@ -56,7 +53,7 @@ private val Context.defaultDataStore: DataStore<Preferences> by preferencesDataS
  */
 class SettingsRepository(
     private val context: Context,
-    private val dataStore: DataStore<Preferences> = context.defaultDataStore,
+    private val dataStore: DataStore<Preferences> = context.settingsDataStore,
     // v8: SecuritySettings (PBKDF2 hashes + locked-package list) is encrypted before
     // landing in DataStore so it's useless if exfiltrated via Android auto-backup.
     // Legacy plain JSON values are still readable and get migrated on next save.

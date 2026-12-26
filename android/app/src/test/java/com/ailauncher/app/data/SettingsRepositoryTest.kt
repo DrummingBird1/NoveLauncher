@@ -18,6 +18,7 @@ import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.BackupSettings
 import com.ailauncher.app.domain.models.ClockStyle
 import com.ailauncher.app.domain.models.LauncherFont
+import com.ailauncher.app.domain.models.WeekendDays
 import com.ailauncher.app.domain.repository.ImportResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -170,6 +171,7 @@ class SettingsRepositoryTest {
         val smart = repo.smartControlFlow.first()
         assertFalse(smart.hapticFeedback)
         assertTrue(smart.reduceMotion)
+        assertEquals("upgrading follows the phone's region", WeekendDays.AUTOMATIC, smart.weekend)
         assertEquals(7, repo.adaptiveDisplayFlow.first().tabletColumns)
         assertEquals(setOf("p.x"), repo.hiddenAppsFlow.first().privateFolderPackages)
         assertEquals(13, repo.onboardingFlow.first().lastSeenVersionCode)
