@@ -6,7 +6,6 @@ import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -49,7 +48,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,18 +61,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -85,12 +79,9 @@ import com.ailauncher.app.domain.home.HomeBlock
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayout
-import com.ailauncher.app.domain.home.Landing
 import com.ailauncher.app.domain.home.appsOnHome
-import com.ailauncher.app.domain.home.folderTarget
 import com.ailauncher.app.domain.home.freeSpot
 import com.ailauncher.app.domain.home.hasSearchBlock
-import com.ailauncher.app.domain.home.landing
 import com.ailauncher.app.domain.home.missingBlocks
 import com.ailauncher.app.domain.models.IconShape
 import com.ailauncher.app.domain.models.LauncherFont
@@ -98,7 +89,6 @@ import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.findLauncherActivity
 import com.ailauncher.app.ui.home.AddAppsDialog
-import com.ailauncher.app.ui.home.EDITING_MIN_CELL_HEIGHT
 import com.ailauncher.app.ui.home.EditBar
 import com.ailauncher.app.ui.home.EditableCell
 import com.ailauncher.app.ui.home.FolderDialog
@@ -108,17 +98,17 @@ import com.ailauncher.app.ui.home.GridSizeDialog
 import com.ailauncher.app.ui.home.HOME_LABEL_LINE
 import com.ailauncher.app.ui.home.HomeApps
 import com.ailauncher.app.ui.home.HomeDrag
-import com.ailauncher.app.ui.home.HomeGrid
+import com.ailauncher.app.ui.home.HomeGrids
 import com.ailauncher.app.ui.home.HomeWidget
 import com.ailauncher.app.ui.home.LayoutsDialog
-import com.ailauncher.app.ui.home.MIN_CELL_HEIGHT
 import com.ailauncher.app.ui.home.MissingItem
 import com.ailauncher.app.ui.home.SearchBlock
 import com.ailauncher.app.ui.home.SeenEffect
 import com.ailauncher.app.ui.home.ShortcutTile
-import com.ailauncher.app.ui.home.TakeDrops
-import com.ailauncher.app.ui.home.drawn
+import com.ailauncher.app.ui.home.SuggestionRows
 import com.ailauncher.app.ui.home.homeIconSize
+import com.ailauncher.app.ui.home.homeItemLabel
+import com.ailauncher.app.ui.home.isOfHiddenApp
 import com.ailauncher.app.ui.home.menuForScreenReader
 import com.ailauncher.app.ui.home.scaleDownToFit
 import com.ailauncher.app.ui.home.unlabelled
@@ -133,9 +123,6 @@ import com.ailauncher.app.ui.widgets.WidgetTarget
 /** Status bar, dock and navigation bar, to work out how many rows fit. */
 private const val RESERVED_HEIGHT_DP = 200
 internal const val HOME_ROW_HEIGHT_DP = 80
-
-/** Below this height edit mode doesn't hold space open for an empty dock row. */
-private const val SHORT_SCREEN_DP = 500
 
 private val SUGGESTIONS_TITLE_HEIGHT = 24.dp
 
@@ -156,6 +143,7 @@ fun HomeScreen(
     onSwipeDown: (() -> Unit)? = null,
     onDoubleTap: (() -> Unit)? = null,
     onOpenSearch: () -> Unit = {},
+    onOpenPage: (pageId: String) -> Unit = {},
 ) {
     val appState by viewModel.appState.collectAsState()
     val hidden by viewModel.hiddenApps.collectAsState()
@@ -166,6 +154,7 @@ fun HomeScreen(
     val jewishDay by viewModel.jewishDay.collectAsStateWithLifecycle()
     val update by viewModel.update.collectAsState()
     val currentPage by viewModel.currentPage.collectAsState()
+    val pages by viewModel.pagesSettings.collectAsState()
     val context = LocalContext.current
     val homeApps = remember(appState.rankedApps, appState.profiles) { HomeApps(appState.rankedApps, viewModel.profileSerials()) }
 
@@ -183,21 +172,8 @@ fun HomeScreen(
     val editRequested by viewModel.homeEditing.collectAsState()
     val canUndo by viewModel.canUndoHomeEdit.collectAsState()
     val editing = editRequested && !security.isLayoutLocked
-    // v11: up to two dock rows, shared by every grid page. While editing both rows
-    // are open, so there is somewhere to drop.
-    // A short screen (a phone on its side) has no room to spare for an empty one.
-    val usedDockRows = layout?.dock?.maxOfOrNull { it.y + 1 } ?: 0
-    val dockRows =
-        when {
-            !editing -> usedDockRows
-            LocalConfiguration.current.screenHeightDp < SHORT_SCREEN_DP -> usedDockRows.coerceAtLeast(1)
-            else -> HomeLayout.DOCK_ROWS
-        }
     // Set by a widget that took the current gesture to scroll its own list.
     val widgetScrolled = remember { BooleanArray(1) }
-    var gridCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    var dockCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     BackHandler(enabled = editing) { viewModel.setHomeEditing(false) }
     var longPressTarget by remember { mutableStateOf<RankedApp?>(null) }
 
@@ -278,6 +254,10 @@ fun HomeScreen(
         hideLabel: Boolean,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            if (isOfHiddenApp(item.content, hidden)) {
+                if (editing) MissingItem()
+                return@BoxWithConstraints
+            }
             val iconSize = homeIconSize(maxWidth, maxHeight, appearance.iconSizeDp.dp, labelHeight, hideLabel)
             when (val content = item.content) {
                 is HomeContent.App -> {
@@ -303,19 +283,6 @@ fun HomeScreen(
                 }
 
                 is HomeContent.Widget -> {
-                    // The system's word on whose widget this is, not what was stored.
-                    val owner =
-                        remember(content.widgetId) {
-                            AppWidgetManager
-                                .getInstance(context)
-                                .getAppWidgetInfo(content.widgetId)
-                                ?.provider
-                                ?.packageName
-                        }
-                    if (owner != null && (owner in hidden.hiddenPackages || owner in hidden.privateFolderPackages)) {
-                        if (editing) MissingItem()
-                        return@BoxWithConstraints
-                    }
                     HomeWidget(
                         content.widgetId,
                         content.provider,
@@ -339,20 +306,15 @@ fun HomeScreen(
                 }
 
                 is HomeContent.Shortcut -> {
-                    val pkg = content.packageName
-                    if (pkg !in hidden.hiddenPackages && pkg !in hidden.privateFolderPackages) {
-                        ShortcutTile(
-                            pin = content,
-                            iconSize = iconSize,
-                            fontSizeSp = appearance.fontSizeSp,
-                            font = appearance.appFont,
-                            onClick = { context.findLauncherActivity()?.launchPinnedShortcut(content) },
-                            onLongClick = { if (!security.isLayoutLocked) viewModel.setHomeEditing(true) },
-                            showLabel = !hideLabel,
-                        )
-                    } else if (editing) {
-                        MissingItem()
-                    }
+                    ShortcutTile(
+                        pin = content,
+                        iconSize = iconSize,
+                        fontSizeSp = appearance.fontSizeSp,
+                        font = appearance.appFont,
+                        onClick = { context.findLauncherActivity()?.launchPinnedShortcut(content) },
+                        onLongClick = { if (!security.isLayoutLocked) viewModel.setHomeEditing(true) },
+                        showLabel = !hideLabel,
+                    )
                 }
 
                 is HomeContent.Block -> {
@@ -392,7 +354,7 @@ fun HomeScreen(
                                 onSeen = viewModel::recordImpressions,
                             )
                             val rowHeight = available / rows
-                            val rowIcon = homeIconSize(maxWidth, rowHeight, appearance.iconSizeDp.dp, labelHeight, hideLabel)
+                            val blockWidth = maxWidth
                             Column(Modifier.fillMaxSize()) {
                                 Text(
                                     stringResource(R.string.recommended_now),
@@ -400,15 +362,9 @@ fun HomeScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.height(SUGGESTIONS_TITLE_HEIGHT).padding(horizontal = 12.dp),
                                 )
-                                suggested.chunked(item.spanX).forEach { row ->
-                                    Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                                        row.forEach { app ->
-                                            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                                                AppIcon(app, rowIcon, hideLabel, fromSuggestions = true)
-                                            }
-                                        }
-                                        repeat(item.spanX - row.size) { Spacer(Modifier.weight(1f)) }
-                                    }
+                                SuggestionRows(suggested, item.spanX, blockWidth) { app, cellWidth ->
+                                    val size = homeIconSize(cellWidth, rowHeight, appearance.iconSizeDp.dp, labelHeight, hideLabel)
+                                    AppIcon(app, size, hideLabel, fromSuggestions = true)
                                 }
                             }
                         }
@@ -418,89 +374,18 @@ fun HomeScreen(
         }
     }
 
-    /** Where the dragged item would land. Null while it is over another page. */
-    fun landing(): Landing? {
-        val id = drag.id?.takeIf { drag.isOver(pageId) } ?: return null
-        val current = layout ?: return null
-        val item = current.find(id)?.second ?: return null
-        val grid = gridCoordinates?.takeIf { it.isAttached } ?: return null
-        val dock = dockCoordinates?.takeIf { it.isAttached && dockRows > 0 }
-        return current.landing(
-            item = item,
-            left = drag.topLeft.x,
-            top = drag.topLeft.y,
-            itemHeight = drag.size.height.toFloat(),
-            pageId = pageId,
-            page = grid.drawn(current.rows),
-            dock = dock?.drawn(dockRows),
-            rtl = rtl,
-        )
-    }
-
-    val newFolderName = stringResource(R.string.folder_default_name)
-    TakeDrops(drag, pageId) { id, onStored ->
-        val to = landing()
-        if (to == null) onStored() else viewModel.dropHomeItem(id, to, newFolderName, onStored)
-    }
-
-    // The icon that would turn into a folder if the finger lifted now.
-    val currentLayout by rememberUpdatedState(layout)
-    val latestLanding by rememberUpdatedState(::landing)
-    val folderTargetId by remember {
-        derivedStateOf {
-            val id = drag.id ?: return@derivedStateOf null
-            val to = latestLanding()?.takeIf { it.squarely } ?: return@derivedStateOf null
-            currentLayout?.folderTarget(id, to.zone, to.x, to.y)?.id
-        }
-    }
-
-    /** The name a screen reader gives an item while arranging. */
-    @Composable
-    fun labelOf(item: HomeItem): String =
-        when (val content = item.content) {
-            is HomeContent.App -> {
-                homeApps
-                    .app(content)
-                    ?.app
-                    ?.label
-                    .orEmpty()
-            }
-
-            is HomeContent.Folder -> {
-                content.name
-            }
-
-            is HomeContent.Shortcut -> {
-                content.label
-            }
-
-            is HomeContent.Widget -> {
-                remember(content.widgetId) {
-                    AppWidgetManager
-                        .getInstance(context)
-                        .getAppWidgetInfo(content.widgetId)
-                        ?.loadLabel(context.packageManager)
-                        .orEmpty()
-                }
-            }
-
-            is HomeContent.Block -> {
-                stringResource(
-                    when (content.block) {
-                        HomeBlock.CLOCK -> R.string.block_clock
-                        HomeBlock.SEARCH -> R.string.action_search
-                        HomeBlock.SUGGESTIONS -> R.string.recommended_now
-                    },
-                )
-            }
-        }
-
     @Composable
     fun Cell(
         item: HomeItem,
         hideLabel: Boolean,
+        folderTarget: Boolean,
     ) {
         val current = layout ?: return
+        // The dock is on every page.
+        val page = pages.gridPages.indexOf(pageId).takeIf { it >= 0 && current.dock.none { docked -> docked.id == item.id } }
+
+        fun moveTo(index: Int): (() -> Unit)? =
+            pages.gridPages.getOrNull(index)?.let { to -> { viewModel.moveHomeItemToPage(item.id, to) { onOpenPage(to) } } }
         EditableCell(
             editing = editing,
             item = item,
@@ -509,9 +394,11 @@ fun HomeScreen(
             rows = current.rows,
             onRemove = { viewModel.removeHomeItem(item.id) },
             onResize = { spanX, spanY, gesture -> viewModel.resizeHomeItem(item.id, spanX, spanY, gesture) },
-            label = if (editing) labelOf(item) else "",
+            label = if (editing) homeItemLabel(item.content, homeApps, hidden) else "",
             onNudge = { dx, dy -> viewModel.nudgeHomeItem(item.id, dx, dy) },
-            folderTarget = folderTargetId == item.id,
+            onPreviousPage = page?.let { moveTo(it - 1) },
+            onNextPage = page?.let { moveTo(it + 1) },
+            folderTarget = folderTarget,
         ) { Item(item, hideLabel) }
     }
 
@@ -601,42 +488,17 @@ fun HomeScreen(
         if (current == null) {
             Spacer(Modifier.weight(1f))
         } else {
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                // Dock rows are as tall as the grid's, so their icons match, up to the usual row.
-                val rowHeight = (maxHeight / (current.rows + dockRows)).coerceIn(MIN_CELL_HEIGHT, HOME_ROW_HEIGHT_DP.dp)
-                Column(Modifier.fillMaxSize()) {
-                    HomeGrid(
-                        items = current.items(pageId),
-                        columns = current.columns,
-                        rows = current.rows,
-                        scrollState = gridScroll,
-                        minCellHeight = if (editing) EDITING_MIN_CELL_HEIGHT else MIN_CELL_HEIGHT,
-                        modifier =
-                            Modifier
-                                .weight(1f)
-                                .fillMaxWidth()
-                                .padding(horizontal = 8.dp)
-                                .testTag("home_grid"),
-                        onPlaced = { gridCoordinates = it },
-                    ) { Cell(it, appearance.hideHomeLabels) }
-                    if (dockRows > 0) {
-                        val dockOutline = MaterialTheme.colorScheme.outlineVariant
-                        HomeGrid(
-                            items = current.dock,
-                            columns = current.columns,
-                            rows = dockRows,
-                            scrollState = rememberScrollState(),
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(rowHeight * dockRows)
-                                    .padding(horizontal = 8.dp)
-                                    .then(if (editing) Modifier.border(1.dp, dockOutline, RoundedCornerShape(16.dp)) else Modifier),
-                            onPlaced = { dockCoordinates = it },
-                        ) { Cell(it, appearance.hideDockLabels) }
-                    }
-                }
-            }
+            val newFolderName = stringResource(R.string.folder_default_name)
+            HomeGrids(
+                layout = current,
+                pageId = pageId,
+                appearance = appearance,
+                editing = editing,
+                drag = drag,
+                scrollState = gridScroll,
+                onDrop = { id, to, onStored -> viewModel.dropHomeItem(id, to, newFolderName, onStored) },
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            ) { item, hideLabel, folderTarget -> Cell(item, hideLabel, folderTarget) }
         }
     }
 

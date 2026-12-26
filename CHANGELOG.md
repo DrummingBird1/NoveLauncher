@@ -17,7 +17,7 @@ All notable changes to NoveLauncher. Versions follow the app's
 - **Its own widget list** with previews and sizes; widgets resize in both
   directions.
 - **Pin requests**: other apps can add shortcuts and widgets to the home screen.
-- Screen readers can move, resize and remove items without dragging.
+- Screen readers can move items, also to the next or previous page, and resize and remove them, without dragging.
 - **A launcher lock that locks.** Off by default: a PIN, a password or a
   fingerprint is asked for after the screen was off. The phone's own lock opens
   it if you forget the code. Until now the setting was there but did nothing.

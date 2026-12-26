@@ -231,6 +231,10 @@ fun LauncherRoot(
                                     null
                                 },
                             onOpenSearch = { showGlobalSearch = true },
+                            onOpenPage = { id ->
+                                val to = enabledPages.indexOfFirst { it.id == id }
+                                scope.launch { if (reduceMotion) pagerState.scrollToPage(to) else pagerState.animateScrollToPage(to) }
+                            },
                         )
                     }
                 }
