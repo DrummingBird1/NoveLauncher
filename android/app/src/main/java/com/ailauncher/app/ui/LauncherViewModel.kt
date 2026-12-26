@@ -665,8 +665,14 @@ class LauncherViewModel
             }
         }
 
-        fun moveHomeItemToDock(id: Long) =
-            editHome(onRefused = { _toastRes.emit(com.ailauncher.app.R.string.dock_no_room) }) { it.moveToDock(id) }
+        fun moveHomeItemToDock(
+            id: Long,
+            onMoved: () -> Unit,
+        ) {
+            viewModelScope.launch {
+                if (home.edit { it.moveToDock(id) }) onMoved() else _toastRes.emit(com.ailauncher.app.R.string.dock_no_room)
+            }
+        }
 
         fun renameHomeFolder(
             folderId: Long,

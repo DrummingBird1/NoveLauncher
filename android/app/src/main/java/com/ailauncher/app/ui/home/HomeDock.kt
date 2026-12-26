@@ -37,15 +37,19 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -63,6 +67,7 @@ import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.MAX_DOCK_PAGES
 import com.ailauncher.app.domain.home.dockShift
 import com.ailauncher.app.domain.home.dockZone
+import com.ailauncher.app.domain.home.dockZones
 import com.ailauncher.app.domain.home.shownDockZones
 import com.ailauncher.app.domain.home.usedDockRows
 import com.ailauncher.app.domain.models.AppInfo
@@ -89,13 +94,10 @@ class DockPages internal constructor(
 }
 
 @Composable
-internal fun rememberDockPages(
-    layout: HomeLayout,
-    editing: Boolean,
-): DockPages {
-    val zones = rememberUpdatedState(layout.shownDockZones(editing))
-    val pager = rememberPagerState { zones.value.size }
-    return remember(pager) { DockPages(pager, zones) }
+internal fun rememberDockPages(zones: List<String>): DockPages {
+    val latest = rememberUpdatedState(zones)
+    val pager = rememberPagerState { latest.value.size }
+    return remember(pager) { DockPages(pager, latest) }
 }
 
 private val DOTS_HEIGHT = 12.dp
@@ -140,9 +142,12 @@ fun PagesWithDock(
     val layout by ui.viewModel.homeLayout.collectAsState()
     val editRequested by ui.viewModel.homeEditing.collectAsState()
     val security by ui.viewModel.security.collectAsState()
+    val hidden by ui.viewModel.hiddenApps.collectAsState()
     val editing = editRequested && !security.isLayoutLocked
+    val context = LocalContext.current
+    val zones = remember(layout, editing, hidden) { layout?.shownDockZones(editing) { context.isHidden(it, hidden) }.orEmpty() }
     val dockRows = layout?.let { openDockRows(it, editing) } ?: 0
-    val dots = if (dockRows > 0 && (layout?.shownDockZones(editing)?.size ?: 0) > 1) DOTS_HEIGHT else 0.dp
+    val dots = if (dockRows > 0 && zones.size > 1) DOTS_HEIGHT else 0.dp
     BoxWithConstraints(
         modifier.homeGestures(
             ui.touch,
@@ -165,6 +170,7 @@ fun PagesWithDock(
                 ui,
                 pager,
                 grids,
+                zones,
                 dockRows,
                 Modifier
                     .align(Alignment.BottomCenter)
@@ -180,21 +186,42 @@ private fun LauncherDock(
     ui: HomeUi,
     pager: PagerState,
     grids: List<Boolean>,
+    zones: List<String>,
     rows: Int,
     modifier: Modifier,
 ) {
     val look = rememberHomeLook(ui.viewModel)
     val layout = look.layout ?: return
-    val dock = rememberDockPages(layout, look.editing)
+    val dock = rememberDockPages(zones)
     val scope = rememberCoroutineScope()
     val reduceMotion = LocalReduceMotion.current
-    // Home pressed, or another layout: back to the first page. Not part of the effect, since the request is soon cleared.
+    // Home pressed: back to the first page. Not part of the effect, since the request is soon cleared.
     LaunchedEffect(look.homeRequest) {
         val request = look.homeRequest ?: return@LaunchedEffect
         scope.launch { if (request.animate && !reduceMotion) dock.pager.animateScrollToPage(0) else dock.pager.scrollToPage(0) }
     }
     val layouts by ui.viewModel.homeLayouts.collectAsState()
-    LaunchedEffect(layouts?.activeId) { dock.pager.scrollToPage(0) }
+    // Another layout: too. Saved, since the page is, and must stay when only the activity is new.
+    var shownLayout by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(layouts?.activeId) {
+        val active = layouts?.activeId ?: return@LaunchedEffect
+        if (shownLayout != null && shownLayout != active) dock.pager.scrollToPage(0)
+        shownLayout = active
+    }
+    // The page something was moved to can be another than the one that shows. The layout may come a moment later.
+    LaunchedEffect(ui.movedToDock, layout) {
+        val id = ui.movedToDock ?: return@LaunchedEffect
+        val zone = layout.dockZones.firstOrNull { zone -> layout.items(zone).any { it.id == id } } ?: return@LaunchedEffect
+        val page = dock.zones.indexOf(zone)
+        if (page >= 0) {
+            if (reduceMotion) {
+                dock.pager.scrollToPage(page)
+            } else {
+                dock.pager.animateScrollToPage(page)
+            }
+        }
+        ui.movedToDock = null
+    }
     HomeDock(
         layout = layout,
         dock = dock,
@@ -268,6 +295,8 @@ fun HomeDock(
                             columns = layout.columns,
                             rows = rows,
                             scrollState = rememberGridScroll(),
+                            // The rows are tall enough, but rounding to pixels can leave a little less, and the dock must not scroll.
+                            minCellHeight = 0.dp,
                             modifier =
                                 Modifier
                                     .fillMaxSize()
@@ -289,13 +318,18 @@ private fun DockDots(
     count: Int,
 ) {
     val description = stringResource(R.string.dock_position, page + 1, count)
-    Row(
+    Box(
         Modifier.fillMaxWidth().height(DOTS_HEIGHT).clearAndSetSemantics { contentDescription = description },
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
+        contentAlignment = Alignment.Center,
     ) {
-        repeat(count) { i ->
-            Box(Modifier.size(5.dp).background(Color.White.copy(alpha = if (i == page) 1f else 0.45f), CircleShape))
+        // Dark behind the white dots, as in a stack: the wallpaper can be as light as they are.
+        Row(
+            Modifier.background(Color.Black.copy(alpha = 0.35f), CircleShape).padding(horizontal = 6.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            repeat(count) { i ->
+                Box(Modifier.size(5.dp).background(Color.White.copy(alpha = if (i == page) 1f else 0.45f), CircleShape))
+            }
         }
     }
 }

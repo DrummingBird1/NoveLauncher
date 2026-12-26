@@ -37,6 +37,7 @@ import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.add
 import com.ailauncher.app.domain.home.dockZone
 import com.ailauncher.app.domain.home.remove
+import com.ailauncher.app.domain.home.shownDockZones
 import com.ailauncher.app.domain.models.AppearanceSettings
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -71,7 +72,7 @@ class HomeDockTest {
                     HorizontalPager(pager, Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize()) }
                     HomeDock(
                         layout = layout,
-                        dock = rememberDockPages(layout, false).also { dockPager = it.pager },
+                        dock = rememberDockPages(layout.shownDockZones(false)).also { dockPager = it.pager },
                         rows = 1,
                         appearance = AppearanceSettings(),
                         editing = false,
@@ -143,6 +144,13 @@ class HomeDockTest {
         dock { swipe(center, center - Offset(150f, 0f), 100) }
         assertEquals("the last page is the end", 1, dockPager.settledPage)
         assertEquals("the launcher's page stays", 1, pager.settledPage)
+        rule.onNodeWithTag("home_dock").performTouchInput {
+            down(center + Offset(130f, 0f))
+            repeat(10) { moveBy(Offset(-25f, 0f)) }
+        }
+        rule.waitForIdle()
+        assertEquals("not even while the finger is down", 0f, pager.currentPageOffsetFraction, 0.001f)
+        dock { up() }
         layout = layout.remove(2)!!
         rule.waitForIdle()
         dock { swipe(center, center - Offset(150f, 0f), 100) }
