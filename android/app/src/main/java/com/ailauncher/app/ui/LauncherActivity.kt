@@ -31,6 +31,7 @@ import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.security.AppLockManager
 import com.ailauncher.app.security.BiometricHelper
+import com.ailauncher.app.ui.home.HomeByTime
 import com.ailauncher.app.ui.lock.CredentialPrompter
 import com.ailauncher.app.ui.lock.LauncherLockGate
 import com.ailauncher.app.ui.screens.OnboardingScreen
@@ -58,6 +59,8 @@ class LauncherActivity : FragmentActivity() {
     @Inject lateinit var biometricHelper: BiometricHelper
 
     @Inject lateinit var widgetHost: AppWidgetHost
+
+    @Inject lateinit var homeByTime: HomeByTime
 
     @Inject lateinit var iconCache: IconCache
 
@@ -181,6 +184,7 @@ class LauncherActivity : FragmentActivity() {
     // v20: with the visible activity and not in onResume/onPause, which run while an app is opening or closing.
     override fun onStart() {
         super.onStart()
+        homeByTime.inUse = true
         try {
             widgetHost.startListening()
         } catch (e: Exception) {
@@ -191,6 +195,7 @@ class LauncherActivity : FragmentActivity() {
     override fun onStop() {
         super.onStop()
         wasStopped = true
+        homeByTime.inUse = widgets.isAdding
         try {
             widgetHost.stopListening()
         } catch (e: Exception) {
@@ -291,5 +296,5 @@ class LauncherActivity : FragmentActivity() {
 /** A Home press; a new instance each time, so pressing Home twice still triggers twice. [cameBack]: the launcher wasn't in sight. */
 class HomeRequest(
     val animate: Boolean,
-    val cameBack: Boolean,
+    val cameBack: Boolean = false,
 )

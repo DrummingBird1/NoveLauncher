@@ -274,7 +274,7 @@ class PinRequestActivity : ComponentActivity() {
 
     private suspend fun addRequested() {
         // v20: onto the layout the user will see on Home, not the one of the moment they last looked.
-        homeByTime.update()
+        homeByTime.updateForPin()
         val layout = settingsRepo.homeLayoutFlow.first()
         when {
             settingsRepo.securityFlow.first().isLayoutLocked -> {

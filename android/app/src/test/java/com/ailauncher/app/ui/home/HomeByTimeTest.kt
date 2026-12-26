@@ -130,6 +130,31 @@ class HomeByTimeTest {
             assertEquals(HomeLayouts.MAIN, comeBackAt("18:05"))
         }
 
+    @Test fun `another app's item goes to the layout of the time, also with edit mode left on behind it`() =
+        runBlocking {
+            comeBackAt("10:00")
+            editor.recordUndo(true)
+            editor.edit { it.add("home", HomeContent.App(AppRef("a"))) }
+            clock = "18:00"
+
+            byTime.inUse = true
+            byTime.updateForPin()
+            assertEquals("not under the user's hands", "office", open())
+
+            byTime.inUse = false
+            byTime.updateForPin()
+            assertEquals(HomeLayouts.MAIN, open())
+            assertEquals("evening", byTime.moment.value?.id)
+            assertFalse(editor.canUndo.value)
+
+            // The edit mode the user comes back to still works, in the layout that is open now.
+            editor.edit { it.add("home", HomeContent.App(AppRef("b"))) }
+            assertTrue(editor.canUndo.value)
+            val all = repo.homeLayoutsFlow.first()!!
+            assertEquals(1, all.main.items("home").size)
+            assertEquals(1, all.layout("office")!!.items("home").size)
+        }
+
     @Test fun `undo can't take back what a moment changed`() =
         runBlocking {
             editor.recordUndo(true)

@@ -2,6 +2,7 @@ package com.ailauncher.app.domain.models
 
 import android.graphics.drawable.Drawable
 import androidx.compose.runtime.Immutable
+import com.ailauncher.app.domain.drawer.DrawerSettings
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.StoredLayouts
 import com.ailauncher.app.domain.moments.MomentSettings
@@ -126,6 +127,8 @@ data class UsageSnapshot(
     val savedLayouts: StoredLayouts? = null,
     // v20: the home screen by time of day; null in older backups, which leave the phone's own alone.
     val moments: MomentSettings? = null,
+    // v20: null in older backups, which leave the phone's own folders alone.
+    val drawer: DrawerSettings? = null,
     // v20: null in backups made before apps could be renamed.
     val appLooks: AppLooks? = null,
     // v20: the pictures [appLooks] uses, Base64 of small WebP files (see IconPictures).

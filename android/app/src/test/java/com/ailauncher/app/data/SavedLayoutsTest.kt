@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ApplicationProvider
+import com.ailauncher.app.domain.drawer.DrawerFolder
 import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
@@ -199,6 +200,21 @@ class SavedLayoutsTest {
             assertEquals(all, layouts())
             // The end of the moment is still known after the restore.
             assertEquals(HomeLayouts.MAIN, layouts().during(null)?.activeId)
+        }
+
+    @Test fun `the moments and the folders of the Apps page come back from the same backup`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            repo.editMoments { MomentSettings(enabled = true, moments = listOf(HomeMoment("m"))) }
+            repo.editDrawer { it.copy(folders = listOf(DrawerFolder(1, "Games", listOf(AppRef("a"))))) }
+            val moments = repo.momentsFlow.first()
+            val drawer = repo.drawerFlow.first()
+            val backup = repo.exportAllSettings()
+
+            repo.resetAll()
+            assertEquals(ImportResult.OK, repo.importAllSettings(backup))
+            assertEquals(moments, repo.momentsFlow.first())
+            assertEquals(drawer, repo.drawerFlow.first())
         }
 
     @Test fun `a page that a moment brings back goes away with it`() =

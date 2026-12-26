@@ -45,9 +45,15 @@ class HomeByTime
         /** The moment the home screen shows; null without one, or when this is off. */
         val moment: StateFlow<HomeMoment?> = _moment.asStateFlow()
 
+        /** The launcher is in sight, or a widget is on its way to the layout that is open. */
+        var inUse = false
+
         suspend fun update() = mutex.withLock { orLog { follow() } }
 
-        private suspend fun follow() {
+        /** Before another app's item is added: it goes where the user will see it, also if edit mode was left on behind that app. */
+        suspend fun updateForPin() = mutex.withLock { orLog { follow(evenEditing = !inUse) } }
+
+        private suspend fun follow(evenEditing: Boolean = false) {
             val next =
                 withContext(Dispatchers.Default) {
                     val moments = settings.momentsFlow.first()
@@ -56,7 +62,7 @@ class HomeByTime
                         .copy(moments = moments.shown(shabbatUsed = calendar.isUsed))
                         .at(now(), resting = moments.enabled && jewishCalendar.isShabbatModeActive(calendar))
                 }
-            if (editor.follow(next, picked)) {
+            if (editor.follow(next, picked, evenEditing)) {
                 picked = false
                 _moment.value = next
             }
