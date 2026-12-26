@@ -1,12 +1,14 @@
 package com.ailauncher.app.data
 
+import android.app.KeyguardManager
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.ailauncher.app.data.backup.BackupManager
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
@@ -15,6 +17,7 @@ import com.ailauncher.app.domain.home.sanitized
 import com.ailauncher.app.domain.home.withPagesOf
 import com.ailauncher.app.domain.models.AdaptiveDisplaySettings
 import com.ailauncher.app.domain.models.AppearanceSettings
+import com.ailauncher.app.domain.models.BackupDestination
 import com.ailauncher.app.domain.models.BackupSettings
 import com.ailauncher.app.domain.models.HiddenAppsSettings
 import com.ailauncher.app.domain.models.LauncherPage
@@ -28,6 +31,7 @@ import com.ailauncher.app.domain.models.RepairSettings
 import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.domain.models.SmartControlSettings
 import com.ailauncher.app.domain.models.WidgetSlot
+import com.ailauncher.app.domain.notes.QuickItems
 import com.ailauncher.app.domain.repository.ImportResult
 import com.ailauncher.app.security.CredentialHash
 import com.ailauncher.app.security.SecureCrypto
@@ -37,8 +41,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
-
-private val Context.defaultDataStore: DataStore<Preferences> by preferencesDataStore(name = "launcher_settings")
 
 /**
  * v9: now implements [com.ailauncher.app.domain.repository.SettingsRepository] so
@@ -54,7 +56,11 @@ private val Context.defaultDataStore: DataStore<Preferences> by preferencesDataS
  */
 class SettingsRepository(
     private val context: Context,
-    private val dataStore: DataStore<Preferences> = context.defaultDataStore,
+    private val dataStore: DataStore<Preferences> = context.settingsDataStore,
+    // v8: SecuritySettings (PBKDF2 hashes + locked-package list) is encrypted before
+    // landing in DataStore so it's useless if exfiltrated via Android auto-backup.
+    // Legacy plain JSON values are still readable and get migrated on next save.
+    private val secureCrypto: SecureCrypto = SecureCrypto(),
 ) : com.ailauncher.app.domain.repository.SettingsRepository {
     private val json =
         Json {
@@ -62,11 +68,6 @@ class SettingsRepository(
             encodeDefaults = true
             prettyPrint = true
         }
-
-    // v8: SecuritySettings (PBKDF2 hashes + locked-package list) is encrypted before
-    // landing in DataStore so it's useless if exfiltrated via Android auto-backup.
-    // Legacy plain JSON values are still readable and get migrated on next save.
-    private val secureCrypto by lazy { SecureCrypto() }
 
     // v9: password-derived (not AndroidKeyStore-bound) so an exported backup can be
     // decrypted on a different device. See PortableBackupCrypto kdoc.
@@ -78,8 +79,9 @@ class SettingsRepository(
     companion object {
         private val K_APPEARANCE = stringPreferencesKey("appearance")
         private val K_PAGES = stringPreferencesKey("pages")
-        private val K_SECURITY = stringPreferencesKey("security")
-        private val K_BACKUP = stringPreferencesKey("backup")
+
+        // v20: names of the LockScopes that are locked, in the clear, for the day the group itself can't be read.
+        private val K_LOCKED_SCOPES = stringSetPreferencesKey("locked_scopes")
         private val K_WIDGETS = stringPreferencesKey("widgets")
         private val K_NEWS = stringPreferencesKey("news")
         private val K_HIDDEN = stringPreferencesKey("hidden_apps")
@@ -96,6 +98,12 @@ class SettingsRepository(
         private val HOME_KEYS = listOf(K_HOME, K_HOME_PREVIOUS, SavedLayoutsStore.KEY)
         private val WIDGET_ID = Regex("\"widgetId\"\\s*:\\s*(\\d+)")
 
+        private val USER_INFO = Regex("^([a-zA-Z]+://)?.*@")
+
+        /** An address that works holds no user name; an "@" in its path belongs there. */
+        private fun withoutUserInfo(address: String) =
+            if (BackupManager.nasUrl(address, "") != null) address else address.replace(USER_INFO, "$1")
+
         /** In every backup any version has written. */
         private val EVERY_BACKUP_HAS = listOf("appearance", "pages")
     }
@@ -104,9 +112,11 @@ class SettingsRepository(
         key: Preferences.Key<String>,
         default: T,
     ): Flow<T> where T : Any =
-        dataStore.data.map { prefs ->
-            prefs[key]?.let { runCatching { json.decodeFromString<T>(it) }.getOrNull() } ?: default
-        }
+        dataStore.data
+            .map { it[key] }
+            // The store emits all of it on every write, whichever group changed.
+            .distinctUntilChanged()
+            .map { raw -> raw?.let { runCatching { json.decodeFromString<T>(it) }.getOrNull() } ?: default }
 
     private suspend inline fun <reified T> save(
         key: Preferences.Key<String>,
@@ -122,51 +132,79 @@ class SettingsRepository(
             prefs[K_PAGES]?.let { runCatching { json.decodeFromString<PagesSettings>(it) }.getOrNull() }
         }
 
+    private val security = EncryptedGroup("security", SecuritySettings.serializer(), json, secureCrypto)
+    private val backup = EncryptedGroup("backup", BackupSettings.serializer(), json, secureCrypto)
+
+    override val securityFlow: Flow<SecuritySettings> = security.follow(dataStore.data, ::securityInUse)
+
+    private fun securityInUse(
+        stored: SecuritySettings?,
+        prefs: Preferences,
+    ) = (stored ?: locksWithoutCodes(prefs)).withoutLostLocks()
+
     /**
-     * v8: tries decrypt → plain-JSON fallback for legacy values. Both paths feed the
-     * same SecuritySettings type so the rest of the app doesn't need to know.
-     *
-     * v9: per-emission memoisation. Without it, every active collector pays the
-     * AES-GCM decrypt + JSON parse on every DataStore emission — and there are
-     * ~6 collectors active during normal launcher use (HomeScreen, AppsScreen,
-     * PersonalZoneScreen, SettingsActivity, AppLockManager.isAppLocked, plus the
-     * cached StateFlow in the ViewModel). The DataStore Flow itself replays the
-     * raw String on each downstream emission, so we cache (rawCiphertext → decoded
-     * SecuritySettings) and skip the work when the ciphertext hasn't changed.
+     * v20: what stays when the stored locks can't be read. They used to count as "no locks", so
+     * a keystore fault opened everything. Now each one that was set is opened by the phone's own
+     * lock, and the user can set a new code.
      */
-    @Volatile private var securityCache: Pair<String, SecuritySettings>? = null
-    override val securityFlow: Flow<SecuritySettings> =
-        dataStore.data.map { prefs ->
-            val raw = prefs[K_SECURITY] ?: return@map SecuritySettings()
-            decodeSecurity(raw)
+    private fun locksWithoutCodes(prefs: Preferences): SecuritySettings =
+        LockScope.entries
+            .filter { it.name in prefs[K_LOCKED_SCOPES].orEmpty() }
+            .fold(SecuritySettings()) { s, scope -> s.withLostCode(scope) }
+
+    /** On a phone without a lock of its own nothing could open a lock whose code is lost, so there it is gone. */
+    private fun SecuritySettings.withoutLostLocks(): SecuritySettings =
+        if (context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true) {
+            this
+        } else {
+            LockScope.entries.filter { isCodeLost(it) }.fold(this) { s, scope -> s.withoutLock(scope) }
         }
 
-    private fun decodeSecurity(raw: String): SecuritySettings {
-        securityCache?.takeIf { it.first == raw }?.second?.let { return it }
-        val plain = secureCrypto.decryptOrNull(raw) ?: raw // legacy
-        val decoded = runCatching { json.decodeFromString<SecuritySettings>(plain) }.getOrNull() ?: SecuritySettings()
-        securityCache = raw to decoded
-        return decoded
+    private fun MutablePreferences.noteLockedScopes(s: SecuritySettings) {
+        this[K_LOCKED_SCOPES] = LockScope.entries.filter { s.methodOf(it) != LockMethod.NONE }.mapTo(mutableSetOf()) { it.name }
     }
 
-    // v9: BackupSettings is encrypted at rest, same as SecuritySettings — it carries
-    // the NAS password (nasPassword), which must not sit in plaintext in DataStore
-    // (and therefore in the auto-backup feed to Drive). Legacy plain-JSON values are
-    // still readable and get re-encrypted on the next saveBackup. Decrypt is memoised
-    // per ciphertext to avoid re-running AES-GCM on every collector emission.
-    @Volatile private var backupCache: Pair<String, BackupSettings>? = null
-    override val backupFlow: Flow<BackupSettings> =
-        dataStore.data.map { prefs ->
-            val raw = prefs[K_BACKUP] ?: return@map BackupSettings()
-            decodeBackup(raw)
-        }
+    override suspend fun editSecurity(
+        evenIfUnreadable: Boolean,
+        change: (SecuritySettings) -> SecuritySettings,
+    ): Boolean {
+        var done = false
+        dataStore.edit { prefs -> done = prefs.editLocks(evenIfUnreadable, change) }
+        return done
+    }
 
-    private fun decodeBackup(raw: String): BackupSettings {
-        backupCache?.takeIf { it.first == raw }?.second?.let { return it }
-        val plain = secureCrypto.decryptOrNull(raw) ?: raw // legacy plain JSON
-        val decoded = runCatching { json.decodeFromString<BackupSettings>(plain) }.getOrNull() ?: BackupSettings()
-        backupCache = raw to decoded
-        return decoded
+    private suspend fun MutablePreferences.editLocks(
+        evenIfUnreadable: Boolean,
+        change: (SecuritySettings) -> SecuritySettings,
+    ) = security.edit(this, locksWithoutCodes(this), evenIfUnreadable) { change(it).also { next -> noteLockedScopes(next) } }
+
+    override suspend fun recoverStored() {
+        dataStore.edit { prefs ->
+            security.recover(prefs) { now, before ->
+                LockScope.entries
+                    .filter(now::isCodeLost)
+                    .fold(now) { s, scope -> s.withLockOf(scope, before) }
+                    .copy(
+                        lockedAppPackages = now.lockedAppPackages + before.lockedAppPackages,
+                        isLayoutLocked = now.isLayoutLocked || before.isLayoutLocked,
+                    ).also { prefs.noteLockedScopes(it) }
+            }
+            backup.recover(prefs) { now, before ->
+                when {
+                    now.nasAddress.isEmpty() -> now.withNasOf(before)
+                    now.nasPassword.isEmpty() && now.hasNasOf(before) -> now.copy(nasPassword = before.nasPassword)
+                    else -> now
+                }
+            }
+            if (K_LOCKED_SCOPES !in prefs) security.storedOrNull(prefs)?.let { prefs.noteLockedScopes(it) }
+        }
+    }
+
+    override val backupFlow: Flow<BackupSettings> = backup.follow(dataStore.data) { stored, _ -> stored ?: BackupSettings() }
+
+    override suspend fun backupOrNull(): BackupSettings? {
+        val prefs = dataStore.data.first()
+        return if (backup.key in prefs) backup.storedOrNull(prefs) else BackupSettings()
     }
 
     override val widgetsFlow: Flow<List<WidgetSlot>> = flow(K_WIDGETS, emptyList<WidgetSlot>())
@@ -247,26 +285,21 @@ class SettingsRepository(
     override suspend fun savePages(s: PagesSettings) = save(K_PAGES, s)
 
     override suspend fun saveSecurity(s: SecuritySettings) {
-        val stored = encrypted(json.encodeToString(SecuritySettings.serializer(), s))
-        dataStore.edit { it[K_SECURITY] = stored }
+        editSecurity(evenIfUnreadable = true) { s }
     }
 
-    override suspend fun saveBackup(s: BackupSettings) = editBackup { s }
-
-    override suspend fun editBackup(change: (BackupSettings) -> BackupSettings) {
-        dataStore.edit { prefs ->
-            val current = prefs[K_BACKUP]?.let(::decodeBackup)
-            val next = change(current ?: BackupSettings())
-            if (next != current) prefs[K_BACKUP] = encrypted(json.encodeToString(BackupSettings.serializer(), next))
-        }
+    override suspend fun saveBackup(s: BackupSettings) {
+        editBackup(evenIfUnreadable = true) { s }
     }
 
-    private fun encrypted(plain: String): String =
-        try {
-            secureCrypto.encrypt(plain)
-        } catch (_: Exception) {
-            plain
-        }
+    override suspend fun editBackup(
+        evenIfUnreadable: Boolean,
+        change: (BackupSettings) -> BackupSettings,
+    ): Boolean {
+        var done = false
+        dataStore.edit { prefs -> done = backup.edit(prefs, BackupSettings(), evenIfUnreadable, change) }
+        return done
+    }
 
     override suspend fun saveWidgets(w: List<WidgetSlot>) = save(K_WIDGETS, w)
 
@@ -290,20 +323,26 @@ class SettingsRepository(
      * security). With one read, everything in the exported JSON describes
      * exactly the same on-disk moment.
      */
-    override suspend fun exportAllSettings(): String {
+    override suspend fun exportAllSettings(quickItems: QuickItems): String {
         val all = buildExportSnapshot()
         val locked = LockScope.entries.filter { all.security.methodOf(it) != LockMethod.NONE }
         val readable =
             all.copy(
                 security = LockScope.entries.fold(all.security) { s, scope -> s.withoutLock(scope) },
                 locksLeftOut = locked.mapTo(linkedSetOf()) { it.name },
+                quickItems = quickItems,
             )
         return json.encodeToString(LauncherSettings.serializer(), readable)
     }
 
-    override suspend fun exportAllSettingsEncrypted(password: String): String {
-        val plain = json.encodeToString(LauncherSettings.serializer(), buildExportSnapshot())
-        return portableBackupCrypto.encrypt(plain, password)
+    override suspend fun exportAllSettingsEncrypted(
+        password: String,
+        quickItems: QuickItems,
+    ): String {
+        val all = buildExportSnapshot()
+        // The user was asked for each code that is in use. Any other would leave without a word.
+        val wanted = all.copy(security = all.security.withoutUnusedCodes(), quickItems = quickItems)
+        return portableBackupCrypto.encrypt(json.encodeToString(LauncherSettings.serializer(), wanted), password)
     }
 
     private suspend fun buildExportSnapshot(): LauncherSettings {
@@ -317,18 +356,19 @@ class SettingsRepository(
             val raw = prefs[key] ?: return default
             return runCatching { json.decodeFromString(serializer, raw) }.getOrNull() ?: default
         }
-        // SecuritySettings + BackupSettings both use the encrypted-or-legacy decode path.
-        val security = prefs[K_SECURITY]?.let(::decodeSecurity) ?: SecuritySettings()
         // A portable backup file (local .json or Drive) must never carry the NAS
-        // password. Address/path/username are not secrets and stay so a restore
-        // only needs the password re-entered.
-        val backup = (prefs[K_BACKUP]?.let(::decodeBackup) ?: BackupSettings()).copy(nasPassword = "")
+        // password, not even one typed into the address. Address/path/username are not
+        // secrets and stay so a restore only needs the password re-entered.
+        val portableBackup =
+            (backup.storedOrNull(prefs) ?: BackupSettings()).let {
+                it.copy(nasPassword = "", nasAddress = withoutUserInfo(it.nasAddress))
+            }
         val full =
             LauncherSettings(
                 appearance = decode(K_APPEARANCE, AppearanceSettings(), AppearanceSettings.serializer()),
                 pages = decode(K_PAGES, PagesSettings(), PagesSettings.serializer()),
-                security = security,
-                backup = backup,
+                security = securityInUse(security.storedOrNull(prefs), prefs),
+                backup = portableBackup,
                 widgets = decode(K_WIDGETS, emptyList(), kotlinx.serialization.builtins.ListSerializer(WidgetSlot.serializer())),
                 news = decode(K_NEWS, NewsSettings(), NewsSettings.serializer()),
                 hiddenApps = decode(K_HIDDEN, HiddenAppsSettings(), HiddenAppsSettings.serializer()),
@@ -348,7 +388,10 @@ class SettingsRepository(
      * 11 sequential save() calls left users in a half-imported state on any mid-flight
      * failure.
      */
-    override suspend fun importAllSettings(jsonStr: String): ImportResult {
+    override suspend fun importAllSettings(
+        jsonStr: String,
+        restoreQuickItems: suspend (QuickItems) -> Unit,
+    ): ImportResult {
         val s =
             try {
                 val content = json.parseToJsonElement(jsonStr).jsonObject
@@ -359,7 +402,7 @@ class SettingsRepository(
                 return ImportResult.INVALID
             }
         return try {
-            var setLocksAgain = false
+            var result = ImportResult.OK
             dataStore.edit { prefs ->
                 fun <T> putJson(
                     key: Preferences.Key<String>,
@@ -374,19 +417,27 @@ class SettingsRepository(
                 // pages; one holding only the built-in blocks is rebuilt from the restored dock and widgets.
                 val keepsGrid = home == null && here != null && !here.main.isUntouched()
                 val pages = if (keepsGrid) s.pages.withPagesUsedBy(here.all, storedPages(prefs)) else s.pages
-                val onPhone = prefs[K_SECURITY]?.let(::decodeSecurity) ?: SecuritySettings()
-                val security = restoredSecurity(s, onPhone)
-                setLocksAgain = security.second
+                val keystoreAnswers = security.answers(prefs)
+                var zoneLocked = false
 
                 putJson(K_APPEARANCE, s.appearance, AppearanceSettings.serializer())
                 putJson(K_PAGES, pages, PagesSettings.serializer())
-                // SecuritySettings + BackupSettings must go through the encrypted path.
-                prefs[K_SECURITY] = encrypted(json.encodeToString(SecuritySettings.serializer(), security.first))
-                val backup = restoredBackup(s.backup, prefs[K_BACKUP]?.let(::decodeBackup) ?: BackupSettings())
-                prefs[K_BACKUP] = encrypted(json.encodeToString(BackupSettings.serializer(), backup))
+                prefs.editLocks(evenIfUnreadable = true) { stored ->
+                    // Without an answer the locks may still be fine, even if nothing can open them just now.
+                    val onPhone = if (keystoreAnswers) stored.withoutLostLocks() else stored
+                    zoneLocked = onPhone.methodOf(LockScope.PERSONAL_ZONE) != LockMethod.NONE
+                    val (locks, lost) = restoredSecurity(s, onPhone)
+                    result =
+                        when {
+                            LockScope.entries.any(locks::isCodeLost) -> ImportResult.OK_LOCKS_UNREADABLE
+                            lost -> ImportResult.OK_SET_LOCKS_AGAIN
+                            else -> ImportResult.OK
+                        }
+                    locks
+                }
+                backup.edit(prefs, BackupSettings(), evenIfUnreadable = true) { onPhone -> restoredBackup(s.backup, onPhone) }
                 putJson(K_WIDGETS, s.widgets, kotlinx.serialization.builtins.ListSerializer(WidgetSlot.serializer()))
                 putJson(K_NEWS, s.news, NewsSettings.serializer())
-                val zoneLocked = onPhone.methodOf(LockScope.PERSONAL_ZONE) != LockMethod.NONE
                 putJson(K_HIDDEN, if (zoneLocked) s.hiddenApps + storedHidden(prefs) else s.hiddenApps, HiddenAppsSettings.serializer())
                 putJson(K_SMART, s.smartControl, SmartControlSettings.serializer())
                 putJson(K_ADAPTIVE, s.adaptiveDisplay, AdaptiveDisplaySettings.serializer())
@@ -395,6 +446,7 @@ class SettingsRepository(
                 if (home != null) {
                     prefs.putHome(home)
                 } else if (!keepsGrid) {
+                    prefs[K_HOME]?.let { if (decodeHome(it) == null) prefs[K_HOME_UNREADABLE] = it }
                     prefs.remove(K_HOME)
                     prefs.remove(K_HOME_PREVIOUS)
                 }
@@ -402,8 +454,11 @@ class SettingsRepository(
                 val saved = s.savedLayouts ?: savedLayouts.stored(prefs)?.takeUnless { keepsGrid }?.copy(activeId = HomeLayouts.MAIN)
                 if (saved != null) savedLayouts.replace(prefs, saved)
                 prefs.bringBackPages()
+                // Last and inside this edit: if the notes fail, the settings stay as they were. The other way
+                // round (the store can't be written after this) leaves notes added, which a retry doesn't double.
+                restoreQuickItems(s.quickItems)
             }
-            if (setLocksAgain) ImportResult.OK_SET_LOCKS_AGAIN else ImportResult.OK
+            result
         } catch (_: Exception) {
             ImportResult.INVALID
         }
@@ -463,14 +518,22 @@ class SettingsRepository(
 
     /**
      * No backup holds the NAS password. The one on this phone stays only for the same server and
-     * user, so that a file can't name another server and be sent it.
+     * user, so that a file can't name another server and be sent it. Nor can it start sending
+     * backups there by itself: automatic backup then waits for the user to turn it on.
      */
     private fun restoredBackup(
         theirs: BackupSettings,
         onPhone: BackupSettings,
     ): BackupSettings {
-        val sameServer = theirs.nasAddress == onPhone.nasAddress && theirs.nasUsername == onPhone.nasUsername
+        val sameServer = theirs.hasNasOf(onPhone)
+        val canRun =
+            when (theirs.autoBackupDestination) {
+                BackupDestination.NAS -> sameServer
+                BackupDestination.LOCAL -> BackupManager.canUseDownloads
+                BackupDestination.GOOGLE_DRIVE, BackupDestination.ONEDRIVE, BackupDestination.BOX -> true
+            }
         return theirs.copy(
+            autoBackupEnabled = theirs.autoBackupEnabled && canRun,
             nasPassword = if (sameServer) onPhone.nasPassword else "",
             lastBackupTimestamp = onPhone.lastBackupTimestamp,
             lastBackupSuccess = onPhone.lastBackupSuccess,
@@ -480,6 +543,7 @@ class SettingsRepository(
     override suspend fun importAllSettingsEncrypted(
         content: String,
         password: String,
+        restoreQuickItems: suspend (QuickItems) -> Unit,
     ): ImportResult {
         val plain =
             if (com.ailauncher.app.security.PortableBackupCrypto
@@ -489,7 +553,7 @@ class SettingsRepository(
             } else {
                 content
             }
-        return importAllSettings(plain)
+        return importAllSettings(plain, restoreQuickItems)
     }
 
     /** Reset everything to defaults */

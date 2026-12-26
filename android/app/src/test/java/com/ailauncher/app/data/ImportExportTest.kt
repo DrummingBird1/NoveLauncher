@@ -7,6 +7,8 @@ import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.add
+import com.ailauncher.app.domain.models.BackupDestination
+import com.ailauncher.app.domain.models.BackupSchedule
 import com.ailauncher.app.domain.models.BackupSettings
 import com.ailauncher.app.domain.models.HiddenAppsSettings
 import com.ailauncher.app.domain.models.LauncherPage
@@ -16,12 +18,16 @@ import com.ailauncher.app.domain.models.PagesSettings
 import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.domain.repository.ImportResult
 import com.ailauncher.app.security.CredentialHash
+import com.ailauncher.app.security.PortableBackupCrypto
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -68,6 +74,54 @@ class ImportExportTest {
 
     private suspend fun security() = repo.securityFlow.first()
 
+    @Test fun `a password typed into the NAS address isn't in any backup`() =
+        runBlocking {
+            val inBackup =
+                mapOf(
+                    "https://me:s3cret@nas.example" to "https://nas.example",
+                    "https://me:s3/cr@et@nas.example" to "https://nas.example",
+                    "me:s3/cr@et@nas.example" to "nas.example",
+                    // Nothing secret in these: an "@" in the path is part of it.
+                    "https://nas.example:5006" to "https://nas.example:5006",
+                    "https://cloud.example/dav/files/me@mail.example" to "https://cloud.example/dav/files/me@mail.example",
+                )
+            inBackup.forEach { (typed, exported) ->
+                repo.saveBackup(BackupSettings(nasAddress = typed))
+                val file = Json.parseToJsonElement(repo.exportAllSettings()).jsonObject
+                assertEquals(
+                    exported,
+                    file
+                        .getValue("backup")
+                        .jsonObject
+                        .getValue("nasAddress")
+                        .jsonPrimitive.content,
+                )
+            }
+        }
+
+    @Test fun `a file can't start automatic backups to a server it names`() =
+        runBlocking {
+            val daily =
+                BackupSettings(autoBackupEnabled = true, schedule = BackupSchedule.DAILY, autoBackupDestination = BackupDestination.NAS)
+            repo.saveBackup(daily.copy(nasAddress = "https://theirs.example"))
+            val file = repo.exportAllSettings()
+            assertEquals(ImportResult.OK, repo.importAllSettings(file))
+            assertEquals("the same server as on the phone", BackupSchedule.DAILY, repo.backupFlow.first().activeSchedule)
+
+            repo.saveBackup(BackupSettings(nasAddress = "https://mine.example"))
+            assertEquals(ImportResult.OK, repo.importAllSettings(file))
+            assertEquals(BackupSchedule.MANUAL, repo.backupFlow.first().activeSchedule)
+        }
+
+    @Test
+    @Config(sdk = [28])
+    fun `a schedule to Downloads doesn't move to an Android that can't save there`() =
+        runBlocking {
+            repo.saveBackup(BackupSettings(autoBackupEnabled = true, schedule = BackupSchedule.DAILY))
+            assertEquals(ImportResult.OK, repo.importAllSettings(repo.exportAllSettings()))
+            assertEquals(BackupSchedule.MANUAL, repo.backupFlow.first().activeSchedule)
+        }
+
     @Test fun `a plain backup holds no code, and says that locks are missing`() =
         runBlocking {
             repo.saveSecurity(locked)
@@ -91,6 +145,22 @@ class ImportExportTest {
             assertEquals(SecuritySettings(), security())
             assertEquals(ImportResult.OK, repo.importAllSettingsEncrypted(content, "pw"))
             assertEquals(locked, security())
+        }
+
+    @Test fun `a code that opens nothing any more isn't in an encrypted backup either`() =
+        runBlocking {
+            val unused =
+                SecuritySettings(
+                    appLockMethod = LockMethod.FINGERPRINT,
+                    appLockPin = pin,
+                    launcherLockMethod = LockMethod.PASSWORD,
+                    launcherLockPassword = password,
+                )
+            repo.saveSecurity(unused)
+
+            val json = PortableBackupCrypto().decryptOrNull(repo.exportAllSettingsEncrypted("pw"), "pw")!!
+
+            listOf(pin, password).forEach { assertFalse("$it is in the backup", json.contains(it)) }
         }
 
     @Test fun `no backup opens or replaces a lock that is set here`() =

@@ -4,6 +4,7 @@ import android.graphics.drawable.Drawable
 import androidx.compose.runtime.Immutable
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.StoredLayouts
+import com.ailauncher.app.domain.notes.QuickItems
 import kotlinx.serialization.Serializable
 
 /*
@@ -113,4 +114,6 @@ data class UsageSnapshot(
     val locksLeftOut: Set<String> = emptySet(),
     // v20: null in backups made before layouts could be saved.
     val savedLayouts: StoredLayouts? = null,
+    // v20: from the database, not from DataStore. Empty in older backups.
+    val quickItems: QuickItems = QuickItems(),
 )

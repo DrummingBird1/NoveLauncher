@@ -148,10 +148,15 @@ fun LauncherRoot(
         if (homeRequest == null) return@LaunchedEffect
         showGlobalSearch = false
         viewModel.setHomeEditing(false)
-        if (homeRequest.animate && !reduceMotion) {
-            pagerState.animateScrollToPage(defaultIndex)
-        } else {
-            pagerState.scrollToPage(defaultIndex)
+        try {
+            if (homeRequest.animate && !reduceMotion) {
+                pagerState.animateScrollToPage(defaultIndex)
+            } else {
+                pagerState.scrollToPage(defaultIndex)
+            }
+        } finally {
+            // Done with it, or opening the launcher lock would go to the default page once more.
+            if (activity.homeRequest.value === homeRequest) activity.homeRequest.value = null
         }
     }
 

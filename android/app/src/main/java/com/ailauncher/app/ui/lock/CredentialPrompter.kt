@@ -36,6 +36,10 @@ class CredentialPrompter(
         val onCancelled: () -> Unit,
     )
 
+    private companion object {
+        val METHODS_WITH_CODE = setOf(LockMethod.PIN, LockMethod.PASSWORD, LockMethod.PATTERN)
+    }
+
     private var pending by mutableStateOf<Pending?>(null)
 
     val hasPhoneLock: Boolean get() = biometrics.hasPhoneLock()
@@ -84,11 +88,40 @@ class CredentialPrompter(
         }
     }
 
-    /** The system prompt with the phone's own lock allowed. */
+    /**
+     * Runs [action] once every lock that has a code was opened. A backup with a password takes the
+     * codes along, and whoever chose that password could then guess them without any waiting time.
+     * It takes the notes of the Personal Zone too, so that is asked for even if its code is lost.
+     */
+    fun beforeTakingCodes(action: () -> Unit) = takeCodes(emptySet(), action)
+
+    // [opened]: before Android 10 the phone's lock is a screen of its own, and Settings, which is
+    // left for it, forgets what was opened. Asking mayChange alone would start over each time.
+    private fun takeCodes(
+        opened: Set<LockScope>,
+        action: () -> Unit,
+    ) {
+        activity.lifecycleScope.launch {
+            val next = (LockScope.entries - opened).firstOrNull { it.goesIntoBackup() && !locks.mayChange(it) }
+            val message =
+                when (next) {
+                    null -> return@launch action()
+                    LockScope.APPS -> R.string.backup_confirm_apps
+                    LockScope.LAUNCHER -> R.string.backup_confirm_launcher
+                    LockScope.PERSONAL_ZONE -> R.string.backup_confirm_zone
+                }
+            beforeChange(next, message = message) { takeCodes(opened + next, action) }
+        }
+    }
+
+    private suspend fun LockScope.goesIntoBackup() = locks.methodOf(this) in METHODS_WITH_CODE || this == LockScope.PERSONAL_ZONE
+
+    /** The system prompt for the lock of [scope], with the phone's own lock allowed. */
     fun askPhoneLock(
+        scope: LockScope,
         @StringRes title: Int,
         onConfirmed: () -> Unit,
-    ) = askSystem(title, phoneLock = true, onConfirmed)
+    ) = askSystem(scope, title, phoneLock = true, onConfirmed)
 
     private fun ask(
         scope: LockScope,
@@ -104,7 +137,7 @@ class CredentialPrompter(
             }
 
             LockMethod.FINGERPRINT, LockMethod.FACE -> {
-                askSystem(R.string.auth_required_title, phoneLock, onConfirmed, onCancelled)
+                askSystem(scope, R.string.auth_required_title, phoneLock, onConfirmed, onCancelled)
             }
 
             LockMethod.PIN, LockMethod.PASSWORD, LockMethod.PATTERN -> {
@@ -114,6 +147,7 @@ class CredentialPrompter(
     }
 
     private fun askSystem(
+        scope: LockScope,
         @StringRes title: Int,
         phoneLock: Boolean,
         onConfirmed: () -> Unit,
@@ -131,7 +165,10 @@ class CredentialPrompter(
             subtitle = activity.getString(R.string.auth_required_subtitle),
             // The fingerprints were removed from the phone: its own lock is what is left.
             allowPhoneLock = phoneLock || !canUseBiometrics,
-            onSuccess = onConfirmed,
+            onSuccess = {
+                activity.lifecycleScope.launch { locks.forgetAttempts(scope) }
+                onConfirmed()
+            },
             onFailed = { message ->
                 message?.let { Toast.makeText(activity, it, Toast.LENGTH_SHORT).show() }
                 onCancelled()
@@ -142,7 +179,7 @@ class CredentialPrompter(
     @Composable
     fun Dialogs() {
         val asked = pending ?: return
-        val check = remember(asked) { CodeCheck({ locks.verify(asked.scope, it) }, locks::lockoutRemainingMs) }
+        val check = remember(asked) { CodeCheck({ locks.verify(asked.scope, it) }, { locks.lockoutRemainingMs(asked.scope) }) }
 
         fun close(then: () -> Unit) {
             pending = null
@@ -156,7 +193,7 @@ class CredentialPrompter(
             onDismiss = { close(asked.onCancelled) },
             onUsePhoneLock =
                 if (asked.phoneLock) {
-                    { askPhoneLock(R.string.auth_required_title) { close(asked.onConfirmed) } }
+                    { askPhoneLock(asked.scope, R.string.auth_required_title) { close(asked.onConfirmed) } }
                 } else {
                     null
                 },

@@ -29,7 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AddToHomeScreen
+import androidx.compose.material.icons.automirrored.rounded.AddToHomeScreen
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Edit
@@ -114,6 +114,7 @@ import com.ailauncher.app.ui.home.LayoutsDialog
 import com.ailauncher.app.ui.home.MIN_CELL_HEIGHT
 import com.ailauncher.app.ui.home.MissingItem
 import com.ailauncher.app.ui.home.SearchBlock
+import com.ailauncher.app.ui.home.SeenEffect
 import com.ailauncher.app.ui.home.ShortcutTile
 import com.ailauncher.app.ui.home.TakeDrops
 import com.ailauncher.app.ui.home.drawn
@@ -124,6 +125,7 @@ import com.ailauncher.app.ui.home.unlabelled
 import com.ailauncher.app.ui.launchApp
 import com.ailauncher.app.ui.location.DefaultCityNote
 import com.ailauncher.app.ui.location.rememberLocationPermission
+import com.ailauncher.app.ui.openLink
 import com.ailauncher.app.ui.theme.launcherFontFamily
 import com.ailauncher.app.ui.widgets.WidgetPickerDialog
 import com.ailauncher.app.ui.widgets.WidgetTarget
@@ -163,6 +165,7 @@ fun HomeScreen(
     val shabbatActive by viewModel.shabbatModeActive.collectAsStateWithLifecycle()
     val jewishDay by viewModel.jewishDay.collectAsStateWithLifecycle()
     val update by viewModel.update.collectAsState()
+    val currentPage by viewModel.currentPage.collectAsState()
     val context = LocalContext.current
     val homeApps = remember(appState.rankedApps, appState.profiles) { HomeApps(appState.rankedApps, viewModel.profileSerials()) }
 
@@ -383,6 +386,11 @@ fun HomeScreen(
                                 remember(appState.rankedApps, shabbatActive, item.spanX, rows) {
                                     viewModel.homeSuggestions(appState.rankedApps, shabbatActive, item.spanX * rows)
                                 }
+                            SeenEffect(
+                                packages = remember(suggested) { suggested.map { it.app.packageName } },
+                                onThisPage = currentPage.id == pageId && !editing,
+                                onSeen = viewModel::recordImpressions,
+                            )
                             val rowHeight = available / rows
                             val rowIcon = homeIconSize(maxWidth, rowHeight, appearance.iconSizeDp.dp, labelHeight, hideLabel)
                             Column(Modifier.fillMaxSize()) {
@@ -563,14 +571,7 @@ fun HomeScreen(
     ) {
         // v10: opt-in update check found a newer release.
         update?.let { info ->
-            UpdateBanner(info, onOpen = {
-                try {
-                    context.startActivity(
-                        Intent(Intent.ACTION_VIEW, android.net.Uri.parse(info.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
-                } catch (_: Exception) {
-                }
-            }, onDismiss = { viewModel.dismissUpdate() })
+            UpdateBanner(info, onOpen = { context.openLink(info.url) }, onDismiss = { viewModel.dismissUpdate() })
         }
 
         val current = layout
@@ -806,7 +807,7 @@ private fun HomeMenu(
                 Entry(Icons.Rounded.Search, R.string.action_search, onSearch)
                 if (!layoutLocked) {
                     Entry(Icons.Rounded.Edit, R.string.edit_home, onEdit)
-                    Entry(Icons.Rounded.AddToHomeScreen, R.string.add_apps, onAddApps)
+                    Entry(Icons.AutoMirrored.Rounded.AddToHomeScreen, R.string.add_apps, onAddApps)
                     Entry(Icons.Rounded.Widgets, R.string.action_widgets, onAddWidget)
                     Entry(Icons.Rounded.Dashboard, R.string.layouts_title, onLayouts)
                 }

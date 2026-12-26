@@ -42,7 +42,7 @@ NoveLauncher is a private Android launcher that organizes your home screen aroun
 
 🎨 Full Customization — 12 theme presets, Material You, custom colors, 16 fonts, 12 icon shapes, icon packs, clock styles and a live preview.
 
-📰 News Page — Built-in RSS with 12 sources (ynet, Google News, BBC, CNN and more) plus your own feeds.
+📰 News Page — Built-in RSS with 11 sources (ynet, Google News, BBC and more) plus your own feeds.
 
 🔒 Advanced Security — App lock with PIN, password, pattern, fingerprint or face authentication. Hidden private folder. Icon layout lock.
 
