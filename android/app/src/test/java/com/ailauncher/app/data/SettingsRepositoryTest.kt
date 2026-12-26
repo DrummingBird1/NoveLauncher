@@ -303,4 +303,25 @@ class SettingsRepositoryTest {
             assertEquals(ImportResult.OK, repo.importAllSettings(backup))
             assertEquals(grid, repo.homeLayoutFlow.first())
         }
+
+    @Test fun `replacing the grid keeps the old one, and it can come back`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            val other = HomeLayout(columns = 4)
+            repo.replaceHomeLayout { other }
+            assertEquals(other, repo.homeLayoutFlow.first())
+            assertEquals(listOf(grid), repo.keptHomesFlow.first().map { it.layout })
+
+            repo.replaceHomeLayout { grid }
+            assertEquals(grid, repo.homeLayoutFlow.first())
+            assertEquals(listOf(other, grid), repo.keptHomesFlow.first().map { it.layout })
+        }
+
+    @Test fun `an ordinary edit, or a replacement that changes nothing, keeps no copy`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            repo.editHomeLayout { it.remove(1) }
+            repo.replaceHomeLayout { it }
+            assertTrue(repo.keptHomesFlow.first().isEmpty())
+        }
 }

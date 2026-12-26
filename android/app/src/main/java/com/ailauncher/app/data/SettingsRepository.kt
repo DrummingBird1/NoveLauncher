@@ -9,6 +9,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.KeptHome
+import com.ailauncher.app.domain.home.keeping
 import com.ailauncher.app.domain.home.sanitized
 import com.ailauncher.app.domain.models.AdaptiveDisplaySettings
 import com.ailauncher.app.domain.models.AppearanceSettings
@@ -32,6 +34,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 
@@ -90,6 +93,9 @@ class SettingsRepository(
         private val K_HOME = stringPreferencesKey("home_layout")
         private val K_HOME_PREVIOUS = stringPreferencesKey("home_layout_previous")
         private val K_HOME_UNREADABLE = stringPreferencesKey("home_layout_unreadable")
+
+        // v20: screens replaced by a ready-made one. See KeptHome.
+        private val K_HOMES_KEPT = stringPreferencesKey("home_layouts_kept")
 
         /** In every backup any version has written. */
         private val EVERY_BACKUP_HAS = listOf("appearance", "pages")
@@ -199,15 +205,36 @@ class SettingsRepository(
         dataStore.edit { it.putHome(layout) }
     }
 
-    override suspend fun editHomeLayout(change: (HomeLayout) -> HomeLayout?) {
+    override suspend fun editHomeLayout(change: (HomeLayout) -> HomeLayout?) = editHomeLayout(keep = false, change)
+
+    private suspend fun editHomeLayout(
+        keep: Boolean,
+        change: (HomeLayout) -> HomeLayout?,
+    ) {
         dataStore.edit { prefs ->
             val stored = prefs[K_HOME] ?: return@edit
             // The same fallbacks as homeLayoutFlow, so an edit starts from what is shown.
             val current = decodeHome(stored) ?: decodeHome(prefs[K_HOME_PREVIOUS]) ?: HomeLayout()
             val next = change(current)
-            if (next != null && next != current) prefs.putHome(next)
+            if (next == null || next == current) return@edit
+            if (keep) {
+                val kept = decodeKeptHomes(prefs[K_HOMES_KEPT]).keeping(current, System.currentTimeMillis())
+                prefs[K_HOMES_KEPT] = json.encodeToString(ListSerializer(KeptHome.serializer()), kept)
+            }
+            prefs.putHome(next)
         }
     }
+
+    override val keptHomesFlow: Flow<List<KeptHome>> =
+        dataStore.data
+            .map { it[K_HOMES_KEPT] }
+            .distinctUntilChanged()
+            .map(::decodeKeptHomes)
+
+    override suspend fun replaceHomeLayout(change: (HomeLayout) -> HomeLayout) = editHomeLayout(keep = true, change)
+
+    private fun decodeKeptHomes(raw: String?): List<KeptHome> =
+        raw?.let { runCatching { json.decodeFromString(ListSerializer(KeptHome.serializer()), it) }.getOrNull() }.orEmpty()
 
     override suspend fun saveAppearance(s: AppearanceSettings) = save(K_APPEARANCE, s)
 
@@ -296,7 +323,7 @@ class SettingsRepository(
                 pages = decode(K_PAGES, PagesSettings(), PagesSettings.serializer()),
                 security = security,
                 backup = backup,
-                widgets = decode(K_WIDGETS, emptyList(), kotlinx.serialization.builtins.ListSerializer(WidgetSlot.serializer())),
+                widgets = decode(K_WIDGETS, emptyList(), ListSerializer(WidgetSlot.serializer())),
                 news = decode(K_NEWS, NewsSettings(), NewsSettings.serializer()),
                 hiddenApps = decode(K_HIDDEN, HiddenAppsSettings(), HiddenAppsSettings.serializer()),
                 smartControl = decode(K_SMART, SmartControlSettings(), SmartControlSettings.serializer()),
@@ -350,7 +377,7 @@ class SettingsRepository(
                 prefs[K_SECURITY] = encrypted(json.encodeToString(SecuritySettings.serializer(), security.first))
                 val backup = restoredBackup(s.backup, prefs[K_BACKUP]?.let(::decodeBackup) ?: BackupSettings())
                 prefs[K_BACKUP] = encrypted(json.encodeToString(BackupSettings.serializer(), backup))
-                putJson(K_WIDGETS, s.widgets, kotlinx.serialization.builtins.ListSerializer(WidgetSlot.serializer()))
+                putJson(K_WIDGETS, s.widgets, ListSerializer(WidgetSlot.serializer()))
                 putJson(K_NEWS, s.news, NewsSettings.serializer())
                 val zoneLocked = onPhone.methodOf(LockScope.PERSONAL_ZONE) != LockMethod.NONE
                 putJson(K_HIDDEN, if (zoneLocked) s.hiddenApps + storedHidden(prefs) else s.hiddenApps, HiddenAppsSettings.serializer())

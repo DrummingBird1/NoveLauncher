@@ -44,6 +44,7 @@ import com.ailauncher.app.domain.models.PagesSettings
 import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.security.AppLockManager
 import com.ailauncher.app.security.BiometricHelper
+import com.ailauncher.app.ui.home.templates.HomeTemplatesSection
 import com.ailauncher.app.ui.lock.AfterUnlock
 import com.ailauncher.app.ui.lock.CredentialPrompter
 import com.ailauncher.app.ui.lock.LauncherLockGate
@@ -168,6 +169,7 @@ enum class SettingsPage {
     ICON_PACKS,
     GESTURES,
     JEWISH_CALENDAR, // v10
+    HOME_TEMPLATES, // v20
 }
 
 /** v10: everything the settings pages need from Hilt, in one parameter. */
@@ -251,6 +253,7 @@ fun SettingsRoot(
                 SettingsPage.ICON_PACKS -> R.string.settings_icon_packs
                 SettingsPage.GESTURES -> R.string.settings_gestures
                 SettingsPage.JEWISH_CALENDAR -> R.string.settings_jewish_calendar
+                SettingsPage.HOME_TEMPLATES -> R.string.settings_home_templates
             },
         )
 
@@ -361,6 +364,10 @@ fun SettingsRoot(
 
                 SettingsPage.JEWISH_CALENDAR -> {
                     JewishCalendarSection(appearance, deps.jewishCalendar) { scope.launch { settingsRepo.saveAppearance(it) } }
+                }
+
+                SettingsPage.HOME_TEMPLATES -> {
+                    HomeTemplatesSection(layoutLocked = security.isLayoutLocked)
                 }
             }
         }

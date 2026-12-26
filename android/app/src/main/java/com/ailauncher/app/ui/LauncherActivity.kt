@@ -38,9 +38,9 @@ import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.security.AppLockManager
 import com.ailauncher.app.security.BiometricHelper
 import com.ailauncher.app.ui.home.blocks.appToUnlock
+import com.ailauncher.app.ui.home.templates.FirstRun
 import com.ailauncher.app.ui.lock.CredentialPrompter
 import com.ailauncher.app.ui.lock.LauncherLockGate
-import com.ailauncher.app.ui.screens.OnboardingScreen
 import com.ailauncher.app.ui.screens.WhatsNewDialog
 import com.ailauncher.app.ui.theme.AILauncherTheme
 import com.ailauncher.app.ui.widgets.WidgetHostController
@@ -141,7 +141,7 @@ class LauncherActivity : FragmentActivity() {
                         if (!settingsReady || lock == null) {
                             // Splash is still showing; draw nothing rather than defaults.
                         } else if (!onboarding.completed) {
-                            OnboardingScreen(onComplete = { vm.completeOnboarding() })
+                            FirstRun(onComplete = { vm.completeOnboarding() })
                         } else {
                             LauncherLockGate(lock, appLockManager, prompter) {
                                 LauncherRoot(viewModel = vm, activity = this@LauncherActivity)

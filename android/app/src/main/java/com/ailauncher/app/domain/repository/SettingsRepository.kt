@@ -1,6 +1,7 @@
 package com.ailauncher.app.domain.repository
 
 import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.KeptHome
 import com.ailauncher.app.domain.models.AdaptiveDisplaySettings
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.BackupSettings
@@ -52,6 +53,12 @@ interface SettingsRepository {
 
     /** v11: reads and writes the grid in one step. Null from [change], or no grid yet, writes nothing. */
     suspend fun editHomeLayout(change: (HomeLayout) -> HomeLayout?)
+
+    /** v20: home screens that [replaceHomeLayout] put aside, newest first. On this phone only, not in backups. */
+    val keptHomesFlow: Flow<List<KeptHome>>
+
+    /** v20: puts another screen in place of the one the user has, and keeps the old one in the same write. */
+    suspend fun replaceHomeLayout(change: (HomeLayout) -> HomeLayout)
 
     suspend fun saveAppearance(s: AppearanceSettings)
 

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v20: ready-made home screens, in the first run and in the settings. -->
+<resources>
+    <string name="settings_home_templates">شاشات رئيسية جاهزة</string>
+    <string name="settings_sub_home_templates">أربعة تنسيقات تُملأ بتطبيقاتك</string>
+    <string name="templates_title">كيف ستبدو الشاشة الرئيسية؟</string>
+    <string name="templates_desc">هذه معاينة بتطبيقاتك. يمكن تغيير كل شيء لاحقًا.</string>
+    <string name="templates_settings_desc">يحل الاختيار محل الصفحة الرئيسية والشريط السفلي. تبقى الصفحات الأخرى، وتُحفظ الشاشة الحالية لتتمكن من الرجوع إليها.</string>
+    <string name="template_standard">عادي</string>
+    <string name="template_standard_desc">الساعة والبحث والتطبيقات المقترحة. أضِف الباقي بنفسك.</string>
+    <string name="template_calm">هادئ</string>
+    <string name="template_calm_desc">ساعة كبيرة وبحث وبضعة تطبيقات. لا شيء غير ذلك.</string>
+    <string name="template_work">العمل</string>
+    <string name="template_work_desc">جدول اليوم أمامك، وتحته تطبيقات العمل.</string>
+    <string name="template_family">العائلة</string>
+    <string name="template_family_desc">الطقس والمواعيد وتطبيقات التواصل مع الأقارب، بأيقونات متباعدة.</string>
+    <string name="template_everything">كل شيء في المتناول</string>
+    <string name="template_everything_desc">كل المعلومات في شاشة واحدة، ومجلد لكل نوع من التطبيقات.</string>
+    <string name="template_preview">معاينة: %1$s</string>
+    <string name="templates_locked">التنسيق مقفل. يمكن إلغاء القفل من إعدادات الأمان.</string>
+    <string name="templates_apply">استخدام هذه الشاشة</string>
+    <string name="templates_kept">الشاشات السابقة</string>
+    <string name="templates_restore">استعادة</string>
+    <string name="templates_confirm_title">هل تريد استبدال الشاشة الرئيسية؟</string>
+    <string name="templates_confirm_text">ستُحفظ الشاشة الحالية ضمن \"الشاشات السابقة\" ويمكن استعادتها من هناك.</string>
+    <string name="templates_replace">استبدال</string>
+</resources>
