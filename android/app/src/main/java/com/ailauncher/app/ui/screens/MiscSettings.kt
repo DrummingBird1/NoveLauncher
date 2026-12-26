@@ -45,6 +45,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ailauncher.app.R
+import com.ailauncher.app.domain.models.AppInfo
+import com.ailauncher.app.domain.models.AppProfile
 import com.ailauncher.app.domain.models.HiddenAppsSettings
 import com.ailauncher.app.domain.models.NewsSettings
 import com.ailauncher.app.domain.models.NewsSource
@@ -215,6 +217,7 @@ fun NewsSourcesSection(
 @Composable
 fun HiddenAppsSection(
     hidden: HiddenAppsSettings,
+    installedApps: List<AppInfo>,
     onUpdate: (HiddenAppsSettings) -> Unit,
 ) {
     val context = LocalContext.current
@@ -233,6 +236,15 @@ fun HiddenAppsSection(
                     if (pkg == context.packageName) return@mapNotNull null
                     pkg to ri.loadLabel(pm).toString()
                 }.sortedBy { it.second.sortKey() }
+        }
+    // v20: hidden apps that are only in the work profile. They weren't listed, so there was no
+    // way to show them again. Private Space apps don't follow this list, and aren't named here.
+    val listed =
+        remember(apps, hidden, installedApps) {
+            val others = hidden.hiddenPackages + hidden.privateFolderPackages - apps.map { it.first }.toSet()
+            val otherApps =
+                installedApps.filter { it.packageName in others && it.profile != AppProfile.PRIVATE }.distinctBy { it.packageName }
+            (apps + otherApps.map { it.packageName to it.label }).sortedBy { it.second.sortKey() }
         }
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -256,7 +268,7 @@ fun HiddenAppsSection(
 
         item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
 
-        items(apps) { (pkg, label) ->
+        items(listed) { (pkg, label) ->
             val isHidden = pkg in hidden.hiddenPackages
             val isPrivate = pkg in hidden.privateFolderPackages
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {

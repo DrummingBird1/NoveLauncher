@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,9 +48,11 @@ import com.ailauncher.app.domain.home.ref
 import com.ailauncher.app.domain.models.AppProfile
 import com.ailauncher.app.domain.models.LockScope
 import com.ailauncher.app.domain.models.RankedApp
+import com.ailauncher.app.domain.models.canBeHidden
 import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.LocalAppLauncher
 import com.ailauncher.app.ui.findLauncherActivity
+import com.ailauncher.app.ui.sayNothingOpens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -72,6 +75,8 @@ fun AppActionsSheet(
     val appLauncher = LocalAppLauncher.current
     val app = target.app
     val security by viewModel.security.collectAsState()
+    val appState by viewModel.appState.collectAsState()
+    val canBeHidden = remember(app, appState.rankedApps) { app.canBeHidden(appState.rankedApps.map { it.app }) }
     val homeLayout by viewModel.homeLayout.collectAsState()
     val pinned = viewModel.dockItemFor(homeLayout, app) != null
     val dockFull = homeLayout?.freeSpot(HomeLayout.DOCK) == null
@@ -149,11 +154,14 @@ fun AppActionsSheet(
                     }
                 }
             }
-            ActionRow(Icons.Rounded.VisibilityOff, stringResource(R.string.action_hide_app)) {
-                viewModel.hideApp(app.packageName)
-                onDismiss()
+            if (canBeHidden) {
+                ActionRow(Icons.Rounded.VisibilityOff, stringResource(R.string.action_hide_app)) {
+                    viewModel.hideApp(app.packageName)
+                    onDismiss()
+                }
             }
-            if (app.profile != AppProfile.PRIVATE) {
+            // v20: the Personal Zone shows and opens personal copies only.
+            if (app.profile == AppProfile.PERSONAL) {
                 ActionRow(Icons.Rounded.Shield, stringResource(R.string.action_move_private)) {
                     viewModel.moveToPrivateFolder(app.packageName)
                     onDismiss()
@@ -171,12 +179,12 @@ fun AppActionsSheet(
                 onDismiss()
             }
             ActionRow(Icons.Rounded.Info, stringResource(R.string.action_app_info)) {
-                appLauncher.openAppInfo(app)
+                if (!appLauncher.openAppInfo(app)) context.sayNothingOpens()
                 onDismiss()
             }
             if (!app.isSystemApp && app.profile == AppProfile.PERSONAL) {
                 ActionRow(Icons.Rounded.Delete, stringResource(R.string.action_uninstall)) {
-                    appLauncher.requestUninstall(app)
+                    if (!appLauncher.requestUninstall(app)) context.sayNothingOpens()
                     onDismiss()
                 }
             }

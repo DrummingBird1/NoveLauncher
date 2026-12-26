@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -28,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.fragment.app.FragmentActivity
 import com.ailauncher.app.AppLocales
 import com.ailauncher.app.R
+import com.ailauncher.app.data.InstalledAppsRepository
 import com.ailauncher.app.data.JewishCalendarService
 import com.ailauncher.app.data.SettingsRepository
 import com.ailauncher.app.data.UsageStatsRepository
@@ -35,6 +37,7 @@ import com.ailauncher.app.data.backup.BackupManager
 import com.ailauncher.app.data.iconpack.IconPackManager
 import com.ailauncher.app.data.ml.SuggestionFeedbackRepository
 import com.ailauncher.app.data.update.UpdateChecker
+import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.BackupSettings
 import com.ailauncher.app.domain.models.HiddenAppsSettings
@@ -50,6 +53,7 @@ import com.ailauncher.app.ui.lock.LauncherLockGate
 import com.ailauncher.app.ui.theme.AILauncherTheme
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -88,6 +92,8 @@ class SettingsActivity : FragmentActivity() {
     @Inject lateinit var updateChecker: UpdateChecker
 
     @Inject lateinit var feedbackRepo: SuggestionFeedbackRepository
+
+    @Inject lateinit var installedAppsRepo: InstalledAppsRepository
 
     // Below Android 13 the in-app language is applied here, per Activity (Pitfall #12).
     override fun attachBaseContext(newBase: Context) {
@@ -134,6 +140,7 @@ class SettingsActivity : FragmentActivity() {
                             jewishCalendar,
                             updateChecker,
                             feedbackRepo,
+                            installedAppsRepo,
                         ),
                         initialPage = initialPage,
                         onBack = { finish() },
@@ -181,6 +188,7 @@ class SettingsDeps(
     val jewishCalendar: JewishCalendarService,
     val updateChecker: UpdateChecker,
     val feedbackRepo: SuggestionFeedbackRepository,
+    val installedAppsRepo: InstalledAppsRepository,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -335,7 +343,10 @@ fun SettingsRoot(
                         R.string.personal_zone_enter_pin,
                         onCancelled = { goUp() },
                     ) {
-                        HiddenAppsSection(hidden) { scope.launch { settingsRepo.saveHiddenApps(it) } }
+                        val installedApps by produceState(emptyList<AppInfo>()) {
+                            value = deps.installedAppsRepo.getInstalledApps(settingsRepo.appearanceFlow.first().iconPackPackage)
+                        }
+                        HiddenAppsSection(hidden, installedApps) { scope.launch { settingsRepo.saveHiddenApps(it) } }
                     }
                 }
 
