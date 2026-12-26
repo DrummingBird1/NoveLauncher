@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="drawer_sort">Sortieren</string>
+    <string name="drawer_sort_use">Nach Nutzung</string>
+    <string name="drawer_sort_name">Nach Name</string>
+    <string name="drawer_sort_installed">Nach Installationsdatum</string>
+    <string name="drawer_letters">Zum Buchstaben springen</string>
+    <string name="drawer_new_folder">Neuer Ordner</string>
+    <string name="drawer_folder_view">Ordneransicht</string>
+    <string name="drawer_automatic_folders">Automatische Ordner</string>
+    <string name="drawer_folder_options">Optionen für %1$s</string>
+    <string name="drawer_folder_move_earlier">%1$s weiter nach vorn</string>
+    <string name="drawer_folder_move_later">%1$s weiter nach hinten</string>
+    <string name="drawer_folder_delete">Ordner löschen</string>
+    <string name="drawer_folder_delete_body">Der Ordner %1$s wird gelöscht. Die Apps darin bleiben auf dem Gerät.</string>
+    <string name="drawer_no_folders">Hier gibt es keine Ordner. Du kannst einen neuen anlegen oder die automatischen anzeigen.</string>
+</resources>

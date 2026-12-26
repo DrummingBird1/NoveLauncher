@@ -170,11 +170,8 @@ class AppLauncher
                     LauncherApps
                         .ShortcutQuery()
                         .setPackage(app.packageName)
-                        .setQueryFlags(
-                            LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or
-                                LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or
-                                LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED,
-                        ).apply { if (app.activityName.isNotBlank()) setActivity(componentOf(app)) }
+                        .setQueryFlags(APP_SHORTCUTS)
+                        .apply { if (app.activityName.isNotBlank()) setActivity(componentOf(app)) }
                 (launcherApps.getShortcuts(query, user) ?: emptyList())
                     .filter { it.isEnabled }
                     .sortedWith(compareBy({ !it.isDeclaredInManifest }, { it.rank }))
@@ -184,6 +181,36 @@ class AppLauncher
                 Timber.w(e, "getShortcuts failed for %s", app.key)
                 emptyList()
             }
+        }
+
+        /**
+         * v20: the shortcuts of all these [apps], each with the app it belongs to, in the order of
+         * [apps]. One query per profile: asking app by app takes a few hundred calls to the system
+         * on a full phone. It answers for every app there, so what wasn't asked for is dropped here.
+         */
+        fun shortcutsOf(apps: List<AppInfo>): List<Pair<AppInfo, ShortcutInfo>> {
+            if (!hasShortcutAccess()) return emptyList()
+            val place = apps.withIndex().associate { (i, app) -> app.key to i }
+            return apps
+                .groupBy(::userOf)
+                .flatMap { (user, theirs) ->
+                    if (user == null) return@flatMap emptyList()
+                    val byPackage = theirs.groupBy { it.packageName }
+                    try {
+                        launcherApps
+                            .getShortcuts(LauncherApps.ShortcutQuery().setQueryFlags(APP_SHORTCUTS), user)
+                            .orEmpty()
+                            .filter { it.isEnabled }
+                            .mapNotNull { shortcut ->
+                                val owners = byPackage[shortcut.`package`] ?: return@mapNotNull null
+                                (owners.firstOrNull { it.activityName == shortcut.activity?.className } ?: owners.first()) to shortcut
+                            }
+                    } catch (e: Exception) {
+                        // A paused or locked profile refuses.
+                        Timber.w(e, "getShortcuts failed for a profile")
+                        emptyList()
+                    }
+                }.sortedBy { (app) -> place[app.key] }
         }
 
         fun shortcutIcon(shortcut: ShortcutInfo): Drawable? =
@@ -216,4 +243,11 @@ class AppLauncher
             } catch (_: Exception) {
                 false
             }
+
+        private companion object {
+            const val APP_SHORTCUTS =
+                LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or
+                    LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or
+                    LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED
+        }
     }

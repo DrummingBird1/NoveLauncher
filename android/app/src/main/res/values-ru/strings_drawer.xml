@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="drawer_sort">Сортировка</string>
+    <string name="drawer_sort_use">По использованию</string>
+    <string name="drawer_sort_name">По названию</string>
+    <string name="drawer_sort_installed">По дате установки</string>
+    <string name="drawer_letters">Переход к букве</string>
+    <string name="drawer_new_folder">Новая папка</string>
+    <string name="drawer_folder_view">Вид папок</string>
+    <string name="drawer_automatic_folders">Автоматические папки</string>
+    <string name="drawer_folder_options">Действия с папкой %1$s</string>
+    <string name="drawer_folder_move_earlier">Переместить %1$s ближе к началу</string>
+    <string name="drawer_folder_move_later">Переместить %1$s ближе к концу</string>
+    <string name="drawer_folder_delete">Удалить папку</string>
+    <string name="drawer_folder_delete_body">Папка %1$s будет удалена. Приложения из неё останутся на устройстве.</string>
+    <string name="drawer_no_folders">Здесь нет папок. Можно создать новую или показать автоматические.</string>
+</resources>
