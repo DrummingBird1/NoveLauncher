@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.withResumed
 import com.ailauncher.app.R
 import com.ailauncher.app.domain.models.LockMethod
@@ -61,12 +62,15 @@ fun LauncherLockGate(
         saved.SaveableStateProvider("open", content)
         return
     }
-    val check = remember(locks) { CodeCheck({ locks.verify(LockScope.LAUNCHER, it) }, locks::lockoutRemainingMs) }
+    // Read again on every resume: a phone lock may have been set or removed meanwhile.
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val hasPhoneLock = remember(lifecycleState) { prompter.hasPhoneLock }
+    val check = remember(locks) { CodeCheck({ locks.verify(LockScope.LAUNCHER, it) }, { locks.lockoutRemainingMs(LockScope.LAUNCHER) }) }
     LauncherLockScreen(
         method = method,
         check = check,
-        hasPhoneLock = prompter.hasPhoneLock,
-        onPhoneLock = { prompter.askPhoneLock(R.string.qs_tile_locked, locks::unlockLauncher) },
+        hasPhoneLock = hasPhoneLock,
+        onPhoneLock = { prompter.askPhoneLock(LockScope.LAUNCHER, R.string.qs_tile_locked, locks::unlockLauncher) },
         onUnlocked = locks::unlockLauncher,
     )
 }

@@ -53,7 +53,7 @@ class LauncherLockGateTest {
         every { locks.launcherLocked } returns locked
         every { locks.unlockLauncher() } answers { locked.value = false }
         coEvery { locks.verify(LockScope.LAUNCHER, any()) } answers { secondArg<String>() == "1357" }
-        coEvery { locks.lockoutRemainingMs() } answers { waitMs }
+        coEvery { locks.lockoutRemainingMs(LockScope.LAUNCHER) } answers { waitMs }
         every { prompter.hasPhoneLock } returns true
     }
 
@@ -113,7 +113,7 @@ class LauncherLockGateTest {
     @Test fun `the phone's own lock is offered only when there is one`() {
         show(LockMethod.PIN)
         composeRule.onNodeWithText(phoneLock).performClick()
-        verify { prompter.askPhoneLock(any(), any()) }
+        verify { prompter.askPhoneLock(LockScope.LAUNCHER, any(), any()) }
     }
 
     @Test fun `no phone lock, no such button`() {
@@ -126,7 +126,7 @@ class LauncherLockGateTest {
         show(LockMethod.FINGERPRINT)
         composeRule.waitForIdle()
 
-        verify(exactly = 1) { prompter.askPhoneLock(any(), any()) }
+        verify(exactly = 1) { prompter.askPhoneLock(LockScope.LAUNCHER, any(), any()) }
         composeRule.onNodeWithTag("code_field").assertDoesNotExist()
     }
 }
