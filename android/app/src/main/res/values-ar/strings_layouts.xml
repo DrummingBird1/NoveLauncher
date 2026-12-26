@@ -14,4 +14,8 @@
     <string name="layout_delete_title">هل تريد حذف %1$s؟</string>
     <string name="layout_delete_message">سيُحذف الترتيب المحفوظ في هذا التخطيط. تبقى التطبيقات نفسها على الهاتف.</string>
     <string name="layout_delete_confirm">حذف</string>
+    <string name="labels_section">الأسماء تحت الأيقونات</string>
+    <string name="labels_hide_home">إخفاء الأسماء في الشاشة الرئيسية</string>
+    <string name="labels_hide_dock">إخفاء الأسماء في الشريط السفلي</string>
+    <string name="labels_hide_folders">إخفاء الأسماء داخل المجلدات</string>
 </resources>

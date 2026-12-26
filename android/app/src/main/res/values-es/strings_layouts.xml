@@ -14,4 +14,8 @@
     <string name="layout_delete_title">¿Eliminar %1$s?</string>
     <string name="layout_delete_message">Se eliminará lo que hayas organizado en este diseño. Las apps seguirán en el teléfono.</string>
     <string name="layout_delete_confirm">Eliminar</string>
+    <string name="labels_section">Nombres bajo los iconos</string>
+    <string name="labels_hide_home">Ocultar los nombres en la pantalla de inicio</string>
+    <string name="labels_hide_dock">Ocultar los nombres en el dock</string>
+    <string name="labels_hide_folders">Ocultar los nombres dentro de las carpetas</string>
 </resources>

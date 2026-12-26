@@ -14,4 +14,8 @@
     <string name="layout_delete_title">Delete %1$s?</string>
     <string name="layout_delete_message">What was arranged in this layout will be deleted. The apps themselves stay on the phone.</string>
     <string name="layout_delete_confirm">Delete</string>
+    <string name="labels_section">Names under icons</string>
+    <string name="labels_hide_home">Hide names on the home screen</string>
+    <string name="labels_hide_dock">Hide names in the dock</string>
+    <string name="labels_hide_folders">Hide names inside folders</string>
 </resources>

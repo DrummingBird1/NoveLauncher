@@ -107,6 +107,7 @@ import com.ailauncher.app.ui.home.FolderDialog
 import com.ailauncher.app.ui.home.FolderSuggestionsDialog
 import com.ailauncher.app.ui.home.FolderTile
 import com.ailauncher.app.ui.home.GridSizeDialog
+import com.ailauncher.app.ui.home.HOME_LABEL_LINE
 import com.ailauncher.app.ui.home.HomeApps
 import com.ailauncher.app.ui.home.HomeDrag
 import com.ailauncher.app.ui.home.HomeGrid
@@ -116,7 +117,9 @@ import com.ailauncher.app.ui.home.MIN_CELL_HEIGHT
 import com.ailauncher.app.ui.home.MissingItem
 import com.ailauncher.app.ui.home.SearchBlock
 import com.ailauncher.app.ui.home.ShortcutTile
+import com.ailauncher.app.ui.home.homeIconSize
 import com.ailauncher.app.ui.home.scaleDownToFit
+import com.ailauncher.app.ui.home.unlabelled
 import com.ailauncher.app.ui.launchApp
 import com.ailauncher.app.ui.location.DefaultCityNote
 import com.ailauncher.app.ui.location.rememberLocationPermission
@@ -129,12 +132,6 @@ internal const val HOME_ROW_HEIGHT_DP = 80
 
 /** Below this height edit mode doesn't hold space open for an empty dock row. */
 private const val SHORT_SCREEN_DP = 500
-
-// A home label is one tight line, so that a short cell still has room for a real icon.
-private const val HOME_LABEL_LINE = 1.25f
-
-// The padding above and below a home icon and its label, and the gap between them.
-private val HOME_CELL_PADDING = 8.dp
 
 private val SUGGESTIONS_TITLE_HEIGHT = 24.dp
 
@@ -231,13 +228,14 @@ fun HomeScreen(
     @Composable
     fun AppIcon(
         app: RankedApp,
-        maxSize: Dp,
+        size: Dp,
+        hideLabel: Boolean,
         fromSuggestions: Boolean = false,
         onLaunch: () -> Unit = {},
     ) {
         HomeAppItem(
             rankedApp = app,
-            iconSizeDp = minOf(appearance.iconSizeDp.dp, maxSize).value.toInt(),
+            iconSizeDp = size.value.toInt(),
             fontSizeSp = appearance.fontSizeSp,
             iconShape = appearance.iconShape,
             font = appearance.appFont,
@@ -250,21 +248,25 @@ fun HomeScreen(
                 launchApp(context, app.app)
             },
             onLongClick = { longPressTarget = app },
+            showLabel = !hideLabel,
         )
     }
 
+    val labelHeight =
+        with(LocalDensity.current) { (maxOf(appearance.fontSizeSp, appearance.folderFontSizeSp) * HOME_LABEL_LINE).sp.toDp() }
+
     @Composable
-    fun Item(item: HomeItem) {
+    fun Item(
+        item: HomeItem,
+        hideLabel: Boolean,
+    ) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            // What's left of a cell for the icon once the label and padding are in.
-            val labelSize = maxOf(appearance.fontSizeSp, appearance.folderFontSizeSp)
-            val labelRoom = with(LocalDensity.current) { (labelSize * HOME_LABEL_LINE).sp.toDp() } + HOME_CELL_PADDING
-            val iconRoom = (minOf(maxWidth - 12.dp, maxHeight - labelRoom)).coerceAtLeast(24.dp)
+            val iconSize = homeIconSize(maxWidth, maxHeight, appearance.iconSizeDp.dp, labelHeight, hideLabel)
             when (val content = item.content) {
                 is HomeContent.App -> {
                     val app = homeApps.app(content)
                     if (app != null) {
-                        AppIcon(app, iconRoom)
+                        AppIcon(app, iconSize, hideLabel)
                     } else if (editing) {
                         MissingItem()
                     }
@@ -274,11 +276,12 @@ fun HomeScreen(
                     FolderTile(
                         name = content.name,
                         apps = homeApps.folder(content),
-                        iconSize = minOf(appearance.iconSizeDp.dp, iconRoom),
+                        iconSize = iconSize,
                         fontSizeSp = appearance.folderFontSizeSp,
                         font = appearance.folderFont,
                         onClick = { openFolder = item.id },
                         onLongClick = { if (!security.isLayoutLocked) viewModel.setHomeEditing(true) },
+                        showLabel = !hideLabel,
                     )
                 }
 
@@ -323,11 +326,12 @@ fun HomeScreen(
                     if (pkg !in hidden.hiddenPackages && pkg !in hidden.privateFolderPackages) {
                         ShortcutTile(
                             pin = content,
-                            iconSize = minOf(appearance.iconSizeDp.dp, iconRoom),
+                            iconSize = iconSize,
                             fontSizeSp = appearance.fontSizeSp,
                             font = appearance.appFont,
                             onClick = { context.findLauncherActivity()?.launchPinnedShortcut(content) },
                             onLongClick = { if (!security.isLayoutLocked) viewModel.setHomeEditing(true) },
+                            showLabel = !hideLabel,
                         )
                     } else if (editing) {
                         MissingItem()
@@ -366,7 +370,7 @@ fun HomeScreen(
                                     viewModel.homeSuggestions(appState.rankedApps, shabbatActive, item.spanX * rows)
                                 }
                             val rowHeight = available / rows
-                            val rowIcon = (rowHeight - labelRoom).coerceIn(24.dp, iconRoom)
+                            val rowIcon = homeIconSize(maxWidth, rowHeight, appearance.iconSizeDp.dp, labelHeight, hideLabel)
                             Column(Modifier.fillMaxSize()) {
                                 Text(
                                     stringResource(R.string.recommended_now),
@@ -378,7 +382,7 @@ fun HomeScreen(
                                     Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
                                         row.forEach { app ->
                                             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                                                AppIcon(app, rowIcon, fromSuggestions = true)
+                                                AppIcon(app, rowIcon, hideLabel, fromSuggestions = true)
                                             }
                                         }
                                         repeat(item.spanX - row.size) { Spacer(Modifier.weight(1f)) }
@@ -490,7 +494,10 @@ fun HomeScreen(
         }
 
     @Composable
-    fun Cell(item: HomeItem) {
+    fun Cell(
+        item: HomeItem,
+        hideLabel: Boolean,
+    ) {
         val current = layout ?: return
         EditableCell(
             editing = editing,
@@ -504,7 +511,7 @@ fun HomeScreen(
             label = if (editing) labelOf(item) else "",
             onNudge = { dx, dy -> viewModel.nudgeHomeItem(item.id, dx, dy) },
             folderTarget = folderTargetId == item.id,
-        ) { Item(item) }
+        ) { Item(item, hideLabel) }
     }
 
     val raised: (HomeItem) -> Modifier = { if (drag.id == it.id) Modifier.zIndex(1f) else Modifier }
@@ -629,7 +636,7 @@ fun HomeScreen(
                                 .testTag("home_grid"),
                         itemModifier = raised,
                         onPlaced = { gridCoordinates = it },
-                    ) { Cell(it) }
+                    ) { Cell(it, appearance.hideHomeLabels) }
                     if (dockRows > 0) {
                         val dockOutline = MaterialTheme.colorScheme.outlineVariant
                         HomeGrid(
@@ -645,7 +652,7 @@ fun HomeScreen(
                                     .then(if (editing) Modifier.border(1.dp, dockOutline, RoundedCornerShape(16.dp)) else Modifier),
                             itemModifier = raised,
                             onPlaced = { dockCoordinates = it },
-                        ) { Cell(it) }
+                        ) { Cell(it, appearance.hideDockLabels) }
                     }
                 }
             }
@@ -720,10 +727,9 @@ fun HomeScreen(
             onAddApps = { addingToFolder = folderItem.id },
             onDismiss = { openFolder = null },
         ) { app ->
-            AppIcon(app, 56.dp, onLaunch = {
-                openFolder =
-                    null
-            })
+            // A cell of the folder's grid is 72dp wide and as tall as it needs.
+            val size = homeIconSize(72.dp, Dp.Infinity, minOf(appearance.iconSizeDp, 56).dp, labelHeight, appearance.hideFolderLabels)
+            AppIcon(app, size, appearance.hideFolderLabels, onLaunch = { openFolder = null })
         }
     }
 
@@ -874,6 +880,7 @@ fun HomeAppItem(
     onLongClick: (() -> Unit)? = null,
     showScore: Boolean = true,
     compact: Boolean = false,
+    showLabel: Boolean = true,
 ) {
     val shape =
         when (iconShape) {
@@ -896,7 +903,8 @@ fun HomeAppItem(
         modifier =
             Modifier
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                .padding(horizontal = 4.dp, vertical = if (compact) 2.dp else 4.dp),
+                .padding(horizontal = 4.dp, vertical = if (compact) 2.dp else 4.dp)
+                .then(if (showLabel) Modifier else Modifier.unlabelled(rankedApp.app.label)),
     ) {
         val icon = rankedApp.app.icon
         // v9: hand off to the process-lifetime IconCache so page swipes and
@@ -908,7 +916,11 @@ fun HomeAppItem(
             }
         Box(Modifier.size(iconSizeDp.dp)) {
             if (bitmap != null) {
-                Image(bitmap = bitmap, contentDescription = rankedApp.app.label, modifier = Modifier.size(iconSizeDp.dp).clip(shape))
+                Image(
+                    bitmap = bitmap,
+                    contentDescription = rankedApp.app.label.takeIf { showLabel },
+                    modifier = Modifier.size(iconSizeDp.dp).clip(shape),
+                )
             } else {
                 Box(
                     Modifier.size(iconSizeDp.dp).clip(shape).background(MaterialTheme.colorScheme.surfaceVariant),
@@ -936,6 +948,7 @@ fun HomeAppItem(
                 }
             }
         }
+        if (!showLabel) return@Column
         Spacer(Modifier.height(if (compact) 2.dp else 4.dp))
         Text(
             rankedApp.app.label,

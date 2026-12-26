@@ -14,4 +14,8 @@
     <string name="layout_delete_title">%1$s löschen?</string>
     <string name="layout_delete_message">Die Anordnung in diesem Layout wird gelöscht. Die Apps selbst bleiben auf dem Handy.</string>
     <string name="layout_delete_confirm">Löschen</string>
+    <string name="labels_section">Namen unter den Symbolen</string>
+    <string name="labels_hide_home">Namen auf dem Startbildschirm ausblenden</string>
+    <string name="labels_hide_dock">Namen im Dock ausblenden</string>
+    <string name="labels_hide_folders">Namen in Ordnern ausblenden</string>
 </resources>

@@ -14,4 +14,8 @@
     <string name="layout_delete_title">Supprimer %1$s ?</string>
     <string name="layout_delete_message">L’agencement enregistré dans cette disposition sera supprimé. Les applis restent sur le téléphone.</string>
     <string name="layout_delete_confirm">Supprimer</string>
+    <string name="labels_section">Noms sous les icônes</string>
+    <string name="labels_hide_home">Masquer les noms sur l’écran d’accueil</string>
+    <string name="labels_hide_dock">Masquer les noms dans le dock</string>
+    <string name="labels_hide_folders">Masquer les noms dans les dossiers</string>
 </resources>

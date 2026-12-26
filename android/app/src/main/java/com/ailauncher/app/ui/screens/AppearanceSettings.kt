@@ -219,6 +219,23 @@ fun AppearanceSection(
             }
         }
 
+        item { SectionLabel(stringResource(R.string.labels_section)) }
+        item {
+            SwitchSetting(stringResource(R.string.labels_hide_home), appearance.hideHomeLabels) {
+                onUpdate(appearance.copy(hideHomeLabels = it))
+            }
+        }
+        item {
+            SwitchSetting(stringResource(R.string.labels_hide_dock), appearance.hideDockLabels) {
+                onUpdate(appearance.copy(hideDockLabels = it))
+            }
+        }
+        item {
+            SwitchSetting(stringResource(R.string.labels_hide_folders), appearance.hideFolderLabels) {
+                onUpdate(appearance.copy(hideFolderLabels = it))
+            }
+        }
+
         item { SectionLabel(stringResource(R.string.section_more_menus)) }
         val subMenus =
             listOf(

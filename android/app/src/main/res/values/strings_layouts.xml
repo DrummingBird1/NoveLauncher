@@ -14,4 +14,8 @@
     <string name="layout_delete_title">למחוק את %1$s?</string>
     <string name="layout_delete_message">הסידור שנשמר בפריסה הזאת יימחק. האפליקציות עצמן נשארות בטלפון.</string>
     <string name="layout_delete_confirm">מחיקה</string>
+    <string name="labels_section">שמות מתחת לסמלים</string>
+    <string name="labels_hide_home">הסתרת השמות במסך הבית</string>
+    <string name="labels_hide_dock">הסתרת השמות ב-Dock</string>
+    <string name="labels_hide_folders">הסתרת השמות בתוך תיקיות</string>
 </resources>

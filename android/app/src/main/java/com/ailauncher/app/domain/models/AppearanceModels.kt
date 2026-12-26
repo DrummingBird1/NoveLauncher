@@ -363,6 +363,10 @@ data class WallpaperSettings(
     val iconPackPackage: String = "",
     // v10: Hebrew date, holidays, Shabbat times and Shabbat mode on the home screen.
     val jewishCalendar: JewishCalendarSettings = JewishCalendarSettings(),
+    // v20: names under the icons on the grid pages, in the dock and inside an open folder.
+    val hideHomeLabels: Boolean = false,
+    val hideDockLabels: Boolean = false,
+    val hideFolderLabels: Boolean = false,
 )
 
 /**
