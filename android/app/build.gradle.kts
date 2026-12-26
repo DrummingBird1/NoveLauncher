@@ -54,7 +54,7 @@ android {
         // (Android 16) since 2026-08-31.
         targetSdk = 36
         versionCode = 16
-        versionName = "11.0.0"
+        versionName = "20.0.0"
         // v10: HiltTestApplication-based runner, so instrumented tests can drive
         // the real @AndroidEntryPoint LauncherActivity — see androidTest/HiltTestRunner.kt.
         testInstrumentationRunner = "com.ailauncher.app.HiltTestRunner"

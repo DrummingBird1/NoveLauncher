@@ -66,7 +66,7 @@ import kotlinx.coroutines.launch
 /**
  * v10: links point at the live website (the old ones went to novelauncher.app,
  * a domain that doesn't exist), the real app icon replaces the placeholder
- * "N", and the opt-in update check lives here.
+ * "H", and the opt-in update check lives here.
  */
 @Composable
 fun AboutSection(
@@ -100,11 +100,11 @@ fun AboutSection(
                         Modifier.size(72.dp).clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.primary),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text("N", fontSize = 32.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                        Text("H", fontSize = 32.sp, color = Color.White, fontWeight = FontWeight.Bold)
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                Text("NoveLauncher", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+                Text("Habayta", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
                 // v9: show the real build version instead of a hardcoded "1.0.0".
                 Text(
                     stringResource(R.string.about_version, com.ailauncher.app.BuildConfig.VERSION_NAME),

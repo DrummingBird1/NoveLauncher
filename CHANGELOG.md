@@ -1,11 +1,16 @@
 # Changelog
 
-All notable changes to NoveLauncher. Versions follow the app's
+All notable changes to Habayta. Versions follow the app's
 `versionName`; each one has a matching [GitHub Release](https://github.com/DrummingBird1/NoveLauncher/releases).
 
 ---
 
-## v11.0.0 — A home screen you arrange
+## v20.0.0 — Habayta: a home screen you arrange
+
+NoveLauncher is now called **Habayta**. It is the same app, so it updates over the old one and keeps everything on it. New backups go to `Downloads/Habayta`; the ones in `Downloads/NoveLauncher` stay listed and are never removed.
+
+- A backup with a password is no longer made when the saved locks can't be read; the app says so instead of leaving them out silently.
+- Restoring a backup made without a password keeps the home places, names and gestures of apps that have since left the Personal Zone, and apps you hid stay hidden. The message says when the Zone's apps aren't in the backup.
 *Not released yet · versionCode 16.*
 
 ### Added
@@ -116,7 +121,7 @@ All notable changes to NoveLauncher. Versions follow the app's
 - An app that was updated while the launcher was closed shows its new icon.
 - The long-press menu of an app scrolls, so its last actions can be reached on a
   small screen.
-- NoveLauncher no longer offers an empty widget of its own that only showed an
+- Habayta no longer offers an empty widget of its own that only showed an
   error.
 - A crash when nothing on the phone could open a link, a number or a settings
   screen. It says so now.

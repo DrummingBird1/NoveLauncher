@@ -112,7 +112,7 @@ internal fun Modifier.unlabelled(label: String): Modifier = widthIn(min = LABEL_
 
 internal val LABEL_WIDTH = 72.dp
 
-/** v11: a folder on the grid or in the dock: up to four of its icons and its name. */
+/** v20: a folder on the grid or in the dock: up to four of its icons and its name. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun FolderTile(
@@ -179,7 +179,7 @@ private fun MiniIcon(
     }
 }
 
-/** v11: a shortcut another app pinned. Its icon comes from the system, with the app's badge. */
+/** v20: a shortcut another app pinned. Its icon comes from the system, with the app's badge. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun ShortcutTile(
@@ -235,7 +235,7 @@ fun ShortcutTile(
 
 private const val SHORTCUT_ICON_PX = 192
 
-/** v11: the search bar block. Its trailing button is the way into the home menu. */
+/** v20: the search bar block. Its trailing button is the way into the home menu. */
 @Composable
 fun SearchBlock(
     onSearch: () -> Unit,

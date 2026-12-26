@@ -182,7 +182,7 @@ class LauncherViewModel
         val pagesSettings = settingsRepo.pagesFlow.stateIn(viewModelScope, SharingStarted.Eagerly, PagesSettings())
         val security = settingsRepo.securityFlow.stateIn(viewModelScope, SharingStarted.Eagerly, SecuritySettings())
 
-        /** v11: the home grid; null until loaded, or until [ensureHomeLayout] has built it. */
+        /** v20: the home grid; null until loaded, or until [ensureHomeLayout] has built it. */
         val homeLayout: StateFlow<HomeLayout?> = settingsRepo.homeLayoutFlow.stateIn(viewModelScope, SharingStarted.Eagerly, null)
         private val homeMutex = Mutex()
 
@@ -342,7 +342,7 @@ class LauncherViewModel
                     delay(CHANGES_PAUSE_MS) // v20: a night of updates is a few refreshes, not one for each app
                 }
             }
-            // v11: the home grid forgets uninstalled apps and deleted pages; v20: so do the drawer's folders.
+            // v20: the home grid forgets uninstalled apps and deleted pages; v20: so do the drawer's folders.
             viewModelScope.launch {
                 installedApps.removed.collect { (packageName, serial) ->
                     home.forgetApp(packageName, serial)
@@ -541,7 +541,7 @@ class LauncherViewModel
             }
         }
 
-        // ── v11: the home grid ─────────────────────────────────────────────
+        // ── v20: the home grid ─────────────────────────────────────────────
 
         /**
          * Builds the grid once, from the pre-11 widgets and dock (or from nothing on a
@@ -648,7 +648,7 @@ class LauncherViewModel
 
         private val _homeEditing = MutableStateFlow(false)
 
-        /** v11: edit mode of the grid pages, where items are dragged, resized and removed. */
+        /** v20: edit mode of the grid pages, where items are dragged, resized and removed. */
         val homeEditing: StateFlow<Boolean> = _homeEditing.asStateFlow()
 
         /** [onStored] runs after it, and not at all when nothing changed. */

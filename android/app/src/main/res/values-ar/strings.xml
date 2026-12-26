@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">NoveLauncher</string>
+    <string name="app_name">Habayta</string>
 
     <string name="whats_new_title">ما الجديد</string>
     <string-array name="whats_new_items">
@@ -177,15 +177,15 @@
     <string name="wallpaper_desc_daily">خلفية مختلفة لكل يوم من الأسبوع</string>
     <string name="wallpaper_desc_live">خلفية جهازك، ثابتة أو حية</string>
     <string name="about_version">الإصدار %1$s</string>
-    <string name="about_description">NoveLauncher هو مشغل أندرويد ذكي مدعوم بالذكاء الاصطناعي. يتعلم عاداتك في الاستخدام وينظم تطبيقاتك ومجلداتك وصفحاتك تلقائيًا لتجد دائمًا ما تحتاجه. كل المعالجة تتم على الجهاز — دون إرسال بيانات إلى خوادم خارجية.</string>
+    <string name="about_description">Habayta شاشة رئيسية لأندرويد ترتّبها كما تريد تمامًا وتتغيّر مع أوقات اليوم. تتعلّم أي التطبيقات مفيدة في كل ساعة وتقترحها. كل شيء يُحسب على الهاتف، ولا تغادره أي بيانات استخدام.</string>
     <string name="about_rate">قيّمنا على Google Play</string>
     <string name="about_support">ادعم المطور</string>
     <string name="about_patreon">ادعمنا على Patreon</string>
     <string name="about_contact">تواصل معنا</string>
     <string name="about_privacy">سياسة الخصوصية</string>
     <string name="about_terms">شروط الاستخدام</string>
-    <string name="about_copyright">© 2026 NoveLauncher. جميع الحقوق محفوظة.</string>
-    <string name="about_contact_email_subject">استفسار NoveLauncher</string>
+    <string name="about_copyright">© 2026 Habayta. جميع الحقوق محفوظة.</string>
+    <string name="about_contact_email_subject">استفسار Habayta</string>
 
     <string name="security_choose_apps">اختر التطبيقات للقفل</string>
     <string name="security_locked_count">%1$d مقفلة</string>
@@ -223,17 +223,17 @@
     <string name="no_backups">لا توجد نسخ احتياطية</string>
     <string name="restore_success">✓ تمت الاستعادة!</string>
 
-    <string name="onboarding_welcome_title">مرحبًا بك في NoveLauncher</string>
+    <string name="onboarding_welcome_title">مرحبًا بك في Habayta</string>
     <string name="onboarding_welcome_desc">مشغل ذكي يتعلم عاداتك ويرتب هاتفك لك باستخدام الذكاء الاصطناعي.\n\nكل شيء يعمل على الجهاز — خصوصيتك محمية.</string>
     <string name="onboarding_usage_title">إذن الاستخدام</string>
-    <string name="onboarding_usage_desc">لتعلم عاداتك، يحتاج NoveLauncher إلى الوصول إلى بيانات الاستخدام.\n\nاضغط أدناه للتمكين.</string>
+    <string name="onboarding_usage_desc">لتعلم عاداتك، يحتاج Habayta إلى الوصول إلى بيانات الاستخدام.\n\nاضغط أدناه للتمكين.</string>
     <string name="onboarding_usage_action">تمكين الإذن</string>
     <string name="onboarding_gestures_title">الإيماءات</string>
     <string name="onboarding_gestures_desc">• اسحب يمينًا/يسارًا بين الصفحات\n• اسحب لأعلى لقائمة التطبيقات\n• اضغط مطولًا على تطبيق للنقل أو الإخفاء\n• اضغط على الساعة للتحرير السريع</string>
     <string name="onboarding_personalize_title">تخصيص</string>
     <string name="onboarding_personalize_desc">في الإعدادات ستجد:\n• السمات والألوان\n• الخطوط وأشكال الأيقونات\n• الخلفيات والساعة\n• الأمان والقفل\n• النسخ الاحتياطي التلقائي\n\nكل شيء قابل للتغيير في أي وقت!</string>
     <string name="onboarding_default_title">تعيين كمشغل افتراضي</string>
-    <string name="onboarding_default_desc">حتى يظهر NoveLauncher في كل مرة تعود فيها إلى الشاشة الرئيسية، عيّنه كافتراضي.</string>
+    <string name="onboarding_default_desc">حتى يظهر Habayta في كل مرة تعود فيها إلى الشاشة الرئيسية، عيّنه كافتراضي.</string>
     <string name="onboarding_default_action">تعيين كافتراضي</string>
     <string name="action_skip">تخطّي</string>
     <string name="onboarding_start">هيا نبدأ!</string>
@@ -389,7 +389,7 @@
     <string name="backup_retention_label">عدد النسخ الاحتياطية للاحتفاظ بها</string>
     <string name="backup_retention_unlimited">غير محدود</string>
     <string name="backup_retention_count">آخر %1$d</string>
-    <string name="qs_tile_label">قفل NoveLauncher</string>
+    <string name="qs_tile_label">قفل Habayta</string>
     <string name="qs_tile_no_lock_configured">لم يتم إعداد قفل المشغّل في الإعدادات > الأمان</string>
     <string name="qs_tile_locked">تم قفل المشغّل</string>
     <string name="section_notifications">الإشعارات</string>
@@ -411,10 +411,10 @@
     <string name="drive_connected_as">متصل بحساب %1$s</string>
     <string name="drive_disconnect">قطع الاتصال</string>
     <string name="drive_connect_failed">تعذّر الاتصال بـ Google Drive: %1$s</string>
-    <string name="drive_scope_note">يمكن لـ NoveLauncher رؤية ملفات النسخ الاحتياطي التي ينشئها فقط — وليس بقية ملفات Drive.</string>
+    <string name="drive_scope_note">يمكن لـ Habayta رؤية ملفات النسخ الاحتياطي التي ينشئها فقط — وليس بقية ملفات Drive.</string>
     <string name="drive_restore_show">عرض النسخ الاحتياطية في Google Drive</string>
     <string name="drive_restore_loading">جارٍ التحميل من Google Drive…</string>
-    <string name="drive_restore_empty">لا توجد نسخ احتياطية لـ NoveLauncher في Google Drive</string>
+    <string name="drive_restore_empty">لا توجد نسخ احتياطية لـ Habayta في Google Drive</string>
     <string name="restore_downloading">جارٍ تنزيل النسخة الاحتياطية…</string>
     <string name="restore_password_title">نسخة احتياطية مشفّرة</string>
     <string name="restore_password_message">هذه النسخة الاحتياطية محمية بكلمة مرور. أدخل كلمة المرور التي أُنشئت بها.</string>
@@ -429,18 +429,18 @@
     <string name="restore_from_file">اختيار ملف نسخة احتياطية</string>
     <string name="restore_error_file">تعذّرت قراءة الملف، أو أنه ليس نسخة احتياطية من هذا المشغّل</string>
     <string name="restore_set_locks_again">✓ تمت الاستعادة. رموز القفل غير موجودة في هذه النسخة. اضبط الأقفال من جديد في صفحة الأمان.</string>
-    <string name="profile_toggle_failed">تعذّر تغيير الملف الشخصي — يجب تعيين NoveLauncher كتطبيق الشاشة الرئيسية الافتراضي</string>
+    <string name="profile_toggle_failed">تعذّر تغيير الملف الشخصي — يجب تعيين Habayta كتطبيق الشاشة الرئيسية الافتراضي</string>
     <string name="toast_app_not_found">تعذّر فتح التطبيق</string>
     <string name="gesture_lock_setup_title">إطفاء الشاشة بإيماءة</string>
-    <string name="gesture_lock_setup_body">لإطفاء الشاشة، يستخدم NoveLauncher خدمة إمكانية وصول اختيارية من Android. تنفّذ الخدمة ثلاثة إجراءات فقط — إطفاء الشاشة وفتح لوحة الإشعارات وفتح الإعدادات السريعة — وذلك فقط عند قيامك بإيماءة اخترتها لذلك. لا يمكنها قراءة محتوى الشاشة أو رؤية ما تكتبه أو جمع أي بيانات. يمكنك إيقافها في أي وقت من إعدادات إمكانية الوصول.</string>
+    <string name="gesture_lock_setup_body">لإطفاء الشاشة، يستخدم Habayta خدمة إمكانية وصول اختيارية من Android. تنفّذ الخدمة ثلاثة إجراءات فقط — إطفاء الشاشة وفتح لوحة الإشعارات وفتح الإعدادات السريعة — وذلك فقط عند قيامك بإيماءة اخترتها لذلك. لا يمكنها قراءة محتوى الشاشة أو رؤية ما تكتبه أو جمع أي بيانات. يمكنك إيقافها في أي وقت من إعدادات إمكانية الوصول.</string>
     <string name="gesture_lock_unsupported">يتطلب إطفاء الشاشة من المشغّل Android 9 أو أحدث.</string>
     <string name="gesture_lock_setup_open">فتح إعدادات إمكانية الوصول</string>
     <string name="gesture_helper_manage">الإدارة من إعدادات إمكانية الوصول</string>
     <string name="gesture_helper_status_on">مساعد إمكانية الوصول: مفعّل</string>
     <string name="gesture_helper_status_off">مساعد إمكانية الوصول: متوقف</string>
-    <string name="gesture_restricted_hint">إذا أظهر Android أن الإعداد مقيّد (شائع للتطبيقات المثبتة من خارج Google Play): افتح معلومات تطبيق NoveLauncher ← القائمة ⋮ ← السماح بالإعدادات المقيّدة، ثم حاول مجددًا.</string>
-    <string name="a11y_service_label">إيماءات NoveLauncher</string>
-    <string name="a11y_service_description">يتيح لـ NoveLauncher إطفاء الشاشة وفتح الإشعارات وفتح الإعدادات السريعة بإيماءات الشاشة الرئيسية التي تختارها. ينفّذ هذه الإجراءات الثلاثة فقط ولا يمكنه قراءة محتوى الشاشة أو ما تكتبه.</string>
+    <string name="gesture_restricted_hint">إذا أظهر Android أن الإعداد مقيّد (شائع للتطبيقات المثبتة من خارج Google Play): افتح معلومات تطبيق Habayta ← القائمة ⋮ ← السماح بالإعدادات المقيّدة، ثم حاول مجددًا.</string>
+    <string name="a11y_service_label">إيماءات Habayta</string>
+    <string name="a11y_service_description">يتيح لـ Habayta إطفاء الشاشة وفتح الإشعارات وفتح الإعدادات السريعة بإيماءات الشاشة الرئيسية التي تختارها. ينفّذ هذه الإجراءات الثلاثة فقط ولا يمكنه قراءة محتوى الشاشة أو ما تكتبه.</string>
     <string name="profile_work_app">تطبيق عمل</string>
     <string name="profile_private_app">في المساحة الخاصة</string>
     <string name="profile_clone_app">تطبيق مستنسخ</string>
@@ -510,7 +510,7 @@
     <string name="update_download">تنزيل</string>
     <string name="about_updates_section">التحديثات</string>
     <string name="about_check_updates_auto">التحقق من التحديثات تلقائيًا</string>
-    <string name="about_check_updates_note">متوقف افتراضيًا. عند تفعيله، يسأل NoveLauncher منصة GitHub عن أحدث إصدار مرة واحدة يوميًا على الأكثر — دون إرسال أي بيانات شخصية. مفيد إذا ثبّت ملف APK من خارج متجر التطبيقات.</string>
+    <string name="about_check_updates_note">متوقف افتراضيًا. عند تفعيله، يسأل Habayta منصة GitHub عن أحدث إصدار مرة واحدة يوميًا على الأكثر — دون إرسال أي بيانات شخصية. مفيد إذا ثبّت ملف APK من خارج متجر التطبيقات.</string>
     <string name="about_check_updates_now">التحقق الآن</string>
     <string name="about_up_to_date">لديك أحدث إصدار</string>
     <string name="about_website">الموقع الإلكتروني</string>
@@ -519,7 +519,7 @@
     <string name="action_resize_widget">تغيير حجم الأداة</string>
     <string name="search_copy_result">نسخ النتيجة</string>
     <string name="search_copied">تم نسخ %1$s</string>
-    <string name="stats_permission_needed">تتطلب إحصاءات الاستخدام والاقتراحات الأدق منح NoveLauncher إذن «الوصول إلى بيانات الاستخدام».</string>
+    <string name="stats_permission_needed">تتطلب إحصاءات الاستخدام والاقتراحات الأدق منح Habayta إذن «الوصول إلى بيانات الاستخدام».</string>
     <string name="stats_grant">منح الإذن</string>
     <string name="stats_reset_learning">إعادة تعيين ما تعلمته الاقتراحات</string>
     <string name="stats_reset_learning_done">تمت إعادة تعيين الاقتراحات</string>

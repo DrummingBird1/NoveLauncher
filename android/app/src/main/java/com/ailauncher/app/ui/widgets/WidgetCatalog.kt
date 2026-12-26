@@ -37,7 +37,7 @@ fun AppWidgetProviderInfo.gridSpan(
 }
 
 /**
- * v11: the widgets of the personal and work profiles, sorted by app. Private Space widgets
+ * v20: the widgets of the personal and work profiles, sorted by app. Private Space widgets
  * and those of [excluded] packages (hidden, or in the personal zone) are left out.
  */
 fun loadWidgetCatalog(

@@ -41,7 +41,7 @@ val EDITING_MIN_CELL_HEIGHT = 40.dp
 private val SCROLLING_CELL_HEIGHT = 80.dp
 
 /**
- * v11: a fixed [columns] × [rows] grid that draws each item over its cells, mirrored in
+ * v20: a fixed [columns] × [rows] grid that draws each item over its cells, mirrored in
  * right-to-left layouts. It fills the space it gets and doesn't scroll, except when cells
  * would get too short to use (landscape on a phone).
  */

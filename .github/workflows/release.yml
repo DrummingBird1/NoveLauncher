@@ -1,6 +1,6 @@
 # v9.3: release-on-tag workflow. Push a tag matching v*.*.* (e.g. v9.3.0) and
 # this builds the signed release APK and attaches it to a new draft GitHub
-# Release as NoveLauncher-X.Y.Z-release.apk.
+# Release as Habayta-X.Y.Z-release.apk.
 #
 # v10: APK only. Releases up to 10.0.0 also carried the .aab, which nobody can
 # install from GitHub (it's an upload format for Google Play), and whose v1
@@ -86,20 +86,20 @@ jobs:
           exit 1
 
       # Same file name as every earlier release, so links and store kits can
-      # rely on it: NoveLauncher-<version>-release.apk.
+      # rely on it: Habayta-<version>-release.apk.
       - name: Name the APK
-        run: cp app/build/outputs/apk/release/app-release.apk "app/build/outputs/apk/release/NoveLauncher-${GITHUB_REF_NAME#v}-release.apk"
+        run: cp app/build/outputs/apk/release/app-release.apk "app/build/outputs/apk/release/Habayta-${GITHUB_REF_NAME#v}-release.apk"
 
       - name: Checksum
         run: |
           cd app/build/outputs/apk/release
-          for f in NoveLauncher-*-release.apk; do sha256sum "$f" > "$f.sha256"; done
+          for f in Habayta-*-release.apk; do sha256sum "$f" > "$f.sha256"; done
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
           files: |
-            android/app/build/outputs/apk/release/NoveLauncher-*-release.apk
-            android/app/build/outputs/apk/release/NoveLauncher-*-release.apk.sha256
+            android/app/build/outputs/apk/release/Habayta-*-release.apk
+            android/app/build/outputs/apk/release/Habayta-*-release.apk.sha256
           generate_release_notes: true
           draft: true  # review before publishing — never auto-publish to users

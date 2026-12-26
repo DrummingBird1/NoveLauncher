@@ -77,7 +77,7 @@ class UpdateChecker
                         conn.connectTimeout = 8000
                         conn.readTimeout = 8000
                         conn.setRequestProperty("Accept", "application/vnd.github+json")
-                        conn.setRequestProperty("User-Agent", "NoveLauncher/${BuildConfig.VERSION_NAME}")
+                        conn.setRequestProperty("User-Agent", "Habayta/${BuildConfig.VERSION_NAME}")
                         if (conn.responseCode !in 200..299) return@withContext cached()
                         val body = conn.inputStream.bufferedReader().use { it.readText() }
                         val root = json.parseToJsonElement(body).jsonObject

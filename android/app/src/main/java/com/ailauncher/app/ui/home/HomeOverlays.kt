@@ -236,7 +236,7 @@ fun HomeOverlays(ui: HomeUi) {
     }
 }
 
-/** v11: what a long press on empty space offers. */
+/** v20: what a long press on empty space offers. */
 @Composable
 private fun HomeMenu(
     layoutLocked: Boolean,

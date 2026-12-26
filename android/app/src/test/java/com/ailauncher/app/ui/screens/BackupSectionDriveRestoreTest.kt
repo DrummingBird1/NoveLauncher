@@ -61,7 +61,7 @@ class BackupSectionDriveRestoreTest {
 
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
     private val envelope = "NVLBK1:c2FsdGl2Y2lwaGVydGV4dA=="
-    private val driveFile = DriveClient.DriveFile("b1", "novelauncher_backup_2026-10-17_09-00-00.json", 0L)
+    private val driveFile = DriveClient.DriveFile("b1", "habayta_backup_2026-10-17_09-00-00.json", 0L)
     private val backupManager = mockk<BackupManager>(relaxed = true)
 
     @Before

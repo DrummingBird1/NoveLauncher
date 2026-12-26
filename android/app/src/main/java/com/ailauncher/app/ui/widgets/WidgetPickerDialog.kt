@@ -56,7 +56,7 @@ import com.ailauncher.app.domain.models.ProfileState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** v11: the launcher's own widget list, grouped by app, with a preview and the size of each. */
+/** v20: the launcher's own widget list, grouped by app, with a preview and the size of each. */
 @Composable
 fun WidgetPickerDialog(
     profiles: List<ProfileState>,

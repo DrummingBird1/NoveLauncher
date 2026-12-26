@@ -3,7 +3,7 @@ package com.ailauncher.app.domain.home
 import com.ailauncher.app.domain.models.AppCategory
 
 /*
- * v11: a first set of folders for the user to edit. A table of well-known packages decides
+ * v20: a first set of folders for the user to edit. A table of well-known packages decides
  * first, since Android's own categories miss banking, transport, smart home and security
  * apps; the category is the fallback.
  */

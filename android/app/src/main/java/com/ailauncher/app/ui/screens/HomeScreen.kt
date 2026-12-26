@@ -89,7 +89,7 @@ internal fun homeRowsFor(configuration: Configuration): Int =
     (maxOf(configuration.screenHeightDp, configuration.screenWidthDp) - RESERVED_HEIGHT_DP) / HOME_ROW_HEIGHT_DP
 
 /**
- * v11: one grid page of the launcher (Home, or a page the user added): the stored items over
+ * v20: one grid page of the launcher (Home, or a page the user added): the stored items over
  * their cells. v20: the dock below them, [dockHeight] tall, is not the page's (see PagesWithDock).
  */
 @Composable

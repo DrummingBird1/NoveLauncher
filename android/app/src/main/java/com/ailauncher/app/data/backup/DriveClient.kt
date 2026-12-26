@@ -46,7 +46,7 @@ class DriveClient {
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    /** Id of the app's "NoveLauncher" folder in My Drive, created on first use. */
+    /** Id of the app's "Habayta" folder in My Drive, created on first use. */
     fun findOrCreateFolder(token: String): String {
         val q = "name = '$FOLDER_NAME' and mimeType = '$FOLDER_MIME' and trashed = false"
         val found = request(token, "GET", "/drive/v3/files?q=${enc(q)}&spaces=drive&pageSize=1&fields=${enc("files(id)")}")
@@ -86,7 +86,7 @@ class DriveClient {
         content: String,
         folderId: String?,
     ): DriveFile {
-        val boundary = "novelauncher-${UUID.randomUUID()}"
+        val boundary = "habayta-${UUID.randomUUID()}"
         val response =
             request(
                 token,
@@ -185,12 +185,12 @@ class DriveClient {
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
 
     companion object {
-        const val FOLDER_NAME = "NoveLauncher"
+        const val FOLDER_NAME = "Habayta"
         const val BACKUP_MIME = "application/json"
 
         // Drive's `name contains` matches name prefixes; BackupManager names
-        // every backup "novelauncher_backup_<date>.json".
-        private const val BACKUP_NAME_PREFIX = "novelauncher_backup"
+        // every backup "habayta_backup_<date>.json".
+        private const val BACKUP_NAME_PREFIX = "habayta_backup"
         private const val FOLDER_MIME = "application/vnd.google-apps.folder"
         private const val FILE_FIELDS = "id,name,modifiedTime"
         private const val LIST_PAGE_SIZE = 50

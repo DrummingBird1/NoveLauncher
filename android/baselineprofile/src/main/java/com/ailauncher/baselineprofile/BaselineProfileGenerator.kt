@@ -8,7 +8,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * v10: records which classes/methods NoveLauncher touches on its critical
+ * v10: records which classes/methods Habayta touches on its critical
  * path — cold start into the home screen, scrolling the app drawer, opening
  * search — so ART can compile them ahead of time on install. Output is committed
  * at app/src/main/generated/baselineProfiles/baseline-prof.txt and shipped via

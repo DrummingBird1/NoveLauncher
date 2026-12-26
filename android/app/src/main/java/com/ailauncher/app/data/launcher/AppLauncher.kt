@@ -42,7 +42,7 @@ class AppLauncher
         private fun componentOf(app: AppInfo) = ComponentName(app.packageName, app.activityName)
 
         /**
-         * v11: a shortcut on the home screen, or null once its app no longer offers it.
+         * v20: a shortcut on the home screen, or null once its app no longer offers it.
          * A restored layout's shortcuts are not pinned here, so the app's own lists are
          * searched too unless [pinnedOnly]. v20: also null when its profile is gone, not the
          * personal app's shortcut of the same name.
@@ -77,7 +77,7 @@ class AppLauncher
         }
 
         /**
-         * v11: tells the system which of an app's shortcuts are still on the home screen. That
+         * v20: tells the system which of an app's shortcuts are still on the home screen. That
          * replaces the whole list, so for a profile that is gone nothing may be sent: v20, the
          * personal app lost all of its pinned shortcuts with the last one of the work profile.
          */
