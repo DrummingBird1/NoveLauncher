@@ -62,7 +62,10 @@ class MomentsSettingsTest {
     @Test fun `a moment gets a layout of its own, and one that was deleted counts as none`() {
         settings = MomentSettings().switchedOn(emptySet()).let { all -> all.copy(moments = all.moments.filter { it.id == "work" }) }
         show()
-        composeRule.onNodeWithText("17:00", substring = true).performClick()
+        // The card's hours, however this phone writes them: 17:00 or 5:00 PM.
+        val hours = hasText(":00", substring = true)
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hours)
+        composeRule.onNode(hours).performClick()
         composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Office"))
         composeRule.onNodeWithText("Office").performClick()
         assertEquals("w", settings.moments.single().layoutId)
