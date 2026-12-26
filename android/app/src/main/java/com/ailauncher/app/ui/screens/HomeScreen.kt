@@ -113,6 +113,7 @@ import com.ailauncher.app.ui.home.HomeWidget
 import com.ailauncher.app.ui.home.MIN_CELL_HEIGHT
 import com.ailauncher.app.ui.home.MissingItem
 import com.ailauncher.app.ui.home.SearchBlock
+import com.ailauncher.app.ui.home.SeenEffect
 import com.ailauncher.app.ui.home.ShortcutTile
 import com.ailauncher.app.ui.home.scaleDownToFit
 import com.ailauncher.app.ui.launchApp
@@ -162,6 +163,7 @@ fun HomeScreen(
     val shabbatActive by viewModel.shabbatModeActive.collectAsStateWithLifecycle()
     val jewishDay by viewModel.jewishDay.collectAsStateWithLifecycle()
     val update by viewModel.update.collectAsState()
+    val currentPage by viewModel.currentPage.collectAsState()
     val context = LocalContext.current
     val homeApps = remember(appState.rankedApps, appState.profiles) { HomeApps(appState.rankedApps, viewModel.profileSerials()) }
 
@@ -361,6 +363,11 @@ fun HomeScreen(
                                 remember(appState.rankedApps, shabbatActive, item.spanX, rows) {
                                     viewModel.homeSuggestions(appState.rankedApps, shabbatActive, item.spanX * rows)
                                 }
+                            SeenEffect(
+                                packages = remember(suggested) { suggested.map { it.app.packageName } },
+                                onThisPage = currentPage.id == pageId && !editing,
+                                onSeen = viewModel::recordImpressions,
+                            )
                             val rowHeight = available / rows
                             val rowIcon = (rowHeight - labelRoom).coerceIn(24.dp, iconRoom)
                             Column(Modifier.fillMaxSize()) {

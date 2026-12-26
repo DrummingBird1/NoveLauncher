@@ -192,7 +192,6 @@ class LauncherActivity : FragmentActivity() {
             Timber.w(e, "widgetHost.startListening failed")
         }
         viewModel?.refresh()
-        viewModel?.recordHomeImpressions()
     }
 
     override fun onPause() {

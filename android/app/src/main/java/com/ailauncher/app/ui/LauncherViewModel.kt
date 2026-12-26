@@ -816,25 +816,15 @@ class LauncherViewModel
         private var lastImpressionAt = 0L
 
         /**
-         * Called when the home screen comes into view. Counts one impression per
-         * suggestion per visit (at most every 5 minutes, so bouncing in and out of
-         * an app doesn't count as ignoring everything on screen).
+         * Called when the suggestions come into view, with the packages on screen. Counts one
+         * impression per suggestion per visit (at most every 5 minutes, so bouncing in and out
+         * of an app doesn't count as ignoring everything on screen).
          */
-        fun recordHomeImpressions() {
+        fun recordImpressions(packages: List<String>) {
             val now = System.currentTimeMillis()
             if (now - lastImpressionAt < IMPRESSION_INTERVAL_MS) return
-            // As many as the grid's suggestion blocks have cells; none when there is no block.
-            val cells =
-                homeLayout.value
-                    ?.pages
-                    ?.values
-                    ?.flatten()
-                    ?.filter { it.content == HomeContent.Block(HomeBlock.SUGGESTIONS) }
-                    ?.maxOfOrNull { it.spanX * it.spanY } ?: 0
-            val shown = homeSuggestions(_appState.value.rankedApps, shabbatModeActive.value, cells)
-            if (shown.isEmpty()) return
             lastImpressionAt = now
-            viewModelScope.launch { feedback.recordImpressions(shown.map { it.app.packageName }, now) }
+            viewModelScope.launch { feedback.recordImpressions(packages, now) }
         }
 
         fun recordSuggestionTap(packageName: String) {

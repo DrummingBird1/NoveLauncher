@@ -136,12 +136,6 @@ interface NotificationDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: NotificationEntity)
 
-    @Query("UPDATE notification_tracking SET unreadCount = unreadCount + 1, lastNotificationTime = :time WHERE packageName = :pkg")
-    suspend fun incrementUnread(
-        pkg: String,
-        time: Long,
-    )
-
     @Query("UPDATE notification_tracking SET unreadCount = 0, lastOpenedTime = :time WHERE packageName = :pkg")
     suspend fun markOpened(
         pkg: String,
