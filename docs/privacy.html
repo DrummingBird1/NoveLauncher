@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Privacy Policy — NoveLauncher</title>
+    <title>Privacy Policy — Habayta</title>
     <style>
         :root {
             --primary: #7C7CFF;
@@ -97,38 +97,38 @@
         }
     </style>
 <link rel="icon" type="image/png" href="assets/icon-512.png">
-<meta name="description" content="Privacy policy for the NoveLauncher Android launcher — nothing is collected, usage data is processed on-device, and every network connection is listed.">
+<meta name="description" content="Privacy policy for the Habayta Android launcher (formerly NoveLauncher): what it reads on the phone, what it sends and where, and what you can decide.">
 </head>
 <body>
 <nav style="display:flex;align-items:center;gap:24px;max-width:760px;margin:0 auto;height:64px">
   <a href="index.html" style="font-weight:700;color:#E0E0E8;text-decoration:none;margin-right:auto">
-    <img src="assets/icon-512.png" alt="" style="width:30px;height:30px;border-radius:8px;vertical-align:middle;margin-right:8px">NoveLauncher</a>
+    <img src="assets/icon-512.png" alt="" style="width:30px;height:30px;border-radius:8px;vertical-align:middle;margin-right:8px">Habayta</a>
   <a href="index.html" style="color:#8888AA;font-size:.92rem;text-decoration:none">Home</a>
   <a href="terms.html" style="color:#8888AA;font-size:.92rem;text-decoration:none">Terms</a>
-  <a href="https://github.com/DrummingBird1/NoveLauncher" style="color:#8888AA;font-size:.92rem;text-decoration:none">GitHub</a>
+  <a href="https://github.com/DrummingBird1/Habayta" style="color:#8888AA;font-size:.92rem;text-decoration:none">GitHub</a>
 </nav>
 
     <div class="container">
-        <h1>Privacy Policy — NoveLauncher</h1>
+        <h1>Privacy Policy — Habayta</h1>
         <div class="meta">
             <strong>Effective date:</strong> April 25, 2026 &nbsp;·&nbsp;
             <strong>Last updated:</strong> December 26, 2026
         </div>
 
-        <p>NoveLauncher (&quot;we&quot;, &quot;our&quot;, or &quot;the app&quot;) is operated as a personal-use Android launcher application. This privacy policy explains what data the app accesses, how it is used, and your rights as a user.</p>
+        <p>Habayta (&quot;we&quot;, &quot;our&quot;, or &quot;the app&quot;) is an Android launcher. Until version 20.0 it was called NoveLauncher. This policy explains what data the app reads, what it does with it, and what you can decide.</p>
 
         <div class="tldr">
-            <strong>TL;DR</strong> — NoveLauncher has no servers and no accounts, and collects nothing about you. Your usage data is processed on your device. The app goes online only for weather, the news feeds you enable, backups you choose, and an update check you can turn on — every connection is listed in section 3.
+            <strong>In short:</strong> Habayta has no servers and no accounts, and we receive nothing about you. What it learns from your app use stays on your phone. If you allow location, your approximate location goes to the weather service. The app also goes online for the news sources that are turned on, a news site if you choose to show one, backups to your own NAS, and an update check you can turn on. Section 3 lists every connection.
         </div>
 
         <h2>1. Information the App Uses on Your Device</h2>
-        <p>To provide its functionality, NoveLauncher reads the following on your device. None of it is sent to us — we have no server to send it to.</p>
+        <p>Habayta reads the following on your phone. None of it is sent to us; we have no server to send it to.</p>
 
         <h3>1.1 App Usage Statistics</h3>
         <ul>
             <li><strong>What:</strong> Which apps you open, when, and for how long</li>
             <li><strong>Permission:</strong> <code>PACKAGE_USAGE_STATS</code> (&quot;Usage access&quot;, which you grant in Android settings)</li>
-            <li><strong>Why:</strong> To rank your apps, predict what you'll need next, and show the Statistics page</li>
+            <li><strong>Why:</strong> To put the apps you are likely to need first, to suggest apps that fit the time of day, and to show the Statistics page</li>
             <li><strong>Where it goes:</strong> Read from Android's usage-statistics service and processed on the device. The app keeps its own learning data — how often each suggestion was shown and how often you tapped it — in a local database. You can reset it from the Statistics page.</li>
             <li><strong>Sharing:</strong> Never transmitted anywhere</li>
         </ul>
@@ -136,16 +136,17 @@
         <h3>1.2 Installed Apps, Work Profile and Private Space</h3>
         <ul>
             <li><strong>What:</strong> Names, package IDs, icons and shortcuts of installed apps, including apps in a work profile, a cloned-apps profile, or Android 15's Private Space</li>
-            <li><strong>Permissions:</strong> <code>QUERY_ALL_PACKAGES</code>, <code>ACCESS_HIDDEN_PROFILES</code> (Private Space; only effective while NoveLauncher is your default home app)</li>
+            <li><strong>Permissions:</strong> <code>QUERY_ALL_PACKAGES</code>, <code>ACCESS_HIDDEN_PROFILES</code> (Private Space; only effective while Habayta is your default home app)</li>
             <li><strong>Why:</strong> To display and launch them. Private Space apps appear only in their own section and only while the space is unlocked; they are never used for suggestions.</li>
             <li><strong>Sharing:</strong> Never transmitted</li>
         </ul>
 
-        <h3>1.3 Notifications (Optional)</h3>
+        <h3>1.3 Notifications and Music (Optional)</h3>
         <ul>
-            <li><strong>What:</strong> Which app posted a notification and how many are active — NOT their content</li>
-            <li><strong>Permission:</strong> Notification access (<code>BIND_NOTIFICATION_LISTENER_SERVICE</code>), which you enable manually</li>
-            <li><strong>Why:</strong> To show unread badges on app icons</li>
+            <li><strong>What:</strong> Which app posted a notification, how many are active and when the latest one arrived. Not their title or text. If you add the Music block to the home screen, Android's notification access also lets the app read what is playing: the title, the artist, the cover picture and which app plays it</li>
+            <li><strong>Permission:</strong> Notification access (<code>BIND_NOTIFICATION_LISTENER_SERVICE</code>), which you turn on yourself in Android's settings</li>
+            <li><strong>Why:</strong> Unread badges on app icons, and the Music block with its buttons</li>
+            <li><strong>Where it goes:</strong> The counts are kept in the app's database on the phone. What is playing is read only for the block, and is not stored. A player that you hid or locked shows nothing there</li>
             <li><strong>Sharing:</strong> Never transmitted</li>
         </ul>
 
@@ -154,14 +155,14 @@
             <li><strong>What:</strong> The approximate location Android already has cached. The app never asks for a new location fix.</li>
             <li><strong>Permission:</strong> <code>ACCESS_COARSE_LOCATION</code></li>
             <li><strong>Why:</strong> Local weather, and the holiday, candle-lighting and Havdalah times of the Jewish calendar</li>
-            <li><strong>Sharing:</strong> The weather request sends the coordinates to Open-Meteo (see section 3). Jewish-calendar times are calculated on the device and never sent anywhere.</li>
-            <li><strong>Opt out:</strong> Don't grant the permission. Weather and calendar times then use a default city (Tel Aviv).</li>
+            <li><strong>Sharing:</strong> The weather request sends the approximate coordinates to Open-Meteo (see section 3). Jewish-calendar times are calculated on the phone and are never sent anywhere.</li>
+            <li><strong>Opt out:</strong> Don't allow location, or take the permission back in Android's settings. The app then asks for the weather in a default city (Tel Aviv), and uses that city for the calendar times.</li>
         </ul>
 
         <h3>1.5 Contacts (Optional)</h3>
         <ul>
             <li><strong>What:</strong> Contact names and phone numbers</li>
-            <li><strong>Permission:</strong> <code>READ_CONTACTS</code></li>
+            <li><strong>Permission:</strong> <code>READ_CONTACTS</code>. The app does not ask for it. Search shows contacts only if you allow Contacts for Habayta in Android's settings</li>
             <li><strong>Why:</strong> To include contacts in search results</li>
             <li><strong>Sharing:</strong> Never transmitted</li>
         </ul>
@@ -173,19 +174,19 @@
             <li><strong>Sharing:</strong> Handled entirely by Android system, never accessed by us</li>
         </ul>
 
-        <h3>1.7 Wallpaper Photos and App-Icon Pictures (Optional)</h3>
+        <h3>1.7 Pictures (Optional)</h3>
         <ul>
-            <li><strong>What:</strong> Only the images you pick in Android's photo picker, which gives the app access to that one image — not to the rest of your gallery</li>
-            <li><strong>Where it goes:</strong> A downscaled copy of a wallpaper is kept in the app's private storage, so it survives the original being moved or deleted. Of a picture you choose as an app's icon, only a small square copy is kept there, and it is deleted when no app uses it any more</li>
-            <li><strong>Sharing:</strong> Wallpapers are never transmitted, and are not included in settings exports or backups. App-icon pictures are included in the backups you make (see section 2) and are not sent anywhere else</li>
+            <li><strong>What:</strong> Only the pictures you pick, for a wallpaper or for an app's icon. Android's picker gives the app access to that one picture, not to the rest of your gallery</li>
+            <li><strong>Where it goes:</strong> A smaller copy is kept in the app's private storage. The copy of an icon picture is deleted when no app uses it any more</li>
+            <li><strong>Sharing:</strong> Never sent by the app. Pictures you chose as app icons are included in the backups you make; wallpaper pictures are not. Android's own backup may include both (see section 2)</li>
         </ul>
 
         <h3>1.8 Gestures Accessibility Service (Optional)</h3>
         <ul>
-            <li><strong>What it does:</strong> The &quot;NoveLauncher gestures&quot; service performs exactly two actions, and only when you make the gesture: turning the screen off (double-tap on the home screen) and opening the notification shade (swipe down)</li>
-            <li><strong>What it cannot do:</strong> It is declared without permission to retrieve window content, so it cannot read what is on your screen or what you type, and it collects no data</li>
-            <li><strong>Permission:</strong> <code>BIND_ACCESSIBILITY_SERVICE</code>. It stays off until you enable it yourself in Android's Accessibility settings, after an explanation in the app. Without it, swipe-down still works through Android's status-bar API (<code>EXPAND_STATUS_BAR</code>).</li>
-            <li><strong>Sharing:</strong> Nothing to share — it reads and stores nothing</li>
+            <li><strong>What it does:</strong> The &quot;Habayta gestures&quot; service uses Android's AccessibilityService API to perform exactly three actions, and only when you make a gesture that you set to do them: turning the screen off, opening the notification shade, and opening quick settings</li>
+            <li><strong>What it cannot do:</strong> It is declared without permission to read window content, so it cannot read what is on your screen or what you type. It collects, stores and shares no data</li>
+            <li><strong>Permission:</strong> <code>BIND_ACCESSIBILITY_SERVICE</code>. It stays off until you turn it on in Android's Accessibility settings, after an explanation in the app, and you can turn it off at any time. Without it, notifications and quick settings open through Android's status bar (<code>EXPAND_STATUS_BAR</code>), and the screen cannot be turned off with a gesture</li>
+            <li><strong>Sharing:</strong> Nothing to share</li>
         </ul>
 
         <h3>1.9 Headphones</h3>
@@ -195,38 +196,63 @@
             <li><strong>Sharing:</strong> Checked at the moment of ranking; not stored, never transmitted</li>
         </ul>
 
-        <h2>2. Optional Backups</h2>
-        <p>Backups are off unless you set them up. A backup contains your launcher settings as a JSON file — including the lists of locked and hidden apps and of the apps in your Personal Zone, the names and icon pictures you chose for apps, and the Personal Zone's notes and tasks. Wallpaper images are not included.</p>
-        <p>If you set a backup password, the file is encrypted with AES-256-GCM using a key derived from that password. Only such a backup holds lock codes: the ones in use, hashed (never plain text). A backup without a password can be read by anyone who has the file, so it leaves out every lock code, and if the Personal Zone has a PIN, also its notes and tasks and the names and icon pictures you chose for its apps.</p>
+        <h3>1.10 Calendar (Optional)</h3>
         <ul>
-            <li><strong>Local file:</strong> Saved to your device's Downloads folder, or to a file you choose. The app sends it nowhere; if you choose a place that belongs to a cloud app, that app may upload it.</li>
-            <li><strong>NAS / WebDAV:</strong> You provide your own server address. The file is sent to that address only, over HTTPS (plain HTTP is refused). The NAS password is stored encrypted on your device and is never included in exported files.</li>
-            <li><strong>Google Drive, OneDrive and Box</strong> are not available in the app. If a cloud destination is added later, this policy will describe it before the version that offers it ships.</li>
+            <li><strong>What:</strong> The title, time, place and colour of events in the calendars shown on your phone</li>
+            <li><strong>Permission:</strong> <code>READ_CALENDAR</code>. The app asks for it only when you add the Agenda block to the home screen or tap it. It never writes to the calendar</li>
+            <li><strong>Why:</strong> To show today's and tomorrow's events on the home screen</li>
+            <li><strong>Sharing:</strong> Read on the phone only; not stored by the app and never transmitted</li>
+        </ul>
+
+        <h3>1.11 Notes and Tasks</h3>
+        <ul>
+            <li><strong>What:</strong> What you write on the notes and tasks card of the Personal Zone</li>
+            <li><strong>Where it goes:</strong> Kept in the app's database on the phone, and included in the backups you make (section 2)</li>
+            <li><strong>Sharing:</strong> Never sent anywhere else</li>
+        </ul>
+
+        <h3>1.12 Home Screen Import (Optional)</h3>
+        <ul>
+            <li><strong>What:</strong> A Nova Launcher backup file that you pick, to bring its home screen over</li>
+            <li><strong>Where it goes:</strong> Read on the phone only: where apps, folders, shortcuts and widgets were, and their names. You see a preview first; what you accept becomes one of your saved layouts</li>
+            <li><strong>Sharing:</strong> Never transmitted</li>
+        </ul>
+
+        <h2>2. Optional Backups</h2>
+        <p>Backups are off unless you set them up. A backup is a file with your launcher settings: the home layouts, the lists of hidden and locked apps and of the apps in your Personal Zone, the news sources, names and pictures you gave to apps, your notes and tasks, and the address, folder and user name of your NAS. The NAS password and wallpaper pictures are never included.</p>
+        <p>If you set a backup password, the file is encrypted with AES-256-GCM, using a key made from that password. Only such a backup holds lock codes, and they are hashed, never plain text. A backup without a password can be read by anyone who has the file, so it leaves out every lock code, and if the Personal Zone has a PIN, also its notes and tasks and the names and pictures you chose for its apps. Automatic backups (daily, weekly or monthly) have no password.</p>
+        <ul>
+            <li><strong>On the phone:</strong> To Downloads/Habayta, or to a file you choose. The app sends it nowhere. If you choose a place that belongs to a cloud app, that app uploads it under its own policy.</li>
+            <li><strong>NAS / WebDAV:</strong> To the address you enter, over HTTPS only. The NAS password is stored encrypted on the phone.</li>
+            <li><strong>Google Drive, OneDrive and Box:</strong> Habayta has no backup of its own to any of them. If one is added later, this policy will describe it before the version that offers it is released.</li>
+            <li><strong>Android's own backup:</strong> If backup to your Google account is on in Android's settings, Android may include the launcher's settings, home layouts and chosen pictures in your personal device backup. Usage data, notification counts, notes and tasks are left out of it. Lock codes and NAS details in it are encrypted with a key that never leaves your phone. This backup is between you and Google, and you can turn it off in Android's settings.</li>
         </ul>
 
         <h2>3. Network Connections</h2>
-        <p>These are all the connections NoveLauncher itself makes:</p>
+        <p>These are all the connections Habayta itself makes:</p>
         <table>
             <tr><th>Service</th><th>When</th><th>Data sent</th></tr>
-            <tr><td>Open-Meteo<br><code>api.open-meteo.com</code></td><td>When the launcher starts and when you return to it, about every 30 minutes at most, while the clock with its weather line is on the home screen</td><td>Your approximate latitude/longitude if you granted location permission; otherwise the coordinates of the default city</td></tr>
-            <tr><td>RSS news feeds<br>(the publishers you enable)</td><td>When the News page loads. By default ynet, Walla and Google News Israel are enabled; you can change them and add your own feeds</td><td>No personal data — a standard request for the feed</td></tr>
+            <tr><td>Open-Meteo<br><code>api.open-meteo.com</code></td><td>When the launcher starts and when you return to it, about every 30 minutes at most, while the clock or the weather block is on the home screen</td><td>Your approximate latitude/longitude if you granted location permission; otherwise the coordinates of the default city</td></tr>
+            <tr><td>RSS news feeds<br>(the publishers that are turned on)</td><td>When the News page opens. ynet, Walla and Google News Israel are on by default; you can change them, add your own feeds, or turn the page off</td><td>No personal data — a standard request for the feed</td></tr>
+            <tr><td>A news site (opt-in)</td><td>Only if you set the News page to show a news site instead of headlines</td><td>The site opens inside the app as in a browser. It can use cookies and its own scripts, under its own policy</td></tr>
             <tr><td>Your NAS (opt-in)<br>the address you enter</td><td>When a backup to the NAS runs</td><td>Your backup file and the NAS username/password you entered, over HTTPS</td></tr>
             <tr><td>GitHub releases API (opt-in)<br><code>api.github.com</code></td><td>At most once a day while &quot;Check for updates automatically&quot; is on (off by default), or when you tap &quot;Check now&quot; in Settings → About</td><td>No personal data — the request names the app version in its User-Agent. The app only shows a link to the release; it never downloads or installs anything itself</td></tr>
         </table>
-        <p>Like any internet request, each of these reveals your IP address to the server it reaches; those services' own privacy policies govern what they do with it. Links you open — news articles, a web search, the website or store page from Settings → About — open in your browser or the relevant app, not in the launcher. Widgets on your home screen are drawn by the app that provides them, under that app's own policy.</p>
+        <p>Like any internet request, each of these reveals your IP address to the server it reaches; those services' own privacy policies govern what they do with it. Links you open (news articles, the website or store page from Settings → About) open in your browser or the relevant app. A web search from the launcher opens Google in your browser with what you typed, only when you tap that result. Widgets on your home screen are drawn by the app that provides them, under that app's own policy.</p>
         <p>Shipped builds contain no analytics, advertising or tracking SDKs. The source code includes an optional crash-reporting library, but no reporting endpoint is configured in any published build, so it is inactive and sends nothing.</p>
         <p><strong>This website.</strong> The project website (not the app) uses Cloudflare Web Analytics to count page visits. It sets no cookies. Cloudflare receives the standard details of each visit, such as the page address, the referrer and browser information, under its own privacy policy.</p>
 
         <h2>4. Data Retention</h2>
         <ul>
             <li>All data is stored locally on your device</li>
+            <li>The latest weather forecast is kept to show when there is no connection</li>
             <li>Reset what suggestions have learned from the Statistics page</li>
-            <li>Clear all data via Android Settings → Apps → NoveLauncher → Storage → Clear Storage</li>
+            <li>Clear all data via Android Settings → Apps → Habayta → Storage → Clear Storage</li>
             <li>Uninstalling removes everything on the device. Backup files you saved to your NAS stay there until you delete them</li>
         </ul>
 
         <h2>5. Children's Privacy</h2>
-        <p>NoveLauncher does not target children under 13. We do not knowingly collect any data from children.</p>
+        <p>Habayta does not target children under 13. We do not knowingly collect any data from children.</p>
 
         <h2>6. Your Rights (GDPR / CCPA)</h2>
         <p>Since we do not collect or store any data on servers of our own, there is nothing for us to provide, delete, or correct on your behalf. Data on your device is under your control, and so are any backup files on your own NAS.</p>
@@ -234,7 +260,7 @@
         <h2>7. Changes to This Policy</h2>
         <p>If this policy changes, we will update the &quot;Last updated&quot; date at the top. Material changes will be highlighted in the app's release notes.</p>
         <ul>
-            <li><strong>December 26, 2026:</strong> Covers what the next version adds — pictures you choose as app icons, which are part of backups (sections 1.7 and 2) — and says what a backup with a password and one without it hold: only the first has lock codes, and without a password, what is behind the Personal Zone's PIN is left out.</li>
+            <li><strong>December 26, 2026:</strong> For version 20.0. The app is now called Habayta. New: the Agenda block (calendar), the Music block, pictures for app icons, notes and tasks in backups, backup to a file you choose, import of a home screen from a file you pick, and a third action of the gestures service. Backups without a password no longer contain lock codes. Described for the first time: showing a news site inside the app, and Android's own backup.</li>
             <li><strong>December 14, 2026:</strong> The project website now counts page visits with Cloudflare Web Analytics (section 3). Nothing changes in the app.</li>
             <li><strong>October 17, 2026:</strong> Covers what NoveLauncher 10 adds — the optional update check, the gestures accessibility service, work profile and Private Space, wallpaper photos, the Jewish calendar's use of location, and the headphones ranking hint. Every network connection is now listed in section 3. Google Drive, OneDrive and Box, which this version does not offer, are not described.</li>
         </ul>
@@ -244,11 +270,11 @@
         <a href="mailto:solvaris2@gmail.com">solvaris2@gmail.com</a></p>
 
         <hr style="border-color: rgba(255,255,255,0.1); margin: 32px 0;">
-        <p style="color: var(--muted); font-size: 0.9em;">By using NoveLauncher, you confirm that you have read and understood this privacy policy.</p>
+        <p style="color: var(--muted); font-size: 0.9em;">By using Habayta, you confirm that you have read and understood this privacy policy.</p>
     </div>
 <footer style="max-width:760px;margin:32px auto 0;color:#8888AA;font-size:.87em;text-align:center">
-  <a href="index.html" style="color:#8888AA;margin:0 8px">Home</a>·<a href="terms.html" style="color:#8888AA;margin:0 8px">Terms</a>·<a href="https://github.com/DrummingBird1/NoveLauncher" style="color:#8888AA;margin:0 8px">GitHub</a>
-  <p style="margin-top:10px">&copy; 2026 NoveLauncher</p>
+  <a href="index.html" style="color:#8888AA;margin:0 8px">Home</a>·<a href="terms.html" style="color:#8888AA;margin:0 8px">Terms</a>·<a href="https://github.com/DrummingBird1/Habayta" style="color:#8888AA;margin:0 8px">GitHub</a>
+  <p style="margin-top:10px">&copy; 2026 Habayta</p>
 </footer>
 
 <!-- Cloudflare Web Analytics (no cookies). Disclosed in privacy.html. -->
