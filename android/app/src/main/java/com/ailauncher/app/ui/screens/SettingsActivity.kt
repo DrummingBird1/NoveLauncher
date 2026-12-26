@@ -49,12 +49,14 @@ import com.ailauncher.app.domain.models.LockScope
 import com.ailauncher.app.domain.models.NewsSettings
 import com.ailauncher.app.domain.models.PagesSettings
 import com.ailauncher.app.domain.models.SecuritySettings
+import com.ailauncher.app.domain.models.SmartControlSettings
 import com.ailauncher.app.domain.models.appStyle
 import com.ailauncher.app.domain.ranking.Weekend
 import com.ailauncher.app.security.AppLockManager
 import com.ailauncher.app.security.BiometricHelper
 import com.ailauncher.app.ui.LocalReduceMotion
 import com.ailauncher.app.ui.home.HomeByTime
+import com.ailauncher.app.ui.home.templates.HomeTemplatesSection
 import com.ailauncher.app.ui.lock.AfterUnlock
 import com.ailauncher.app.ui.lock.CredentialPrompter
 import com.ailauncher.app.ui.lock.LauncherLockGate
@@ -134,11 +136,10 @@ class SettingsActivity : FragmentActivity() {
                 SettingsPage.MAIN
             }
         setContent {
-            val appearance by settingsRepo.appearanceFlow.collectAsState(initial = AppearanceSettings())
             val security by settingsRepo.securityFlow.collectAsState(initial = null)
-            AILauncherTheme(appearance = appearance) {
+            SettingsTheme(settingsRepo) {
                 // Settings open from a shortcut too, past the home screen and its lock.
-                val launcherLock = security?.methodOf(LockScope.LAUNCHER) ?: return@AILauncherTheme
+                val launcherLock = security?.methodOf(LockScope.LAUNCHER) ?: return@SettingsTheme
                 LauncherLockGate(launcherLock, appLockManager, prompter) {
                     SettingsRoot(
                         SettingsDeps(
@@ -168,6 +169,19 @@ class SettingsActivity : FragmentActivity() {
     }
 }
 
+/** The user's look, and v20: "reduce motion", for everything in the settings. */
+@Composable
+internal fun SettingsTheme(
+    settingsRepo: SettingsRepository,
+    content: @Composable () -> Unit,
+) {
+    val appearance by settingsRepo.appearanceFlow.collectAsState(initial = AppearanceSettings())
+    val smartControl by settingsRepo.smartControlFlow.collectAsState(initial = SmartControlSettings())
+    AILauncherTheme(appearance = appearance) {
+        CompositionLocalProvider(LocalReduceMotion provides smartControl.reduceMotion, content = content)
+    }
+}
+
 enum class SettingsPage {
     MAIN,
     APPEARANCE,
@@ -187,6 +201,7 @@ enum class SettingsPage {
     ICON_PACKS,
     GESTURES,
     JEWISH_CALENDAR, // v10
+    HOME_TEMPLATES, // v20
     MOMENTS, // v20
 }
 
@@ -285,6 +300,7 @@ private fun SettingsPages(
                 SettingsPage.ICON_PACKS -> R.string.settings_icon_packs
                 SettingsPage.GESTURES -> R.string.settings_gestures
                 SettingsPage.JEWISH_CALENDAR -> R.string.settings_jewish_calendar
+                SettingsPage.HOME_TEMPLATES -> R.string.settings_home_templates
                 SettingsPage.MOMENTS -> R.string.moments_title
             },
         )
@@ -411,6 +427,10 @@ private fun SettingsPages(
 
                 SettingsPage.JEWISH_CALENDAR -> {
                     JewishCalendarSection(appearance, deps.jewishCalendar) { scope.launch { settingsRepo.saveAppearance(it) } }
+                }
+
+                SettingsPage.HOME_TEMPLATES -> {
+                    HomeTemplatesSection(layoutLocked = security.isLayoutLocked)
                 }
 
                 SettingsPage.MOMENTS -> {

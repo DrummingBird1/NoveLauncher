@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v20: the information blocks on the home screen (battery, music, weather, agenda). -->
+<resources>
+    <string name="block_battery">Akku</string>
+    <string name="block_music">Musik</string>
+    <string name="block_weather">Wetter</string>
+    <string name="block_agenda">Termine</string>
+    <string name="block_app_hidden">Diese App ist ausgeblendet oder im privaten Ordner und lässt sich deshalb nicht von hier öffnen.</string>
+    <string name="battery_full">Voll geladen</string>
+    <string name="battery_full_in_hours">Voll in %1$d Std. %2$d Min.</string>
+    <string name="battery_full_in_minutes">Voll in %1$d Min.</string>
+    <string name="battery_charging">Wird geladen</string>
+    <string name="battery_low">Akku schwach</string>
+    <string name="battery_on_battery">Lädt nicht</string>
+    <string name="music_needs_access">Tippen und Benachrichtigungszugriff erlauben, um den Titel zu sehen.</string>
+    <string name="music_silence">Keine Wiedergabe</string>
+    <string name="music_previous">Vorheriger Titel</string>
+    <string name="music_next">Nächster Titel</string>
+    <string name="music_play">Wiedergabe</string>
+    <string name="music_pause">Pause</string>
+    <string name="weather_high_low">↑%1$s ↓%2$s</string>
+    <string name="weather_updated">Aktualisiert: %1$s</string>
+    <string name="weather_unavailable">Gerade keine Vorhersage. Sie erscheint, sobald eine Verbindung besteht.</string>
+    <string name="weather_no_location">Der Standort des Telefons ist gerade nicht bekannt, daher wird das Wetter von Tel Aviv angezeigt.</string>
+    <string name="weather_location_settings">Standorteinstellungen</string>
+    <string name="agenda_needs_access">Tippen und Kalender erlauben, um heute und morgen zu sehen.</string>
+    <string name="agenda_needs_settings">Kein Kalenderzugriff. Tippen öffnet die Systemeinstellungen.</string>
+    <string name="agenda_private">Termine ausgeblendet: Die Kalender-App ist gesperrt oder ausgeblendet.</string>
+    <string name="agenda_empty">Heute und morgen keine Termine</string>
+    <string name="agenda_today">Heute</string>
+    <string name="agenda_tomorrow">Morgen</string>
+    <string name="agenda_all_day">Ganztägig</string>
+    <string name="agenda_until">Bis %1$s</string>
+    <string name="agenda_untitled">Termin ohne Titel</string>
+    <plurals name="agenda_events">
+        <item quantity="one">%1$d Termin heute und morgen</item>
+        <item quantity="other">%1$d Termine heute und morgen</item>
+    </plurals>
+    <plurals name="agenda_more">
+        <item quantity="one">und %1$d weiterer</item>
+        <item quantity="other">und %1$d weitere</item>
+    </plurals>
+</resources>

@@ -12,6 +12,7 @@
         <exclude domain="sharedpref" path="secure_lock_prefs.xml" />
         <exclude domain="sharedpref" path="secure_lock_prefs_fallback.xml" />
         <exclude domain="sharedpref" path="location_permission.xml" />
+        <exclude domain="sharedpref" path="calendar_permission.xml" />
         <exclude domain="file" path="datastore/corrupt" />
         <exclude domain="database" path="launcher.db" />
         <exclude domain="database" path="launcher.db-journal" />
@@ -24,6 +25,7 @@
         <exclude domain="sharedpref" path="secure_lock_prefs.xml" />
         <exclude domain="sharedpref" path="secure_lock_prefs_fallback.xml" />
         <exclude domain="sharedpref" path="location_permission.xml" />
+        <exclude domain="sharedpref" path="calendar_permission.xml" />
         <exclude domain="file" path="datastore/corrupt" />
         <exclude domain="database" path="launcher.db" />
         <exclude domain="database" path="launcher.db-journal" />

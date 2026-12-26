@@ -117,12 +117,16 @@ fun EditBar(
     }
 }
 
-private val HomeBlock.label: Int
+internal val HomeBlock.label: Int
     get() =
         when (this) {
             HomeBlock.CLOCK -> R.string.block_clock
             HomeBlock.SEARCH -> R.string.action_search
             HomeBlock.SUGGESTIONS -> R.string.recommended_now
+            HomeBlock.BATTERY -> R.string.block_battery
+            HomeBlock.MUSIC -> R.string.block_music
+            HomeBlock.WEATHER -> R.string.block_weather
+            HomeBlock.AGENDA -> R.string.block_agenda
         }
 
 /** Tick several apps and put them on the home screen at once. Private Space apps are left out. */
