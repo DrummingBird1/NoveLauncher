@@ -207,7 +207,7 @@ fun NoPhoneLockWarning(
 ) = AlertDialog(
     onDismissRequest = onDismiss,
     title = { Text(stringResource(R.string.lock_no_phone_lock_title)) },
-    text = { Text(stringResource(R.string.lock_no_phone_lock_message)) },
+    text = { Text(stringResource(R.string.lock_no_phone_lock_message), Modifier.verticalScroll(rememberScrollState())) },
     confirmButton = { TextButton(onClick = onContinue) { Text(stringResource(R.string.action_continue)) } },
     dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
 )

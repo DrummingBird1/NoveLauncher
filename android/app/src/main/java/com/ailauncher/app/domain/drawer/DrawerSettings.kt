@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import com.ailauncher.app.R
 import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.distinctApps
+import com.ailauncher.app.domain.home.putBack
 import kotlinx.serialization.Serializable
 
 /** v20: the order of the list of all apps. */
@@ -86,7 +87,8 @@ fun DrawerSettings.withZoneOf(
         folders =
             folders.map { folder ->
                 val same = here.folders.firstOrNull { it.id == folder.id && it.name == folder.name }
-                folder.add(same?.apps.orEmpty().filter { it.packageName in zone })
+                val before = same?.apps.orEmpty()
+                folder.copy(apps = folder.apps.putBack(before.filter { it.packageName in zone }, before))
             },
     )
 

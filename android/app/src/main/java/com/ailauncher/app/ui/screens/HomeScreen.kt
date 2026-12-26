@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -75,6 +76,7 @@ import com.ailauncher.app.ui.home.menuForScreenReader
 import com.ailauncher.app.ui.home.rememberHomeLook
 import com.ailauncher.app.ui.home.unlabelled
 import com.ailauncher.app.ui.openLink
+import com.ailauncher.app.ui.sideInsets
 import com.ailauncher.app.ui.theme.launcherFontFamily
 import com.ailauncher.app.ui.widgets.WidgetTarget
 
@@ -150,6 +152,7 @@ fun HomeScreen(
         Modifier
             .fillMaxSize()
             .statusBarsPadding()
+            .windowInsetsPadding(sideInsets())
             .then(if (bottomInset) Modifier.navigationBarsPadding() else Modifier)
             .homeEmptySpace(ui.touch, blocked = ui::isBusy) { open.menu = true }
             .then(if (needsMenuButton && hasEmptyCell) Modifier.menuForScreenReader(menuLabel) { open.menu = true } else Modifier),

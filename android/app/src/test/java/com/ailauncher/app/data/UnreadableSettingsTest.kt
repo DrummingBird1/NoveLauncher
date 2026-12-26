@@ -3,24 +3,31 @@ package com.ailauncher.app.data
 import android.app.Application
 import android.app.KeyguardManager
 import android.content.Context
+import android.net.Uri
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.test.core.app.ApplicationProvider
+import com.ailauncher.app.R
+import com.ailauncher.app.data.backup.BackupManager
+import com.ailauncher.app.data.db.QuickItemsDao
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.BackupSchedule
 import com.ailauncher.app.domain.models.BackupSettings
+import com.ailauncher.app.domain.models.HiddenAppsSettings
 import com.ailauncher.app.domain.models.LOST_CODE
 import com.ailauncher.app.domain.models.LockMethod
 import com.ailauncher.app.domain.models.LockScope
 import com.ailauncher.app.domain.models.SecuritySettings
+import com.ailauncher.app.domain.notes.QuickItems
 import com.ailauncher.app.domain.repository.ImportResult
 import com.ailauncher.app.security.AppLockManager
 import com.ailauncher.app.security.CredentialHash
 import com.ailauncher.app.security.KeystoreUnavailableException
 import com.ailauncher.app.security.SecureCrypto
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -156,6 +163,38 @@ class UnreadableSettingsTest {
 
             assertEquals(locked, repo(slow).securityFlow.first())
         }
+
+    @Test fun `a backup made while the keystore is silent still keeps the zone to itself`() =
+        runBlocking {
+            repo(working).saveSecurity(locked)
+            repo(working).saveHiddenApps(HiddenAppsSettings(privateFolderPackages = setOf("org.diary")))
+            phoneLock(false)
+
+            suspend fun check() {
+                val file = repo(down).exportAllSettings()
+                assertFalse(file.contains("org.diary"))
+                assertTrue(LockScope.PERSONAL_ZONE.name in file)
+                assertTrue(repo(down).isZoneLockedForBackup())
+            }
+            check()
+            store.edit { it.remove(stringSetPreferencesKey("locked_scopes")) }
+            check()
+
+            repo(working).saveSecurity(SecuritySettings())
+            assertFalse("no lock was ever noted", repo(down).isZoneLockedForBackup())
+        }
+
+    @Test fun `a backup with a password is not made while the codes it should hold can't be read`() =
+        runBlocking {
+            repo(working).saveSecurity(locked)
+            for (secure in listOf(true, false)) {
+                phoneLock(secure)
+                val result = BackupManager(context, repo(down), noNotes).backupTo(Uri.parse("content://files/mine.json"), "pw")
+                assertEquals(BackupManager.BackupResult.Error(context.getString(R.string.backup_error_locks_unreadable)), result)
+            }
+        }
+
+    private val noNotes = mockk<QuickItemsDao> { coEvery { forBackup() } returns QuickItems() }
 
     @Test fun `reading works again once the keystore does`() =
         runBlocking {

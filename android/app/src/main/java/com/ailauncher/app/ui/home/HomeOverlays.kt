@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -70,8 +71,10 @@ fun HomeOverlays(ui: HomeUi) {
         }
     }
 
-    // Home pressed closes whatever is open over the grid.
-    LaunchedEffect(look.homeRequest) { if (look.homeRequest != null) open.closeAll() }
+    // Home pressed closes whatever is open over the grid. A press from before this was made is an
+    // old one, and the app menu that came back with the page stays.
+    val oldRequest = remember { look.homeRequest }
+    LaunchedEffect(look.homeRequest) { if (look.homeRequest != null && look.homeRequest !== oldRequest) open.closeAll() }
     LaunchedEffect(look.editing) { if (!look.editing) open.stack = null }
     LayoutChangeEffect(
         ui.viewModel.homeLayouts
@@ -207,7 +210,7 @@ fun HomeOverlays(ui: HomeUi) {
             onDismissRequest = { open.clockSettings = false },
             title = { Text(stringResource(R.string.clock_settings_title)) },
             text = {
-                Column {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
                     SliderSetting(
                         stringResource(R.string.label_size),
                         clock.fontSize.toFloat(),

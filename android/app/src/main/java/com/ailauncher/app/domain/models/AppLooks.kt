@@ -74,8 +74,15 @@ data class AppLooks(
         userSerial: Long,
     ) = copy(looks = looks.filterNot { it.app.packageName == packageName && it.app.userSerial == userSerial })
 
-    /** All but those of [packages], in every profile. */
-    fun withoutPackages(packages: Set<String>) = copy(looks = looks.filterNot { it.app.packageName in packages })
+    /** All but those of [packages], in every profile, and without the icons that are from one of them. */
+    fun withoutPackages(packages: Set<String>) =
+        copy(
+            looks =
+                looks
+                    .filterNot { it.app.packageName in packages }
+                    .map { if (it.iconPack in packages) it.withOriginalIcon() else it }
+                    .filter { it.name.isNotEmpty() || it.hasIcon },
+        )
 
     /** For looks from a backup, which anyone may have written: names as [AppLook.named] would have saved them. */
     fun sanitized() = copy(looks = looks.map { it.copy(name = AppLook.tidy(it.name)) }.filter { it.name.isNotEmpty() || it.hasIcon })

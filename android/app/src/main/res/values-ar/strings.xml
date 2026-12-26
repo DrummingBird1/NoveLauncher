@@ -384,7 +384,7 @@
     <string name="backup_nas_password_label">كلمة المرور (اختياري)</string>
     <string name="backup_encryption_section">التشفير</string>
     <string name="backup_password_label">كلمة مرور النسخ الاحتياطي (اختياري)</string>
-    <string name="backup_password_hint">إذا تم إدخالها، سيتم تشفير ملف النسخ الاحتياطي. ستحتاج إلى نفس كلمة المرور لاستعادته. بدون كلمة مرور، لا تُحفظ رموز القفل في النسخة.</string>
+    <string name="backup_password_hint">إذا تم إدخالها، سيتم تشفير ملف النسخ الاحتياطي. ستحتاج إلى نفس كلمة المرور لاستعادته. بدون كلمة مرور، لا تُحفظ رموز القفل في النسخة. وإذا كان للمنطقة الشخصية رمز PIN، فلن تُذكر تطبيقاتها في النسخة أيضًا.</string>
     <string name="backup_local_retention_section">الاحتفاظ بالنسخ الاحتياطية المحلية</string>
     <string name="backup_retention_label">عدد النسخ الاحتياطية للاحتفاظ بها</string>
     <string name="backup_retention_unlimited">غير محدود</string>

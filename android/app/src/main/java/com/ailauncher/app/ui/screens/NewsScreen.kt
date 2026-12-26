@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -56,6 +57,7 @@ import com.ailauncher.app.domain.models.NewsSettings
 import com.ailauncher.app.domain.models.NewsSource
 import com.ailauncher.app.ui.launchApp
 import com.ailauncher.app.ui.openLink
+import com.ailauncher.app.ui.sideInsets
 import kotlinx.coroutines.launch
 
 /** For as long as the process lives, so that leaving the page and coming back doesn't load everything again. */
@@ -112,7 +114,7 @@ private fun EmbeddedNewsApp(
             }
         }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().windowInsetsPadding(sideInsets())) {
         // Top bar with switch option
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -197,7 +199,13 @@ private fun RssFeedView(
 
     LaunchedEffect(newsSettings) { load() }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 16.dp)) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .windowInsetsPadding(sideInsets())
+            .padding(horizontal = 16.dp),
+    ) {
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Row(verticalAlignment = Alignment.CenterVertically) {

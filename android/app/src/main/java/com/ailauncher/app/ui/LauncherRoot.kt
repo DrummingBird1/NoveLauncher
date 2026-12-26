@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -288,7 +290,10 @@ fun LockGestureSetupDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.gesture_lock_setup_title)) },
         text = {
-            Text(stringResource(if (supported) R.string.gesture_lock_setup_body else R.string.gesture_lock_unsupported))
+            Text(
+                stringResource(if (supported) R.string.gesture_lock_setup_body else R.string.gesture_lock_unsupported),
+                Modifier.verticalScroll(rememberScrollState()),
+            )
         },
         confirmButton = {
             if (supported) {

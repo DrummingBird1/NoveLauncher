@@ -384,7 +384,7 @@
     <string name="backup_nas_password_label">Contraseña (opcional)</string>
     <string name="backup_encryption_section">Cifrado</string>
     <string name="backup_password_label">Contraseña de copia de seguridad (opcional)</string>
-    <string name="backup_password_hint">Si se establece, el archivo de copia se cifrará. Necesitarás la misma contraseña para restaurarlo. Sin contraseña, la copia no incluye los códigos de bloqueo.</string>
+    <string name="backup_password_hint">Si se establece, el archivo de copia se cifrará. Necesitarás la misma contraseña para restaurarlo. Sin contraseña, la copia no incluye los códigos de bloqueo. Si la zona personal tiene un PIN, tampoco se mencionan sus aplicaciones.</string>
     <string name="backup_local_retention_section">Retención de copias locales</string>
     <string name="backup_retention_label">Copias a conservar</string>
     <string name="backup_retention_unlimited">Ilimitado</string>

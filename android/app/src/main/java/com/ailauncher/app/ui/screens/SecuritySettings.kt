@@ -17,11 +17,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Info
@@ -387,7 +389,7 @@ fun PinDialog(
         properties = HIDDEN_FROM_SCREENSHOTS,
         title = { Text(stringResource(if (step == 1) R.string.dialog_set_pin else R.string.dialog_confirm_pin)) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 error?.let {
                     Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
                     Spacer(Modifier.height(8.dp))
@@ -441,7 +443,7 @@ fun PasswordDialog(
         properties = HIDDEN_FROM_SCREENSHOTS,
         title = { Text(stringResource(if (step == 1) R.string.dialog_set_password else R.string.dialog_confirm_password)) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 error?.let {
                     Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
                     Spacer(Modifier.height(8.dp))
@@ -496,7 +498,8 @@ fun PatternDialog(
         properties = HIDDEN_FROM_SCREENSHOTS,
         title = { Text(title) },
         text = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            // v20: on a phone held sideways the dots alone are taller than the room there is.
+            Column(Modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     message,
                     fontSize = 13.sp,
