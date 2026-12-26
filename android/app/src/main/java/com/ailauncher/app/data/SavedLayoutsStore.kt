@@ -30,7 +30,8 @@ internal class SavedLayoutsStore(
     ): HomeLayouts {
         val stored = stored(prefs) ?: return HomeLayouts(main)
         val saved = stored.layouts.mapNotNull { entry -> decode(entry)?.let { NamedLayout(entry.id, entry.name, it) } }.distinctBy { it.id }
-        return HomeLayouts(main, saved, stored.activeId.takeIf { id -> saved.any { it.id == id } } ?: HomeLayouts.MAIN)
+        val activeId = stored.activeId.takeIf { id -> saved.any { it.id == id } } ?: HomeLayouts.MAIN
+        return HomeLayouts(main, saved, activeId, stored.byMoment)
     }
 
     /** Whether something is kept here that this version can't read. */
@@ -51,7 +52,7 @@ internal class SavedLayoutsStore(
         val unreadable = stored(prefs)?.layouts.orEmpty().filter { decode(it) == null }
         val readable =
             layouts.saved.map { StoredLayout(it.id, it.name, encode(it.layout)) }
-        replace(prefs, StoredLayouts(layouts.activeId, readable + unreadable))
+        replace(prefs, StoredLayouts(layouts.activeId, readable + unreadable, layouts.byMoment))
     }
 
     private fun encode(layout: HomeLayout) = json.encodeToJsonElement(HomeLayout.serializer(), layout)
