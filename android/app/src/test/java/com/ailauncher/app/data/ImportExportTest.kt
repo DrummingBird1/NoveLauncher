@@ -12,6 +12,11 @@ import com.ailauncher.app.domain.drawer.DrawerSort
 import com.ailauncher.app.domain.drawer.add
 import com.ailauncher.app.domain.drawer.createFolder
 import com.ailauncher.app.domain.drawer.editFolder
+import com.ailauncher.app.domain.gestures.GestureAction
+import com.ailauncher.app.domain.gestures.HomeGesture
+import com.ailauncher.app.domain.gestures.IconSwipe
+import com.ailauncher.app.domain.gestures.actionFor
+import com.ailauncher.app.domain.gestures.withGesture
 import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
@@ -92,6 +97,26 @@ class ImportExportTest {
 
     private fun backup(settings: LauncherSettings) =
         Json { encodeDefaults = true }.encodeToJsonElement(LauncherSettings.serializer(), settings).jsonObject
+
+    @Test fun `the gestures travel with a backup`() =
+        runBlocking {
+            val chat = AppRef("com.chat")
+            val friend = GestureAction.OpenShortcut(HomeContent.Shortcut("com.chat", "friend", "Friend", 0))
+            repo.editSmartControl {
+                it
+                    .copy(doubleTapToSleep = true)
+                    .withGesture(HomeGesture.PINCH_IN, GestureAction.OpenPage("news"))
+                    .withGesture(HomeGesture.SWIPE_UP, GestureAction.None)
+                    .copy(iconSwipes = listOf(IconSwipe(chat, friend)))
+            }
+            val saved = repo.smartControlFlow.first()
+            assertEquals(GestureAction.LockScreen, saved.actionFor(HomeGesture.DOUBLE_TAP))
+            val json = repo.exportAllSettings()
+
+            repo.resetAll()
+            assertEquals(ImportResult.OK, repo.importAllSettings(json))
+            assertEquals(saved, repo.smartControlFlow.first())
+        }
 
     @Test fun `a password typed into the NAS address isn't in any backup`() =
         runBlocking {

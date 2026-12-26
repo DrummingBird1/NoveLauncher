@@ -19,6 +19,7 @@ import com.ailauncher.app.data.update.UpdateChecker
 import com.ailauncher.app.domain.calendar.JewishDayInfo
 import com.ailauncher.app.domain.drawer.DrawerSettings
 import com.ailauncher.app.domain.drawer.withoutApp
+import com.ailauncher.app.domain.gestures.shortcutIdsInUse
 import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeBlock
 import com.ailauncher.app.domain.home.HomeContent
@@ -43,7 +44,6 @@ import com.ailauncher.app.domain.home.reorderInFolder
 import com.ailauncher.app.domain.home.replaceContent
 import com.ailauncher.app.domain.home.resize
 import com.ailauncher.app.domain.home.resolve
-import com.ailauncher.app.domain.home.shortcutIds
 import com.ailauncher.app.domain.home.shortcuts
 import com.ailauncher.app.domain.home.sizesUpTo
 import com.ailauncher.app.domain.home.withoutApp
@@ -677,8 +677,10 @@ class LauncherViewModel
                     next
                 }
                 widgetIds.filterNot { left.holdsWidget(it) }.forEach(::releaseWidget)
+                val gestures = settingsRepo.smartControlFlow.first()
                 unpinned.distinctBy { it.packageName to it.userSerial }.forEach {
-                    appLauncher.keepPinned(it.packageName, it.userSerial, left.shortcutIds(it.packageName, it.userSerial))
+                    val kept = shortcutIdsInUse(left, gestures, it.packageName, it.userSerial)
+                    appLauncher.keepPinned(it.packageName, it.userSerial, kept)
                 }
             }
         }
@@ -747,7 +749,7 @@ class LauncherViewModel
                 }
 
                 is HomeContent.Shortcut -> {
-                    val kept = layout.remove(id)?.shortcutIds(content.packageName, content.userSerial).orEmpty()
+                    val kept = shortcutIdsInUse(layout.remove(id), smartControl.value, content.packageName, content.userSerial)
                     appLauncher.keepPinned(content.packageName, content.userSerial, kept)
                 }
 

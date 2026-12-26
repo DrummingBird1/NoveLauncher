@@ -42,6 +42,8 @@ import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.LocalAppLauncher
 import com.ailauncher.app.ui.LocalIconCache
 import com.ailauncher.app.ui.apps.EditAppViewModel
+import com.ailauncher.app.ui.gestures.GesturesViewModel
+import com.ailauncher.app.ui.gestures.fakeGesturesViewModel
 import dagger.hilt.internal.GeneratedComponent
 import dagger.hilt.internal.GeneratedComponentManager
 import io.mockk.coEvery
@@ -92,9 +94,11 @@ class LongPressedAppTest {
             val factory =
                 object : ViewModelProvider.Factory {
                     @Suppress("UNCHECKED_CAST")
-                    override fun <T : ViewModel> create(modelClass: Class<T>): T = editor as T
+                    override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                        (if (modelClass == GesturesViewModel::class.java) fakeGesturesViewModel() else editor) as T
                 }
             ViewModelProvider(it, factory)[EditAppViewModel::class.java]
+            ViewModelProvider(it, factory)[GesturesViewModel::class.java]
         }
 
     /** What was saved comes back before the list of apps does. */

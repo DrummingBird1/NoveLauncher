@@ -1,6 +1,7 @@
 package com.ailauncher.app.ui.screens
 
 import android.content.pm.ShortcutInfo
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.SwipeUp
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -48,6 +50,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.ailauncher.app.R
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.freeSpot
@@ -60,6 +63,8 @@ import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.LocalAppLauncher
 import com.ailauncher.app.ui.apps.EditAppDialog
 import com.ailauncher.app.ui.findLauncherActivity
+import com.ailauncher.app.ui.gestures.GesturesViewModel
+import com.ailauncher.app.ui.gestures.IconSwipeRow
 import com.ailauncher.app.ui.sayNothingOpens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -75,7 +80,7 @@ internal fun LongPressedApp(
     if (appKey == null) return
     val target = apps.firstOrNull { it.app.key == appKey } ?: return
     // Or what was saved for an app that is gone by now would turn up in the menu of the next one.
-    key(appKey) { AppActionsSheet(target, viewModel, onDismiss) }
+    key(appKey) { AppActionsSheet(target, viewModel, onDismiss = onDismiss) }
 }
 
 /**
@@ -91,6 +96,7 @@ internal fun LongPressedApp(
 fun AppActionsSheet(
     target: RankedApp,
     viewModel: LauncherViewModel,
+    gestures: GesturesViewModel = hiltViewModel(),
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -192,6 +198,13 @@ fun AppActionsSheet(
                     }
                 }
             }
+            if (app.profile != AppProfile.PRIVATE) {
+                IconSwipeRow(
+                    app,
+                    gestures,
+                    onDone = onDismiss,
+                ) { label, choose -> ActionRow(Icons.Rounded.SwipeUp, label, onClick = choose) }
+            }
             if (canBeHidden) {
                 ActionRow(Icons.Rounded.VisibilityOff, stringResource(R.string.action_hide_app)) {
                     viewModel.hideApp(app.packageName)
@@ -231,7 +244,8 @@ fun AppActionsSheet(
     }
 }
 
-private fun profileLabel(profile: AppProfile): Int? =
+@StringRes
+internal fun profileLabel(profile: AppProfile): Int? =
     when (profile) {
         AppProfile.WORK -> R.string.profile_work_app
         AppProfile.PRIVATE -> R.string.profile_private_app

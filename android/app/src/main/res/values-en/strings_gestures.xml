@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gesture_name_swipe_up">Swipe up</string>
+    <string name="gesture_name_swipe_down">Swipe down</string>
+    <string name="gesture_name_two_up">Swipe up with two fingers</string>
+    <string name="gesture_name_two_down">Swipe down with two fingers</string>
+    <string name="gesture_name_double_tap">Double tap</string>
+    <string name="gesture_name_pinch">Pinch in</string>
+    <string name="gesture_name_rotate">Turn two fingers</string>
+    <string name="gesture_name_icon">Swipe up on an app icon</string>
+    <string name="gesture_icon_hint">Long-press an icon on the home screen to choose what a swipe up on it opens.</string>
+    <string name="gesture_icon_row">Swipe up on the home screen icon: %1$s</string>
+    <string name="gesture_action_none">Nothing</string>
+    <string name="gesture_action_app">Open an app</string>
+    <string name="gesture_action_app_named">Open %1$s</string>
+    <string name="gesture_action_shortcut">Open an app shortcut</string>
+    <string name="gesture_action_drawer">App drawer</string>
+    <string name="gesture_action_page">Go to a page</string>
+    <string name="gesture_action_page_named">Go to page: %1$s</string>
+    <string name="gesture_action_notifications">Open notifications</string>
+    <string name="gesture_action_quick_settings">Open quick settings</string>
+    <string name="gesture_action_lock">Turn the screen off</string>
+    <string name="gesture_action_settings">Launcher settings</string>
+    <string name="gesture_choose_app">Choose an app</string>
+    <string name="gesture_choose_shortcut">Choose a shortcut</string>
+    <string name="gesture_choose_page">Choose a page</string>
+    <string name="gesture_app_missing">The app isn\'t available</string>
+    <string name="gesture_page_missing">The page is turned off</string>
+    <string name="gesture_layout_locked">Layout locked. Unlock it in Security settings.</string>
+    <string name="gesture_no_shortcuts">No shortcuts here. Only some apps offer them, and only while this launcher is the phone\'s home app.</string>
+</resources>

@@ -327,6 +327,13 @@ class SettingsRepository(
 
     override suspend fun saveSmartControl(s: SmartControlSettings) = save(K_SMART, s)
 
+    override suspend fun editSmartControl(change: (SmartControlSettings) -> SmartControlSettings) {
+        dataStore.edit { prefs ->
+            val current = prefs[K_SMART]?.let { runCatching { json.decodeFromString(SmartControlSettings.serializer(), it) }.getOrNull() }
+            prefs[K_SMART] = json.encodeToString(SmartControlSettings.serializer(), change(current ?: SmartControlSettings()))
+        }
+    }
+
     override suspend fun saveAdaptiveDisplay(s: AdaptiveDisplaySettings) = save(K_ADAPTIVE, s)
 
     override suspend fun saveRepair(s: RepairSettings) = save(K_REPAIR, s)
