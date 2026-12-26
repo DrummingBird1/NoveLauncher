@@ -60,10 +60,9 @@ class GridScrollTest {
             Box(
                 Modifier.fillMaxWidth().height(height.dp).testTag("page").homeGestures(
                     touch,
-                    scroll,
+                    { scroll },
                     blocked = { false },
                     onGesture = { gesture, _ -> gestures.add(gesture) },
-                    onLongPress = {},
                 ),
             ) {
                 HomeGrid(listOf(stack), columns = 4, rows = 7, scrollState = scroll, modifier = Modifier.fillMaxSize()) { item ->

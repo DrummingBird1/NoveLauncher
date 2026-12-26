@@ -6,17 +6,22 @@ import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.ailauncher.app.R
 import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeContent
+import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.add
 import com.ailauncher.app.domain.home.addToStack
@@ -72,17 +77,9 @@ class HomeItemLabelTest {
                 .add("home", HomeContent.Widget(6, "maps/maps.W"), 2, 2)!!
                 .let { it.addToStack(it.nextId - 1, HomeContent.Widget(5, "bank/bank.W"))!! }
         compose.setContent {
-            val drag = rememberHomeDrag(rememberPagerState { 1 }, listOf("home"))
-            HomeGrids(
-                layout = layout,
-                pageId = "home",
-                appearance = AppearanceSettings(),
-                editing = true,
-                drag = drag,
-                scrollState = rememberGridScroll(),
-                onDrop = { _, _, _ -> },
-                modifier = Modifier.fillMaxSize(),
-            ) { item, _, _ ->
+            val pager = rememberPagerState { 1 }
+            val drag = rememberHomeDrag(pager, listOf("home"))
+            val cell: @Composable (HomeItem, Boolean, Boolean) -> Unit = { item, _, _ ->
                 EditableCell(
                     editing = true,
                     item = item,
@@ -96,6 +93,20 @@ class HomeItemLabelTest {
                     onPreviousPage = {},
                     onNextPage = {},
                 ) { if (isOfHiddenApp(item.content, hidden)) MissingItem() else Text("shown") }
+            }
+            Column(Modifier.fillMaxSize()) {
+                HomeGrids(
+                    layout = layout,
+                    pageId = "home",
+                    appearance = AppearanceSettings(),
+                    editing = true,
+                    drag = drag,
+                    scrollState = rememberGridScroll(),
+                    onDrop = { _, _, _ -> },
+                    modifier = Modifier.weight(1f),
+                    cell = cell,
+                )
+                HomeDock(layout, 2, AppearanceSettings(), true, drag, pager, listOf(true), Modifier.height(160.dp), cell = cell)
             }
         }
 

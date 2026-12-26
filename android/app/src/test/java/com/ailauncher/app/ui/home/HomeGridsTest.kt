@@ -2,8 +2,11 @@ package com.ailauncher.app.ui.home
 
 import android.app.Application
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,8 +18,10 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeContent
+import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.Landing
 import com.ailauncher.app.domain.home.add
@@ -30,7 +35,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The page and the dock together, as HomeScreen shows them. */
+/** The page and the dock together, as PagesWithDock shows them. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [33], application = Application::class, qualifiers = "w400dp-h700dp-mdpi")
@@ -55,20 +60,9 @@ class HomeGridsTest {
 
     private fun show() =
         compose.setContent {
-            drag = rememberHomeDrag(rememberPagerState { 1 }, listOf("home"))
-            HomeGrids(
-                layout = layout,
-                pageId = "home",
-                appearance = appearance,
-                editing = editing,
-                drag = drag,
-                scrollState = rememberGridScroll(),
-                onDrop = { id, to, onStored ->
-                    drops += id to to
-                    onStored()
-                },
-                modifier = Modifier.fillMaxSize(),
-            ) { item, hideLabel, joinTarget ->
+            val pager = rememberPagerState { 1 }
+            drag = rememberHomeDrag(pager, listOf("home"))
+            val cell: @Composable (HomeItem, Boolean, Boolean) -> Unit = { item, hideLabel, joinTarget ->
                 SideEffect {
                     hidesLabel[item.id] = hideLabel
                     if (joinTarget) outlined = item.id
@@ -86,6 +80,34 @@ class HomeGridsTest {
                         onNudge = { _, _ -> },
                     ) {}
                 }
+            }
+            val dockRows = openDockRows(layout, editing)
+            Column(Modifier.fillMaxSize()) {
+                HomeGrids(
+                    layout = layout,
+                    pageId = "home",
+                    appearance = appearance,
+                    editing = editing,
+                    drag = drag,
+                    scrollState = rememberGridScroll(),
+                    onDrop = { id, to, onStored ->
+                        drops += id to to
+                        onStored()
+                    },
+                    modifier = Modifier.weight(1f),
+                    cell = cell,
+                )
+                HomeDock(
+                    layout = layout,
+                    rows = dockRows,
+                    appearance = appearance,
+                    editing = editing,
+                    drag = drag,
+                    pager = pager,
+                    grids = listOf(true),
+                    modifier = Modifier.height(80.dp * dockRows),
+                    cell = cell,
+                )
             }
         }
 

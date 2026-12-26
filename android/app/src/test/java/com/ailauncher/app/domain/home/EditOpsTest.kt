@@ -158,6 +158,8 @@ class EditOpsTest {
         val layout = two.add("custom_1", HomeContent.Block(HomeBlock.SEARCH), 5, 1)!!
         assertEquals(true, layout.hasSearchBlock("custom_1"))
         assertEquals(false, layout.hasSearchBlock("home"))
+        val inDock = layout.moveToDock(layout.items("custom_1").first { it.content == HomeContent.Block(HomeBlock.SEARCH) }.id)!!
+        assertEquals("the dock is under every page", true, inDock.hasSearchBlock("home"))
     }
 
     @Test fun `missing blocks are the ones on no page`() {
@@ -192,5 +194,45 @@ class EditOpsTest {
         val nowhere = layout.takeOutOfFolder(1, AppRef("a"), listOf(page))!!
         assertEquals(emptyList<HomeItem>(), nowhere.items("gone"))
         assertEquals(folder.copy(apps = folder.apps.drop(1)), nowhere.find(1)!!.second.content)
+    }
+
+    private val withWidget = HomeLayout(columns = 4, rows = 5).add("home", HomeContent.Widget(1, "a/.W"), 3, 4)!!
+
+    @Test fun `a widget dropped on the dock becomes as tall as the dock`() {
+        val dropped = withWidget.drop(1, HomeLayout.DOCK, 1, 0, squarely = true, newFolderName = "New")!!
+        assertEquals(listOf(HomeItem(1, 1, 0, 3, 2, HomeContent.Widget(1, "a/.W"))), dropped.dock)
+        assertEquals(2, dropped.usedDockRows())
+        assertNull("no taller there", dropped.resize(1, 3, 3))
+        val full = withWidget.add(HomeLayout.DOCK, app("a"), at = 2 to 1)!!
+        assertNull("nor half in", full.drop(1, HomeLayout.DOCK, 1, 0, squarely = true, newFolderName = "New"))
+    }
+
+    @Test fun `without dragging it goes to the dock as large as there is room`() {
+        val icons = withWidget.add(HomeLayout.DOCK, app("a"), at = 0 to 0)!!.add(HomeLayout.DOCK, app("b"), at = 3 to 0)!!
+        val item = icons.moveToDock(1)!!.dock.single { it.id == 1L }
+        assertEquals(listOf(1, 0, 2, 2), listOf(item.x, item.y, item.spanX, item.spanY))
+        val taken = (0 until 8).fold(withWidget) { layout, i -> layout.add(HomeLayout.DOCK, app("app$i"))!! }
+        assertNull(taken.moveToDock(1))
+    }
+
+    @Test fun `a stack stays out of the dock`() {
+        val stack = withWidget.addToStack(1, HomeContent.Widget(2, "b/.W"))!!
+        assertNull(stack.moveToDock(1))
+        assertNull(stack.drop(1, HomeLayout.DOCK, 0, 0, squarely = true, newFolderName = "New"))
+    }
+
+    @Test fun `a widget in the dock survives a new grid and a reload`() {
+        val layout = withWidget.moveToDock(1)!!.add(HomeLayout.DOCK, app("a"))!!
+        val narrow = layout.regrid(3, 5)
+        assertNull("three columns of widget leave no cell", narrow)
+        assertEquals(
+            setOf(1L, 2L),
+            layout
+                .regrid(5, 6)!!
+                .dock
+                .map { it.id }
+                .toSet(),
+        )
+        assertEquals(layout, layout.sanitized())
     }
 }

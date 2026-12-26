@@ -92,7 +92,7 @@ internal fun TemplatePreview(
             .padding(horizontal = 6.dp, vertical = 12.dp)
             .clearAndSetSemantics { contentDescription = description },
     ) {
-        val dockRows = layout.dock.maxOfOrNull { it.y + 1 } ?: 0
+        val dockRows = layout.usedDockRows()
         val cellWidth = maxWidth / layout.columns
         val cellHeight = maxHeight / (layout.rows + dockRows)
 

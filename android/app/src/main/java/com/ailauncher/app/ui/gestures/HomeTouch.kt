@@ -24,7 +24,7 @@ import com.ailauncher.app.domain.gestures.HomeGesture
 import com.ailauncher.app.domain.gestures.HomeGestureRecognizer
 import com.ailauncher.app.domain.models.AppInfo
 
-/** v20: the touch in progress on a home page, shared by the page, its icons and its widgets. */
+/** v20: the touch in progress on the home screen, shared by its pages, the dock, their icons and their widgets. */
 class HomeTouch(
     limits: GestureLimits,
 ) {
@@ -33,8 +33,8 @@ class HomeTouch(
     /** The app whose icon the first finger landed on. */
     internal var icon: AppInfo? = null
 
-    /** Where the page is. It moves under the fingers while the pager turns, so they are measured on the screen. */
-    internal var page: LayoutCoordinates? = null
+    /** Where the gestures are read. The fingers are measured on the screen. */
+    internal var reader: LayoutCoordinates? = null
 
     /** A finger held still while another one moves is part of a gesture, not a long press. */
     val twoFingers: Boolean get() = recognizer.twoFingers
@@ -71,22 +71,22 @@ fun rememberHomeTouch(): HomeTouch {
  * did something. Only after a two-finger gesture that did, the rest of that touch is consumed:
  * the fingers still have to lift, and one of them may be on an icon.
  *
- * Nothing is recognised while [blocked]. [onLongPress] is for empty space only.
+ * Nothing is recognised while [blocked]. It is for the pages and the dock together, with
+ * [homeEmptySpace] on each of them. [gridScroll] is that of the page on screen.
  */
 @Composable
 fun Modifier.homeGestures(
     touch: HomeTouch,
-    gridScroll: GridScroll,
+    gridScroll: () -> GridScroll?,
     blocked: () -> Boolean,
     onGesture: (HomeGesture, AppInfo?) -> Boolean,
-    onLongPress: () -> Unit,
 ): Modifier {
     // pointerInput must be keyed by something stable, so it reads the latest callbacks through these.
     val isBlocked by rememberUpdatedState(blocked)
     val perform by rememberUpdatedState(onGesture)
-    val longPress by rememberUpdatedState(onLongPress)
-    return onPlaced { touch.page = it }
-        .pointerInput(touch, gridScroll) {
+    val latestScroll by rememberUpdatedState(gridScroll)
+    return onPlaced { touch.reader = it }
+        .pointerInput(touch) {
             awaitPointerEventScope {
                 var consumeRest = false
                 while (true) {
@@ -95,12 +95,13 @@ fun Modifier.homeGestures(
                         touch.icon = null
                         consumeRest = false
                     }
+                    val scroll = latestScroll()
                     val gesture =
                         touch.recognizer.onEvent(
                             timeMs = event.changes.maxOf { it.uptimeMillis },
                             fingers = event.changes.map(touch::fingerOf),
-                            atTop = !gridScroll.canScrollBackward,
-                            atBottom = !gridScroll.canScrollForward,
+                            atTop = scroll?.canScrollBackward != true,
+                            atBottom = scroll?.canScrollForward != true,
                         )
                     if (isBlocked() || event.isCancel()) {
                         touch.cancel()
@@ -110,19 +111,31 @@ fun Modifier.homeGestures(
                     if (consumeRest) event.changes.forEach { it.consume() }
                 }
             }
-        }.pointerInput(touch) {
-            detectTapGestures(onLongPress = { if (!isBlocked() && !touch.twoFingers) longPress() })
-        }.pointerInput(touch) {
-            // The innermost of the three: sees a first finger that no icon, widget or block took.
-            awaitEachGesture {
-                awaitFirstDown()
-                touch.recognizer.onEmptySpace()
-            }
         }
 }
 
+/** The empty space of a grid page or of the dock: a long press there opens the menu, and only there does a tap count. */
+@Composable
+fun Modifier.homeEmptySpace(
+    touch: HomeTouch,
+    blocked: () -> Boolean,
+    onLongPress: () -> Unit,
+): Modifier {
+    val isBlocked by rememberUpdatedState(blocked)
+    val longPress by rememberUpdatedState(onLongPress)
+    return pointerInput(touch) {
+        detectTapGestures(onLongPress = { if (!isBlocked() && !touch.twoFingers) longPress() })
+    }.pointerInput(touch) {
+        // Inside homeGestures and the detector above: sees a first finger that no icon, widget or block took.
+        awaitEachGesture {
+            awaitFirstDown()
+            touch.recognizer.onEmptySpace()
+        }
+    }
+}
+
 private fun HomeTouch.fingerOf(change: PointerInputChange): Finger {
-    val at = page?.takeIf { it.isAttached }?.localToRoot(change.position) ?: change.position
+    val at = reader?.takeIf { it.isAttached }?.localToRoot(change.position) ?: change.position
     return Finger(change.id.value, at.x, at.y, change.pressed)
 }
 

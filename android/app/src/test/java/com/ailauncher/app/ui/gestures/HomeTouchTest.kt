@@ -70,14 +70,13 @@ class HomeTouchTest {
                         .testTag("page$index")
                         .homeGestures(
                             touch,
-                            scroll,
+                            { scroll },
                             blocked = { blocked },
                             onGesture = { gesture, icon ->
                                 seen += gesture to icon?.packageName
                                 handles
                             },
-                            onLongPress = { touched += "page held" },
-                        ),
+                        ).homeEmptySpace(touch, blocked = { blocked }) { touched += "page held" },
                 ) {
                     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll.state)) {
                         Box(

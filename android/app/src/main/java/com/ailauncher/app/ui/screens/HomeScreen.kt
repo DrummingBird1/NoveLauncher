@@ -2,7 +2,6 @@ package com.ailauncher.app.ui.screens
 
 import android.appwidget.AppWidgetManager
 import android.content.res.Configuration
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -32,54 +31,47 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ailauncher.app.R
 import com.ailauncher.app.data.update.UpdateChecker
-import com.ailauncher.app.domain.gestures.HomeGesture
 import com.ailauncher.app.domain.home.HomeBlock
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.freeSpot
 import com.ailauncher.app.domain.home.hasSearchBlock
 import com.ailauncher.app.domain.home.missingBlocks
-import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.domain.models.IconShape
 import com.ailauncher.app.domain.models.LauncherFont
 import com.ailauncher.app.domain.models.RankedApp
-import com.ailauncher.app.ui.LauncherViewModel
-import com.ailauncher.app.ui.gestures.gestureDock
-import com.ailauncher.app.ui.gestures.homeGestures
+import com.ailauncher.app.ui.gestures.homeEmptySpace
 import com.ailauncher.app.ui.gestures.rememberGridScroll
 import com.ailauncher.app.ui.home.EditBar
 import com.ailauncher.app.ui.home.HOME_LABEL_LINE
 import com.ailauncher.app.ui.home.HomeCell
-import com.ailauncher.app.ui.home.HomeDrag
 import com.ailauncher.app.ui.home.HomeGrids
-import com.ailauncher.app.ui.home.HomeOverlays
+import com.ailauncher.app.ui.home.HomeUi
 import com.ailauncher.app.ui.home.blocks.calendarApps
 import com.ailauncher.app.ui.home.blocks.rememberCalendarPermission
 import com.ailauncher.app.ui.home.label
 import com.ailauncher.app.ui.home.menuForScreenReader
 import com.ailauncher.app.ui.home.rememberHomeLook
-import com.ailauncher.app.ui.home.rememberHomeUi
 import com.ailauncher.app.ui.home.unlabelled
 import com.ailauncher.app.ui.openLink
 import com.ailauncher.app.ui.theme.launcherFontFamily
@@ -94,20 +86,17 @@ internal fun homeRowsFor(configuration: Configuration): Int =
     (maxOf(configuration.screenHeightDp, configuration.screenWidthDp) - RESERVED_HEIGHT_DP) / HOME_ROW_HEIGHT_DP
 
 /**
- * v11: one grid page of the launcher (Home, or a page the user added): the stored items
- * over their cells and, below them, the dock that all grid pages share.
+ * v11: one grid page of the launcher (Home, or a page the user added): the stored items over
+ * their cells. v20: the dock below them, [dockHeight] tall, is not the page's (see PagesWithDock).
  */
 @Composable
 fun HomeScreen(
-    viewModel: LauncherViewModel,
+    ui: HomeUi,
     pageId: String,
-    drag: HomeDrag,
+    dockHeight: Dp,
     bottomInset: Boolean = true,
-    onGesture: (HomeGesture, AppInfo?) -> Boolean = { _, _ -> false },
-    onOpenSearch: () -> Unit = {},
-    onOpenPage: (pageId: String) -> Unit = {},
 ) {
-    val ui = rememberHomeUi(viewModel, drag, onOpenSearch, onOpenPage)
+    val viewModel = ui.viewModel
     val look = rememberHomeLook(viewModel)
     val open = ui.open
     val layout = look.layout
@@ -116,20 +105,10 @@ fun HomeScreen(
     val canUndo by viewModel.canUndoHomeEdit.collectAsState()
     val context = LocalContext.current
     val gridScroll = rememberGridScroll()
-    BackHandler(enabled = editing) { viewModel.setHomeEditing(false) }
-
-    // v9: honour the SmartControl haptic setting when the long-press menu opens.
-    val smartControl by viewModel.smartControl.collectAsState()
-    val haptics = LocalHapticFeedback.current
-    LaunchedEffect(open.longPressed, open.menu) {
-        if ((open.longPressed != null || open.menu) && smartControl.hapticFeedback) {
-            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-        }
+    DisposableEffect(ui, pageId, gridScroll) {
+        ui.scrolls[pageId] = gridScroll
+        onDispose { ui.scrolls.remove(pageId, gridScroll) }
     }
-
-    // Home pressed closes whatever is open over the grid.
-    LaunchedEffect(look.homeRequest) { if (look.homeRequest != null) open.closeAll() }
-    LaunchedEffect(editing) { if (!editing) open.stack = null }
 
     // v20: the calendar is asked for once its block is really on a page (it may not have fitted), and only if it will show events.
     val calendar = rememberCalendarPermission()
@@ -164,14 +143,8 @@ fun HomeScreen(
             .fillMaxSize()
             .statusBarsPadding()
             .then(if (bottomInset) Modifier.navigationBarsPadding() else Modifier)
-            .homeGestures(
-                ui.touch,
-                gridScroll,
-                // An app that is gone by now has no menu, and must not leave the gestures off.
-                blocked = { editing || open.menu || look.apps.rankedApps.any { it.app.key == open.longPressed } },
-                onGesture = onGesture,
-                onLongPress = { open.menu = true },
-            ).then(if (needsMenuButton && hasEmptyCell) Modifier.menuForScreenReader(menuLabel) { open.menu = true } else Modifier),
+            .homeEmptySpace(ui.touch, blocked = ui::isBusy) { open.menu = true }
+            .then(if (needsMenuButton && hasEmptyCell) Modifier.menuForScreenReader(menuLabel) { open.menu = true } else Modifier),
     ) {
         // v10: opt-in update check found a newer release.
         update?.let { info ->
@@ -211,20 +184,16 @@ fun HomeScreen(
                 pageId = pageId,
                 appearance = look.appearance,
                 editing = editing,
-                drag = drag,
+                drag = ui.drag,
                 scrollState = gridScroll,
                 onDrop = { id, to, onStored -> viewModel.dropHomeItem(id, to, newFolderName, onStored) },
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                dockModifier = Modifier.gestureDock(ui.touch),
             ) { item, hideLabel, joinTarget ->
-                // The dock is on every page.
-                val zone = if (current.dock.any { it.id == item.id }) HomeLayout.DOCK else pageId
-                HomeCell(ui, look, item, zone, hideLabel, joinTarget) { gridScroll.canScrollForward || gridScroll.canScrollBackward }
+                HomeCell(ui, look, item, pageId, hideLabel, joinTarget) { gridScroll.canScrollForward || gridScroll.canScrollBackward }
             }
+            Spacer(Modifier.height(dockHeight))
         }
     }
-
-    HomeOverlays(ui, look, pageId)
 }
 
 @Composable

@@ -191,7 +191,7 @@ internal object HomeContentsSerializer : KnownOnly<HomeContent>(HomeContent.seri
 
 /**
  * [pages] is keyed by LauncherPage.id. The dock is addressed as the zone [DOCK], a
- * [columns]-wide grid of [DOCK_ROWS] rows that only holds single cells.
+ * [columns]-wide grid of [DOCK_ROWS] rows, see [isDockable].
  */
 @Serializable data class HomeLayout(
     val columns: Int = DEFAULT_COLUMNS,
@@ -206,6 +206,9 @@ internal object HomeContentsSerializer : KnownOnly<HomeContent>(HomeContent.seri
     val nextId: Long = 1,
 ) {
     fun items(zone: String): List<HomeItem> = if (zone == DOCK) dock else pages[zone].orEmpty()
+
+    /** v20: how many rows of the dock hold something. */
+    fun usedDockRows(): Int = dock.maxOfOrNull { it.y + it.spanY } ?: 0
 
     fun rowsIn(zone: String): Int = if (zone == DOCK) DOCK_ROWS else rows
 

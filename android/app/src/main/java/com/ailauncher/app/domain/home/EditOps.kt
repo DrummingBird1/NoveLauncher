@@ -60,6 +60,15 @@ fun HomeLayout.moveToPage(
     return move(id, pageId, x, y)
 }
 
+/** The same into the dock, as large as there is room for. */
+fun HomeLayout.moveToDock(id: Long): HomeLayout? {
+    val (zone, item) = find(id) ?: return null
+    if (zone == HomeLayout.DOCK) return null
+    return sizesUpTo(item.spanX, item.spanY.coerceAtMost(HomeLayout.DOCK_ROWS)).firstNotNullOfOrNull { (w, h) ->
+        withItems(zone, items(zone).map { if (it.id == id) it.copy(spanX = w, spanY = h) else it }).moveToPage(id, HomeLayout.DOCK)
+    }
+}
+
 /** The logical cell under a dragged item's top-left corner, kept inside the grid. */
 fun dropCell(
     leftPx: Float,
@@ -101,8 +110,12 @@ fun isSquarelyOnCell(
 
 private const val SQUARE_DROP = 0.25f
 
-/** Whether [pageId] has the search block, and with it a button for the home menu. */
-fun HomeLayout.hasSearchBlock(pageId: String): Boolean = items(pageId).any { (it.content as? HomeContent.Block)?.block == HomeBlock.SEARCH }
+/** Whether [pageId], or the dock under it, has the search block, and with it a button for the home menu. */
+fun HomeLayout.hasSearchBlock(pageId: String): Boolean =
+    (items(pageId) + dock).any {
+        (it.content as? HomeContent.Block)?.block ==
+            HomeBlock.SEARCH
+    }
 
 /** The other single-cell icon at [x], [y] that [id] could be dropped into. */
 fun HomeLayout.folderTarget(
@@ -111,10 +124,10 @@ fun HomeLayout.folderTarget(
     x: Int,
     y: Int,
 ): HomeItem? {
-    fun HomeItem.isIcon() = content is HomeContent.App || content is HomeContent.Folder
-    if (find(id)?.second?.isIcon() != true) return null
+    fun HomeItem.joins() = isIcon() && content !is HomeContent.Shortcut
+    if (find(id)?.second?.joins() != true) return null
     return items(zone).firstOrNull {
-        it.id != id && it.x == x && it.y == y && it.spanX == 1 && it.spanY == 1 && it.isIcon()
+        it.id != id && it.x == x && it.y == y && it.joins()
     }
 }
 
@@ -133,7 +146,15 @@ fun HomeLayout.drop(
         }
     }
     stackTarget(id, zone, x, y, squarely)?.let { return stackOnto(id, it.id) }
-    return moveOrSwap(id, zone, x, y)
+    val sized = if (zone == HomeLayout.DOCK) lowEnoughForDock(id) else this
+    return sized.moveOrSwap(id, zone, x, y)
+}
+
+/** Dropped on the dock, a widget or block too tall for it becomes as tall as it is. */
+private fun HomeLayout.lowEnoughForDock(id: Long): HomeLayout {
+    val (zone, item) = find(id) ?: return this
+    if (item.stacked.isNotEmpty() || item.spanY <= HomeLayout.DOCK_ROWS) return this
+    return withItems(zone, items(zone).map { if (it.id == id) it.copy(spanY = HomeLayout.DOCK_ROWS) else it })
 }
 
 /** The size a resize drag of [delta] pixels asks for. */

@@ -26,12 +26,19 @@ fun HomeLayout.fits(
         (zone != HomeLayout.DOCK || item.isDockable()) &&
         items(zone).none { it.id != item.id && it.overlaps(item) }
 
-/** The dock takes single cells only: apps, folders and shortcuts. */
-fun HomeItem.isDockable(): Boolean =
+/** One cell that is an app, a folder or a shortcut. */
+fun HomeItem.isIcon(): Boolean =
     spanX == 1 &&
         spanY == 1 &&
-        stacked.isEmpty() &&
         (content is HomeContent.App || content is HomeContent.Folder || content is HomeContent.Shortcut)
+
+/**
+ * v20: the dock takes icons, and widgets and blocks up to its own height. No stacks: a swipe up on
+ * the dock is the launcher's.
+ */
+fun HomeItem.isDockable(): Boolean =
+    stacked.isEmpty() &&
+        (isIcon() || (spanY <= HomeLayout.DOCK_ROWS && (content is HomeContent.Widget || content is HomeContent.Block)))
 
 /** First free rectangle of the given size, row by row from the top-left, as (x, y). */
 fun HomeLayout.freeSpot(

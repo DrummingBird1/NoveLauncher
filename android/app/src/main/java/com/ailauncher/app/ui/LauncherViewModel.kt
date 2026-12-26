@@ -37,6 +37,7 @@ import com.ailauncher.app.domain.home.entries
 import com.ailauncher.app.domain.home.holds
 import com.ailauncher.app.domain.home.migrateHome
 import com.ailauncher.app.domain.home.missingBlocks
+import com.ailauncher.app.domain.home.moveToDock
 import com.ailauncher.app.domain.home.moveToPage
 import com.ailauncher.app.domain.home.nudge
 import com.ailauncher.app.domain.home.ref
@@ -661,6 +662,9 @@ class LauncherViewModel
                 if (home.edit { it.moveToPage(id, pageId) }) onMoved() else _toastRes.emit(com.ailauncher.app.R.string.home_no_room)
             }
         }
+
+        fun moveHomeItemToDock(id: Long) =
+            editHome(onRefused = { _toastRes.emit(com.ailauncher.app.R.string.dock_no_room) }) { it.moveToDock(id) }
 
         fun renameHomeFolder(
             folderId: Long,

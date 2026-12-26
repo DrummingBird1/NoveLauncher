@@ -26,6 +26,7 @@ import com.ailauncher.app.domain.models.gridPage
 import com.ailauncher.app.ui.HomeRequest
 import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.findLauncherActivity
+import com.ailauncher.app.ui.gestures.GridScroll
 import com.ailauncher.app.ui.gestures.HomeTouch
 import com.ailauncher.app.ui.gestures.rememberHomeTouch
 import com.ailauncher.app.ui.widgets.WidgetTarget
@@ -85,7 +86,21 @@ class HomeUi internal constructor(
     val open: OpenDialogs,
     val openSearch: () -> Unit,
     val openPage: (pageId: String) -> Unit,
-)
+) {
+    /** How far each composed grid page is scrolled, where it is too tall for the screen. */
+    internal val scrolls = mutableMapOf<String, GridScroll>()
+
+    fun scrollOnScreen(): GridScroll? = scrolls[viewModel.currentPage.value.id]
+
+    /** Arranging, or a menu is open: no gestures then. */
+    fun isBusy(): Boolean {
+        val editing = viewModel.homeEditing.value && !viewModel.security.value.isLayoutLocked
+        // An app that is gone by now has no menu, and must not leave the gestures off.
+        return editing || open.menu ||
+            viewModel.appState.value.rankedApps
+                .any { it.app.key == open.longPressed }
+    }
+}
 
 @Composable
 fun rememberHomeUi(
@@ -122,6 +137,9 @@ class HomeLook internal constructor(
     /** Under an icon. */
     val labelHeight: Dp,
 ) {
+    /** Whether [zone] is on screen; the dock is with every grid page. */
+    fun shows(zone: String): Boolean = if (zone == HomeLayout.DOCK) currentPageId in pages.gridPages else currentPageId == zone
+
     /** The page something made from [zone] goes to: the dock is on every one of them. */
     fun pageFor(zone: String): String = if (zone == HomeLayout.DOCK) pages.gridPage(currentPageId) else zone
 }

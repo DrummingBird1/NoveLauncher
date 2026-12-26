@@ -1,5 +1,7 @@
 package com.ailauncher.app.domain.home
 
+import kotlin.math.floor
+
 /** A grid as it is on screen, in pixels. The dock can show fewer [rows] than it has. */
 data class DrawnGrid(
     val left: Float,
@@ -53,6 +55,28 @@ fun edgeStep(
         x >= width - edge -> if (rtl) -1 else 1
         else -> 0
     }
+
+/**
+ * How far the dock is from its place, in page widths, with the pager at [position] (1.5 is halfway
+ * from the second page to the third): none between two grid pages, and next to a list it moves with
+ * the grid page. Null where there is no dock.
+ */
+fun dockShift(
+    position: Float,
+    grids: List<Boolean>,
+): Float? {
+    val page = floor(position).toInt()
+    val offset = position - page
+    val here = grids.getOrNull(page) == true
+    val next = grids.getOrNull(page + 1) == true
+    return when {
+        offset == 0f -> 0f.takeIf { here }
+        here && next -> 0f
+        here -> -offset
+        next -> 1f - offset
+        else -> null
+    }
+}
 
 /** The nearest page that way that is a grid, passing over the others. [grids] says which pages are. */
 fun nextGridPage(

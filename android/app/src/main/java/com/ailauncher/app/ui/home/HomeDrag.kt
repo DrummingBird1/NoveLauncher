@@ -8,6 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -44,15 +45,15 @@ private const val PAGING_DELAY_MS = 600L
  * The item being dragged in edit mode. v20: it belongs to the launcher and not to a page, since
  * an item can be taken from one page to another.
  *
- * The cell the finger took it from stays where it was, on a page kept alive, and has the gesture
- * and a widget's view (the dock is on every page, so its items have more than one cell).
+ * The cell the finger took it from stays where it was, on a page kept alive or in the dock, and
+ * has the gesture and a widget's view.
  * [DraggedItem] draws the [picture] of it over the pages. That goes on after the finger lifts,
  * until the page shows the layout with the item in its new place.
  */
 class HomeDrag(
     internal val picture: GraphicsLayer,
     /** The page on screen; null while the pages move. */
-    private val pageOnScreen: () -> String?,
+    internal val pageOnScreen: () -> String?,
 ) {
     private enum class Phase { NONE, HELD, DROPPED, TAKEN, STORED }
 
@@ -67,6 +68,10 @@ class HomeDrag(
     /** Null once it is off the screen. */
     internal var finger by mutableStateOf<Offset?>(null)
         private set
+
+    /** The cells of the grid pages, and of the dock over them. */
+    internal val pages = mutableStateMapOf<String, LayoutCoordinates>()
+    internal var dock by mutableStateOf<LayoutCoordinates?>(null)
 
     var size = IntSize.Zero
         private set

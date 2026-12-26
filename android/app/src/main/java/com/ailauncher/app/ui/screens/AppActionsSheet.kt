@@ -192,7 +192,7 @@ fun AppActionsSheet(
                     else -> {
                         ActionRow(
                             Icons.Rounded.PushPin,
-                            stringResource(R.string.dock_full, HomeLayout.DOCK_ROWS * (homeLayout?.columns ?: HomeLayout.DEFAULT_COLUMNS)),
+                            stringResource(R.string.dock_full),
                             enabled = false,
                         ) {}
                     }
