@@ -76,6 +76,8 @@ import com.ailauncher.app.domain.search.SearchMatcher
 import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.LocalIconCache
 import com.ailauncher.app.ui.launchApp
+import com.ailauncher.app.ui.openLink
+import com.ailauncher.app.ui.openOutside
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -190,7 +192,7 @@ fun GlobalSearchScreen(
         // Web search fallback — always offered, even when nothing local matched.
         results = local +
             SearchResult(ResultType.WEB, context.getString(R.string.search_google_for, query), "", Icons.Rounded.Search) {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=${Uri.encode(query)}")))
+                context.openLink("https://www.google.com/search?q=${Uri.encode(query)}")
             }
     }
 
@@ -325,7 +327,7 @@ private fun searchContacts(
                     val number = cursor.getString(1) ?: continue
                     out.add(
                         SearchResult(ResultType.CONTACT, name, number, Icons.Rounded.Person) {
-                            context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number")))
+                            context.openOutside(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number")))
                         },
                     )
                 }

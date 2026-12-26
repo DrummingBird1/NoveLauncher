@@ -56,6 +56,7 @@ import com.ailauncher.app.domain.models.PagesSettings
 import com.ailauncher.app.domain.models.WallpaperEntry
 import com.ailauncher.app.domain.models.WallpaperMode
 import com.ailauncher.app.domain.models.WallpaperSettings
+import com.ailauncher.app.ui.openOutside
 import kotlinx.coroutines.launch
 
 // v10: split out of MiscSettings.kt.
@@ -151,16 +152,10 @@ fun WallpaperSection(
             }
             item {
                 Button(onClick = {
-                    try {
-                        context.startActivity(Intent(android.app.WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER))
-                    } catch (_: Exception) {
-                        try {
-                            context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), null))
-                        } catch (
-                            _: Exception,
-                        ) {
-                        }
-                    }
+                    context.openOutside(
+                        Intent(android.app.WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER),
+                        Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), null),
+                    )
                 }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.wallpaper_live_choose)) }
             }
         } else {
@@ -185,7 +180,12 @@ fun WallpaperSection(
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
-                        onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                        onClick = {
+                            context.openOutside(
+                                picker,
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                            )
+                        },
                         enabled = !importing,
                         modifier = Modifier.weight(1f),
                     ) {

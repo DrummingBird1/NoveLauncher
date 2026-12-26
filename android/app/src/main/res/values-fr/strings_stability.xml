@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nothing_opens_this">Aucune application de ce téléphone ne peut ouvrir ceci</string>
+    <string name="news_no_sources">Aucune source d\'actualités n\'est activée. Vous pouvez en choisir dans les paramètres.</string>
+    <string name="section_weekend">Week-end</string>
+    <string name="weekend_description">Définit les jours où moins d\'applications de travail et plus de divertissement et de jeux sont proposés. En mode automatique, les jours suivent la région définie sur le téléphone.</string>
+    <string name="weekend_automatic">Automatique</string>
+    <string name="weekend_friday_saturday">Vendredi et samedi</string>
+    <string name="weekend_saturday_sunday">Samedi et dimanche</string>
+    <string name="weekend_friday">Vendredi seulement</string>
+    <string name="weekend_sunday">Dimanche seulement</string>
+</resources>

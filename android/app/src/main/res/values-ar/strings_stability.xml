@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nothing_opens_this">لا يوجد تطبيق على هذا الهاتف يمكنه فتح هذا</string>
+    <string name="news_no_sources">لم يتم تفعيل أي مصدر أخبار. يمكن اختيار المصادر من الإعدادات.</string>
+    <string name="section_weekend">عطلة نهاية الأسبوع</string>
+    <string name="weekend_description">يحدد الأيام التي تُقترح فيها تطبيقات عمل أقل وتطبيقات ترفيه وألعاب أكثر. في الوضع التلقائي تُحدَّد الأيام حسب المنطقة المضبوطة في الهاتف.</string>
+    <string name="weekend_automatic">تلقائي</string>
+    <string name="weekend_friday_saturday">الجمعة والسبت</string>
+    <string name="weekend_saturday_sunday">السبت والأحد</string>
+    <string name="weekend_friday">الجمعة فقط</string>
+    <string name="weekend_sunday">الأحد فقط</string>
+</resources>

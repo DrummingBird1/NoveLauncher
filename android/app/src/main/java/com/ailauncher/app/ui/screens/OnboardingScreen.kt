@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ailauncher.app.R
 import com.ailauncher.app.ui.location.rememberLocationPermission
+import com.ailauncher.app.ui.openOutside
 import kotlinx.coroutines.launch
 
 data class OnboardingStep(
@@ -155,7 +156,7 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                     Button(enabled = !done, onClick = {
                         when (step.actionType) {
                             "usage_stats" -> {
-                                context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                                context.openOutside(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
                             }
 
                             "location" -> {
@@ -167,23 +168,20 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                                 // On API 29+ RoleManager is the documented way to request the HOME role;
                                 // it shows the actual "set as default home app" dialog instead of dumping
                                 // the user into a settings list.
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                                    val roleManager = context.getSystemService(RoleManager::class.java)
-                                    if (roleManager?.isRoleAvailable(RoleManager.ROLE_HOME) == true &&
-                                        !roleManager.isRoleHeld(RoleManager.ROLE_HOME)
-                                    ) {
-                                        try {
-                                            context.startActivity(
-                                                roleManager.createRequestRoleIntent(RoleManager.ROLE_HOME),
-                                            )
-                                        } catch (_: Exception) {
-                                            context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
-                                        }
+                                val homeSettings = Intent(Settings.ACTION_HOME_SETTINGS)
+                                val roleManager =
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                                        context.getSystemService(RoleManager::class.java)
                                     } else {
-                                        context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
+                                        null
                                     }
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                                    roleManager?.isRoleAvailable(RoleManager.ROLE_HOME) == true &&
+                                    !roleManager.isRoleHeld(RoleManager.ROLE_HOME)
+                                ) {
+                                    context.openOutside(roleManager.createRequestRoleIntent(RoleManager.ROLE_HOME), homeSettings)
                                 } else {
-                                    context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
+                                    context.openOutside(homeSettings)
                                 }
                             }
                         }

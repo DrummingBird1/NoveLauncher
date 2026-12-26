@@ -118,6 +118,7 @@ import com.ailauncher.app.ui.home.scaleDownToFit
 import com.ailauncher.app.ui.launchApp
 import com.ailauncher.app.ui.location.DefaultCityNote
 import com.ailauncher.app.ui.location.rememberLocationPermission
+import com.ailauncher.app.ui.openLink
 import com.ailauncher.app.ui.theme.launcherFontFamily
 import com.ailauncher.app.ui.widgets.WidgetPickerDialog
 
@@ -557,14 +558,7 @@ fun HomeScreen(
     ) {
         // v10: opt-in update check found a newer release.
         update?.let { info ->
-            UpdateBanner(info, onOpen = {
-                try {
-                    context.startActivity(
-                        Intent(Intent.ACTION_VIEW, android.net.Uri.parse(info.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
-                } catch (_: Exception) {
-                }
-            }, onDismiss = { viewModel.dismissUpdate() })
+            UpdateBanner(info, onOpen = { context.openLink(info.url) }, onDismiss = { viewModel.dismissUpdate() })
         }
 
         val current = layout
