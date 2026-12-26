@@ -112,6 +112,7 @@
     <string name="section_size">גודל</string>
     <string name="section_accessibility">נגישות</string>
     <string name="appearance_reduce_motion">הפחתת אנימציות</string>
+    <string name="appearance_full_motion">תנועה מלאה</string>
     <string name="section_more_menus">תפריטים נוספים</string>
     <string name="appearance_icon_size">גודל אייקון</string>
     <string name="appearance_app_font_size">גודל פונט אפליקציות</string>

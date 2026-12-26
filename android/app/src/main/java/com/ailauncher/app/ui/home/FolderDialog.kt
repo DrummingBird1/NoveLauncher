@@ -1,5 +1,6 @@
 package com.ailauncher.app.ui.home
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,12 +26,14 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -38,6 +41,9 @@ import com.ailauncher.app.R
 import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.ui.LocalIconCache
+import com.ailauncher.app.ui.motion.BlurBehindDialog
+import com.ailauncher.app.ui.motion.LocalFullMotion
+import com.ailauncher.app.ui.motion.Motion
 
 /**
  * The open folder. [item] draws one app, so it matches the icons on the home screen. When
@@ -62,9 +68,19 @@ fun FolderDialog(
         if (editing && newName.isNotBlank() && newName.trim() != name) onRename(newName.trim())
         onDismiss()
     }
+    val fullMotion = LocalFullMotion.current
+    val shown = remember { Animatable(if (fullMotion) 0f else 1f) }
+    LaunchedEffect(Unit) { shown.animateTo(1f, Motion.open()) }
     AlertDialog(
+        modifier =
+            Modifier.graphicsLayer {
+                scaleX = 0.85f + 0.15f * shown.value
+                scaleY = scaleX
+                alpha = shown.value.coerceIn(0f, 1f)
+            },
         onDismissRequest = ::close,
         title = {
+            BlurBehindDialog()
             if (editing) {
                 OutlinedTextField(
                     value = newName,

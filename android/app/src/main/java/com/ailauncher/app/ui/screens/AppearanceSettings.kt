@@ -129,6 +129,9 @@ fun AppearanceSection(
             SwitchSetting(stringResource(R.string.appearance_reduce_motion), smartControl.reduceMotion) {
                 onUpdateSmartControl(smartControl.copy(reduceMotion = it))
             }
+            SwitchSetting(stringResource(R.string.appearance_full_motion), smartControl.fullMotion && !smartControl.reduceMotion) {
+                onUpdateSmartControl(smartControl.copy(fullMotion = it))
+            }
         }
 
         item { SectionLabel(stringResource(R.string.section_notifications)) }

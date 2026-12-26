@@ -905,6 +905,8 @@ class LauncherViewModel
                 settingsRepo.saveOnboarding(
                     OnboardingState(completed = true, lastSeenVersionCode = com.ailauncher.app.BuildConfig.VERSION_CODE),
                 )
+                // v20: only a new install; an update keeps the motion it had.
+                settingsRepo.saveSmartControl(settingsRepo.smartControlFlow.first().copy(fullMotion = true))
             }
         }
 

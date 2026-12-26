@@ -98,6 +98,7 @@
     <string name="section_size">الحجم</string>
     <string name="section_accessibility">إمكانية الوصول</string>
     <string name="appearance_reduce_motion">تقليل الحركة</string>
+    <string name="appearance_full_motion">حركة كاملة</string>
     <string name="section_more_menus">قوائم إضافية</string>
     <string name="appearance_icon_size">حجم الأيقونة</string>
     <string name="appearance_app_font_size">حجم خط التطبيقات</string>
