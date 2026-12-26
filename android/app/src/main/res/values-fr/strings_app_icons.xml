@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v20: names and icons the user gives apps, the date on calendar icons, themed icons. -->
+<resources>
+    <string name="app_look_title">Nom et icône</string>
+    <string name="app_look_name">Nom</string>
+    <string name="app_look_original_name">Nom d\'origine : %1$s</string>
+    <string name="app_look_restore_name">Revenir au nom d\'origine</string>
+    <string name="app_look_from_pack">Icône d\'un pack d\'icônes</string>
+    <string name="app_look_from_picture">Image du téléphone</string>
+    <string name="app_look_original_icon">Revenir à l\'icône d\'origine</string>
+    <string name="app_look_picture_failed">Impossible d\'ouvrir l\'image.</string>
+    <string name="app_look_save">Enregistrer</string>
+    <string name="app_look_choose_icon">Choisir une icône</string>
+    <string name="app_look_no_icons">Aucune icône correspondante.</string>
+    <string name="app_look_no_packs_hint">Installez un pack d\'icônes compatible avec Nova, ADW ou Lawnchair pour y choisir une icône.</string>
+    <string name="section_icons">Icônes</string>
+    <string name="icons_calendar_date">Date du jour sur l\'icône de l\'agenda</string>
+    <string name="icons_calendar_date_hint">Fonctionne avec les agendas et les packs d\'icônes qui ont une icône pour chaque jour du mois.</string>
+    <string name="icons_themed">Icônes aux couleurs du système</string>
+    <string name="icons_themed_hint">Les applications sans icône monochrome gardent leur icône normale.</string>
+</resources>

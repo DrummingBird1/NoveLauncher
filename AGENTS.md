@@ -48,8 +48,8 @@ Single source of truth for any AI agent working in this repository (Claude, Code
 .\gradlew.bat installDebug         # install on connected device
 .\gradlew.bat lint                 # AGP lint: errors block in CI, warnings do not
 .\gradlew.bat ktlintCheck          # blocking in CI; ktlintFormat fixes most findings
-.\gradlew.bat testDebugUnitTest    # unit + Robolectric + Paparazzi tests
-.\gradlew.bat verifyPaparazziDebug # screenshot tests only
+.\gradlew.bat testDebugUnitTest    # unit + Robolectric tests
+.\gradlew.bat verifyPaparazziDebug # screenshot tests (*SnapshotTest), in a call of their own
 ```
 
 Gradle Configuration Cache and `android.enableR8.fullMode` are both on ([gradle.properties](android/gradle.properties)) — a config-cache-incompatible plugin bump will fail loudly and clearly at build time, not silently.
@@ -120,7 +120,7 @@ AILauncherApp.kt               ← @HiltAndroidApp + WorkManager Configuration.P
 
 ### Permissions (in [AndroidManifest.xml](android/app/src/main/AndroidManifest.xml))
 
-Sensitive ones: `PACKAGE_USAGE_STATS`, `QUERY_ALL_PACKAGES`, `BIND_NOTIFICATION_LISTENER_SERVICE`, `READ_CONTACTS`, `ACCESS_COARSE_LOCATION` (asked for only in context — the optional onboarding step, switching on Shabbat times/mode, or a "Use my location" button — via `ui/location/LocationPermission.kt`; see agent-notes Pitfall #45), `POST_NOTIFICATIONS` (API 33+, requested at runtime from `LauncherActivity.onCreate`). `READ_EXTERNAL_STORAGE` only up to API 32. `REQUEST_DELETE_PACKAGES` (normal, no prompt) is what lets "Uninstall" in an app's menu work. `CALL_PHONE`, `CAMERA`, and `ACCESS_FINE_LOCATION` were all removed years ago — don't re-add a dangerous permission without a real consumer.
+Sensitive ones: `PACKAGE_USAGE_STATS`, `QUERY_ALL_PACKAGES`, `BIND_NOTIFICATION_LISTENER_SERVICE`, `READ_CONTACTS`, `ACCESS_COARSE_LOCATION` (asked for only in context — the optional onboarding step, switching on Shabbat times/mode, or a "Use my location" button — via `ui/location/LocationPermission.kt`; see agent-notes Pitfall #45), `POST_NOTIFICATIONS` (API 33+, asked for when the user turns on automatic backup, the only thing that posts one). `READ_EXTERNAL_STORAGE` only up to API 32. `REQUEST_DELETE_PACKAGES` (normal, no prompt) is what lets "Uninstall" in an app's menu work. `CALL_PHONE`, `CAMERA`, and `ACCESS_FINE_LOCATION` were all removed years ago — don't re-add a dangerous permission without a real consumer.
 
 ## Pitfalls / non-obvious (short list)
 
@@ -128,7 +128,7 @@ This is a short list with its own numbering. The numbered Pitfalls that code com
 
 1. **Crash handler lives in `AILauncherApp.installCrashHandler`**, installed once per process (not per-Activity) — records via a background `Thread` + `join(2s)` off the Main thread.
 2. **The weekend follows the phone's region**, or the choice in Settings → Appearance (`domain/ranking/Weekend.kt`, `SmartControlSettings.weekend`). Take the region from `AppLocales.phoneLocale`, not from the app's language.
-3. **UsageStats permission prompt fires once per process** — if denied, the user must grant it from Settings → Apps → NoveLauncher → Usage manually until the next app restart.
+3. **Usage access is asked for in the introduction and on the Statistics page only** (20.0). It used to open the system's settings at every start of the process while it was missing.
 4. **OneDrive and Box backups are explicitly disabled** until Microsoft/Box OAuth flows are wired up — `BackupDestination` still lists them (so old exports don't break deserialization) but `backup()` returns a clear error and the Settings UI filters them out of the destination picker.
 5. **Legacy credential migration runs on first verify**: codes in an older form are silently replaced by a salted PBKDF2 value (`CredentialHash`) on the next right entry. Same pattern for `SecuritySettings`/`BackupSettings` DataStore encryption.
 6. **`LockLauncherTileService`'s Quick Settings tile locks the launcher, it does not change the lock method** — flipping the method would silently remove the user's credential.
@@ -161,8 +161,8 @@ This is a short list with its own numbering. The numbered Pitfalls that code com
 
 ```powershell
 # From android/
-.\gradlew.bat testDebugUnitTest      # everything below, in one task
-.\gradlew.bat verifyPaparazziDebug   # screenshot tests only
+.\gradlew.bat testDebugUnitTest      # everything below except the screenshot tests
+.\gradlew.bat verifyPaparazziDebug   # screenshot tests: a separate call, they need a fresh JVM
 ```
 
 Key files: [AppCategoryProviderTest.kt](android/app/src/test/java/com/ailauncher/app/data/AppCategoryProviderTest.kt) (ranking math), [GetRankedAppsUseCaseTest.kt](android/app/src/test/java/com/ailauncher/app/domain/usecases/GetRankedAppsUseCaseTest.kt) (badge suppression), [IconCacheTest.kt](android/app/src/test/java/com/ailauncher/app/data/IconCacheTest.kt) (disk round-trip), [WeatherServiceTest.kt](android/app/src/test/java/com/ailauncher/app/data/api/WeatherServiceTest.kt) (MockWebServer contract test), [LauncherDatabaseMigrationTest.kt](android/app/src/test/java/com/ailauncher/app/data/db/LauncherDatabaseMigrationTest.kt) (Room migration), [HomeAppItemSnapshotTest.kt](android/app/src/test/java/com/ailauncher/app/ui/screens/HomeAppItemSnapshotTest.kt) (Paparazzi screenshots), [SettingsRepositoryTest.kt](android/app/src/test/java/com/ailauncher/app/data/SettingsRepositoryTest.kt) (real DataStore round-trip), [PortableBackupCryptoTest.kt](android/app/src/test/java/com/ailauncher/app/security/PortableBackupCryptoTest.kt) (encrypted-backup crypto).

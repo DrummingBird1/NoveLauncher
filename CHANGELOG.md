@@ -9,6 +9,11 @@ All notable changes to NoveLauncher. Versions follow the app's
 *Not released yet · versionCode 16.*
 
 ### Added
+- Rename any app and change its icon, from an icon pack or your own picture:
+  long-press it and choose "Name and icon". Backups include it, except that one
+  without a password leaves out the apps of a Personal Zone that has a PIN.
+- Today's date on calendar icons, and icons in the system colours on Android 13
+  and up. Both are off until you turn them on in Settings → Appearance.
 - **A free grid home screen.** Apps, folders, widgets, pinned shortcuts and the
   built-in blocks (clock, search, suggestions) go anywhere on it. Drag, resize
   and remove in edit mode; several pages; the grid size can be changed.
@@ -35,6 +40,12 @@ All notable changes to NoveLauncher. Versions follow the app's
   backup with a password holds them, and the app says so.
 
 ### Changed
+- Home no longer opens the system's usage access page, nor asks to send
+  notifications, at every start. Usage access is asked for in the introduction and
+  on the Statistics page, notifications when automatic backup is turned on.
+- Returning to Home is lighter: the apps are ranked in the background.
+- A wallpaper picture is there when the launcher opens, instead of a moment later,
+  and news sources load at the same time.
 - A new icon: a house that is also the Hebrew letter bet, with a themed version, a
   matching splash screen, and a small icon for notifications and the Quick Settings tile.
 - The weekend follows the phone's region instead of being Friday and Saturday for
@@ -53,6 +64,11 @@ All notable changes to NoveLauncher. Versions follow the app's
   removes a lock that is set on the phone.
 
 ### Fixed
+- The weather is renewed while you use the phone, about every half hour, if the clock
+  is on the home screen; it stayed at that of the launcher's start.
+- An app that was updated while the launcher was closed shows its new icon.
+- The long-press menu of an app scrolls, so its last actions can be reached on a
+  small screen.
 - NoveLauncher no longer offers an empty widget of its own that only showed an
   error.
 - A crash when nothing on the phone could open a link, a number or a settings

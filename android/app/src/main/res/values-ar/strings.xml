@@ -522,7 +522,7 @@
     <string name="action_resize_widget">تغيير حجم الأداة</string>
     <string name="search_copy_result">نسخ النتيجة</string>
     <string name="search_copied">تم نسخ %1$s</string>
-    <string name="stats_permission_needed">تتطلب إحصاءات الاستخدام منح NoveLauncher إذن «الوصول إلى بيانات الاستخدام».</string>
+    <string name="stats_permission_needed">تتطلب إحصاءات الاستخدام والاقتراحات الأدق منح NoveLauncher إذن «الوصول إلى بيانات الاستخدام».</string>
     <string name="stats_grant">منح الإذن</string>
     <string name="stats_reset_learning">إعادة تعيين ما تعلمته الاقتراحات</string>
     <string name="stats_reset_learning_done">تمت إعادة تعيين الاقتراحات</string>

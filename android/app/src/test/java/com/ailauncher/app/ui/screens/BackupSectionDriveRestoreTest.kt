@@ -1,7 +1,13 @@
 package com.ailauncher.app.ui.screens
 
+import android.Manifest
 import android.app.Application
 import android.content.Context
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -18,11 +24,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
 import com.ailauncher.app.R
 import com.ailauncher.app.data.backup.BackupManager
 import com.ailauncher.app.data.backup.DriveClient
 import com.ailauncher.app.domain.models.BackupDestination
+import com.ailauncher.app.domain.models.BackupSchedule
 import com.ailauncher.app.domain.models.BackupSettings
 import com.ailauncher.app.domain.repository.ImportResult
 import io.mockk.coEvery
@@ -146,6 +154,46 @@ class BackupSectionDriveRestoreTest {
         composeRule.onNodeWithText(driveFile.name).performClick()
         composeRule.waitForIdle()
         composeRule.onNode(hasText(ctx.getString(R.string.restore_set_locks_again)) and hasAnyAncestor(isDialog())).assertExists()
+    }
+
+    @Test
+    fun `a restore that brings a schedule asks to send notifications`() {
+        coEvery { backupManager.downloadDriveBackup(driveFile) } returns BackupManager.DriveResult.Success("{}")
+        coEvery { backupManager.restoreFromJson("{}", "") } returns BackupManager.RestoreResult(ImportResult.OK)
+        val asked = mutableListOf<Any?>()
+        val registry =
+            object : ActivityResultRegistry() {
+                override fun <I, O> onLaunch(
+                    requestCode: Int,
+                    contract: ActivityResultContract<I, O>,
+                    input: I,
+                    options: ActivityOptionsCompat?,
+                ) {
+                    asked += input
+                }
+            }
+        val owner =
+            object : ActivityResultRegistryOwner {
+                override val activityResultRegistry = registry
+            }
+        val scheduled = BackupSettings(schedule = BackupSchedule.DAILY, autoBackupEnabled = true)
+        composeRule.setContent {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
+                BackupSection(scheduled, backupManager, onUpdate = {})
+            }
+        }
+
+        val show = ctx.getString(R.string.drive_restore_show)
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(show))
+        composeRule.onNodeWithText(show).performClick()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(driveFile.name))
+        composeRule.onNodeWithText(driveFile.name).performClick()
+        composeRule.waitForIdle()
+        assertTrue("not before the result was read", asked.isEmpty())
+        composeRule.onNode(hasText(ctx.getString(R.string.action_ok)) and hasAnyAncestor(isDialog())).performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(listOf<Any?>(Manifest.permission.POST_NOTIFICATIONS), asked)
     }
 
     @Test

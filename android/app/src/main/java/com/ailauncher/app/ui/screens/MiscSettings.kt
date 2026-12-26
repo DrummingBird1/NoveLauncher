@@ -245,7 +245,7 @@ fun HiddenAppsSection(
             val others = hidden.hiddenPackages + hidden.privateFolderPackages - apps.map { it.first }.toSet()
             val otherApps =
                 installedApps.filter { it.packageName in others && it.profile != AppProfile.PRIVATE }.distinctBy { it.packageName }
-            (apps + otherApps.map { it.packageName to it.label }).sortedBy { it.second.sortKey() }
+            (apps + otherApps.map { it.packageName to it.originalLabel }).sortedBy { it.second.sortKey() }
         }
 
     val personal = remember(apps) { apps.map { it.first }.toSet() }

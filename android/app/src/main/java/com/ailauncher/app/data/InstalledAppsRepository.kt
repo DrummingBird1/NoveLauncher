@@ -1,6 +1,7 @@
 package com.ailauncher.app.data
 
 import android.content.BroadcastReceiver
+import android.content.ComponentCallbacks
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -8,13 +9,19 @@ import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
-import com.ailauncher.app.data.iconpack.IconPackManager
+import androidx.core.content.ContextCompat
+import com.ailauncher.app.data.icons.AppIcons
+import com.ailauncher.app.data.icons.IconState
 import com.ailauncher.app.domain.models.AppInfo
+import com.ailauncher.app.domain.models.AppLook
+import com.ailauncher.app.domain.models.AppLooks
 import com.ailauncher.app.domain.models.AppProfile
+import com.ailauncher.app.domain.models.AppStyle
 import com.ailauncher.app.domain.models.ProfileState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -24,6 +31,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -52,17 +60,27 @@ class InstalledAppsRepository(
     private val context: Context,
     private val categoryProvider: AppCategoryProvider,
     private val iconCache: IconCache,
-    private val iconPackManager: IconPackManager,
+    private val appIcons: AppIcons,
 ) : com.ailauncher.app.domain.repository.InstalledAppsRepository {
+    /** [undressed] is the list before the user's own names and icons, so changing one of those scans nothing again. */
     private data class Snapshot(
-        val iconPack: String,
+        val style: AppStyle,
+        val icons: IconState,
+        val undressed: List<AppInfo>,
         val apps: List<AppInfo>,
+        val generation: Int,
     )
 
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
     private val userManager = context.getSystemService(UserManager::class.java)
 
     private val cache = AtomicReference<Snapshot?>(null)
+
+    /** Goes up with every change, so that a list whose reading began before one isn't taken for the list after it. */
+    private val generation = AtomicInteger()
+
+    private fun current(): Snapshot? = cache.get()?.takeIf { it.generation == generation.get() }
+
     private val refreshMutex = Mutex()
 
     private val _changes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -72,11 +90,36 @@ class InstalledAppsRepository(
     override val removed: SharedFlow<Pair<String, Long>> = _removed.asSharedFlow()
 
     private fun onSomethingChanged(packageName: String?) {
-        cache.set(null)
-        // Drop the changed app's icons so an update doesn't keep showing the old one.
-        if (packageName != null) iconCache.invalidatePackage(packageName) else iconCache.invalidateAll()
+        invalidate()
+        // Drop the changed app's icons so an update doesn't keep showing the old one. When it
+        // is an icon pack, any app may be wearing one of its icons.
+        val wasPack = packageName != null && appIcons.forgetPack(packageName)
+        if (packageName != null && !wasPack) iconCache.invalidatePackage(packageName) else iconCache.invalidateAll()
         _changes.tryEmit(Unit)
     }
+
+    /** v20: refreshes the list if its icons show another date or other system colours than they should by now. */
+    private fun onDateOrColorsMayHaveChanged() {
+        val shown = current()
+        if (shown == null || appIcons.stateFor(shown.style) != shown.icons) _changes.tryEmit(Unit)
+    }
+
+    private val dateReceiver =
+        object : BroadcastReceiver() {
+            override fun onReceive(
+                c: Context?,
+                intent: Intent?,
+            ) = onDateOrColorsMayHaveChanged()
+        }
+
+    /** Dark mode, and the colours the system takes from a new wallpaper, both arrive as a configuration change. */
+    private val configurationCallback =
+        object : ComponentCallbacks {
+            override fun onConfigurationChanged(newConfig: Configuration) = onDateOrColorsMayHaveChanged()
+
+            @Deprecated("Deprecated in Java")
+            override fun onLowMemory() = Unit
+        }
 
     private val launcherAppsCallback =
         object : LauncherApps.Callback() {
@@ -154,30 +197,73 @@ class InstalledAppsRepository(
                 }
             }
         try {
-            androidx.core.content.ContextCompat.registerReceiver(
+            ContextCompat.registerReceiver(
                 context,
                 profileReceiver,
                 filter,
-                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
+                ContextCompat.RECEIVER_NOT_EXPORTED,
             )
         } catch (e: Exception) {
             Timber.w(e, "Could not register profile broadcast receiver")
         }
+        val dateFilter =
+            IntentFilter().apply {
+                addAction(Intent.ACTION_DATE_CHANGED)
+                addAction(Intent.ACTION_TIME_CHANGED)
+                addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            }
+        ContextCompat.registerReceiver(context, dateReceiver, dateFilter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        context.registerComponentCallbacks(configurationCallback)
     }
 
     override fun invalidate() {
+        generation.incrementAndGet()
         cache.set(null)
     }
 
-    override suspend fun getInstalledApps(iconPackPackage: String): List<AppInfo> {
-        cache.get()?.takeIf { it.iconPack == iconPackPackage }?.let { return it.apps }
+    override suspend fun getInstalledApps(style: AppStyle): List<AppInfo> {
+        val icons = appIcons.stateFor(style)
+        current()?.takeIf { it.icons == icons && it.style == style }?.let { return it.apps }
         return refreshMutex.withLock {
-            // Double-check inside the lock so concurrent callers don't both pay the walk.
-            cache.get()?.takeIf { it.iconPack == iconPackPackage }?.let { return@withLock it.apps }
-            val fresh = computeFreshList(iconPackPackage)
-            cache.set(Snapshot(iconPackPackage, fresh))
-            fresh
+            // Check again inside the lock so concurrent callers don't both pay the walk.
+            val readFrom = generation.get()
+            val held = current()?.takeIf { it.icons == icons }
+            if (held?.style == style) return@withLock held.apps
+            val undressed = held?.undressed ?: computeFreshList(icons)
+            val apps = withContext(Dispatchers.Default) { dressed(undressed, style.looks) }
+            cache.set(Snapshot(style, icons, undressed, apps, readFrom))
+            apps
         }
+    }
+
+    override suspend fun preview(
+        app: AppInfo,
+        look: AppLook,
+    ): AppInfo =
+        withContext(Dispatchers.Default) {
+            (cache.get()?.undressed?.firstOrNull { it.key == app.key } ?: app).wearing(look)
+        }
+
+    /** v20: [apps] with the user's own names and icons: the one place they are applied. */
+    private fun dressed(
+        apps: List<AppInfo>,
+        looks: AppLooks,
+    ): List<AppInfo> {
+        if (looks.looks.isEmpty()) return apps
+        val serials = getProfiles().mapTo(apps.mapTo(hashSetOf()) { it.userSerial }) { it.userSerial }
+        // Private Space apps have no look. One from another phone may name this phone's serial of that space.
+        val byApp = looks.byApp(apps.filter { it.profile != AppProfile.PRIVATE }, serials)
+        return apps.map { app -> byApp[app.key]?.let { app.wearing(it) } ?: app }
+    }
+
+    private fun AppInfo.wearing(look: AppLook): AppInfo {
+        val chosen = appIcons.chosenIcon(look, userSerial)
+        return copy(
+            label = look.name.ifEmpty { originalLabel },
+            icon = chosen?.drawable ?: icon,
+            iconVariant = chosen?.variant ?: iconVariant,
+            look = look,
+        )
     }
 
     override fun getProfiles(): List<ProfileState> =
@@ -216,7 +302,7 @@ class InstalledAppsRepository(
         }
     }
 
-    private suspend fun computeFreshList(iconPack: String): List<AppInfo> =
+    private suspend fun computeFreshList(icons: IconState): List<AppInfo> =
         withContext(Dispatchers.Default) {
             val profiles =
                 try {
@@ -238,7 +324,7 @@ class InstalledAppsRepository(
                 activities.mapNotNull { lai ->
                     val component = lai.componentName
                     if (component.packageName == context.packageName && profile == AppProfile.PERSONAL) return@mapNotNull null
-                    toAppInfo(lai, component, profile, serial, iconPack)
+                    toAppInfo(lai, component, profile, serial, icons)
                 }
             }
         }
@@ -248,29 +334,15 @@ class InstalledAppsRepository(
         component: ComponentName,
         profile: AppProfile,
         serial: Long,
-        iconPack: String,
+        icons: IconState,
     ): AppInfo {
         val appInfo: ApplicationInfo? = lai.applicationInfo
         val pkg = component.packageName
-        // Icon packs (Nova/ADW/Lawnchair appfilter.xml) map a component to a
-        // replacement drawable. Profile badges are only drawn on system icons —
-        // a work app keeps its badge so it stays distinguishable.
-        val packIcon =
-            if (iconPack.isNotBlank() && profile == AppProfile.PERSONAL) {
-                iconPackManager.getIconForApp(iconPack, "ComponentInfo{${component.packageName}/${component.className}}")
-            } else {
-                null
-            }
-        val icon =
-            packIcon ?: try {
-                lai.getBadgedIcon(0)
-            } catch (_: Exception) {
-                null
-            }
+        val icon = appIcons.iconOf(lai, profile, icons)
         return AppInfo(
             packageName = pkg,
             label = lai.label?.toString() ?: pkg,
-            icon = icon,
+            icon = icon.drawable,
             category = categoryProvider.categorize(pkg, appInfo),
             isSystemApp = appInfo != null && (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0,
             installTime = lai.firstInstallTime,
@@ -283,6 +355,9 @@ class InstalledAppsRepository(
             activityName = component.className,
             profile = profile,
             userSerial = serial,
+            // An updated app is installed in another folder. Its icon could otherwise come from the disk as it
+            // was before: after an update while the launcher wasn't running, or during a reading of the list.
+            iconVariant = listOfNotNull(appInfo?.sourceDir?.hashCode()?.toString(16), icon.variant.ifEmpty { null }).joinToString(":"),
         )
     }
 

@@ -1,12 +1,17 @@
 package com.ailauncher.app.data
 
 import android.app.Application
+import android.graphics.Bitmap
+import android.net.Uri
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
+import com.ailauncher.app.data.icons.IconPictures
 import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.add
+import com.ailauncher.app.domain.models.AppLook
+import com.ailauncher.app.domain.models.AppLooks
 import com.ailauncher.app.domain.models.BackupDestination
 import com.ailauncher.app.domain.models.BackupSchedule
 import com.ailauncher.app.domain.models.BackupSettings
@@ -26,6 +31,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
@@ -39,10 +45,12 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /** v20: what a backup may hold, and what restoring one may never do to the phone. */
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [33], application = Application::class)
 class ImportExportTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -285,5 +293,116 @@ class ImportExportTest {
             repo.editBackup { it.copy(nasAddress = "https://nas.local") }
             repo.editBackup { it.copy(lastBackupTimestamp = 5L) }
             assertEquals(BackupSettings(nasAddress = "https://nas.local", lastBackupTimestamp = 5L), repo.backupFlow.first())
+        }
+
+    // ── v20: names and icons ─────────────────────────────────────────
+
+    private val context get() = ApplicationProvider.getApplicationContext<Application>()
+    private val mail = AppLook(AppRef("mail", "mail.Main"), name = "Post")
+
+    private suspend fun picture(): String {
+        val file = tmp.newFile()
+        file.outputStream().use { Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return IconPictures(context).import(Uri.fromFile(file))!!
+    }
+
+    @Test fun `names, chosen icons and small pictures survive a restore`() =
+        runBlocking {
+            val withPicture = mail.withPicture(picture())
+            val fromPack = AppLook(AppRef("maps", "maps.Main", 10)).withPackIcon("pack", "ic_maps")
+            val looks = AppLooks(listOf(withPicture, fromPack))
+            repo.editAppLooks { looks }
+            val json = repo.exportAllSettings()
+
+            repo.resetAll()
+            assertEquals(AppLooks(), repo.appLooksFlow.first())
+            assertEquals("a reset deletes the pictures", null, IconPictures(context).load(withPicture.picture))
+
+            assertEquals(ImportResult.OK, repo.importAllSettings(json))
+            assertEquals(looks, repo.appLooksFlow.first())
+            assertTrue(IconPictures(context).load(withPicture.picture) != null)
+        }
+
+    @Test fun `a backup from before names could be changed leaves them alone`() =
+        runBlocking {
+            repo.editAppLooks { it.replace(null, mail) }
+            assertEquals(ImportResult.OK, repo.importAllSettings("""{"appearance":{},"pages":{}}"""))
+            assertEquals(listOf(mail), repo.appLooksFlow.first().looks)
+        }
+
+    /** The mail app is in the Personal Zone under a name and picture of the user's, and the zone has a PIN. */
+    private suspend fun nameBehindPin(): AppLook {
+        val secret = mail.copy(name = "Someone dear").withPicture(picture())
+        repo.editAppLooks { AppLooks(listOf(secret, maps)) }
+        repo.saveHiddenApps(HiddenAppsSettings(privateFolderPackages = setOf("mail")))
+        repo.saveSecurity(SecuritySettings(personalZonePin = zonePin))
+        return secret
+    }
+
+    private val maps = AppLook(AppRef("maps", "maps.Main"), name = "Map")
+
+    @Test fun `a readable backup holds no name or picture from behind the zone's PIN, and restoring it takes none away`() =
+        runBlocking {
+            val secret = nameBehindPin()
+            val file = repo.exportAllSettings()
+            assertFalse(file.contains("Someone dear"))
+            val inFile = Json.parseToJsonElement(file).jsonObject
+            assertEquals(JsonArray(emptyList()), inFile.getValue("iconPictures"))
+            assertTrue("the others are there", file.contains("\"Map\""))
+
+            repo.editAppLooks { AppLooks(listOf(secret, maps.copy(name = "Changed since"))) }
+            assertEquals(ImportResult.OK, repo.importAllSettings(file))
+            assertEquals(
+                setOf(secret, maps),
+                repo.appLooksFlow
+                    .first()
+                    .looks
+                    .toSet(),
+            )
+            assertTrue(IconPictures(context).load(secret.picture) != null)
+        }
+
+    @Test fun `without a PIN, or with a password, a backup holds the names and pictures of the zone`() =
+        runBlocking {
+            val secret = nameBehindPin()
+            val encrypted = repo.exportAllSettingsEncrypted("pw")
+            repo.saveSecurity(SecuritySettings())
+            val open = repo.exportAllSettings()
+
+            for (file in listOf(encrypted, open)) {
+                repo.resetAll()
+                repo.importAllSettingsEncrypted(file, "pw")
+                assertEquals(listOf(secret, maps), repo.appLooksFlow.first().looks)
+                assertTrue(IconPictures(context).load(secret.picture) != null)
+            }
+        }
+
+    @Test fun `a name from a backup is cut like a typed one`() =
+        runBlocking {
+            repo.editAppLooks { AppLooks(listOf(mail, maps)) }
+            val file = repo.exportAllSettings().replace("\"Post\"", "\"${"x".repeat(100_000)}\"").replace("\"Map\"", "\"   \"")
+            assertEquals(ImportResult.OK, repo.importAllSettings(file))
+            assertEquals(listOf(mail.copy(name = "x".repeat(AppLook.MAX_NAME))), repo.appLooksFlow.first().looks)
+        }
+
+    @Test fun `a picture in an open dialog survives a change to another app`() =
+        runBlocking {
+            val chosen = picture()
+            repo.editAppLooks { it.without("maps", 0) }
+            assertTrue(IconPictures(context).load(chosen) != null)
+        }
+
+    @Test fun `a picture goes when the last app that used it lets go`() =
+        runBlocking {
+            val name = picture()
+            val first = mail.withPicture(name)
+            val second = AppLook(AppRef("maps")).withPicture(name)
+            repo.editAppLooks { AppLooks(listOf(first, second)) }
+            File(context.filesDir, "app_icons/$name").setLastModified(System.currentTimeMillis() - 7_200_000)
+
+            repo.editAppLooks { it.without("mail", 0) }
+            assertTrue(IconPictures(context).load(name) != null)
+            repo.editAppLooks { it.without("maps", 0) }
+            assertEquals(null, IconPictures(context).load(name))
         }
 }

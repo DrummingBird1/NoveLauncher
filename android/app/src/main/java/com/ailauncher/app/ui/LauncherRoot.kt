@@ -174,7 +174,12 @@ fun LauncherRoot(
     val currentPageId = currentPage?.id ?: "home"
 
     Box(Modifier.fillMaxSize().background(if (showSystemWallpaper) Color.Transparent else MaterialTheme.colorScheme.background)) {
-        WallpaperLayer(appearance.wallpaper, pageId = currentPageId, dimmed = currentPageId in LIST_PAGE_IDS)
+        WallpaperLayer(
+            appearance.wallpaper,
+            pageId = currentPageId,
+            dimmed = currentPageId in LIST_PAGE_IDS,
+            onLoading = { activity.splash.wallpaperLoading = it },
+        )
 
         Column(
             Modifier
