@@ -99,6 +99,7 @@ fun BackupSection(
     val badFileText = stringResource(R.string.restore_error_file)
     val notesLeftOutText = stringResource(R.string.backup_notes_left_out)
     val notesNotInBackupText = stringResource(R.string.restore_notes_left_out)
+    val zoneNotInBackupText = stringResource(R.string.restore_zone_apps_left_out)
     val autoBackupOffText = stringResource(R.string.restore_auto_backup_off)
 
     // Not persisted (not part of BackupSettings) — entered fresh per action, same
@@ -266,6 +267,7 @@ fun BackupSection(
                 message?.let {
                     listOfNotNull(
                         it,
+                        zoneNotInBackupText.takeIf { result.zoneAppsLeftOut },
                         notesNotInBackupText.takeIf { result.notesLeftOut },
                         autoBackupOffText.takeIf { result.autoBackupOff },
                     ).joinToString("\n\n")

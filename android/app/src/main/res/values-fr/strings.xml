@@ -428,7 +428,7 @@
     <string name="backup_error_nas_folder">Le dossier %1$s n\'existe pas sur le NAS. Créez-le puis réessayez.</string>
     <string name="restore_from_file">Choisir un fichier de sauvegarde</string>
     <string name="restore_error_file">Le fichier est illisible ou n\'est pas une sauvegarde de ce lanceur</string>
-    <string name="restore_set_locks_again">✓ Restauré. Les codes de verrouillage ne sont pas dans cette sauvegarde. Redéfinissez vos verrouillages dans Sécurité. Si l\'espace personnel avait un PIN, ses applications n\'y sont pas non plus : vérifiez lesquelles s\'y trouvent maintenant.</string>
+    <string name="restore_set_locks_again">✓ Restauré. Les codes de verrouillage ne sont pas dans cette sauvegarde. Redéfinissez vos verrouillages dans Sécurité.</string>
     <string name="profile_toggle_failed">Impossible de modifier ce profil — NoveLauncher doit être votre application d\'accueil par défaut</string>
     <string name="toast_app_not_found">Impossible d\'ouvrir l\'application</string>
     <string name="gesture_lock_setup_title">Éteindre l\'écran avec un geste</string>

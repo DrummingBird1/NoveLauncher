@@ -18,6 +18,8 @@ import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.BackupDestination
 import com.ailauncher.app.domain.models.BackupSchedule
 import com.ailauncher.app.domain.models.BackupSettings
+import com.ailauncher.app.domain.models.HiddenAppsSettings
+import com.ailauncher.app.domain.models.LauncherSettings
 import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.domain.notes.QuickItem
 import com.ailauncher.app.domain.notes.QuickItems
@@ -33,6 +35,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
@@ -238,6 +241,34 @@ class BackupManagerTest {
             val (result, file) = backUp()
             assertEquals(BackupManager.BackupResult.Success("notes.json"), result)
             assertEquals(BackupManager.RestoreResult(ImportResult.OK), manager.restoreFromJson(file))
+        }
+
+    @Test fun `a restore tells that the zone's apps are not in the file, whether or not there is a PIN here`() =
+        runBlocking {
+            repo.saveHiddenApps(HiddenAppsSettings(privateFolderPackages = setOf("org.diary")))
+            val open = backUp().second
+            lockZone()
+            val file = backUp().second
+            assertEquals(BackupManager.RestoreResult(ImportResult.OK, zoneAppsLeftOut = true), manager.restoreFromJson(file))
+            assertEquals(BackupManager.RestoreResult(ImportResult.OK), manager.restoreFromJson(open))
+
+            repo.resetAll()
+            assertEquals(
+                BackupManager.RestoreResult(ImportResult.OK_SET_LOCKS_AGAIN, zoneAppsLeftOut = true),
+                manager.restoreFromJson(file),
+            )
+        }
+
+    @Test fun `a lock that can't come along from 10 says nothing about the zone's apps, which do`() =
+        runBlocking {
+            val old =
+                LauncherSettings(
+                    security = SecuritySettings(personalZonePin = "0".repeat(64)),
+                    hiddenApps = HiddenAppsSettings(privateFolderPackages = setOf("org.diary")),
+                )
+            val file = Json { encodeDefaults = true }.encodeToString(LauncherSettings.serializer(), old)
+            assertEquals(BackupManager.RestoreResult(ImportResult.OK_SET_LOCKS_AGAIN), manager.restoreFromJson(file))
+            assertEquals(setOf("org.diary"), repo.hiddenAppsFlow.first().privateFolderPackages)
         }
 
     @Test fun `an encrypted backup holds the notes behind the PIN too`() =

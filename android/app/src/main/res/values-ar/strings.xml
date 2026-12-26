@@ -428,7 +428,7 @@
     <string name="backup_error_nas_folder">المجلد %1$s غير موجود على NAS. أنشئه هناك وحاول مرة أخرى.</string>
     <string name="restore_from_file">اختيار ملف نسخة احتياطية</string>
     <string name="restore_error_file">تعذّرت قراءة الملف، أو أنه ليس نسخة احتياطية من هذا المشغّل</string>
-    <string name="restore_set_locks_again">✓ تمت الاستعادة. رموز القفل غير موجودة في هذه النسخة. اضبط الأقفال من جديد في صفحة الأمان. وإذا كان للمنطقة الشخصية رمز PIN، فتطبيقاتها غير موجودة في النسخة أيضًا، لذا تحقق من التطبيقات الموجودة في المنطقة الآن.</string>
+    <string name="restore_set_locks_again">✓ تمت الاستعادة. رموز القفل غير موجودة في هذه النسخة. اضبط الأقفال من جديد في صفحة الأمان.</string>
     <string name="profile_toggle_failed">تعذّر تغيير الملف الشخصي — يجب تعيين NoveLauncher كتطبيق الشاشة الرئيسية الافتراضي</string>
     <string name="toast_app_not_found">تعذّر فتح التطبيق</string>
     <string name="gesture_lock_setup_title">إطفاء الشاشة بإيماءة</string>

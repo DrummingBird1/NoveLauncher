@@ -26,9 +26,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -45,7 +42,7 @@ fun QuickItemsCard(
 ) {
     val tasks by viewModel.tasks.collectAsState()
     val notes by viewModel.notes.collectAsState()
-    var showTasks by rememberSaveable { mutableStateOf(true) }
+    val showTasks = viewModel.showTasks
 
     fun submit() {
         if (showTasks) viewModel.addTask(viewModel.draft) else viewModel.addNote(viewModel.draft)
@@ -61,12 +58,12 @@ fun QuickItemsCard(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 FilterChip(
                     selected = showTasks,
-                    onClick = { showTasks = true },
+                    onClick = { viewModel.showTasks = true },
                     label = { Text(stringResource(R.string.quick_tab_tasks)) },
                 )
                 FilterChip(
                     selected = !showTasks,
-                    onClick = { showTasks = false },
+                    onClick = { viewModel.showTasks = false },
                     label = { Text(stringResource(R.string.quick_tab_notes)) },
                 )
                 Spacer(Modifier.weight(1f))

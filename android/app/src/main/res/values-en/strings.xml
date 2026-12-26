@@ -428,7 +428,7 @@
     <string name="backup_error_nas_folder">The folder %1$s doesn\'t exist on the NAS. Create it there and try again.</string>
     <string name="restore_from_file">Choose a backup file</string>
     <string name="restore_error_file">The file can\'t be read, or it isn\'t a backup of this launcher</string>
-    <string name="restore_set_locks_again">✓ Restored. The lock codes aren\'t in this backup. Set your locks again in Security. If the personal zone had a PIN, its apps aren\'t in the backup either, so check which apps are in the zone now.</string>
+    <string name="restore_set_locks_again">✓ Restored. The lock codes aren\'t in this backup. Set your locks again in Security.</string>
     <string name="profile_toggle_failed">Couldn\'t change that profile — NoveLauncher needs to be your default home app</string>
     <string name="toast_app_not_found">Couldn\'t open the app</string>
     <string name="gesture_lock_setup_title">Turning the screen off with a gesture</string>

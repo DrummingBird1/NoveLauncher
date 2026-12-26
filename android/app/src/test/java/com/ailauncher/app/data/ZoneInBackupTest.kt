@@ -199,6 +199,47 @@ class ZoneInBackupTest {
             assertTrue(DIARY in repo.securityFlow.first().lockedAppPackages)
         }
 
+    @Test fun `an app that left the zone since the backup loses nothing`() =
+        runBlocking {
+            diaryEverywhere()
+            val file = repo.exportAllSettings()
+            repo.saveHiddenApps(HiddenAppsSettings(setOf("games")))
+            val before = everything()
+            assertEquals(ImportResult.OK, repo.importAllSettings(file))
+            assertEquals(before, everything())
+            assertFalse("the note of it stays on the phone", repo.exportAllSettings().contains("left_out_of"))
+        }
+
+    @Test fun `one that a later backup does name follows that backup`() =
+        runBlocking {
+            diaryEverywhere()
+            repo.exportAllSettings()
+            repo.saveHiddenApps(HiddenAppsSettings(privateFolderPackages = setOf("other")))
+            repo.editAppLooks { AppLooks(listOf(AppLook(diary, name = "Then"))) }
+            val file = repo.exportAllSettings()
+            assertTrue(file.contains("Then"))
+            repo.editAppLooks { AppLooks(listOf(AppLook(diary, name = "Now"))) }
+            repo.importAllSettings(file)
+            assertEquals(
+                "Then",
+                repo.appLooksFlow
+                    .first()
+                    .looks
+                    .single()
+                    .name,
+            )
+        }
+
+    @Test fun `an app moved from the zone to the hidden list stays hidden, also without a PIN by then`() =
+        runBlocking {
+            diaryEverywhere()
+            val file = repo.exportAllSettings()
+            repo.saveHiddenApps(HiddenAppsSettings(setOf("games", DIARY)))
+            repo.editSecurity { it.copy(personalZonePin = "") }
+            repo.importAllSettings(file)
+            assertEquals(HiddenAppsSettings(setOf("games", DIARY)), repo.hiddenAppsFlow.first())
+        }
+
     @Test fun `on another phone everything else arrives, and nothing tells that the zone's apps were there`() =
         runBlocking {
             diaryEverywhere()

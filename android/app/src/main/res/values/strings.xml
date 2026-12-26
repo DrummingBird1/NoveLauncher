@@ -477,7 +477,7 @@
     <string name="backup_error_nas_folder">התיקייה %1$s לא קיימת ב־NAS. צרו אותה שם ונסו שוב.</string>
     <string name="restore_from_file">בחירת קובץ גיבוי</string>
     <string name="restore_error_file">לא ניתן לקרוא את הקובץ, או שהוא לא גיבוי של הלאנצ\'ר</string>
-    <string name="restore_set_locks_again">✓ שוחזר. קודי הנעילה לא נמצאים בגיבוי הזה. הגדירו שוב את הנעילות במסך אבטחה. אם היה PIN לאזור האישי, גם האפליקציות שבו לא נמצאות בגיבוי, וכדאי לבדוק אילו אפליקציות נמצאות באזור עכשיו.</string>
+    <string name="restore_set_locks_again">✓ שוחזר. קודי הנעילה לא נמצאים בגיבוי הזה. הגדירו שוב את הנעילות במסך אבטחה.</string>
     <string name="profile_toggle_failed">לא ניתן לשנות את הפרופיל — צריך להגדיר את NoveLauncher כאפליקציית הבית</string>
     <string name="toast_app_not_found">לא ניתן לפתוח את האפליקציה</string>
     <string name="gesture_lock_setup_title">כיבוי המסך במחווה</string>

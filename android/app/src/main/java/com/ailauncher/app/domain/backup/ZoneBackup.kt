@@ -10,14 +10,14 @@ import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.addPinned
-import com.ailauncher.app.domain.home.distinctApps
 import com.ailauncher.app.domain.home.fits
-import com.ailauncher.app.domain.home.holds
+import com.ailauncher.app.domain.home.putBack
 import com.ailauncher.app.domain.home.replaceContent
 import com.ailauncher.app.domain.home.sameApp
 import com.ailauncher.app.domain.home.sanitized
 import com.ailauncher.app.domain.home.shortcuts
 import com.ailauncher.app.domain.home.widgetIds
+import com.ailauncher.app.domain.models.AppLook
 import com.ailauncher.app.domain.models.AppLooks
 import com.ailauncher.app.domain.models.HiddenAppsSettings
 import com.ailauncher.app.domain.models.LauncherPage
@@ -30,7 +30,8 @@ import com.ailauncher.app.domain.models.SmartControlSettings
 /*
  * v20: a backup without a password can be read by anyone, so when the Personal Zone has a lock the
  * file doesn't name its apps anywhere: withoutZone takes them out. What the phone itself knows about
- * them stays when such a file is restored: withZoneOf puts it back. The zone is a set of package names.
+ * them stays when such a file is restored: withZoneOf puts it back. The zone is a set of package names,
+ * and an app can leave it between the two: which apps the files left out is noted on the phone.
  *
  * A new setting that can name an app belongs in both. The saved layouts are in SavedLayoutsStore.
  */
@@ -50,12 +51,17 @@ fun LauncherSettings.withoutZone(zone: Set<String>): LauncherSettings {
     )
 }
 
-/** These settings, from a file written by [withoutZone], with what [here], the phone's own, say about the apps of [zone]. */
+/** Whether something here is about [app], a package name. */
+fun LauncherSettings.names(app: String): Boolean = withoutZone(setOf(app)) != this
+
+/**
+ * These settings, from a file written by [withoutZone], with what [here], the phone's own, say about the
+ * apps of [zone]: those the file left out, wherever they are now. What is hidden or in the zone here stays so.
+ */
 fun LauncherSettings.withZoneOf(
     here: LauncherSettings,
     zone: Set<String>,
 ): LauncherSettings {
-    if (zone.isEmpty()) return this
     val pack = here.appearance.iconPackPackage
     val newsApp = here.news.embeddedAppPackage
     return copy(
@@ -71,8 +77,8 @@ fun LauncherSettings.withZoneOf(
             },
         hiddenApps =
             HiddenAppsSettings(
-                hiddenApps.hiddenPackages + here.hiddenApps.hiddenPackages.intersect(zone),
-                hiddenApps.privateFolderPackages + zone,
+                hiddenApps.hiddenPackages + here.hiddenApps.hiddenPackages,
+                hiddenApps.privateFolderPackages + here.hiddenApps.privateFolderPackages,
             ),
         smartControl = smartControl.withZoneOf(here.smartControl, zone),
         homeLayout = homeLayout?.withZoneOf(here.homeLayout ?: HomeLayout(), zone),
@@ -134,12 +140,17 @@ private fun SmartControlSettings.withZoneOf(
     )
 }
 
+/** The file says nothing about an app of [zone], but it does about another one with an icon from a pack in it: only not that icon. */
 private fun AppLooks.withZoneOf(
     here: AppLooks,
     zone: Set<String>,
 ): AppLooks {
-    val secret = here.looks.filter { it.app.packageName in zone || it.iconPack in zone }
-    return AppLooks(looks.filter { theirs -> secret.none { it.app == theirs.app } } + secret)
+    val (secret, others) = here.looks.partition { it.app.packageName in zone }
+    val start = looks.filter { theirs -> secret.none { it.app == theirs.app } } + secret
+    return others.filter { it.iconPack in zone }.fold(AppLooks(start)) { all, mine ->
+        val theirs = all.looks.firstOrNull { it.app == mine.app }
+        if (theirs?.hasIcon == true) all else all.replace(theirs, (theirs ?: AppLook(mine.app)).withPackIcon(mine.iconPack, mine.iconName))
+    }
 }
 
 /** The part of this that belongs to an app [wanted] says yes to, by package name; null when there is none. */
@@ -173,26 +184,28 @@ fun HomeLayout.withoutZone(zone: Set<String>): HomeLayout {
 
 /**
  * Puts what [here] has of the apps of [zone] back: into the folder it was in, else in its old place,
- * else in the first free one, on another page if need be.
+ * else in the first free one, on another page if need be. What the backup itself holds, from before it
+ * was in the zone, stays where the backup has it.
  */
 fun HomeLayout.withZoneOf(
     here: HomeLayout,
     zone: Set<String>,
 ): HomeLayout {
+    val start = sanitized().let { it.copy(nextId = maxOf(it.nextId, here.nextId)) }
     val secret =
         here.zones.flatMap { page ->
-            here.items(page).mapNotNull { item -> item.content.partOf { it in zone }?.let { page to item.copy(content = it) } }
+            here.items(page).mapNotNull { item ->
+                item.content
+                    .partOf { it in zone }
+                    ?.notIn(start)
+                    ?.let { page to item.copy(content = it) }
+            }
         }
-    val start = sanitized().let { it.copy(nextId = maxOf(it.nextId, here.nextId)) }
     val displaced = mutableListOf<Pair<String, HomeItem>>()
     val inPlace =
         secret.fold(start) { layout, (page, item) ->
             val free = if (layout.find(item.id) == null) item else item.copy(id = layout.nextId)
             when {
-                layout.hasAlready(page, item.content) -> {
-                    layout
-                }
-
                 item.content is HomeContent.Folder -> {
                     layout.backInFolder(here, item.id, item.content) ?: layout.place(page, free)
                 }
@@ -210,16 +223,24 @@ fun HomeLayout.withZoneOf(
         }.sanitized()
 }
 
-private fun HomeLayout.hasAlready(
-    page: String,
-    content: HomeContent,
-): Boolean =
-    when (content) {
-        is HomeContent.App -> holds(page, content.app)
-        is HomeContent.Shortcut -> shortcuts().any { it.copy(label = "") == content.copy(label = "") }
-        is HomeContent.Widget -> content.widgetId in listOf(this).widgetIds()
-        is HomeContent.Folder, is HomeContent.Block -> false
+/** Without what [layout] holds on any page, in the dock or in a folder; null when nothing is left. */
+private fun HomeContent.notIn(layout: HomeLayout): HomeContent? {
+    val apps =
+        layout.zones.flatMap { layout.items(it) }.flatMap { item ->
+            when (val content = item.content) {
+                is HomeContent.App -> listOf(content.app)
+                is HomeContent.Folder -> content.apps
+                is HomeContent.Shortcut, is HomeContent.Widget, is HomeContent.Block -> emptyList()
+            }
+        }
+    return when (this) {
+        is HomeContent.App -> takeIf { apps.none { it.sameApp(app) } }
+        is HomeContent.Folder -> copy(apps = this.apps.filter { mine -> apps.none { it.sameApp(mine) } }).takeIf { it.apps.isNotEmpty() }
+        is HomeContent.Shortcut -> takeIf { layout.shortcuts().none { it.copy(label = "") == copy(label = "") } }
+        is HomeContent.Widget -> takeIf { widgetId !in listOf(layout).widgetIds() }
+        is HomeContent.Block -> this
     }
+}
 
 /** Null when the folder isn't there any more. One left with a single app was saved as just that app. */
 private fun HomeLayout.backInFolder(
@@ -236,7 +257,7 @@ private fun HomeLayout.backInFolder(
         }
     // The id alone can be another folder's, in a backup from another phone.
     if (theirs.apps.none { app -> whole.apps.any { it.sameApp(app) } }) return null
-    return replaceContent(id, theirs.copy(apps = (theirs.apps + secret.apps).distinctApps()))
+    return replaceContent(id, theirs.copy(apps = theirs.apps.putBack(secret.apps, whole.apps)))
 }
 
 private fun HomeLayout.place(

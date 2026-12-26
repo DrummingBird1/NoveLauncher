@@ -428,7 +428,7 @@
     <string name="backup_error_nas_folder">Папки %1$s нет на NAS. Создайте её и повторите попытку.</string>
     <string name="restore_from_file">Выбрать файл резервной копии</string>
     <string name="restore_error_file">Файл не читается или не является резервной копией этого лаунчера</string>
-    <string name="restore_set_locks_again">✓ Восстановлено. В этой копии нет кодов блокировки. Задайте блокировки заново в разделе «Безопасность». Если у личной зоны был PIN, её приложений в копии тоже нет: проверьте, какие приложения сейчас в этой зоне.</string>
+    <string name="restore_set_locks_again">✓ Восстановлено. В этой копии нет кодов блокировки. Задайте блокировки заново в разделе «Безопасность».</string>
     <string name="profile_toggle_failed">Не удалось изменить профиль — NoveLauncher должен быть главным экраном по умолчанию</string>
     <string name="toast_app_not_found">Не удалось открыть приложение</string>
     <string name="gesture_lock_setup_title">Выключение экрана жестом</string>

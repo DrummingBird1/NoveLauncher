@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.ailauncher.app.data.backup.BackupManager
 import com.ailauncher.app.data.icons.IconPictures
+import com.ailauncher.app.domain.backup.names
 import com.ailauncher.app.domain.backup.withZoneOf
 import com.ailauncher.app.domain.backup.withoutZone
 import com.ailauncher.app.domain.drawer.DrawerSettings
@@ -91,6 +92,9 @@ class SettingsRepository(
 
         // v20: names of the LockScopes that are locked, in the clear, for the day the group itself can't be read.
         private val K_LOCKED_SCOPES = stringSetPreferencesKey("locked_scopes")
+
+        // v20: the apps that backups without a password didn't name, for the day one is restored. Never leaves the phone.
+        private val K_LEFT_OUT = stringSetPreferencesKey("apps_left_out_of_backups")
         private val K_WIDGETS = stringPreferencesKey("widgets")
         private val K_NEWS = stringPreferencesKey("news")
         private val K_HIDDEN = stringPreferencesKey("hidden_apps")
@@ -384,18 +388,38 @@ class SettingsRepository(
      * exactly the same on-disk moment.
      */
     override suspend fun exportAllSettings(quickItems: QuickItems): String {
-        val all = snapshot(dataStore.data.first())
-        val locked = LockScope.entries.filter { all.security.methodOf(it) != LockMethod.NONE }
+        val prefs = dataStore.data.first()
+        val all = snapshot(prefs)
+        val locked = lockedForBackup(prefs)
         val behindPin = if (LockScope.PERSONAL_ZONE in locked) all.hiddenApps.privateFolderPackages else emptySet()
+        if (!prefs[K_LEFT_OUT].orEmpty().containsAll(behindPin)) {
+            dataStore.edit { it[K_LEFT_OUT] = it[K_LEFT_OUT].orEmpty() + behindPin }
+        }
         val readable =
             all
                 .copy(
                     security = LockScope.entries.fold(all.security) { s, scope -> s.withoutLock(scope) },
                     locksLeftOut = locked.mapTo(linkedSetOf()) { it.name },
+                    zoneAppsLeftOut = behindPin.isNotEmpty(),
                     savedLayouts = all.savedLayouts?.let { savedLayouts.withoutZone(it, behindPin) },
                     quickItems = quickItems,
                 ).withoutZone(behindPin)
         return encodeWithPictures(readable)
+    }
+
+    override suspend fun isZoneLockedForBackup(): Boolean = LockScope.PERSONAL_ZONE in lockedForBackup(dataStore.data.first())
+
+    /**
+     * v20: while the keystore gives no answer, a lock may look gone (see [withoutLostLocks]) that is
+     * back a moment later. A backup is for good, so then every lock that was noted counts, or all of them.
+     */
+    private suspend fun lockedForBackup(prefs: Preferences): List<LockScope> {
+        if (security.answers(prefs)) {
+            val now = securityInUse(security.storedOrNull(prefs), prefs)
+            return LockScope.entries.filter { now.methodOf(it) != LockMethod.NONE }
+        }
+        val noted = prefs[K_LOCKED_SCOPES] ?: return LockScope.entries
+        return LockScope.entries.filter { it.name in noted }
     }
 
     override suspend fun exportAllSettingsEncrypted(
@@ -459,7 +483,7 @@ class SettingsRepository(
      */
     override suspend fun importAllSettings(
         jsonStr: String,
-        restoreQuickItems: suspend (QuickItems) -> Unit,
+        restoreRest: suspend (LauncherSettings) -> Unit,
     ): ImportResult {
         val file =
             try {
@@ -536,7 +560,7 @@ class SettingsRepository(
                 s.appLooks?.let { putJson(K_LOOKS, it.sanitized(), AppLooks.serializer()) }
                 // Last and inside this edit: if the notes fail, the settings stay as they were. The other way
                 // round (the store can't be written after this) leaves notes added, which a retry doesn't double.
-                restoreQuickItems(s.quickItems)
+                restoreRest(s)
             }
             dropUnusedPictures()
             result
@@ -550,9 +574,10 @@ class SettingsRepository(
         prefs: Preferences,
         hiddenHere: HiddenAppsSettings,
     ): LauncherSettings {
+        // An app may have left the zone since. A file made after that names it, and is followed like for any other app.
+        val leftOut = prefs[K_LEFT_OUT].orEmpty().filterNot(::names)
         // An older backup still lists the zone, though it left the names and icons of its apps out.
-        val zone = hiddenHere.privateFolderPackages + hiddenApps.privateFolderPackages
-        if (zone.isEmpty()) return this
+        val zone = hiddenHere.privateFolderPackages + hiddenApps.privateFolderPackages + leftOut
         val here = snapshot(prefs)
         val store = this@SettingsRepository.savedLayouts
         return withZoneOf(here, zone).copy(savedLayouts = savedLayouts?.let { store.withZoneOf(it, here.savedLayouts, zone) })
@@ -637,7 +662,7 @@ class SettingsRepository(
     override suspend fun importAllSettingsEncrypted(
         content: String,
         password: String,
-        restoreQuickItems: suspend (QuickItems) -> Unit,
+        restoreRest: suspend (LauncherSettings) -> Unit,
     ): ImportResult {
         val plain =
             if (com.ailauncher.app.security.PortableBackupCrypto
@@ -647,7 +672,7 @@ class SettingsRepository(
             } else {
                 content
             }
-        return importAllSettings(plain, restoreQuickItems)
+        return importAllSettings(plain, restoreRest)
     }
 
     /** Reset everything to defaults */

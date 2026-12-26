@@ -12,6 +12,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.BackupSchedule
 import com.ailauncher.app.domain.models.BackupSettings
+import com.ailauncher.app.domain.models.HiddenAppsSettings
 import com.ailauncher.app.domain.models.LOST_CODE
 import com.ailauncher.app.domain.models.LockMethod
 import com.ailauncher.app.domain.models.LockScope
@@ -155,6 +156,26 @@ class UnreadableSettingsTest {
                 }
 
             assertEquals(locked, repo(slow).securityFlow.first())
+        }
+
+    @Test fun `a backup made while the keystore is silent still keeps the zone to itself`() =
+        runBlocking {
+            repo(working).saveSecurity(locked)
+            repo(working).saveHiddenApps(HiddenAppsSettings(privateFolderPackages = setOf("org.diary")))
+            phoneLock(false)
+
+            suspend fun check() {
+                val file = repo(down).exportAllSettings()
+                assertFalse(file.contains("org.diary"))
+                assertTrue(LockScope.PERSONAL_ZONE.name in file)
+                assertTrue(repo(down).isZoneLockedForBackup())
+            }
+            check()
+            store.edit { it.remove(stringSetPreferencesKey("locked_scopes")) }
+            check()
+
+            repo(working).saveSecurity(SecuritySettings())
+            assertFalse("no lock was ever noted", repo(down).isZoneLockedForBackup())
         }
 
     @Test fun `reading works again once the keystore does`() =

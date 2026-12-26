@@ -71,7 +71,7 @@ internal class SavedLayoutsStore(
         )
     }
 
-    /** Restores what [withoutZone] wrote: in each layout that [here] has too, the apps of [zone] stay. */
+    /** Restores what [withoutZone] wrote: in each layout that [here] has too, the apps of [zone] stay. So does one the file may have had to leave out. */
     fun withZoneOf(
         backup: StoredLayouts,
         here: StoredLayouts?,
@@ -84,7 +84,7 @@ internal class SavedLayoutsStore(
                 val layout = decode(entry)
                 if (before != null && layout != null) entry.copy(layout = encode(layout.withZoneOf(before, zone))) else entry
             }
-        val unread = mine.filter { entry -> decode(entry) == null && entry.names(zone) && merged.none { it.id == entry.id } }
+        val unread = mine.filter { entry -> decode(entry) == null && merged.none { it.id == entry.id } }
         return backup.copy(layouts = merged + unread)
     }
 

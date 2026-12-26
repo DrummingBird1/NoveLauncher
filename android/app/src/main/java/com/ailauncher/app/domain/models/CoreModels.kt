@@ -122,6 +122,8 @@ data class UsageSnapshot(
     val homeLayout: HomeLayout? = null,
     // v20: names of the LockScopes that were locked but whose codes this backup doesn't hold.
     val locksLeftOut: Set<String> = emptySet(),
+    // v20: there were apps in the Personal Zone, and this backup says nothing about them because of its lock.
+    val zoneAppsLeftOut: Boolean = false,
     // v20: null in backups made before layouts could be saved.
     val savedLayouts: StoredLayouts? = null,
     // v20: null in older backups, which leave the phone's own folders alone.

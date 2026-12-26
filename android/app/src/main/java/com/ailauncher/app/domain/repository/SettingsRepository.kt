@@ -8,6 +8,7 @@ import com.ailauncher.app.domain.models.AppLooks
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.BackupSettings
 import com.ailauncher.app.domain.models.HiddenAppsSettings
+import com.ailauncher.app.domain.models.LauncherSettings
 import com.ailauncher.app.domain.models.NewsSettings
 import com.ailauncher.app.domain.models.OnboardingState
 import com.ailauncher.app.domain.models.PagesSettings
@@ -131,16 +132,19 @@ interface SettingsRepository {
 
     suspend fun saveOnboarding(s: OnboardingState)
 
+    /** Whether a backup that anyone can read has to leave out what is in the Personal Zone. When that can't be told now, it does. */
+    suspend fun isZoneLockedForBackup(): Boolean
+
     /** Readable by anyone who gets the file, so it holds no lock codes. [quickItems] go in as they are. */
     suspend fun exportAllSettings(quickItems: QuickItems = QuickItems()): String
 
     /**
-     * Never opens, removes or replaces a lock that is set on this phone. The notes and tasks are
-     * handed to [restoreQuickItems]; if that fails, nothing is restored.
+     * Never opens, removes or replaces a lock that is set on this phone. What the backup
+     * holds is handed to [restoreRest], for the notes and tasks; if that fails, nothing is restored.
      */
     suspend fun importAllSettings(
         jsonStr: String,
-        restoreQuickItems: suspend (QuickItems) -> Unit = {},
+        restoreRest: suspend (LauncherSettings) -> Unit = {},
     ): ImportResult
 
     /** The same with the lock codes, wrapped in password-derived AES-256-GCM (see PortableBackupCrypto). */
@@ -156,7 +160,7 @@ interface SettingsRepository {
     suspend fun importAllSettingsEncrypted(
         content: String,
         password: String,
-        restoreQuickItems: suspend (QuickItems) -> Unit = {},
+        restoreRest: suspend (LauncherSettings) -> Unit = {},
     ): ImportResult
 
     suspend fun resetAll()

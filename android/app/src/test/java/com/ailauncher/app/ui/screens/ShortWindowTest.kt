@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -30,6 +33,7 @@ import androidx.core.graphics.Insets
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
 import com.ailauncher.app.R
+import com.ailauncher.app.data.db.QuickItemsDao
 import com.ailauncher.app.domain.models.AppCategory
 import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.domain.models.LockMethod
@@ -45,6 +49,7 @@ import com.ailauncher.app.ui.lock.NoPhoneLockWarning
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -140,6 +145,22 @@ class ShortWindowTest {
         }
         compose.onNodeWithTag("zone_apps").performScrollToNode(hasText("Diary"))
         compose.onNodeWithText("Diary").assertIsDisplayed()
+    }
+
+    @Test fun `turning the phone leaves the notes open`() {
+        val dao =
+            mockk<QuickItemsDao>(relaxed = true) {
+                every { notesFlow() } returns flowOf(emptyList())
+                every { tasksFlow() } returns flowOf(emptyList())
+            }
+        val viewModel = QuickItemsViewModel(dao)
+        var sideways by mutableStateOf(false)
+        compose.setContent {
+            if (sideways) Box { QuickItemsCard(viewModel = viewModel) } else Column { QuickItemsCard(viewModel = viewModel) }
+        }
+        text(R.string.quick_tab_notes).performClick()
+        sideways = true
+        text(R.string.quick_empty_notes).assertExists()
     }
 
     @Test fun `the lock screen is clear of the camera at the side`() {

@@ -2,6 +2,7 @@
 <resources>
     <string name="backup_notes_left_out">Las notas y tareas de la zona personal no se han incluido porque están protegidas con un PIN. Una copia con contraseña también las incluye.</string>
     <string name="backup_auto_notes_left_out">Si la zona personal tiene un PIN, tampoco incluye sus notas y tareas, ni nada sobre sus aplicaciones: cuáles son, dónde están en la pantalla de inicio y en los gestos, y los nombres e iconos elegidos para ellas.</string>
+    <string name="restore_zone_apps_left_out">Las aplicaciones que estaban en la zona personal no están en esta copia, porque estaban protegidas con un PIN cuando se creó. Comprueba qué aplicaciones hay ahora en la zona.</string>
     <string name="restore_notes_left_out">Las notas y tareas de la zona personal no están en esta copia, porque estaban protegidas con un PIN cuando se creó.</string>
     <string name="backup_confirm_apps">La copia incluye el código del bloqueo de aplicaciones. Introdúcelo para continuar.</string>
     <string name="backup_confirm_launcher">La copia incluye el código del bloqueo del launcher. Introdúcelo para continuar.</string>

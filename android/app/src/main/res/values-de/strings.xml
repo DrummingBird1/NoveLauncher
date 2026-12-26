@@ -428,7 +428,7 @@
     <string name="backup_error_nas_folder">Der Ordner %1$s existiert auf dem NAS nicht. Lege ihn dort an und versuche es erneut.</string>
     <string name="restore_from_file">Sicherungsdatei auswählen</string>
     <string name="restore_error_file">Die Datei ist nicht lesbar oder keine Sicherung dieses Launchers</string>
-    <string name="restore_set_locks_again">✓ Wiederhergestellt. Die Sperrcodes sind nicht in dieser Sicherung. Richte deine Sperren unter „Sicherheit“ neu ein. Hatte der persönliche Bereich eine PIN, sind auch seine Apps nicht in der Sicherung: Prüfe, welche Apps jetzt in dem Bereich sind.</string>
+    <string name="restore_set_locks_again">✓ Wiederhergestellt. Die Sperrcodes sind nicht in dieser Sicherung. Richte deine Sperren unter „Sicherheit“ neu ein.</string>
     <string name="profile_toggle_failed">Profil konnte nicht geändert werden – NoveLauncher muss deine Standard-Startbildschirm-App sein</string>
     <string name="toast_app_not_found">App konnte nicht geöffnet werden</string>
     <string name="gesture_lock_setup_title">Bildschirm per Geste ausschalten</string>
