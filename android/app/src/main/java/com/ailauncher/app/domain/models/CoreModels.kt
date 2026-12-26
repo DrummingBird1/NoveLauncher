@@ -2,6 +2,7 @@ package com.ailauncher.app.domain.models
 
 import android.graphics.drawable.Drawable
 import androidx.compose.runtime.Immutable
+import com.ailauncher.app.domain.drawer.DrawerSettings
 import com.ailauncher.app.domain.home.HomeLayout
 import kotlinx.serialization.Serializable
 
@@ -110,4 +111,6 @@ data class UsageSnapshot(
     val homeLayout: HomeLayout? = null,
     // v20: names of the LockScopes that were locked but whose codes this backup doesn't hold.
     val locksLeftOut: Set<String> = emptySet(),
+    // v20: null in older backups, which leave the phone's own folders alone.
+    val drawer: DrawerSettings? = null,
 )

@@ -16,6 +16,8 @@ import com.ailauncher.app.data.ml.AppPredictionEngine
 import com.ailauncher.app.data.ml.SuggestionFeedbackRepository
 import com.ailauncher.app.data.update.UpdateChecker
 import com.ailauncher.app.domain.calendar.JewishDayInfo
+import com.ailauncher.app.domain.drawer.DrawerSettings
+import com.ailauncher.app.domain.drawer.withoutApp
 import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeBlock
 import com.ailauncher.app.domain.home.HomeContent
@@ -160,6 +162,9 @@ class LauncherViewModel
         /** v11: the home grid; null until loaded, or until [ensureHomeLayout] has built it. */
         val homeLayout: StateFlow<HomeLayout?> = settingsRepo.homeLayoutFlow.stateIn(viewModelScope, SharingStarted.Eagerly, null)
         private val homeMutex = Mutex()
+
+        /** v20: the order and the folders of the Apps page. */
+        val drawer = settingsRepo.drawerFlow.stateIn(viewModelScope, SharingStarted.Eagerly, DrawerSettings())
         val newsSettings = settingsRepo.newsFlow.stateIn(viewModelScope, SharingStarted.Eagerly, NewsSettings())
         val hiddenApps = settingsRepo.hiddenAppsFlow.stateIn(viewModelScope, SharingStarted.Eagerly, HiddenAppsSettings())
         val smartControl = settingsRepo.smartControlFlow.stateIn(viewModelScope, SharingStarted.Eagerly, SmartControlSettings())
@@ -265,9 +270,12 @@ class LauncherViewModel
             // Private Space unlocked) refresh right away — the user may still be
             // looking at the launcher when they happen.
             viewModelScope.launch { installedApps.changes.collect { refreshInternal() } }
-            // v11: the home grid forgets uninstalled apps and deleted pages.
+            // v11: the home grid forgets uninstalled apps and deleted pages; v20: so do the drawer's folders.
             viewModelScope.launch {
-                installedApps.removed.collect { (packageName, serial) -> editHome { it.withoutApp(packageName, serial) } }
+                installedApps.removed.collect { (packageName, serial) ->
+                    editHome { it.withoutApp(packageName, serial) }
+                    editDrawer { it.withoutApp(packageName, serial) }
+                }
             }
             viewModelScope.launch { settingsRepo.storedPagesFlow.distinctUntilChanged().collect { dropDeletedPages() } }
             // Shabbat mode starting/ending changes which badges should show.
@@ -352,6 +360,10 @@ class LauncherViewModel
 
         fun toggleViewMode() {
             _viewMode.value = if (_viewMode.value == ViewMode.GRID) ViewMode.CATEGORIES else ViewMode.GRID
+        }
+
+        fun editDrawer(change: (DrawerSettings) -> DrawerSettings) {
+            viewModelScope.launch { settingsRepo.editDrawer(change) }
         }
 
         fun expandFolder(c: AppCategory?) {

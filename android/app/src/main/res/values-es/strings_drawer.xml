@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="drawer_sort">Ordenar</string>
+    <string name="drawer_sort_use">Por uso</string>
+    <string name="drawer_sort_name">Por nombre</string>
+    <string name="drawer_sort_installed">Por fecha de instalación</string>
+    <string name="drawer_letters">Ir a la letra</string>
+    <string name="drawer_new_folder">Carpeta nueva</string>
+    <string name="drawer_folder_view">Vista de carpetas</string>
+    <string name="drawer_automatic_folders">Carpetas automáticas</string>
+    <string name="drawer_folder_options">Opciones de %1$s</string>
+    <string name="drawer_folder_delete">Eliminar carpeta</string>
+    <string name="drawer_folder_delete_body">Se eliminará la carpeta %1$s. Las aplicaciones que contiene seguirán en el dispositivo.</string>
+    <string name="drawer_no_folders">No hay carpetas aquí. Se puede crear una o mostrar las automáticas.</string>
+</resources>

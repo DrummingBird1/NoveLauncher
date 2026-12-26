@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.ailauncher.app.domain.drawer.DrawerSettings
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.sanitized
@@ -90,6 +91,7 @@ class SettingsRepository(
         private val K_HOME = stringPreferencesKey("home_layout")
         private val K_HOME_PREVIOUS = stringPreferencesKey("home_layout_previous")
         private val K_HOME_UNREADABLE = stringPreferencesKey("home_layout_unreadable")
+        private val K_DRAWER = stringPreferencesKey("drawer")
 
         /** In every backup any version has written. */
         private val EVERY_BACKUP_HAS = listOf("appearance", "pages")
@@ -209,6 +211,17 @@ class SettingsRepository(
         }
     }
 
+    override val drawerFlow: Flow<DrawerSettings> = flow(K_DRAWER, DrawerSettings())
+
+    override suspend fun editDrawer(change: (DrawerSettings) -> DrawerSettings) {
+        dataStore.edit { prefs ->
+            val current =
+                prefs[K_DRAWER]?.let { runCatching { json.decodeFromString<DrawerSettings>(it) }.getOrNull() } ?: DrawerSettings()
+            val next = change(current)
+            if (next != current) prefs[K_DRAWER] = json.encodeToString(DrawerSettings.serializer(), next)
+        }
+    }
+
     override suspend fun saveAppearance(s: AppearanceSettings) = save(K_APPEARANCE, s)
 
     override suspend fun savePages(s: PagesSettings) = save(K_PAGES, s)
@@ -304,6 +317,7 @@ class SettingsRepository(
                 repair = decode(K_REPAIR, RepairSettings(), RepairSettings.serializer()),
                 onboarding = decode(K_ONBOARDING, OnboardingState(), OnboardingState.serializer()),
                 homeLayout = decodeHome(prefs[K_HOME]) ?: decodeHome(prefs[K_HOME_PREVIOUS]),
+                drawer = decode(K_DRAWER, DrawerSettings(), DrawerSettings.serializer()),
             )
         return full
     }
@@ -358,6 +372,8 @@ class SettingsRepository(
                 putJson(K_ADAPTIVE, s.adaptiveDisplay, AdaptiveDisplaySettings.serializer())
                 putJson(K_REPAIR, s.repair, RepairSettings.serializer())
                 putJson(K_ONBOARDING, s.onboarding, OnboardingState.serializer())
+                // Lists of folders are keyed by id, and two of the same would crash them.
+                s.drawer?.let { putJson(K_DRAWER, it.copy(folders = it.folders.distinctBy { f -> f.id }), DrawerSettings.serializer()) }
                 if (home != null) {
                     prefs.putHome(home)
                 } else if (!keepsGrid) {

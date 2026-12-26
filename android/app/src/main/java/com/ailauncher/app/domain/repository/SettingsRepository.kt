@@ -1,5 +1,6 @@
 package com.ailauncher.app.domain.repository
 
+import com.ailauncher.app.domain.drawer.DrawerSettings
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.models.AdaptiveDisplaySettings
 import com.ailauncher.app.domain.models.AppearanceSettings
@@ -52,6 +53,11 @@ interface SettingsRepository {
 
     /** v11: reads and writes the grid in one step. Null from [change], or no grid yet, writes nothing. */
     suspend fun editHomeLayout(change: (HomeLayout) -> HomeLayout?)
+
+    /** v20: the order and the folders of the Apps page. */
+    val drawerFlow: Flow<DrawerSettings>
+
+    suspend fun editDrawer(change: (DrawerSettings) -> DrawerSettings)
 
     suspend fun saveAppearance(s: AppearanceSettings)
 

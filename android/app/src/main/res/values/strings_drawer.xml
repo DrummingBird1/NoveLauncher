@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="drawer_sort">מיון</string>
+    <string name="drawer_sort_use">לפי שימוש</string>
+    <string name="drawer_sort_name">לפי שם</string>
+    <string name="drawer_sort_installed">לפי תאריך התקנה</string>
+    <string name="drawer_letters">מעבר לאות</string>
+    <string name="drawer_new_folder">תיקייה חדשה</string>
+    <string name="drawer_folder_view">תצוגת התיקיות</string>
+    <string name="drawer_automatic_folders">תיקיות אוטומטיות</string>
+    <string name="drawer_folder_options">אפשרויות של %1$s</string>
+    <string name="drawer_folder_delete">מחיקת התיקייה</string>
+    <string name="drawer_folder_delete_body">התיקייה %1$s תימחק. האפליקציות שבה נשארות במכשיר.</string>
+    <string name="drawer_no_folders">אין כאן תיקיות. אפשר ליצור תיקייה חדשה או להציג את התיקיות האוטומטיות.</string>
+</resources>
