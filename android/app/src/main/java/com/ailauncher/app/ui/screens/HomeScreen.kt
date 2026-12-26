@@ -1,15 +1,12 @@
 package com.ailauncher.app.ui.screens
 
 import android.appwidget.AppWidgetManager
-import android.content.Intent
 import android.content.res.Configuration
-import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,18 +21,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.AddToHomeScreen
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Dashboard
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SystemUpdate
-import androidx.compose.material.icons.rounded.Widgets
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -50,88 +39,50 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ailauncher.app.R
 import com.ailauncher.app.data.update.UpdateChecker
 import com.ailauncher.app.domain.gestures.HomeGesture
-import com.ailauncher.app.domain.home.GuardedApps
 import com.ailauncher.app.domain.home.HomeBlock
-import com.ailauncher.app.domain.home.HomeContent
-import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayout
-import com.ailauncher.app.domain.home.appsOnHome
-import com.ailauncher.app.domain.home.entries
 import com.ailauncher.app.domain.home.freeSpot
 import com.ailauncher.app.domain.home.hasSearchBlock
-import com.ailauncher.app.domain.home.isStackable
 import com.ailauncher.app.domain.home.missingBlocks
-import com.ailauncher.app.domain.home.stackKey
 import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.domain.models.IconShape
 import com.ailauncher.app.domain.models.LauncherFont
 import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.ui.LauncherViewModel
-import com.ailauncher.app.ui.findLauncherActivity
 import com.ailauncher.app.ui.gestures.gestureDock
-import com.ailauncher.app.ui.gestures.gestureIcon
 import com.ailauncher.app.ui.gestures.homeGestures
-import com.ailauncher.app.ui.gestures.rememberHomeTouch
-import com.ailauncher.app.ui.home.AddAppsDialog
 import com.ailauncher.app.ui.home.EditBar
-import com.ailauncher.app.ui.home.EditableCell
-import com.ailauncher.app.ui.home.FolderDialog
-import com.ailauncher.app.ui.home.FolderSuggestionsDialog
-import com.ailauncher.app.ui.home.FolderTile
-import com.ailauncher.app.ui.home.GridSizeDialog
 import com.ailauncher.app.ui.home.HOME_LABEL_LINE
-import com.ailauncher.app.ui.home.HomeApps
+import com.ailauncher.app.ui.home.HomeCell
 import com.ailauncher.app.ui.home.HomeDrag
 import com.ailauncher.app.ui.home.HomeGrids
-import com.ailauncher.app.ui.home.HomeWidget
-import com.ailauncher.app.ui.home.LayoutsDialog
-import com.ailauncher.app.ui.home.MissingItem
-import com.ailauncher.app.ui.home.SearchBlock
-import com.ailauncher.app.ui.home.SeenEffect
-import com.ailauncher.app.ui.home.ShortcutTile
-import com.ailauncher.app.ui.home.StackSheet
-import com.ailauncher.app.ui.home.StackedContent
-import com.ailauncher.app.ui.home.StackedEntry
-import com.ailauncher.app.ui.home.SuggestionRows
-import com.ailauncher.app.ui.home.blocks.LiveBlock
+import com.ailauncher.app.ui.home.HomeOverlays
 import com.ailauncher.app.ui.home.blocks.calendarApps
 import com.ailauncher.app.ui.home.blocks.rememberCalendarPermission
-import com.ailauncher.app.ui.home.homeIconSize
-import com.ailauncher.app.ui.home.homeItemLabel
-import com.ailauncher.app.ui.home.isOfHiddenApp
 import com.ailauncher.app.ui.home.label
 import com.ailauncher.app.ui.home.menuForScreenReader
-import com.ailauncher.app.ui.home.scaleDownToFit
-import com.ailauncher.app.ui.home.stackEntryName
+import com.ailauncher.app.ui.home.rememberHomeLook
+import com.ailauncher.app.ui.home.rememberHomeUi
 import com.ailauncher.app.ui.home.unlabelled
-import com.ailauncher.app.ui.launchApp
-import com.ailauncher.app.ui.location.DefaultCityNote
-import com.ailauncher.app.ui.location.rememberLocationPermission
 import com.ailauncher.app.ui.openLink
 import com.ailauncher.app.ui.theme.launcherFontFamily
-import com.ailauncher.app.ui.widgets.WidgetPickerDialog
 import com.ailauncher.app.ui.widgets.WidgetTarget
 
 /** Status bar, dock and navigation bar, to work out how many rows fit. */
@@ -141,11 +92,6 @@ internal const val HOME_ROW_HEIGHT_DP = 80
 /** How many grid rows suit this screen, held upright. */
 internal fun homeRowsFor(configuration: Configuration): Int =
     (maxOf(configuration.screenHeightDp, configuration.screenWidthDp) - RESERVED_HEIGHT_DP) / HOME_ROW_HEIGHT_DP
-
-private val SUGGESTIONS_TITLE_HEIGHT = 24.dp
-
-/** A suggestion row shorter than this shrinks icons too far, so the block shows fewer rows instead. */
-private val MIN_SUGGESTION_ROW = 72.dp
 
 /**
  * v11: one grid page of the launcher (Home, or a page the user added): the stored items
@@ -161,72 +107,29 @@ fun HomeScreen(
     onOpenSearch: () -> Unit = {},
     onOpenPage: (pageId: String) -> Unit = {},
 ) {
-    val appState by viewModel.appState.collectAsState()
-    val hidden by viewModel.hiddenApps.collectAsState()
-    val appearance by viewModel.appearance.collectAsState()
-    val layout by viewModel.homeLayout.collectAsState()
-    val security by viewModel.security.collectAsState()
-    val shabbatActive by viewModel.shabbatModeActive.collectAsStateWithLifecycle()
-    val jewishDay by viewModel.jewishDay.collectAsStateWithLifecycle()
+    val ui = rememberHomeUi(viewModel, drag, onOpenSearch, onOpenPage)
+    val look = rememberHomeLook(viewModel)
+    val open = ui.open
+    val layout = look.layout
+    val editing = look.editing
     val update by viewModel.update.collectAsState()
-    val currentPage by viewModel.currentPage.collectAsState()
-    val pages by viewModel.pagesSettings.collectAsState()
-    val context = LocalContext.current
-    val homeApps = remember(appState.rankedApps, appState.profiles) { HomeApps(appState.rankedApps, viewModel.profileSerials()) }
-
-    var showClockSettings by remember { mutableStateOf(false) }
-    var showMenu by remember { mutableStateOf(false) }
-    var openFolder by remember { mutableStateOf<Long?>(null) }
-    var addingApps by remember { mutableStateOf(false) }
-    var addingToFolder by remember { mutableStateOf<Long?>(null) }
-    var suggestingFolders by remember { mutableStateOf(false) }
-    var sizingGrid by remember { mutableStateOf(false) }
-    var choosingLayout by remember { mutableStateOf(false) }
-    var pickingWidget by rememberSaveable { mutableStateOf(false) }
-    var widgetTarget by rememberSaveable(stateSaver = WidgetTarget.Saver) { mutableStateOf(WidgetTarget(pageId)) }
-
-    fun pickWidget(target: WidgetTarget = WidgetTarget(pageId)) {
-        widgetTarget = target
-        pickingWidget = true
-    }
-    // The item whose list of widgets is open.
-    var openStack by rememberSaveable { mutableStateOf<Long?>(null) }
-    val editRequested by viewModel.homeEditing.collectAsState()
     val canUndo by viewModel.canUndoHomeEdit.collectAsState()
-    val editing = editRequested && !security.isLayoutLocked
-    val touch = rememberHomeTouch()
+    val context = LocalContext.current
     val gridScroll = rememberScrollState()
     BackHandler(enabled = editing) { viewModel.setHomeEditing(false) }
-    var longPressed by rememberSaveable { mutableStateOf<String?>(null) }
 
     // v9: honour the SmartControl haptic setting when the long-press menu opens.
     val smartControl by viewModel.smartControl.collectAsState()
     val haptics = LocalHapticFeedback.current
-    LaunchedEffect(longPressed, showMenu) {
-        if ((longPressed != null || showMenu) && smartControl.hapticFeedback) {
+    LaunchedEffect(open.longPressed, open.menu) {
+        if ((open.longPressed != null || open.menu) && smartControl.hapticFeedback) {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         }
     }
 
     // Home pressed closes whatever is open over the grid.
-    val homeRequest = context.findLauncherActivity()?.homeRequest?.value
-    LaunchedEffect(homeRequest) {
-        if (homeRequest == null) return@LaunchedEffect
-        showClockSettings = false
-        showMenu = false
-        openFolder = null
-        addingApps = false
-        addingToFolder = null
-        suggestingFolders = false
-        sizingGrid = false
-        choosingLayout = false
-        pickingWidget = false
-        openStack = null
-        longPressed = null
-    }
-    LaunchedEffect(editing) { if (!editing) openStack = null }
-
-    val guarded = remember(hidden, security) { GuardedApps(hidden, security) }
+    LaunchedEffect(look.homeRequest) { if (look.homeRequest != null) open.closeAll() }
+    LaunchedEffect(editing) { if (!editing) open.stack = null }
 
     // v20: the calendar is asked for once its block is really on a page (it may not have fitted), and only if it will show events.
     val calendar = rememberCalendarPermission()
@@ -234,7 +137,7 @@ fun HomeScreen(
     LaunchedEffect(askForCalendar, layout) {
         if (askForCalendar && layout?.missingBlocks()?.contains(HomeBlock.AGENDA) == false) {
             askForCalendar = false
-            if (!calendar.blocked && !guarded.hidesEvents(context.calendarApps())) calendar.request()
+            if (!calendar.blocked && !look.guarded.hidesEvents(context.calendarApps())) calendar.request()
         }
     }
 
@@ -253,239 +156,6 @@ fun HomeScreen(
         }
     }
 
-    @Composable
-    fun AppIcon(
-        app: RankedApp,
-        size: Dp,
-        hideLabel: Boolean,
-        fromSuggestions: Boolean = false,
-        onLaunch: () -> Unit = {},
-    ) {
-        HomeAppItem(
-            rankedApp = app,
-            iconSizeDp = size.value.toInt(),
-            fontSizeSp = appearance.fontSizeSp,
-            iconShape = appearance.iconShape,
-            font = appearance.appFont,
-            showScore = false,
-            compact = true,
-            onClick = {
-                // v10: a tap here is the "this suggestion was right" signal.
-                if (fromSuggestions) viewModel.recordSuggestionTap(app.app.packageName)
-                onLaunch()
-                launchApp(context, app.app)
-            },
-            onLongClick = { if (!touch.twoFingers) longPressed = app.app.key },
-            modifier = Modifier.gestureIcon(touch, app.app),
-            showLabel = !hideLabel,
-        )
-    }
-
-    val labelHeight =
-        with(LocalDensity.current) { (maxOf(appearance.fontSizeSp, appearance.folderFontSizeSp) * HOME_LABEL_LINE).sp.toDp() }
-
-    /** One entry of a place that can hold several. */
-    @Composable
-    fun Entry(
-        item: HomeItem,
-        content: HomeContent,
-        stacked: StackedEntry,
-    ) {
-        val startEditing = { viewModel.setHomeEditing(true) }
-        when (content) {
-            is HomeContent.Widget -> {
-                HomeWidget(
-                    content.widgetId,
-                    content.provider,
-                    onUnavailable = {
-                        if (!security.isLayoutLocked) pickWidget(WidgetTarget(pageId, item.id, replaces = content))
-                    },
-                    onScrollClaimed = touch::cancel,
-                    onLongPress =
-                        if (security.isLayoutLocked) {
-                            null
-                        } else {
-                            {
-                                if (smartControl.hapticFeedback) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                startEditing()
-                            }
-                        },
-                    shows = stacked.shows,
-                    onView = stacked.onWidget,
-                )
-            }
-
-            is HomeContent.Block -> {
-                if (content.block == HomeBlock.CLOCK) {
-                    val weather by viewModel.weather.collectAsState()
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.fillMaxWidth().scaleDownToFit(),
-                    ) {
-                        ClockHeader(
-                            appearance.clock,
-                            weather,
-                            topPadding = 8.dp,
-                            bottomPadding = 4.dp,
-                            onClick = { showClockSettings = true },
-                        )
-                        JewishCalendarLines(jewishDay, appearance.jewishCalendar, shabbatActive, appearance.clock)
-                    }
-                } else {
-                    LiveBlock(
-                        block = content.block,
-                        use24Hour = appearance.clock.use24Hour,
-                        guarded = guarded,
-                        homeRequest = homeRequest,
-                        onLongClick = if (security.isLayoutLocked) null else startEditing,
-                    )
-                }
-            }
-
-            is HomeContent.App, is HomeContent.Folder, is HomeContent.Shortcut -> {
-                Unit
-            }
-        }
-    }
-
-    @Composable
-    fun Item(
-        item: HomeItem,
-        hideLabel: Boolean,
-    ) {
-        if (item.content.isStackable) {
-            val shown = item.entries.filter { entry -> key(entry.stackKey) { !isOfHiddenApp(entry, hidden) } }
-            if (shown.isEmpty() && editing) MissingItem()
-            StackedContent(
-                item = item,
-                shown = shown,
-                fronts = viewModel.stackFronts,
-                enabled = !editing,
-                touch = touch,
-                pageScrolls = { gridScroll.canScrollForward || gridScroll.canScrollBackward },
-                label = { homeItemLabel(it, homeApps, hidden) },
-            ) { entry, stacked -> Entry(item, entry, stacked) }
-            return
-        }
-        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            if (isOfHiddenApp(item.content, hidden)) {
-                if (editing) MissingItem()
-                return@BoxWithConstraints
-            }
-            val iconSize = homeIconSize(maxWidth, maxHeight, appearance.iconSizeDp.dp, labelHeight, hideLabel)
-            when (val content = item.content) {
-                is HomeContent.App -> {
-                    val app = homeApps.app(content)
-                    if (app != null) {
-                        AppIcon(app, iconSize, hideLabel)
-                    } else if (editing) {
-                        MissingItem()
-                    }
-                }
-
-                is HomeContent.Folder -> {
-                    FolderTile(
-                        name = content.name,
-                        apps = homeApps.folder(content),
-                        iconSize = iconSize,
-                        fontSizeSp = appearance.folderFontSizeSp,
-                        font = appearance.folderFont,
-                        onClick = { openFolder = item.id },
-                        onLongClick = { if (!security.isLayoutLocked && !touch.twoFingers) viewModel.setHomeEditing(true) },
-                        showLabel = !hideLabel,
-                    )
-                }
-
-                is HomeContent.Shortcut -> {
-                    ShortcutTile(
-                        pin = content,
-                        iconSize = iconSize,
-                        fontSizeSp = appearance.fontSizeSp,
-                        font = appearance.appFont,
-                        onClick = { context.findLauncherActivity()?.launchPinnedShortcut(content) },
-                        onLongClick = { if (!security.isLayoutLocked && !touch.twoFingers) viewModel.setHomeEditing(true) },
-                        showLabel = !hideLabel,
-                    )
-                }
-
-                is HomeContent.Block -> {
-                    when (content.block) {
-                        HomeBlock.SEARCH -> {
-                            SearchBlock(onSearch = onOpenSearch, onMenu = { showMenu = true })
-                        }
-
-                        HomeBlock.SUGGESTIONS -> {
-                            // v10: Shabbat mode steps social/entertainment/games/shopping aside.
-                            val available = maxHeight - SUGGESTIONS_TITLE_HEIGHT
-                            val rows = (available / MIN_SUGGESTION_ROW).toInt().coerceIn(1, item.spanY)
-                            val suggested =
-                                remember(appState.rankedApps, shabbatActive, item.spanX, rows) {
-                                    viewModel.homeSuggestions(appState.rankedApps, shabbatActive, item.spanX * rows)
-                                }
-                            SeenEffect(
-                                packages = remember(suggested) { suggested.map { it.app.packageName } },
-                                onThisPage = currentPage.id == pageId && !editing,
-                                onSeen = viewModel::recordImpressions,
-                            )
-                            val rowHeight = available / rows
-                            val blockWidth = maxWidth
-                            Column(Modifier.fillMaxSize()) {
-                                Text(
-                                    stringResource(R.string.recommended_now),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.height(SUGGESTIONS_TITLE_HEIGHT).padding(horizontal = 12.dp),
-                                )
-                                SuggestionRows(suggested, item.spanX, blockWidth) { app, cellWidth ->
-                                    val size = homeIconSize(cellWidth, rowHeight, appearance.iconSizeDp.dp, labelHeight, hideLabel)
-                                    AppIcon(app, size, hideLabel, fromSuggestions = true)
-                                }
-                            }
-                        }
-
-                        // Drawn by Entry.
-                        else -> {
-                            Unit
-                        }
-                    }
-                }
-
-                is HomeContent.Widget -> {
-                    Unit
-                }
-            }
-        }
-    }
-
-    @Composable
-    fun Cell(
-        item: HomeItem,
-        hideLabel: Boolean,
-        joinTarget: Boolean,
-    ) {
-        val current = layout ?: return
-        // The dock is on every page.
-        val page = pages.gridPages.indexOf(pageId).takeIf { it >= 0 && current.dock.none { docked -> docked.id == item.id } }
-
-        fun moveTo(index: Int): (() -> Unit)? =
-            pages.gridPages.getOrNull(index)?.let { to -> { viewModel.moveHomeItemToPage(item.id, to) { onOpenPage(to) } } }
-        EditableCell(
-            editing = editing,
-            item = item,
-            drag = drag,
-            columns = current.columns,
-            rows = current.rows,
-            onRemove = { viewModel.removeHomeItem(item.id) },
-            onResize = { spanX, spanY, gesture -> viewModel.resizeHomeItem(item.id, spanX, spanY, gesture) },
-            label = if (editing) homeItemLabel(item, homeApps, hidden) else "",
-            onNudge = { dx, dy -> viewModel.nudgeHomeItem(item.id, dx, dy) },
-            onPreviousPage = page?.let { moveTo(it - 1) },
-            onNextPage = page?.let { moveTo(it + 1) },
-            joinTarget = joinTarget,
-            onStack = { openStack = item.id }.takeIf { page != null && item.content.isStackable },
-        ) { Item(item, hideLabel) }
-    }
-
     val menuLabel = stringResource(R.string.home_menu_title)
     val needsMenuButton = !editing && layout?.hasSearchBlock(pageId) == false
     val hasEmptyCell = layout?.freeSpot(pageId) != null
@@ -495,13 +165,13 @@ fun HomeScreen(
             .statusBarsPadding()
             .then(if (bottomInset) Modifier.navigationBarsPadding() else Modifier)
             .homeGestures(
-                touch,
+                ui.touch,
                 gridScroll,
                 // An app that is gone by now has no menu, and must not leave the gestures off.
-                blocked = { editing || showMenu || appState.rankedApps.any { it.app.key == longPressed } },
+                blocked = { editing || open.menu || look.apps.rankedApps.any { it.app.key == open.longPressed } },
                 onGesture = onGesture,
-                onLongPress = { showMenu = true },
-            ).then(if (needsMenuButton && hasEmptyCell) Modifier.menuForScreenReader(menuLabel) { showMenu = true } else Modifier),
+                onLongPress = { open.menu = true },
+            ).then(if (needsMenuButton && hasEmptyCell) Modifier.menuForScreenReader(menuLabel) { open.menu = true } else Modifier),
     ) {
         // v10: opt-in update check found a newer release.
         update?.let { info ->
@@ -511,7 +181,7 @@ fun HomeScreen(
         val current = layout
         // With no search block and no empty cell to long-press, nothing else opens the menu.
         if (needsMenuButton && !hasEmptyCell) {
-            IconButton(onClick = { showMenu = true }, modifier = Modifier.align(Alignment.End)) {
+            IconButton(onClick = { open.menu = true }, modifier = Modifier.align(Alignment.End)) {
                 Icon(Icons.Rounded.MoreVert, menuLabel)
             }
         }
@@ -520,15 +190,15 @@ fun HomeScreen(
                 missingBlocks = current.missingBlocks(),
                 canUndo = canUndo,
                 onUndo = viewModel::undoHomeEdit,
-                onAddApps = { addingApps = true },
-                onSuggestFolders = { suggestingFolders = true },
-                onAddWidget = { pickWidget() },
+                onAddApps = { open.addingApps = true },
+                onSuggestFolders = { open.suggestingFolders = true },
+                onAddWidget = { open.pickWidget(WidgetTarget(pageId)) },
                 onAddBlock = {
                     viewModel.addBlock(it, pageId)
                     askForCalendar = it == HomeBlock.AGENDA
                 },
-                onGridSize = { sizingGrid = true },
-                onLayouts = { choosingLayout = true },
+                onGridSize = { open.sizingGrid = true },
+                onLayouts = { open.choosingLayout = true },
                 onDone = { viewModel.setHomeEditing(false) },
             )
         }
@@ -539,201 +209,22 @@ fun HomeScreen(
             HomeGrids(
                 layout = current,
                 pageId = pageId,
-                appearance = appearance,
+                appearance = look.appearance,
                 editing = editing,
                 drag = drag,
                 scrollState = gridScroll,
                 onDrop = { id, to, onStored -> viewModel.dropHomeItem(id, to, newFolderName, onStored) },
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                dockModifier = Modifier.gestureDock(touch),
-            ) { item, hideLabel, joinTarget -> Cell(item, hideLabel, joinTarget) }
-        }
-    }
-
-    addingToFolder?.let { folderId ->
-        AddAppsDialog(appState.rankedApps, onDismiss = { addingToFolder = null }) { viewModel.addToHomeFolder(folderId, it) }
-    }
-    if (suggestingFolders) {
-        layout?.let { current ->
-            FolderSuggestionsDialog(
-                apps = appState.rankedApps,
-                taken = current.appsOnHome(),
-                onDismiss = { suggestingFolders = false },
-                onCreate = { viewModel.createHomeFolders(it, pageId) },
-            )
-        }
-    }
-    if (addingApps) {
-        AddAppsDialog(appState.rankedApps, onDismiss = { addingApps = false }) { viewModel.addAppsToHome(it, pageId) }
-    }
-    if (pickingWidget) {
-        layout?.let { current ->
-            WidgetPickerDialog(
-                profiles = appState.profiles,
-                columns = current.columns,
-                rows = current.rows,
-                cellHeightDp = HOME_ROW_HEIGHT_DP.toFloat(),
-                excluded = hidden.hiddenPackages + hidden.privateFolderPackages,
-                onDismiss = { pickingWidget = false },
-                onPick = {
-                    pickingWidget = false
-                    context.findLauncherActivity()?.addWidget(it, widgetTarget)
-                },
-            )
-        }
-    }
-    if (sizingGrid) {
-        layout?.let { current ->
-            GridSizeDialog(current.columns, current.rows, onDismiss = { sizingGrid = false }, onApply = viewModel::setGridSize)
-        }
-    }
-
-    if (choosingLayout) {
-        val layouts by viewModel.homeLayouts.collectAsState()
-        layouts?.let { all ->
-            LayoutsDialog(
-                layouts = all,
-                onDismiss = { choosingLayout = false },
-                onSwitch = viewModel::openHomeLayout,
-                onSaveCopy = viewModel::saveHomeLayoutCopy,
-                onRename = viewModel::renameHomeLayout,
-                onDelete = viewModel::deleteHomeLayout,
-            )
-        }
-    }
-
-    val folderItem = openFolder?.let { layout?.find(it)?.second }
-    // A folder down to one app is an icon again; it must not reopen when it grows back.
-    LaunchedEffect(layout != null && folderItem?.content !is HomeContent.Folder) {
-        if (layout != null && folderItem?.content !is HomeContent.Folder) openFolder = null
-    }
-    (folderItem?.content as? HomeContent.Folder)?.let { folder ->
-        FolderDialog(
-            name = folder.name,
-            entries = homeApps.folderEntries(folder),
-            editable = !security.isLayoutLocked,
-            onRename = { viewModel.renameHomeFolder(folderItem.id, it) },
-            onMove = { app, beside -> viewModel.moveInHomeFolder(folderItem.id, app, beside) },
-            onTakeOut = { viewModel.removeFromHomeFolder(folderItem.id, it) },
-            onAddApps = { addingToFolder = folderItem.id },
-            onDismiss = { openFolder = null },
-        ) { app ->
-            // A cell of the folder's grid is 72dp wide and as tall as it needs.
-            val size = homeIconSize(72.dp, Dp.Infinity, minOf(appearance.iconSizeDp, 56).dp, labelHeight, appearance.hideFolderLabels)
-            AppIcon(app, size, appearance.hideFolderLabels, onLaunch = { openFolder = null })
-        }
-    }
-
-    val stackLayout = layout
-    val stackItem = openStack?.let { stackLayout?.find(it)?.second }
-    if (editing && stackLayout != null && stackItem?.content?.isStackable == true) {
-        StackSheet(
-            layout = stackLayout,
-            item = stackItem,
-            nameOf = { stackEntryName(it, homeApps, hidden) },
-            onEdit = viewModel::editStack,
-            onAddWidget = { pickWidget(WidgetTarget(pageId, stackItem.id)) },
-            onDismiss = { openStack = null },
-        )
-    }
-
-    LongPressedApp(longPressed, appState.rankedApps, viewModel) { longPressed = null }
-
-    if (showMenu) {
-        HomeMenu(
-            layoutLocked = security.isLayoutLocked,
-            onDismiss = { showMenu = false },
-            onSearch = onOpenSearch,
-            onEdit = { viewModel.setHomeEditing(true) },
-            onAddApps = { addingApps = true },
-            onAddWidget = { pickWidget() },
-            onLayouts = { choosingLayout = true },
-            onSettings = { context.startActivity(Intent(context, SettingsActivity::class.java)) },
-        )
-    }
-
-    // Quick clock settings dialog
-    if (showClockSettings) {
-        val clock = appearance.clock
-        // The weather line sits under the clock; this is where it can stop using the default city.
-        val location = rememberLocationPermission()
-        AlertDialog(
-            onDismissRequest = { showClockSettings = false },
-            title = { Text(stringResource(R.string.clock_settings_title)) },
-            text = {
-                Column {
-                    SliderSetting(
-                        stringResource(R.string.label_size),
-                        clock.fontSize.toFloat(),
-                        24f..120f,
-                        "${clock.fontSize}",
-                    ) { newSize ->
-                        viewModel.updateAppearance { a -> a.copy(clock = a.clock.copy(fontSize = newSize.toInt())) }
-                    }
-                    SwitchSetting(stringResource(R.string.clock_24_hour), clock.use24Hour) { v ->
-                        viewModel.updateAppearance { a -> a.copy(clock = a.clock.copy(use24Hour = v)) }
-                    }
-                    SwitchSetting(stringResource(R.string.clock_show_date), clock.showDate) { v ->
-                        viewModel.updateAppearance { a -> a.copy(clock = a.clock.copy(showDate = v)) }
-                    }
-                    SwitchSetting(stringResource(R.string.jc_show_hebrew_date), appearance.jewishCalendar.showHebrewDate) { v ->
-                        viewModel.updateAppearance { a -> a.copy(jewishCalendar = a.jewishCalendar.copy(showHebrewDate = v)) }
-                    }
-                    DefaultCityNote(location, Modifier.padding(top = 8.dp))
-                }
-            },
-            confirmButton = { TextButton(onClick = { showClockSettings = false }) { Text(stringResource(R.string.action_close)) } },
-        )
-    }
-}
-
-/** v11: what a long press on empty space offers. */
-@Composable
-private fun HomeMenu(
-    layoutLocked: Boolean,
-    onDismiss: () -> Unit,
-    onSearch: () -> Unit,
-    onEdit: () -> Unit,
-    onAddApps: () -> Unit,
-    onAddWidget: () -> Unit,
-    onLayouts: () -> Unit,
-    onSettings: () -> Unit,
-) {
-    @Composable
-    fun Entry(
-        icon: ImageVector,
-        label: Int,
-        action: () -> Unit,
-    ) {
-        TextButton(
-            onClick = {
-                onDismiss()
-                action()
-            },
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Icon(icon, null)
-            Spacer(Modifier.width(12.dp))
-            Text(stringResource(label), Modifier.weight(1f))
-        }
-    }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.home_menu_title)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Entry(Icons.Rounded.Search, R.string.action_search, onSearch)
-                if (!layoutLocked) {
-                    Entry(Icons.Rounded.Edit, R.string.edit_home, onEdit)
-                    Entry(Icons.AutoMirrored.Rounded.AddToHomeScreen, R.string.add_apps, onAddApps)
-                    Entry(Icons.Rounded.Widgets, R.string.action_widgets, onAddWidget)
-                    Entry(Icons.Rounded.Dashboard, R.string.layouts_title, onLayouts)
-                }
-                Entry(Icons.Rounded.Settings, R.string.action_settings, onSettings)
+                dockModifier = Modifier.gestureDock(ui.touch),
+            ) { item, hideLabel, joinTarget ->
+                // The dock is on every page.
+                val zone = if (current.dock.any { it.id == item.id }) HomeLayout.DOCK else pageId
+                HomeCell(ui, look, item, zone, hideLabel, joinTarget) { gridScroll.canScrollForward || gridScroll.canScrollBackward }
             }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
-    )
+        }
+    }
+
+    HomeOverlays(ui, look, pageId)
 }
 
 @Composable
