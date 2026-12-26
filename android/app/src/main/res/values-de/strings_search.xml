@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- *_words: other names to find the action by, separated by commas. -->
+    <string name="search_type_shortcut">Verknüpfung</string>
+    <string name="search_type_action">Aktion</string>
+    <string name="search_action_wifi">WLAN</string>
+    <string name="search_action_wifi_words">wifi,wi-fi,internet,netzwerk,drahtlos</string>
+    <string name="search_action_bluetooth">Bluetooth</string>
+    <string name="search_action_bluetooth_words">kopfhörer,koppeln</string>
+    <string name="search_action_flashlight">Taschenlampe</string>
+    <string name="search_action_flashlight_words">flashlight,licht,lampe,blitz</string>
+    <string name="search_action_alarm">Neuer Wecker</string>
+    <string name="search_action_alarm_words">alarm,uhr,aufwachen</string>
+    <string name="search_action_timer">Neuer Timer</string>
+    <string name="search_action_timer_words">countdown,kurzzeitwecker</string>
+    <string name="search_action_battery_saver">Energiesparmodus</string>
+    <string name="search_action_battery_saver_words">battery saver,akku,batterie,stromsparen</string>
+    <string name="search_action_unavailable">Das ist gerade nicht verfügbar</string>
+</resources>

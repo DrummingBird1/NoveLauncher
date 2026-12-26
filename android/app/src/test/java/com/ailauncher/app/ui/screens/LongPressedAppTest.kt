@@ -2,9 +2,11 @@ package com.ailauncher.app.ui.screens
 
 import android.app.Application
 import android.content.Context
+import android.content.ContextWrapper
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.hasAnyAncestor
@@ -26,6 +28,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.ailauncher.app.R
 import com.ailauncher.app.data.IconCache
 import com.ailauncher.app.data.launcher.AppLauncher
+import com.ailauncher.app.domain.drawer.DrawerSettings
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.models.AppCategory
 import com.ailauncher.app.domain.models.AppInfo
@@ -33,6 +36,8 @@ import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.domain.models.SmartControlSettings
+import com.ailauncher.app.ui.HomeRequest
+import com.ailauncher.app.ui.LauncherActivity
 import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.LocalAppLauncher
 import com.ailauncher.app.ui.LocalIconCache
@@ -74,6 +79,8 @@ class LongPressedAppTest {
             every { smartControl } returns MutableStateFlow(SmartControlSettings())
             every { security } returns MutableStateFlow(SecuritySettings())
             every { homeLayout } returns MutableStateFlow(HomeLayout())
+            every { drawer } returns MutableStateFlow(DrawerSettings())
+            every { profileSerials() } returns emptySet()
             every { dockItemFor(any(), any()) } returns null
             every { filteredApps() } answers { this@LongPressedAppTest.appState.value.rankedApps }
         }
@@ -97,6 +104,10 @@ class LongPressedAppTest {
     /** What was saved comes back before the list of apps does. */
     private var appsAfterRestart = emptyList<RankedApp>()
 
+    /** Home was pressed at some point before; that must not close what comes back. */
+    private val activityOfLauncher =
+        mockk<LauncherActivity> { every { homeRequest } returns mutableStateOf<HomeRequest?>(HomeRequest(animate = false)) }
+
     private fun text(id: Int) = composeRule.onNodeWithText(context.getString(id))
 
     private fun show(): StateRestorationTester {
@@ -106,7 +117,14 @@ class LongPressedAppTest {
             val activity = LocalContext.current
             DisposableEffect(Unit) { onDispose { appState.value = appState.value.copy(rankedApps = appsAfterRestart) } }
             CompositionLocalProvider(
-                LocalContext provides remember { ActivityWithHilt(activity) },
+                LocalContext provides
+                    remember {
+                        val inLauncher =
+                            object : ContextWrapper(activity) {
+                                override fun getBaseContext(): Context = activityOfLauncher
+                            }
+                        ActivityWithHilt(inLauncher)
+                    },
                 LocalAppLauncher provides launcher,
                 LocalIconCache provides IconCache(context),
                 LocalViewModelStoreOwner provides owner,

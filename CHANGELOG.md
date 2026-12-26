@@ -9,6 +9,13 @@ All notable changes to NoveLauncher. Versions follow the app's
 *Not released yet · versionCode 16.*
 
 ### Added
+- The Apps page can be sorted by use, name or install date. By name, a strip of
+  letters scrolls fast through Hebrew, Latin, Cyrillic and Arabic names.
+- Folders of your own on the Apps page, before the automatic ones, which can be
+  turned off. The order and the folders are in the backup.
+- Search finds app shortcuts ("New message") and quick actions: Wi-Fi, Bluetooth,
+  flashlight, new alarm, new timer and battery saver. Shortcuts of hidden and
+  locked apps are left out, and an action that opens a locked app asks for its code.
 - Rename any app and change its icon, from an icon pack or your own picture:
   long-press it and choose "Name and icon". Backups include it, except that one
   without a password leaves out the apps of a Personal Zone that has a PIN.
@@ -25,6 +32,13 @@ All notable changes to NoveLauncher. Versions follow the app's
   and remove in edit mode; several pages; the grid size can be changed.
 - **Folders you make yourself**, by dragging one app onto another, plus
   "Suggest folders", which proposes groups that you edit before they are made.
+- **Battery, music, weather and agenda blocks** for the home screen. Music needs
+  notification access and the agenda needs the calendar; each is asked for only
+  when its block is used, and what they read stays on the phone. A calendar or
+  player that is locked, hidden or in the private folder shows nothing there.
+- **Four ready-made home screens** (Calm, Work, Family, Everything), in the
+  introduction and in the settings. In the settings, the layout you had is saved
+  under a name first, and "Saved layouts" takes you back to it.
 - **Its own widget list** with previews and sizes; widgets resize in both
   directions.
 - **Pin requests**: other apps can add shortcuts and widgets to the home screen.
@@ -76,6 +90,8 @@ All notable changes to NoveLauncher. Versions follow the app's
   removes a lock that is set on the phone.
 
 ### Fixed
+- The last row in Apps and in Search is no longer hidden under the navigation bar
+  or the keyboard.
 - The weather is renewed while you use the phone, about every half hour, if the clock
   is on the home screen; it stayed at that of the launcher's start.
 - An app that was updated while the launcher was closed shows its new icon.
@@ -86,6 +102,10 @@ All notable changes to NoveLauncher. Versions follow the app's
 - A crash when nothing on the phone could open a link, a number or a settings
   screen. It says so now.
 - A damaged settings file no longer crashes the launcher at every start.
+- An item that this version doesn't know, from a newer one, no longer makes the
+  whole home screen or a backup unreadable. Only that item is left out.
+- The minus of a temperature below zero stays on its left in Hebrew and Arabic.
+- "Reduce motion" holds in the settings too.
 - A work or private app that can't open no longer opens the personal copy instead,
   and hiding a work copy no longer hides the personal app.
 - "Uninstall" in an app's menu and "Set as default" in the introduction work:

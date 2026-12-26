@@ -35,6 +35,7 @@ import com.ailauncher.app.domain.calendar.JewishDayInfo
 import com.ailauncher.app.domain.models.ClockSettings
 import com.ailauncher.app.domain.models.ClockStyle
 import com.ailauncher.app.domain.models.JewishCalendarSettings
+import com.ailauncher.app.ui.home.blocks.degrees
 import com.ailauncher.app.ui.theme.launcherFontFamily
 import com.ailauncher.app.ui.theme.parseHexColor
 import java.text.SimpleDateFormat
@@ -112,7 +113,7 @@ fun ClockHeader(
         weather?.let { w ->
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "${w.icon} ${kotlin.math.round(w.temperature).toInt()}° · ${stringResource(w.descriptionRes)}",
+                text = "${w.icon} ${degrees(w.temperature)} · ${stringResource(w.descriptionRes)}",
                 fontSize = 14.sp,
                 color = textColor.copy(alpha = clock.opacity * 0.85f),
                 fontFamily = launcherFontFamily(clock.font),

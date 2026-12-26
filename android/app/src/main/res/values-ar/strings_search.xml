@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- *_words: other names to find the action by, separated by commas. -->
+    <string name="search_type_shortcut">اختصار</string>
+    <string name="search_type_action">إجراء</string>
+    <string name="search_action_wifi">شبكة Wi-Fi</string>
+    <string name="search_action_wifi_words">wifi,واي فاي,إنترنت,شبكة لاسلكية</string>
+    <string name="search_action_bluetooth">Bluetooth</string>
+    <string name="search_action_bluetooth_words">بلوتوث,سماعات</string>
+    <string name="search_action_flashlight">مصباح يدوي</string>
+    <string name="search_action_flashlight_words">flashlight,كشاف,ضوء,فلاش</string>
+    <string name="search_action_alarm">منبّه جديد</string>
+    <string name="search_action_alarm_words">alarm,منبه,ساعة,استيقاظ</string>
+    <string name="search_action_timer">مؤقت جديد</string>
+    <string name="search_action_timer_words">timer,عد تنازلي</string>
+    <string name="search_action_battery_saver">توفير شحن البطارية</string>
+    <string name="search_action_battery_saver_words">battery saver,بطارية,طاقة</string>
+    <string name="search_action_unavailable">هذا الإجراء غير متاح الآن</string>
+</resources>

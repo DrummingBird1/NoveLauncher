@@ -6,6 +6,8 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import com.ailauncher.app.data.SettingsRepository
 import com.ailauncher.app.data.launcher.AppLauncher
+import com.ailauncher.app.domain.drawer.DrawerSettings
+import com.ailauncher.app.domain.drawer.createFolder
 import com.ailauncher.app.domain.gestures.GestureAction
 import com.ailauncher.app.domain.gestures.IconSwipe
 import com.ailauncher.app.domain.home.AppRef
@@ -149,6 +151,17 @@ class NovaImporterTest {
             assertEquals(listOf(mine, AppLook(AppRef("a", "a.Main"), name = "From Nova")), repo.appLooksFlow.first().looks)
             assertEquals(true, importer.undo(added))
             assertEquals(listOf(mine), repo.appLooksFlow.first().looks)
+        }
+
+    @Test fun `the folders of the Apps page stay through an import and its undo`() =
+        runBlocking {
+            repo.saveHomeLayout(present)
+            val mine = DrawerSettings().createFolder("Mine", listOf(AppRef("a")))
+            repo.editDrawer { mine }
+            val added = importer.add(plan)!!
+            assertEquals(mine, repo.drawerFlow.first())
+            importer.undo(added)
+            assertEquals(mine, repo.drawerFlow.first())
         }
 
     @Test fun `undo keeps a new page that is in use by now`() =

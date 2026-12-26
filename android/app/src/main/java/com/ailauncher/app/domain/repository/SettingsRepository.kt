@@ -1,5 +1,6 @@
 package com.ailauncher.app.domain.repository
 
+import com.ailauncher.app.domain.drawer.DrawerSettings
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
 import com.ailauncher.app.domain.models.AdaptiveDisplaySettings
@@ -71,6 +72,11 @@ interface SettingsRepository {
 
     /** v20: whether a stored layout can't be read, so that what it has on it isn't known. */
     suspend fun hasUnreadableLayouts(): Boolean
+
+    /** v20: the order and the folders of the Apps page. */
+    val drawerFlow: Flow<DrawerSettings>
+
+    suspend fun editDrawer(change: (DrawerSettings) -> DrawerSettings)
 
     /** v20: reads and writes in one step, then deletes the pictures no app uses, except those of the last hour. */
     suspend fun editAppLooks(change: (AppLooks) -> AppLooks)

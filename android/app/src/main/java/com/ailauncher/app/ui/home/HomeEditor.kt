@@ -66,14 +66,16 @@ class HomeEditor
             mutex.withLock { store({ old, new -> stepsAfter(old, new) }, change) }
 
         /**
-         * Edits the layouts to include [new], made elsewhere. Its shortcuts are pinned first, since only
-         * then does the system say which of them there are; [change] is told which there aren't.
+         * Puts a whole home from the settings in place, imported or ready-made. False while the home layout is
+         * locked, also if that happened after the page was drawn. The shortcuts of [new] are pinned first, since
+         * only then does the system say which of them there are; [change] is told which there aren't.
          */
         suspend fun addMade(
-            new: HomeLayout,
+            new: HomeLayout = HomeLayout(),
             change: (HomeLayouts, missing: Set<HomeContent.Shortcut>) -> HomeLayouts?,
         ): Boolean =
             mutex.withLock {
+                if (settings.securityFlow.first().isLayoutLocked) return false
                 val present = settings.homeLayoutsFlow.first() ?: return false
                 val held = present.all + undoSteps.layouts
                 val shortcuts = new.shortcuts().toSet()

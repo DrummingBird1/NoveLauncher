@@ -170,12 +170,14 @@ android {
 
 // v20: the screenshot tests run on their own (verifyPaparazziDebug, recordPaparazziDebug) and not
 // with the other tests: they need a JVM in which nothing has loaded android.view.View yet, and any
-// Robolectric test can do that first.
+// Robolectric test can do that first. Jacoco stays out of that JVM: it adds a method to the classes
+// that Paparazzi then redefines, which fails with "attempted to delete a method".
 val asked = gradle.startParameter.taskNames
 val screenshots = asked.any { "Paparazzi" in it }
 require(!screenshots || asked.none { "UnitTest" in it }) { "Run the screenshot tests and the unit tests in two separate Gradle calls" }
 tasks.withType<Test>().configureEach {
     filter { if (screenshots) includeTestsMatching("*SnapshotTest") else excludeTestsMatching("*SnapshotTest") }
+    if (screenshots) extensions.findByType(JacocoTaskExtension::class.java)?.isEnabled = false
 }
 
 // v9.3: schema JSON history for LauncherDatabase, needed by

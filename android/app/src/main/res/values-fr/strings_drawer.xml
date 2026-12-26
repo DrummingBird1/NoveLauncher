@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="drawer_sort">Trier</string>
+    <string name="drawer_sort_use">Par utilisation</string>
+    <string name="drawer_sort_name">Par nom</string>
+    <string name="drawer_sort_installed">Par date d\'installation</string>
+    <string name="drawer_letters">Aller à la lettre</string>
+    <string name="drawer_new_folder">Nouveau dossier</string>
+    <string name="drawer_folder_view">Affichage des dossiers</string>
+    <string name="drawer_automatic_folders">Dossiers automatiques</string>
+    <string name="drawer_folder_options">Options de %1$s</string>
+    <string name="drawer_folder_move_earlier">Avancer %1$s d\'une place</string>
+    <string name="drawer_folder_move_later">Reculer %1$s d\'une place</string>
+    <string name="drawer_folder_delete">Supprimer le dossier</string>
+    <string name="drawer_folder_delete_body">Le dossier %1$s sera supprimé. Les applications qu\'il contient restent sur l\'appareil.</string>
+    <string name="drawer_no_folders">Aucun dossier ici. Vous pouvez en créer un ou afficher les dossiers automatiques.</string>
+</resources>

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.LauncherApps
+import android.content.pm.ShortcutInfo
 import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
@@ -131,6 +132,45 @@ class AppLauncherTest {
         every { userManager.getUserForSerialNumber(10L) } returns workUser
         launcher.keepPinned("com.example.mail", 10L, listOf("compose"))
         verify(exactly = 1) { launcherApps.pinShortcuts("com.example.mail", listOf("compose"), workUser) }
+    }
+
+    private fun shortcut(
+        packageName: String,
+        id: String,
+    ) = mockk<ShortcutInfo> {
+        every { `package` } returns packageName
+        every { this@mockk.id } returns id
+        every { activity } returns null
+        every { isEnabled } returns true
+    }
+
+    private fun shortcutsOf(vararg apps: AppInfo) = launcher.shortcutsOf(apps.toList()).map { (app, shortcut) -> app.key to shortcut.id }
+
+    @Test fun `only the apps asked for give their shortcuts, the most used app first`() {
+        val mail = app(AppProfile.PERSONAL)
+        val chat = mail.copy(packageName = "com.example.chat")
+        every { launcherApps.hasShortcutHostPermission() } returns true
+        // The system answers for the whole profile, in an order of its own.
+        every { launcherApps.getShortcuts(any(), Process.myUserHandle()) } returns
+            listOf(
+                shortcut("com.example.bank", "transfer"),
+                shortcut("com.example.chat", "new chat"),
+                shortcut("com.example.chat", "call"),
+                shortcut("com.example.mail", "compose"),
+            )
+
+        assertEquals(listOf(mail.key to "compose", chat.key to "new chat", chat.key to "call"), shortcutsOf(mail, chat))
+        assertEquals(listOf(chat.key to "new chat", chat.key to "call", mail.key to "compose"), shortcutsOf(chat, mail))
+    }
+
+    @Test fun `apps of a profile that is gone give no shortcuts, and the others still do`() {
+        every { launcherApps.hasShortcutHostPermission() } returns true
+        every { userManager.getUserForSerialNumber(10L) } returns null
+        every { launcherApps.getShortcuts(any(), Process.myUserHandle()) } returns listOf(shortcut("com.example.mail", "compose"))
+
+        assertEquals(emptyList<Any>(), shortcutsOf(app(AppProfile.WORK)))
+        val personal = app(AppProfile.PERSONAL)
+        assertEquals(listOf(personal.key to "compose"), shortcutsOf(app(AppProfile.WORK), personal))
     }
 
     @Test fun `App info of a work app never shows the personal copy's page`() {

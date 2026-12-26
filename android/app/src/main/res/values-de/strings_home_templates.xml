@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v20: ready-made home screens, in the first run and in the settings. -->
+<resources>
+    <string name="settings_home_templates">Fertige Startbildschirme</string>
+    <string name="settings_sub_home_templates">Vier Anordnungen mit deinen Apps</string>
+    <string name="templates_title">Wie soll der Startbildschirm aussehen?</string>
+    <string name="templates_desc">Eine Vorschau mit deinen Apps. Alles lässt sich später noch ändern.</string>
+    <string name="templates_settings_desc">Die Auswahl ersetzt die Startseite und das Dock des geöffneten Layouts. Andere Seiten bleiben. Zuerst wird das ganze Layout gespeichert, damit du zurückkannst: lange auf den Startbildschirm drücken, dann „Gespeicherte Layouts“.</string>
+    <string name="template_standard">Standard</string>
+    <string name="template_standard_desc">Uhr, Suche und empfohlene Apps. Den Rest fügst du selbst hinzu.</string>
+    <string name="template_calm">Ruhig</string>
+    <string name="template_calm_desc">Große Uhr, Suche und ein paar Apps. Sonst nichts.</string>
+    <string name="template_work">Arbeit</string>
+    <string name="template_work_desc">Die Termine des Tages im Blick, darunter die Arbeits-Apps.</string>
+    <string name="template_family">Familie</string>
+    <string name="template_family_desc">Wetter, Pläne und die Apps für den Kontakt zu deinen Lieben, mit viel Platz.</string>
+    <string name="template_everything">Alles griffbereit</string>
+    <string name="template_everything_desc">Alle Infos auf einem Bildschirm und ein Ordner für jede Art von App.</string>
+    <string name="template_preview">Vorschau: %1$s</string>
+    <string name="templates_locked">Die Anordnung ist gesperrt. In den Sicherheitseinstellungen lässt sie sich entsperren.</string>
+    <string name="templates_apply">Diesen Bildschirm verwenden</string>
+    <string name="templates_before">Vor „%1$s“</string>
+    <string name="templates_confirm_title">Startbildschirm ersetzen?</string>
+    <string name="templates_confirm_text">Das jetzige Layout wird als %1$s gespeichert. Zurück geht es so: lange auf den Startbildschirm drücken, dann „Gespeicherte Layouts“.</string>
+    <string name="templates_replace">Ersetzen</string>
+</resources>

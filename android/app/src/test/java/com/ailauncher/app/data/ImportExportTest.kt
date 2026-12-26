@@ -6,6 +6,12 @@ import android.net.Uri
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import com.ailauncher.app.data.icons.IconPictures
+import com.ailauncher.app.domain.drawer.DrawerFolder
+import com.ailauncher.app.domain.drawer.DrawerSettings
+import com.ailauncher.app.domain.drawer.DrawerSort
+import com.ailauncher.app.domain.drawer.add
+import com.ailauncher.app.domain.drawer.createFolder
+import com.ailauncher.app.domain.drawer.editFolder
 import com.ailauncher.app.domain.gestures.GestureAction
 import com.ailauncher.app.domain.gestures.HomeGesture
 import com.ailauncher.app.domain.gestures.IconSwipe
@@ -22,6 +28,7 @@ import com.ailauncher.app.domain.models.BackupSchedule
 import com.ailauncher.app.domain.models.BackupSettings
 import com.ailauncher.app.domain.models.HiddenAppsSettings
 import com.ailauncher.app.domain.models.LauncherPage
+import com.ailauncher.app.domain.models.LauncherSettings
 import com.ailauncher.app.domain.models.LockMethod
 import com.ailauncher.app.domain.models.LockScope
 import com.ailauncher.app.domain.models.PagesSettings
@@ -37,6 +44,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
@@ -86,6 +94,9 @@ class ImportExportTest {
     @After fun tearDown() = scope.cancel()
 
     private suspend fun security() = repo.securityFlow.first()
+
+    private fun backup(settings: LauncherSettings) =
+        Json { encodeDefaults = true }.encodeToJsonElement(LauncherSettings.serializer(), settings).jsonObject
 
     @Test fun `the gestures travel with a backup`() =
         runBlocking {
@@ -165,6 +176,84 @@ class ImportExportTest {
             repo.resetAll()
             assertEquals(ImportResult.OK_SET_LOCKS_AGAIN, repo.importAllSettings(json))
             assertEquals(SecuritySettings(lockedAppPackages = setOf("bank")), security())
+        }
+
+    @Test fun `a backup brings the drawer's order and folders back`() =
+        runBlocking {
+            val mine =
+                DrawerSettings(
+                    sort = DrawerSort.NAME,
+                    automaticFolders = false,
+                ).createFolder("Work", listOf(AppRef("mail", "mail.Main")))
+            repo.editDrawer { mine }
+            val json = repo.exportAllSettings()
+
+            repo.resetAll()
+            assertEquals(DrawerSettings(), repo.drawerFlow.first())
+            repo.importAllSettings(json)
+            assertEquals(mine, repo.drawerFlow.first())
+        }
+
+    @Test fun `with a PIN on the Personal Zone, only a backup with a password says which folder its apps were in`() =
+        runBlocking {
+            val mine = DrawerSettings().createFolder("Work", listOf(AppRef("diary"), AppRef("mail")))
+            repo.editDrawer { mine }
+            repo.saveHiddenApps(HiddenAppsSettings(privateFolderPackages = setOf("diary")))
+
+            suspend fun inBackup(file: String) =
+                file.also { repo.resetAll() }.let {
+                    repo.importAllSettingsEncrypted(it, "pw")
+                    repo.drawerFlow
+                        .first()
+                        .folders
+                        .single()
+                        .apps
+                }
+            assertEquals("no PIN", mine.folders.single().apps, inBackup(repo.exportAllSettings()))
+
+            repo.saveSecurity(SecuritySettings(personalZonePin = zonePin))
+            val encrypted = repo.exportAllSettingsEncrypted("pw")
+            val plain = repo.exportAllSettings()
+            assertEquals(listOf(AppRef("mail")), inBackup(plain))
+            assertEquals(mine.folders.single().apps, inBackup(encrypted))
+        }
+
+    @Test fun `a restore keeps the zone's apps in the folders here when the backup had to leave them out`() =
+        runBlocking {
+            repo.editDrawer { DrawerSettings().createFolder("Work", listOf(AppRef("mail"), AppRef("diary"))) }
+            repo.saveHiddenApps(HiddenAppsSettings(privateFolderPackages = setOf("diary")))
+            repo.saveSecurity(SecuritySettings(personalZonePin = zonePin))
+            val plain = repo.exportAllSettings()
+
+            repo.editDrawer {
+                it
+                    .editFolder(
+                        1,
+                    ) { folder -> folder.add(listOf(AppRef("maps"))) }
+                    .createFolder("New", listOf(AppRef("diary")))
+            }
+            repo.importAllSettings(plain)
+
+            assertEquals(listOf(DrawerFolder(1, "Work", listOf(AppRef("mail"), AppRef("diary")))), repo.drawerFlow.first().folders)
+        }
+
+    @Test fun `a backup from before the drawer had settings leaves this phone's folders alone`() =
+        runBlocking {
+            val old = JsonObject(backup(LauncherSettings()) - "drawer")
+            val mine = DrawerSettings().createFolder("Work", listOf(AppRef("mail")))
+            repo.editDrawer { mine }
+
+            assertEquals(ImportResult.OK, repo.importAllSettings(old.toString()))
+            assertEquals(mine, repo.drawerFlow.first())
+        }
+
+    @Test fun `two folders with one id in a backup do not both get in`() =
+        runBlocking {
+            val folder = DrawerFolder(1, "A")
+            val json = backup(LauncherSettings(drawer = DrawerSettings(folders = listOf(folder, folder.copy(name = "B")))))
+
+            assertEquals(ImportResult.OK, repo.importAllSettings(json.toString()))
+            assertEquals(listOf(folder), repo.drawerFlow.first().folders)
         }
 
     @Test fun `an encrypted backup brings every lock to another phone`() =

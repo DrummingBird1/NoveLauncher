@@ -185,7 +185,7 @@ fun LauncherRoot(
                 val page = enabledPages.getOrNull(pageIndex)
                 when (page?.id) {
                     "apps" -> {
-                        AppsScreen(viewModel = viewModel, gridColumns = effectiveColumns)
+                        AppsScreen(viewModel = viewModel, gridColumns = effectiveColumns, bottomInset = !showNavBar)
                     }
 
                     "news" -> {
@@ -198,32 +198,34 @@ fun LauncherRoot(
 
                     // v11: Home and the user's own pages are grid pages.
                     else -> {
-                        HomeScreen(
-                            viewModel = viewModel,
-                            pageId = page?.id ?: "home",
-                            drag = drag,
-                            bottomInset = !showNavBar,
-                            onGesture = { gesture, icon ->
-                                val apps =
-                                    viewModel.appState.value.rankedApps
-                                        .map { it.app }
-                                val serials = viewModel.profileSerials()
-                                runGesture(
-                                    smartControl.actionFor(gesture, icon) { it.resolve(apps, serials) },
-                                    activity,
-                                    viewModel,
-                                    enabledPages,
-                                    goToPage = { scope.launch { pagerState.goToPage(it, animate = !reduceMotion) } },
-                                    openSearch = { showGlobalSearch = true },
-                                    askForLockHelper = { showLockSetup = true },
-                                )
-                            },
-                            onOpenSearch = { showGlobalSearch = true },
-                            onOpenPage = { id ->
-                                val to = enabledPages.indexOfFirst { it.id == id }
-                                if (to >= 0) scope.launch { pagerState.goToPage(to, animate = !reduceMotion) }
-                            },
-                        )
+                        PageOnScreen(pagerState, pageIndex) {
+                            HomeScreen(
+                                viewModel = viewModel,
+                                pageId = page?.id ?: "home",
+                                drag = drag,
+                                bottomInset = !showNavBar,
+                                onGesture = { gesture, icon ->
+                                    val apps =
+                                        viewModel.appState.value.rankedApps
+                                            .map { it.app }
+                                    val serials = viewModel.profileSerials()
+                                    runGesture(
+                                        smartControl.actionFor(gesture, icon) { it.resolve(apps, serials) },
+                                        activity,
+                                        viewModel,
+                                        enabledPages,
+                                        goToPage = { scope.launch { pagerState.goToPage(it, animate = !reduceMotion) } },
+                                        openSearch = { showGlobalSearch = true },
+                                        askForLockHelper = { showLockSetup = true },
+                                    )
+                                },
+                                onOpenSearch = { showGlobalSearch = true },
+                                onOpenPage = { id ->
+                                    val to = enabledPages.indexOfFirst { it.id == id }
+                                    if (to >= 0) scope.launch { pagerState.goToPage(to, animate = !reduceMotion) }
+                                },
+                            )
+                        }
                     }
                 }
             }

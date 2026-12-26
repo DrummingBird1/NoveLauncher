@@ -13,6 +13,7 @@ import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayouts
 import com.ailauncher.app.domain.home.addAndOpen
 import com.ailauncher.app.domain.home.delete
+import com.ailauncher.app.domain.home.freeName
 import com.ailauncher.app.domain.home.nova.NovaPhone
 import com.ailauncher.app.domain.home.nova.NovaPlan
 import com.ailauncher.app.domain.home.nova.withNamesFromNova
@@ -101,7 +102,6 @@ class NovaImporter
         suspend fun add(plan: NovaPlan): AddedLayout? =
             // Shortcuts and layout go together, so nothing stops this halfway.
             withContext(NonCancellable + Dispatchers.Default) {
-                if (isLocked()) return@withContext null
                 val id = UUID.randomUUID().toString()
                 val baseName = AppLocales.wrap(context).getString(R.string.nova_layout_name)
                 var name = baseName
@@ -110,7 +110,7 @@ class NovaImporter
                 val added =
                     try {
                         editor.addMade(plan.layout) { all, missing ->
-                            name = freeName(baseName, all)
+                            name = all.freeName(baseName)
                             previousId = all.activeId
                             lost =
                                 plan.layout.zones
@@ -180,13 +180,5 @@ class NovaImporter
                     customPages = pages.customPages.filterNot { it.id in unused },
                 ),
             )
-        }
-
-        private fun freeName(
-            base: String,
-            all: HomeLayouts,
-        ): String {
-            val taken = all.saved.mapTo(hashSetOf()) { it.name }
-            return generateSequence(1) { it + 1 }.map { if (it == 1) base else "$base $it" }.first { it !in taken }
         }
     }
