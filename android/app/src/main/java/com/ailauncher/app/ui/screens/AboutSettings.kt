@@ -56,6 +56,9 @@ import androidx.core.graphics.drawable.toBitmap
 import com.ailauncher.app.R
 import com.ailauncher.app.data.install.installerPackage
 import com.ailauncher.app.domain.install.RateTarget
+import com.ailauncher.app.ui.openLink
+import com.ailauncher.app.ui.openOutside
+import com.ailauncher.app.ui.viewIntent
 import kotlinx.coroutines.launch
 
 // v10: split out of MiscSettings.kt.
@@ -78,12 +81,8 @@ fun AboutSection(
     var checking by remember { mutableStateOf(false) }
     val rateTarget = remember { RateTarget.forInstaller(installerPackage(context)) }
 
-    fun open(url: String) {
-        try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-        } catch (_: Exception) {
-        }
-    }
+    fun open(url: String) = context.openLink(url)
+
     val appIcon =
         remember {
             androidx.core.content.res.ResourcesCompat
@@ -174,11 +173,7 @@ fun AboutSection(
         rateTarget?.let { target ->
             item {
                 AboutButton(Icons.Rounded.Star, stringResource(R.string.about_rate)) {
-                    try {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target.uri)))
-                    } catch (_: Exception) {
-                        target.fallbackUri?.let(::open)
-                    }
+                    context.openOutside(*listOfNotNull(target.uri, target.fallbackUri).map(::viewIntent).toTypedArray())
                 }
             }
         }
@@ -200,10 +195,7 @@ fun AboutSection(
                         data = Uri.parse("mailto:solvaris2@gmail.com")
                         putExtra(Intent.EXTRA_SUBJECT, emailSubject)
                     }
-                try {
-                    context.startActivity(intent)
-                } catch (_: Exception) {
-                }
+                context.openOutside(intent)
             }
         }
         item {

@@ -282,6 +282,15 @@ class LauncherViewModel
                     refreshInternal()
                 }
             }
+            // v20: other weekend days change today's suggestions right away. The repository
+            // flow, for the same reason as above.
+            viewModelScope.launch {
+                settingsRepo.smartControlFlow
+                    .map { it.weekend }
+                    .distinctUntilChanged()
+                    .drop(1)
+                    .collect { refreshInternal() }
+            }
             viewModelScope.launch {
                 smartControl.map { it.checkForUpdates }.distinctUntilChanged().collect { enabled ->
                     if (enabled) checkForUpdates(force = false)
@@ -412,15 +421,18 @@ class LauncherViewModel
             locked: Boolean,
         ) {
             viewModelScope.launch {
-                appLockManager.setAppLocked(packageName, locked)
-                if (locked && appLockManager.methodOf(LockScope.APPS) == LockMethod.NONE) {
+                if (!appLockManager.setAppLocked(packageName, locked)) {
+                    _toastRes.emit(com.ailauncher.app.R.string.locks_unreadable_now)
+                } else if (locked && appLockManager.methodOf(LockScope.APPS) == LockMethod.NONE) {
                     _toastRes.emit(com.ailauncher.app.R.string.lock_choose_method_first)
                 }
             }
         }
 
         fun setLayoutLocked(l: Boolean) {
-            viewModelScope.launch { appLockManager.setLayoutLocked(l) }
+            viewModelScope.launch {
+                if (!appLockManager.setLayoutLocked(l)) _toastRes.emit(com.ailauncher.app.R.string.locks_unreadable_now)
+            }
         }
 
         /** v10: pause/resume work apps, lock/unlock Private Space. */
@@ -805,25 +817,15 @@ class LauncherViewModel
         private var lastImpressionAt = 0L
 
         /**
-         * Called when the home screen comes into view. Counts one impression per
-         * suggestion per visit (at most every 5 minutes, so bouncing in and out of
-         * an app doesn't count as ignoring everything on screen).
+         * Called when the suggestions come into view, with the packages on screen. Counts one
+         * impression per suggestion per visit (at most every 5 minutes, so bouncing in and out
+         * of an app doesn't count as ignoring everything on screen).
          */
-        fun recordHomeImpressions() {
+        fun recordImpressions(packages: List<String>) {
             val now = System.currentTimeMillis()
             if (now - lastImpressionAt < IMPRESSION_INTERVAL_MS) return
-            // As many as the grid's suggestion blocks have cells; none when there is no block.
-            val cells =
-                homeLayout.value
-                    ?.pages
-                    ?.values
-                    ?.flatten()
-                    ?.filter { it.content == HomeContent.Block(HomeBlock.SUGGESTIONS) }
-                    ?.maxOfOrNull { it.spanX * it.spanY } ?: 0
-            val shown = homeSuggestions(_appState.value.rankedApps, shabbatModeActive.value, cells)
-            if (shown.isEmpty()) return
             lastImpressionAt = now
-            viewModelScope.launch { feedback.recordImpressions(shown.map { it.app.packageName }, now) }
+            viewModelScope.launch { feedback.recordImpressions(packages, now) }
         }
 
         fun recordSuggestionTap(packageName: String) {

@@ -87,6 +87,7 @@ fun PersonalZoneScreen(viewModel: LauncherViewModel) {
         }
 
     val hasPin = security.methodOf(LockScope.PERSONAL_ZONE) != LockMethod.NONE
+    val pinLost = security.isCodeLost(LockScope.PERSONAL_ZONE)
 
     if (warnNoPhoneLock) {
         NoPhoneLockWarning(onDismiss = { warnNoPhoneLock = false }) {
@@ -124,14 +125,21 @@ fun PersonalZoneScreen(viewModel: LauncherViewModel) {
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground,
             )
-            Text(stringResource(R.string.personal_zone_enter_pin), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(if (pinLost) R.string.personal_zone_pin_lost else R.string.personal_zone_enter_pin),
+                fontSize = 14.sp,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Spacer(Modifier.height(24.dp))
-            CodeField(entry, LockMethod.PIN, Modifier.width(240.dp))
-            Spacer(Modifier.height(16.dp))
-            Button(onClick = { entry.submit() }, enabled = entry.canSubmit, shape = RoundedCornerShape(16.dp)) {
-                Text(stringResource(R.string.action_enter))
+            if (!pinLost) {
+                CodeField(entry, LockMethod.PIN, Modifier.width(240.dp))
+                Spacer(Modifier.height(16.dp))
+                Button(onClick = { entry.submit() }, enabled = entry.canSubmit, shape = RoundedCornerShape(16.dp)) {
+                    Text(stringResource(R.string.action_enter))
+                }
             }
-            if (prompter?.hasPhoneLock == true) {
+            if (prompter != null && (pinLost || prompter.hasPhoneLock)) {
                 TextButton(
                     onClick = { prompter.askPhoneLock(LockScope.PERSONAL_ZONE, R.string.personal_zone_title) { isUnlocked = true } },
                 ) {

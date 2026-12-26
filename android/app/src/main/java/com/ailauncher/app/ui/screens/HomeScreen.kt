@@ -113,11 +113,13 @@ import com.ailauncher.app.ui.home.HomeWidget
 import com.ailauncher.app.ui.home.MIN_CELL_HEIGHT
 import com.ailauncher.app.ui.home.MissingItem
 import com.ailauncher.app.ui.home.SearchBlock
+import com.ailauncher.app.ui.home.SeenEffect
 import com.ailauncher.app.ui.home.ShortcutTile
 import com.ailauncher.app.ui.home.scaleDownToFit
 import com.ailauncher.app.ui.launchApp
 import com.ailauncher.app.ui.location.DefaultCityNote
 import com.ailauncher.app.ui.location.rememberLocationPermission
+import com.ailauncher.app.ui.openLink
 import com.ailauncher.app.ui.theme.launcherFontFamily
 import com.ailauncher.app.ui.widgets.WidgetPickerDialog
 
@@ -161,6 +163,7 @@ fun HomeScreen(
     val shabbatActive by viewModel.shabbatModeActive.collectAsStateWithLifecycle()
     val jewishDay by viewModel.jewishDay.collectAsStateWithLifecycle()
     val update by viewModel.update.collectAsState()
+    val currentPage by viewModel.currentPage.collectAsState()
     val context = LocalContext.current
     val homeApps = remember(appState.rankedApps, appState.profiles) { HomeApps(appState.rankedApps, viewModel.profileSerials()) }
 
@@ -360,6 +363,11 @@ fun HomeScreen(
                                 remember(appState.rankedApps, shabbatActive, item.spanX, rows) {
                                     viewModel.homeSuggestions(appState.rankedApps, shabbatActive, item.spanX * rows)
                                 }
+                            SeenEffect(
+                                packages = remember(suggested) { suggested.map { it.app.packageName } },
+                                onThisPage = currentPage.id == pageId && !editing,
+                                onSeen = viewModel::recordImpressions,
+                            )
                             val rowHeight = available / rows
                             val rowIcon = (rowHeight - labelRoom).coerceIn(24.dp, iconRoom)
                             Column(Modifier.fillMaxSize()) {
@@ -557,14 +565,7 @@ fun HomeScreen(
     ) {
         // v10: opt-in update check found a newer release.
         update?.let { info ->
-            UpdateBanner(info, onOpen = {
-                try {
-                    context.startActivity(
-                        Intent(Intent.ACTION_VIEW, android.net.Uri.parse(info.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
-                } catch (_: Exception) {
-                }
-            }, onDismiss = { viewModel.dismissUpdate() })
+            UpdateBanner(info, onOpen = { context.openLink(info.url) }, onDismiss = { viewModel.dismissUpdate() })
         }
 
         val current = layout

@@ -46,6 +46,17 @@ import kotlinx.serialization.Serializable
 ) {
     /** How often a backup really runs by itself. */
     val activeSchedule: BackupSchedule get() = if (autoBackupEnabled) schedule else BackupSchedule.MANUAL
+
+    /** The same server and user, so the password of one fits the other. */
+    fun hasNasOf(other: BackupSettings): Boolean = nasAddress == other.nasAddress && nasUsername == other.nasUsername
+
+    fun withNasOf(other: BackupSettings): BackupSettings =
+        copy(
+            nasAddress = other.nasAddress,
+            nasPath = other.nasPath,
+            nasUsername = other.nasUsername,
+            nasPassword = other.nasPassword,
+        )
 }
 
 @Serializable enum class ScreenType(
@@ -91,6 +102,8 @@ import kotlinx.serialization.Serializable
     val enabled: Boolean = true,
 ) {
     companion object {
+        // v20: CNN is gone: its feed has no https address and got no new articles since 2023.
+        // The id "cnn" may still be in stored settings, where an unknown id is simply not matched.
         val ALL_SOURCES =
             listOf(
                 NewsSource("ynet", "ynet", "https://www.ynet.co.il/Integration/StoryRss2.xml"),
@@ -99,7 +112,6 @@ import kotlinx.serialization.Serializable
                 NewsSource("google_world", "Google News", "https://news.google.com/rss?hl=en&gl=US&ceid=US:en", "en"),
                 NewsSource("yahoo", "Yahoo News", "https://news.yahoo.com/rss/", "en"),
                 NewsSource("bbc", "BBC News", "https://feeds.bbci.co.uk/news/rss.xml", "en"),
-                NewsSource("cnn", "CNN", "http://rss.cnn.com/rss/edition.rss", "en"),
                 NewsSource("techcrunch", "TechCrunch", "https://techcrunch.com/feed/", "en"),
                 NewsSource("verge", "The Verge", "https://www.theverge.com/rss/index.xml", "en"),
                 NewsSource("haaretz", "הארץ", "https://www.haaretz.co.il/cmlink/1.1617539"),

@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -153,9 +154,25 @@ internal fun clockTimeFontSize(clock: ClockSettings): TextUnit =
 
 internal fun clockTimeFontWeight(clock: ClockSettings): FontWeight? = if (clock.clockStyle == ClockStyle.MINIMAL) FontWeight.Light else null
 
+/** v20: the time, every second while the screen is started. The analog clock went on ticking behind other apps. */
+@Composable
+internal fun rememberTickingTime(): State<Date> {
+    val time = remember { mutableStateOf(Date()) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                time.value = Date()
+                kotlinx.coroutines.delay(1000L)
+            }
+        }
+    }
+    return time
+}
+
 /**
  * v8: minimal analog clock used when [ClockSettings.clockStyle] == ANALOG.
- * Updates once per minute. Hour/minute hands use [handsColor]; second hand
+ * Updates every second. Hour/minute hands use [handsColor]; second hand
  * (and centre dot) use [accentColor].
  */
 @Composable
@@ -164,13 +181,7 @@ fun AnalogClock(
     handsColor: androidx.compose.ui.graphics.Color,
     accentColor: androidx.compose.ui.graphics.Color,
 ) {
-    val currentTime = remember { mutableStateOf(Date()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            currentTime.value = Date()
-            kotlinx.coroutines.delay(1000L)
-        }
-    }
+    val currentTime = rememberTickingTime()
     val cal = remember(currentTime.value) { Calendar.getInstance().apply { time = currentTime.value } }
     androidx.compose.foundation.Canvas(modifier = Modifier.size(sizeDp.dp)) {
         val cx = size.width / 2f

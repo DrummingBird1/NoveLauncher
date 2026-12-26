@@ -120,14 +120,14 @@ AILauncherApp.kt               ← @HiltAndroidApp + WorkManager Configuration.P
 
 ### Permissions (in [AndroidManifest.xml](android/app/src/main/AndroidManifest.xml))
 
-Sensitive ones: `PACKAGE_USAGE_STATS`, `QUERY_ALL_PACKAGES`, `BIND_NOTIFICATION_LISTENER_SERVICE`, `READ_CONTACTS`, `ACCESS_COARSE_LOCATION` (asked for only in context — the optional onboarding step, switching on Shabbat times/mode, or a "Use my location" button — via `ui/location/LocationPermission.kt`; see agent-notes Pitfall #45), `POST_NOTIFICATIONS` (API 33+, requested at runtime from `LauncherActivity.onCreate`). `READ_EXTERNAL_STORAGE` only up to API 32. `CALL_PHONE`, `CAMERA`, and `ACCESS_FINE_LOCATION` were all removed years ago — don't re-add a dangerous permission without a real consumer.
+Sensitive ones: `PACKAGE_USAGE_STATS`, `QUERY_ALL_PACKAGES`, `BIND_NOTIFICATION_LISTENER_SERVICE`, `READ_CONTACTS`, `ACCESS_COARSE_LOCATION` (asked for only in context — the optional onboarding step, switching on Shabbat times/mode, or a "Use my location" button — via `ui/location/LocationPermission.kt`; see agent-notes Pitfall #45), `POST_NOTIFICATIONS` (API 33+, requested at runtime from `LauncherActivity.onCreate`). `READ_EXTERNAL_STORAGE` only up to API 32. `REQUEST_DELETE_PACKAGES` (normal, no prompt) is what lets "Uninstall" in an app's menu work. `CALL_PHONE`, `CAMERA`, and `ACCESS_FINE_LOCATION` were all removed years ago — don't re-add a dangerous permission without a real consumer.
 
 ## Pitfalls / non-obvious (short list)
 
 This is a short list with its own numbering. The numbered Pitfalls that code comments and docs cite as `Pitfall #N` (and `CLAUDE.md Pitfall #N`, the old name) are in [agent-notes](assets/docs/agent-notes.md).
 
 1. **Crash handler lives in `AILauncherApp.installCrashHandler`**, installed once per process (not per-Activity) — records via a background `Thread` + `join(2s)` off the Main thread.
-2. **Hebrew weekend in category boost**: `AppCategoryProvider.computeCategoryBoost()` treats Friday+Saturday as weekend. Hardcoded.
+2. **The weekend follows the phone's region**, or the choice in Settings → Appearance (`domain/ranking/Weekend.kt`, `SmartControlSettings.weekend`). Take the region from `AppLocales.phoneLocale`, not from the app's language.
 3. **UsageStats permission prompt fires once per process** — if denied, the user must grant it from Settings → Apps → NoveLauncher → Usage manually until the next app restart.
 4. **OneDrive and Box backups are explicitly disabled** until Microsoft/Box OAuth flows are wired up — `BackupDestination` still lists them (so old exports don't break deserialization) but `backup()` returns a clear error and the Settings UI filters them out of the destination picker.
 5. **Legacy credential migration runs on first verify**: codes in an older form are silently replaced by a salted PBKDF2 value (`CredentialHash`) on the next right entry. Same pattern for `SecuritySettings`/`BackupSettings` DataStore encryption.
