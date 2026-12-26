@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -137,15 +138,18 @@ class StackedContentTest {
             CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
                 HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
                     val touch = rememberHomeTouch()
+                    val scroll = rememberScrollState()
                     Box(
                         Modifier.fillMaxSize().testTag("page$page").homeGestures(
                             touch,
-                            rememberScrollState(),
+                            scroll,
                             blocked = { false },
                             onGesture = { gesture, _ -> gestures.add(gesture) },
                             onLongPress = {},
                         ),
                     ) {
+                        // Until something scrolls with it, a scroll state says it can go on.
+                        Box(Modifier.verticalScroll(scroll))
                         if (page == 0) {
                             Box(Modifier.size(300.dp, 200.dp).testTag("stack")) {
                                 StackedContent(
@@ -344,8 +348,12 @@ class StackedContentTest {
     @Test fun `with reduced motion the change is immediate`() {
         reduceMotion = true
         show(first, second)
+        rule.onNodeWithTag("stack").performTouchInput {
+            down(center)
+            repeat(8) { moveBy(Offset(0f, -10f)) }
+        }
         rule.mainClock.autoAdvance = false
-        rule.onNodeWithTag("stack").performTouchInput { drag(dy = -height * 0.4f) }
+        rule.onNodeWithTag("stack").performTouchInput { up() }
         repeat(3) { rule.mainClock.advanceTimeByFrame() }
         assertEquals(second, front)
         assertEquals(setOf(second.stackKey), running)

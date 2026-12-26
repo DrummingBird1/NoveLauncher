@@ -142,8 +142,9 @@ fun StackedContent(
             ),
     ) {
         // By key and not in the stack's order, or changing the order would move views in the tree.
-        for (content in shown.sortedBy { it.stackKey }) {
-            if (content != front && !composeAll && !moving) continue
+        // And nothing but the key in the loop: next to a condition it no longer moves a view along with its entry.
+        val composed = shown.filter { it == front || composeAll || moving }.sortedBy { it.stackKey }
+        for (content in composed) {
             key(content.stackKey) {
                 val shows = content == front || moving
                 val owner = rememberLifecycleOwner(maxLifecycle = if (shows) Lifecycle.State.RESUMED else Lifecycle.State.CREATED)
