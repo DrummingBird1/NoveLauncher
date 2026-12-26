@@ -3,9 +3,14 @@ package com.ailauncher.app.ui.screens
 import android.app.Application
 import android.content.pm.ShortcutInfo
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import com.ailauncher.app.R
 import com.ailauncher.app.data.launcher.AppLauncher
@@ -19,6 +24,7 @@ import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.LocalAppLauncher
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
@@ -53,6 +59,18 @@ class AppActionsSheetTest {
             CompositionLocalProvider(LocalAppLauncher provides launcher) { AppActionsSheet(ranked, viewModel) {} }
         }
         composeRule.waitUntil(5_000) { composeRule.onAllNodesWithText("Shortcut 5").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun `on a small screen with many shortcuts the last action can be reached`() {
+        show()
+        val uninstall = composeRule.onNodeWithText(context.getString(R.string.action_uninstall))
+
+        repeat(3) { composeRule.onNode(hasScrollAction()).performTouchInput { swipeUp() } }
+        composeRule.waitForIdle()
+
+        uninstall.assertIsDisplayed()
+        uninstall.performClick()
+        verify { launcher.requestUninstall(app) }
     }
 
     @Test fun `a renamed app says what it really is`() {
