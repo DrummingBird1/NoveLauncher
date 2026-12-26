@@ -27,6 +27,8 @@ All notable changes to NoveLauncher. Versions follow the app's
 - **Automatic backup**: daily, weekly or monthly, to Downloads or a NAS.
 - **Import a home screen from a Nova Launcher backup** (Nova 7 and later): preview
   it, then add it as a new layout. The present home screen stays as it was.
+  Nova 9's smaller home screen layout file works too, without widgets and shortcuts.
+- The page bar scrolls when there are more pages than fit.
 
 ### Changed
 - The dock holds up to two rows and takes folders. The row of three buttons under

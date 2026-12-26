@@ -99,18 +99,19 @@ fun planNovaImport(
 ): NovaPlan = NovaPlanner(backup, phone, mirror).plan()
 
 // Nova's own numbers, the same as in Android's launcher.
-private const val HOME_CONTAINER = -100L
-private const val DOCK_CONTAINER = -101L
+internal const val HOME_CONTAINER = -100L
+internal const val DOCK_CONTAINER = -101L
 private const val TYPE_PLACEHOLDER = -1
-private const val TYPE_APP = 0
+internal const val TYPE_APP = 0
 private const val TYPE_OLD_SHORTCUT = 1
-private const val TYPE_FOLDER = 2
+internal const val TYPE_FOLDER = 2
 private const val TYPE_WIDGET = 4
 private const val TYPE_CUSTOM_WIDGET = 5
 private const val TYPE_SHORTCUT = 6
 
 private const val MAX_PAGES = 30
 private const val MAX_FOLDER_APPS = 500
+private const val MAX_SHOWN_PACKAGE = 100
 
 /** Positions past this are nonsense, and the item goes to a free place instead. */
 private const val FAR_AWAY = 100.0
@@ -388,7 +389,7 @@ private class NovaPlanner(
             }
 
             else -> {
-                missingApps += novaName(row.title).ifEmpty { packageName }
+                missingApps += novaName(row.title).ifEmpty { novaName(packageName).take(MAX_SHOWN_PACKAGE) }
                 skip(NovaSkip.NOT_INSTALLED)
             }
         }

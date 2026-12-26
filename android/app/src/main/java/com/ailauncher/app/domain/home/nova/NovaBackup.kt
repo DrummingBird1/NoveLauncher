@@ -9,6 +9,9 @@ import java.net.URLDecoder
 
 const val NOVA_PACKAGE = "com.teslacoilsw.launcher"
 
+/** A grid size past this is not believed. */
+const val MAX_NOVA_GRID = 50
+
 data class NovaBackup(
     val rows: List<NovaRow>,
     val grid: NovaGrid = NovaGrid(),

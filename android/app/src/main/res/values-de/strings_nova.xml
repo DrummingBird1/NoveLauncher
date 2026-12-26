@@ -4,12 +4,13 @@
     <string name="nova_title">Aus Nova Launcher importieren</string>
     <string name="nova_subtitle">Den Startbildschirm aus einer Nova-Sicherung übernehmen</string>
     <string name="nova_layout_name">Nova</string>
-    <string name="nova_intro_make">In Nova Launcher die Nova-Einstellungen öffnen, dort zu Sicherung und Import gehen, eine Sicherung erstellen und auf dem Handy speichern. Der Name der Datei endet auf novabackup. Das geht ab Nova 7.</string>
+    <string name="nova_intro_make">Öffne in Nova Launcher die Nova-Einstellungen, dann den Bereich für Sichern und Wiederherstellen, erstelle eine Sicherung und speichere sie auf dem Handy. Ihr Name endet auf novabackup. Das funktioniert mit Nova 7 und neuer. Die Datei aus dem Export des Startbildschirm-Layouts geht auch, enthält aber keine Widgets oder Verknüpfungen.</string>
     <string name="nova_intro_pick">Diese Datei dann hier auswählen. Zuerst erscheint eine Vorschau, und ohne Zustimmung wird nichts hinzugefügt. Die Datei wird nur auf diesem Handy gelesen, und der jetzige Startbildschirm ändert sich nicht.</string>
     <string name="nova_not_home_app">Diese App ist nicht die Start-App des Handys, deshalb können App-Verknüpfungen nicht mitkommen. Du kannst sie zuerst als Start-App festlegen und dann importieren.</string>
     <string name="nova_pick">Nova-Sicherung auswählen</string>
     <string name="nova_reading">Datei wird gelesen…</string>
     <string name="nova_error_file">Diese Datei lässt sich nicht lesen. Es muss eine Sicherung aus Nova 7 oder neuer sein. Es hat sich nichts geändert.</string>
+    <string name="nova_error_version">Diese Datei ist ein Startbildschirm-Layout aus einer Nova-Version, die hier noch nicht bekannt ist. Wähle stattdessen eine vollständige Sicherung, deren Name auf novabackup endet. Es hat sich nichts geändert.</string>
     <string name="nova_error_empty">In dieser Sicherung ist nichts, was auf dieses Handy übernommen werden kann. Es hat sich nichts geändert.</string>
     <string name="nova_error_add">Das Layout kann gerade nicht hinzugefügt werden. Öffne einmal den Startbildschirm und versuche es erneut. Es hat sich nichts geändert.</string>
     <string name="nova_error_picker">Auf diesem Handy gibt es keine App zum Auswählen von Dateien.</string>

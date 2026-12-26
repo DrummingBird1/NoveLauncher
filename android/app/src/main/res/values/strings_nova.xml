@@ -4,12 +4,13 @@
     <string name="nova_title">ייבוא מ-Nova Launcher</string>
     <string name="nova_subtitle">העברת מסך הבית מקובץ גיבוי של Nova</string>
     <string name="nova_layout_name">Nova</string>
-    <string name="nova_intro_make">ב-Nova Launcher, בהגדרות Nova, באזור הגיבוי והייבוא, יוצרים גיבוי ושומרים אותו בטלפון. נוצר קובץ שהשם שלו נגמר ב-novabackup. הייבוא מתאים ל-Nova 7 ומעלה.</string>
+    <string name="nova_intro_make">ב-Nova Launcher פותחים את הגדרות Nova, ואז \"גיבוי ושחזור\" ו\"גיבוי\", ושומרים את הקובץ בטלפון. השם שלו נגמר ב-novabackup. הייבוא מתאים ל-Nova 7 ומעלה. מתאים גם הקובץ של \"ייצוא פריסת מסך הבית\", אבל אין בו ווידג\'טים וקיצורי דרך.</string>
     <string name="nova_intro_pick">כאן בוחרים את הקובץ, רואים תצוגה מקדימה, ורק אז מוסיפים. הקובץ נקרא בטלפון בלבד, ומסך הבית הנוכחי לא משתנה.</string>
     <string name="nova_not_home_app">האפליקציה הזאת אינה אפליקציית הבית של הטלפון, ולכן קיצורי דרך של אפליקציות לא יעברו. אפשר להגדיר אותה כאפליקציית הבית ואז לייבא.</string>
     <string name="nova_pick">בחירת קובץ גיבוי של Nova</string>
     <string name="nova_reading">קריאת הקובץ…</string>
     <string name="nova_error_file">אי אפשר לקרוא את הקובץ. צריך קובץ גיבוי של Nova 7 ומעלה. שום דבר לא השתנה.</string>
+    <string name="nova_error_version">הקובץ הזה הוא פריסת מסך בית מגרסה של Nova שעוד לא מוכרת כאן. אפשר לבחור במקומו קובץ גיבוי מלא, ששמו נגמר ב-novabackup. שום דבר לא השתנה.</string>
     <string name="nova_error_empty">אין בגיבוי הזה שום דבר שאפשר להעביר לטלפון הזה. שום דבר לא השתנה.</string>
     <string name="nova_error_add">אי אפשר להוסיף את הפריסה כרגע. כדאי לפתוח פעם אחת את מסך הבית ולנסות שוב. שום דבר לא השתנה.</string>
     <string name="nova_error_picker">אין בטלפון אפליקציה לבחירת קבצים.</string>

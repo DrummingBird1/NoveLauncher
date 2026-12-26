@@ -3,10 +3,16 @@ package com.ailauncher.app.data.nova
 import android.app.Application
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
+import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.nova.NovaBackup
 import com.ailauncher.app.domain.home.nova.NovaGrid
+import com.ailauncher.app.domain.home.nova.NovaPhone
 import com.ailauncher.app.domain.home.nova.NovaRow
+import com.ailauncher.app.domain.home.nova.NovaSkip
 import com.ailauncher.app.domain.home.nova.NovaTarget
+import com.ailauncher.app.domain.home.nova.planNovaImport
+import com.ailauncher.app.domain.models.AppCategory
+import com.ailauncher.app.domain.models.AppInfo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -136,6 +142,45 @@ class NovaBackupReaderTest {
                 .single()
                 .target.packageName,
         )
+    }
+
+    @Test fun `the extra rows of Nova 9 are neither placed nor counted as lost`() {
+        val insert = "INSERT INTO favorites (_id, title, intent, container, screen, cellX, cellY, itemType, rank)"
+        val file =
+            zipOf(
+                database(
+                    NOVA_TABLE,
+                    "$insert VALUES (-1, NULL, NULL, NULL, 5, NULL, NULL, -1, 38)",
+                    "$insert VALUES (20, 'In the drawer', '${intentOf("d.d")}', -205, 0, 0, 0, 0, 0)",
+                    "$insert VALUES (21, NULL, NULL, -100, 0, 0, 2, 2, 0)",
+                    "$insert VALUES (22, 'Third', '${intentOf("c.c")}', 21, 0, 0, 1, 0, 2)",
+                    "$insert VALUES (23, 'First', '${intentOf("a.a")}', 21, 0, 0, 0, 0, 0)",
+                    "$insert VALUES (24, 'Second', '${intentOf("b.b")}', 21, 0, 1, 0, 0, 1)",
+                ),
+                "nova.xml" to NOVA_XML.replace("6x5", "6x5 subgrid").toByteArray(),
+            )
+        val apps = listOf("a.a", "b.b", "c.c", "d.d").map { AppInfo(it, it, null, AppCategory.UNCATEGORIZED, false, 0, 0, "$it.Main") }
+        val plan = planNovaImport(read(file), NovaPhone(apps), mirror = true)
+        assertEquals(emptyMap<NovaSkip, Int>(), plan.report.leftOut)
+        val folder = plan.layout.items("home").single { it.content is HomeContent.Folder }
+        assertEquals(4 to 2, folder.x to folder.y)
+        // The order in a folder starts at its start edge in every language, so it is never turned around.
+        assertEquals(listOf("a.a", "b.b", "c.c"), (folder.content as HomeContent.Folder).apps.map { it.packageName })
+    }
+
+    @Test fun `the smaller file with only the layout is read too, but no version that isn't known`() {
+        val backup = read("\uFEFF {\"kind\":\"home\",\"version\":1,\"columns\":4,\"items\":[]}".toByteArray())
+        assertEquals(NovaBackup(emptyList(), NovaGrid(columns = 4)), backup)
+        val newer = "{\"kind\":\"home\",\"version\":2,\"items\":\"secret\"}".toByteArray()
+        assertThrows(NovaVersionException::class.java) { read(newer) }
+        refused("another version", newer)
+        refused("another kind", "{\"kind\":\"secret\",\"version\":1}".toByteArray())
+        refused("not JSON", "{secret".toByteArray())
+        refused("a wrong type", "{\"kind\":\"home\",\"version\":1,\"items\":\"secret\"}".toByteArray())
+        refused("very deep", ("{\"kind\":\"home\",\"version\":1,\"x\":" + "[".repeat(200_000)).toByteArray())
+        refused("too big", ("{\"kind\":\"home\"" + " ".repeat(1024 * 1024)).toByteArray())
+        val item = "{\"placement\":{},\"content\":{}}"
+        refused("too many", "{\"kind\":\"home\",\"version\":1,\"items\":[${List(5_001) { item }.joinToString()}]}".toByteArray())
     }
 
     @Test fun `a generated column never runs, not even one named rowid`() {

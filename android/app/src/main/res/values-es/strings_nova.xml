@@ -4,12 +4,13 @@
     <string name="nova_title">Importar de Nova Launcher</string>
     <string name="nova_subtitle">Traer la pantalla de inicio desde una copia de seguridad de Nova</string>
     <string name="nova_layout_name">Nova</string>
-    <string name="nova_intro_make">En Nova Launcher, abre los ajustes de Nova, entra en copia de seguridad e importación, crea una copia y guárdala en el teléfono. El nombre del archivo termina en novabackup. Funciona con Nova 7 y versiones posteriores.</string>
+    <string name="nova_intro_make">En Nova Launcher, abre los ajustes de Nova y luego la sección de copia de seguridad y restauración, crea una copia y guárdala en el teléfono. Su nombre termina en novabackup. Funciona con Nova 7 y versiones posteriores. También sirve el archivo de exportar el diseño de la pantalla de inicio, pero no incluye widgets ni accesos directos.</string>
     <string name="nova_intro_pick">Después elige ese archivo aquí. Primero verás una vista previa y no se añade nada sin tu permiso. El archivo se lee solo en este teléfono y la pantalla de inicio actual no cambia.</string>
     <string name="nova_not_home_app">Esta app no es la app de inicio del teléfono, así que los accesos directos de las apps no se pueden traer. Puedes elegirla primero como app de inicio y luego importar.</string>
     <string name="nova_pick">Elegir una copia de seguridad de Nova</string>
     <string name="nova_reading">Leyendo el archivo…</string>
     <string name="nova_error_file">No se puede leer este archivo. Tiene que ser una copia de seguridad de Nova 7 o posterior. No ha cambiado nada.</string>
+    <string name="nova_error_version">Este archivo es un diseño de pantalla de inicio de una versión de Nova que aquí aún no se conoce. Elige en su lugar una copia completa, cuyo nombre termina en novabackup. No ha cambiado nada.</string>
     <string name="nova_error_empty">En esta copia no hay nada que se pueda traer a este teléfono. No ha cambiado nada.</string>
     <string name="nova_error_add">Ahora no se puede añadir el diseño. Abre una vez la pantalla de inicio e inténtalo de nuevo. No ha cambiado nada.</string>
     <string name="nova_error_picker">En este teléfono no hay ninguna app para elegir archivos.</string>

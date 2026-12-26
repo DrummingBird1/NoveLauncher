@@ -6,10 +6,13 @@ import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import android.os.CancellationSignal
 import android.util.Xml
+import com.ailauncher.app.domain.home.nova.MAX_NOVA_GRID
 import com.ailauncher.app.domain.home.nova.NovaBackup
 import com.ailauncher.app.domain.home.nova.NovaGrid
+import com.ailauncher.app.domain.home.nova.NovaLayoutFile
 import com.ailauncher.app.domain.home.nova.NovaRow
 import com.ailauncher.app.domain.home.nova.novaTarget
+import com.ailauncher.app.domain.home.nova.readNovaLayoutFile
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -31,16 +34,22 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /** The file can't be read as a Nova backup. The message never has anything from the file in it. */
-class NovaFileException(
+open class NovaFileException(
     message: String,
 ) : Exception(message)
+
+/** It is a home screen layout from Nova, in a newer form than this app knows. */
+class NovaVersionException(
+    message: String,
+) : NovaFileException(message)
 
 /**
  * v20: turns a Nova Launcher backup into plain rows. The file can come from anywhere, so
  * everything in it is counted, cut and checked here, and no more than [NovaBackup] gets out.
  *
  * It is a zip with a database (what is on the screens) and an XML file (the grid size). Their
- * names changed between versions, so they are recognised by what is in them.
+ * names changed between versions, so they are recognised by what is in them. The smaller file of
+ * Nova 9, with the layout alone, is one JSON text and is read too.
  */
 @Singleton
 class NovaBackupReader
@@ -58,8 +67,18 @@ class NovaBackupReader
                 try {
                     val database = File(folder, "import.db")
                     val input = context.contentResolver.openInputStream(uri) ?: refuse("no content")
-                    val grid = input.use { unpack(CountedInput(it, MAX_FILE_BYTES, checkCancelled), database) }
-                    stoppable { stop -> readDatabase(database, checkCancelled, stop) }.copy(grid = grid)
+                    input.use { raw ->
+                        val file = CountedInput(raw, MAX_FILE_BYTES, checkCancelled).buffered()
+                        file.mark(DATABASE_HEAD.size)
+                        val head = file.readHead()
+                        file.reset()
+                        if (startsWith('{', head)) {
+                            readLayoutFile(file)
+                        } else {
+                            val grid = unpack(file, database)
+                            stoppable { stop -> readDatabase(database, checkCancelled, stop) }.copy(grid = grid)
+                        }
+                    }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: NovaFileException) {
@@ -73,6 +92,15 @@ class NovaBackupReader
                     inUse -= folder.name
                 }
             }
+
+        private fun readLayoutFile(file: InputStream): NovaBackup {
+            val text = ByteArrayOutputStream().also { file.copyAfter(ByteArray(0), it, MAX_LAYOUT_BYTES) }
+            return when (val layout = readNovaLayoutFile(text.toByteArray().decodeToString().trimStart('\uFEFF'))) {
+                is NovaLayoutFile.Read -> layout.backup.also { if (it.rows.size > MAX_ROWS) refuse("too many rows") }
+                NovaLayoutFile.UnknownVersion -> throw NovaVersionException("layout version")
+                NovaLayoutFile.NotHome -> refuse("not a home layout")
+            }
+        }
 
         /** A query runs inside SQLite, where only its signal can stop it, so that is watched from the side. */
         private suspend fun <T> CoroutineScope.stoppable(work: (CancellationSignal) -> T): T {
@@ -127,7 +155,7 @@ class NovaBackupReader
                     if (head.contentEquals(DATABASE_HEAD) && rankOf(name, DATABASE_NAMES) < databaseRank) {
                         databaseRank = rankOf(name, DATABASE_NAMES)
                         database.outputStream().use { unpacked.copyAfter(head, it, MAX_DATABASE_BYTES) }
-                    } else if (looksLikeXml(head)) {
+                    } else if (startsWith('<', head)) {
                         val xml = ByteArrayOutputStream().also { unpacked.copyAfter(head, it, MAX_XML_BYTES) }
                         val found = readGrid(xml.toByteArray())
                         if (found != null && rankOf(name, SETTINGS_NAMES) < gridRank) {
@@ -178,7 +206,7 @@ class NovaBackupReader
             }
             if (values.isEmpty()) return null
 
-            fun size(text: String?) = text?.toIntOrNull()?.takeIf { it in 1..MAX_GRID_SIZE }
+            fun size(text: String?) = text?.toIntOrNull()?.takeIf { it in 1..MAX_NOVA_GRID }
             // "6x5" is six rows of five. The newer versions write this one, and keep the old numbers beside it.
             val both = GRID_TEXT.matchEntire(values[KEY_GRID].orEmpty().trim())?.groupValues
             return NovaGrid(
@@ -351,12 +379,12 @@ class NovaBackupReader
             const val MAX_ENTRIES = 64
             const val MAX_DATABASE_BYTES = 64L * 1024 * 1024
             const val MAX_XML_BYTES = 4L * 1024 * 1024
+            const val MAX_LAYOUT_BYTES = 1024L * 1024
             const val MAX_UNPACKED_BYTES = 96L * 1024 * 1024
             const val BUFFER_BYTES = 16 * 1024
 
             const val MAX_XML_DEPTH = 10
             const val MAX_GRID_TEXT = 40
-            const val MAX_GRID_SIZE = 50
 
             const val MAX_ROWS = 5_000
             const val MAX_SCREENS = 100
@@ -393,7 +421,9 @@ class NovaBackupReader
                 name.isNotBlank() && !name.startsWith('/') && name.getOrNull(1) != ':' && name.none { it == '\\' || it.code == 0 } &&
                     ".." !in name.split('/')
 
-            fun looksLikeXml(head: ByteArray): Boolean =
-                String(head, Charsets.UTF_8).trimStart('\uFEFF', ' ', '\r', '\n', '\t').startsWith('<')
+            fun startsWith(
+                sign: Char,
+                head: ByteArray,
+            ): Boolean = String(head, Charsets.UTF_8).trimStart('\uFEFF', ' ', '\r', '\n', '\t').startsWith(sign)
         }
     }

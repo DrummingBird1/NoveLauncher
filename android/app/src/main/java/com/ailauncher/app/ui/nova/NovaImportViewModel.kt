@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.ailauncher.app.R
 import com.ailauncher.app.data.nova.NovaBackupReader
 import com.ailauncher.app.data.nova.NovaFileException
+import com.ailauncher.app.data.nova.NovaVersionException
 import com.ailauncher.app.domain.home.nova.NovaBackup
 import com.ailauncher.app.domain.home.nova.NovaPhone
 import com.ailauncher.app.domain.home.nova.NovaPlan
@@ -91,6 +92,9 @@ class NovaImportViewModel
                         } catch (e: TimeoutCancellationException) {
                             Timber.w("Nova import: out of time")
                             NovaImportState.Start(R.string.nova_error_file)
+                        } catch (e: NovaVersionException) {
+                            Timber.w("Nova import: %s", e.message)
+                            NovaImportState.Start(R.string.nova_error_version)
                         } catch (e: NovaFileException) {
                             Timber.w("Nova import: %s", e.message)
                             NovaImportState.Start(R.string.nova_error_file)

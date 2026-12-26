@@ -4,12 +4,13 @@
     <string name="nova_title">الاستيراد من Nova Launcher</string>
     <string name="nova_subtitle">نقل الشاشة الرئيسية من ملف نسخة احتياطية من Nova</string>
     <string name="nova_layout_name">Nova</string>
-    <string name="nova_intro_make">في Nova Launcher، من إعدادات Nova، في قسم النسخ الاحتياطي والاستيراد، يمكن إنشاء نسخة احتياطية وحفظها على الهاتف. ينتج ملف ينتهي اسمه بـ novabackup. يعمل الاستيراد مع Nova 7 والإصدارات الأحدث.</string>
+    <string name="nova_intro_make">في Nova Launcher افتح إعدادات Nova ثم قسم النسخ الاحتياطي والاستعادة، وأنشئ نسخة احتياطية واحفظها على الهاتف. ينتهي اسمها بـ novabackup. يعمل هذا مع Nova 7 والإصدارات الأحدث. يصلح أيضًا ملف تصدير تخطيط الشاشة الرئيسية، لكنه لا يحتوي على أدوات أو اختصارات.</string>
     <string name="nova_intro_pick">بعد ذلك يُختار الملف هنا، وتظهر معاينة قبل إضافة أي شيء. يُقرأ الملف على هذا الهاتف فقط، ولا تتغير الشاشة الرئيسية الحالية.</string>
     <string name="nova_not_home_app">هذا التطبيق ليس تطبيق الشاشة الرئيسية للهاتف، لذلك لا يمكن نقل اختصارات التطبيقات. يمكن تعيينه تطبيقًا للشاشة الرئيسية أولًا ثم الاستيراد.</string>
     <string name="nova_pick">اختيار ملف نسخة احتياطية من Nova</string>
     <string name="nova_reading">جارٍ قراءة الملف…</string>
     <string name="nova_error_file">تتعذر قراءة هذا الملف. يجب أن يكون نسخة احتياطية من Nova 7 أو أحدث. لم يتغير أي شيء.</string>
+    <string name="nova_error_version">هذا الملف تخطيط شاشة رئيسية من إصدار من Nova غير معروف هنا بعد. اختر بدلًا منه نسخة احتياطية كاملة ينتهي اسمها بـ novabackup. لم يتغير أي شيء.</string>
     <string name="nova_error_empty">لا يوجد في هذه النسخة ما يمكن نقله إلى هذا الهاتف. لم يتغير أي شيء.</string>
     <string name="nova_error_add">تتعذر إضافة التخطيط الآن. يمكن فتح الشاشة الرئيسية مرة واحدة ثم إعادة المحاولة. لم يتغير أي شيء.</string>
     <string name="nova_error_picker">لا يوجد على هذا الهاتف تطبيق لاختيار الملفات.</string>

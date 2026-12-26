@@ -4,12 +4,13 @@
     <string name="nova_title">Importer depuis Nova Launcher</string>
     <string name="nova_subtitle">Récupérer l\'écran d\'accueil depuis un fichier de sauvegarde Nova</string>
     <string name="nova_layout_name">Nova</string>
-    <string name="nova_intro_make">Dans Nova Launcher, ouvrez les paramètres de Nova, puis la partie sauvegarde et importation, créez une sauvegarde et enregistrez-la sur le téléphone. Le nom du fichier se termine par novabackup. Fonctionne avec Nova 7 et versions ultérieures.</string>
+    <string name="nova_intro_make">Dans Nova Launcher, ouvrez les paramètres Nova, puis la section de sauvegarde et restauration, créez une sauvegarde et enregistrez-la sur le téléphone. Son nom se termine par novabackup. Compatible avec Nova 7 et versions ultérieures. Le fichier d\'exportation de la disposition de l\'écran d\'accueil convient aussi, mais il ne contient ni widgets ni raccourcis.</string>
     <string name="nova_intro_pick">Choisissez ensuite ce fichier ici. Un aperçu s\'affiche d\'abord, et rien n\'est ajouté sans votre accord. Le fichier est lu uniquement sur ce téléphone, et l\'écran d\'accueil actuel ne change pas.</string>
     <string name="nova_not_home_app">Cette appli n\'est pas l\'appli d\'accueil du téléphone : les raccourcis d\'applis ne peuvent donc pas suivre. Vous pouvez d\'abord la définir comme appli d\'accueil, puis importer.</string>
     <string name="nova_pick">Choisir une sauvegarde Nova</string>
     <string name="nova_reading">Lecture du fichier…</string>
     <string name="nova_error_file">Impossible de lire ce fichier. Il faut une sauvegarde de Nova 7 ou ultérieur. Rien n\'a changé.</string>
+    <string name="nova_error_version">Ce fichier est une disposition d\'écran d\'accueil d\'une version de Nova encore inconnue ici. Choisissez plutôt une sauvegarde complète, dont le nom se termine par novabackup. Rien n\'a changé.</string>
     <string name="nova_error_empty">Rien dans cette sauvegarde ne peut être repris sur ce téléphone. Rien n\'a changé.</string>
     <string name="nova_error_add">Impossible d\'ajouter la disposition pour le moment. Ouvrez une fois l\'écran d\'accueil, puis réessayez. Rien n\'a changé.</string>
     <string name="nova_error_picker">Aucune appli de ce téléphone ne permet de choisir un fichier.</string>
