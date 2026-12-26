@@ -9,6 +9,8 @@
     <string name="drawer_folder_view">Vista de carpetas</string>
     <string name="drawer_automatic_folders">Carpetas automáticas</string>
     <string name="drawer_folder_options">Opciones de %1$s</string>
+    <string name="drawer_folder_move_earlier">Mover %1$s una posición antes</string>
+    <string name="drawer_folder_move_later">Mover %1$s una posición después</string>
     <string name="drawer_folder_delete">Eliminar carpeta</string>
     <string name="drawer_folder_delete_body">Se eliminará la carpeta %1$s. Las aplicaciones que contiene seguirán en el dispositivo.</string>
     <string name="drawer_no_folders">No hay carpetas aquí. Se puede crear una o mostrar las automáticas.</string>

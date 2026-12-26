@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,6 +42,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -109,8 +111,11 @@ fun LetterStrip(
                 .align(Alignment.BottomEnd)
                 .width(LETTER_STRIP_WIDTH)
                 .height(stripHeight)
+                // At the edge of the screen, where a thumb that starts inwards would be "back".
+                .systemGestureExclusion()
                 .clearAndSetSemantics {
                     testTag = "letter_strip"
+                    traversalIndex = -1f
                     contentDescription = label
                     stateDescription = sections[current].letter
                     val last = sections.lastIndex

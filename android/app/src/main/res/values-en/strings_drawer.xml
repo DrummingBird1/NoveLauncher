@@ -9,6 +9,8 @@
     <string name="drawer_folder_view">Folder view</string>
     <string name="drawer_automatic_folders">Automatic folders</string>
     <string name="drawer_folder_options">Options for %1$s</string>
+    <string name="drawer_folder_move_earlier">Move %1$s earlier</string>
+    <string name="drawer_folder_move_later">Move %1$s later</string>
     <string name="drawer_folder_delete">Delete folder</string>
     <string name="drawer_folder_delete_body">The folder %1$s will be deleted. The apps in it stay on the device.</string>
     <string name="drawer_no_folders">No folders here. You can make a new one or show the automatic folders.</string>

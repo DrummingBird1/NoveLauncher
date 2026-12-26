@@ -11,11 +11,17 @@ import androidx.core.view.WindowInsetsCompat
 fun AndroidComposeTestRule<*, out ComponentActivity>.coverBottom(
     px: Int,
     type: Int = WindowInsetsCompat.Type.navigationBars(),
+) = cover(Insets.of(0, 0, 0, px), type)
+
+/** The same at any side: the navigation buttons of a phone held sideways are at its left or right. */
+fun AndroidComposeTestRule<*, out ComponentActivity>.cover(
+    sides: Insets,
+    type: Int = WindowInsetsCompat.Type.navigationBars(),
 ) {
     val insets =
         WindowInsetsCompat
             .Builder()
-            .setInsets(type, Insets.of(0, 0, 0, px))
+            .setInsets(type, sides)
             .setVisible(type, true)
             .build()
     runOnUiThread {

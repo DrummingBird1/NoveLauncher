@@ -76,13 +76,13 @@ fun DrawerFolderCard(
                         Modifier.size(32.dp),
                     ) { close ->
                         if (!isFirst) {
-                            DropdownMenuItem(text = { Text(stringResource(R.string.folder_move_up, folder.name)) }, onClick = {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.drawer_folder_move_earlier, folder.name)) }, onClick = {
                                 close()
                                 onMove(-1)
                             })
                         }
                         if (!isLast) {
-                            DropdownMenuItem(text = { Text(stringResource(R.string.folder_move_down, folder.name)) }, onClick = {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.drawer_folder_move_later, folder.name)) }, onClick = {
                                 close()
                                 onMove(1)
                             })
@@ -108,6 +108,14 @@ class DrawerFolderDialogsState {
     /** The name of a folder that waits for its first apps. */
     internal var named by mutableStateOf<String?>(null)
     internal var addingTo by mutableStateOf<Long?>(null)
+
+    fun closeAll() {
+        opened = null
+        deleting = null
+        naming = false
+        named = null
+        addingTo = null
+    }
 }
 
 /** v20: making, opening, editing and deleting the user's folders. [item] draws an app of an open one. */

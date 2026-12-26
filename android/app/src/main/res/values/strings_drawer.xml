@@ -9,6 +9,8 @@
     <string name="drawer_folder_view">תצוגת התיקיות</string>
     <string name="drawer_automatic_folders">תיקיות אוטומטיות</string>
     <string name="drawer_folder_options">אפשרויות של %1$s</string>
+    <string name="drawer_folder_move_earlier">להזיז את %1$s למקום מוקדם יותר</string>
+    <string name="drawer_folder_move_later">להזיז את %1$s למקום מאוחר יותר</string>
     <string name="drawer_folder_delete">מחיקת התיקייה</string>
     <string name="drawer_folder_delete_body">התיקייה %1$s תימחק. האפליקציות שבה נשארות במכשיר.</string>
     <string name="drawer_no_folders">אין כאן תיקיות. אפשר ליצור תיקייה חדשה או להציג את התיקיות האוטומטיות.</string>

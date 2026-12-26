@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -17,6 +19,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.Insets
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
 import com.ailauncher.app.R
@@ -31,8 +34,11 @@ import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.domain.models.SmartControlSettings
 import com.ailauncher.app.domain.models.SmartFolder
+import com.ailauncher.app.ui.HomeRequest
+import com.ailauncher.app.ui.InLauncher
 import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.LocalIconCache
+import com.ailauncher.app.ui.cover
 import com.ailauncher.app.ui.coverBottom
 import io.mockk.every
 import io.mockk.mockk
@@ -94,10 +100,14 @@ class AppsScreenTest {
         every { viewModel.editDrawer(any()) } answers { drawer.update(firstArg()) }
     }
 
+    private val homeRequest = mutableStateOf<HomeRequest?>(null)
+
     private fun show(bottomInset: Boolean = true) =
         composeRule.setContent {
-            CompositionLocalProvider(LocalIconCache provides mockk(relaxed = true)) {
-                AppsScreen(viewModel, gridColumns = 4, bottomInset = bottomInset)
+            InLauncher(composeRule.activity, mockk { every { homeRequest } returns this@AppsScreenTest.homeRequest }) {
+                CompositionLocalProvider(LocalIconCache provides mockk(relaxed = true)) {
+                    AppsScreen(viewModel, gridColumns = 4, bottomInset = bottomInset)
+                }
             }
         }
 
@@ -180,6 +190,53 @@ class AppsScreenTest {
         composeRule.onNodeWithTag("letter_strip").assertExists()
     }
 
+    @Test fun `on a phone held sideways the letters are beside the navigation buttons, not under them`() {
+        drawer.value = DrawerSettings(sort = DrawerSort.NAME)
+        show()
+        assertEquals(360.dp, composeRule.onNodeWithTag("letter_strip").getBoundsInRoot().right)
+
+        composeRule.cover(Insets.of(0, 0, 48, 0))
+        assertEquals(312.dp, composeRule.onNodeWithTag("letter_strip").getBoundsInRoot().right)
+    }
+
+    @Test fun `TalkBack comes to the letters before the apps`() {
+        drawer.value = DrawerSettings(sort = DrawerSort.NAME)
+        show()
+
+        val letters = composeRule.onNodeWithTag("letter_strip").fetchSemanticsNode()
+        val grid = composeRule.onNodeWithTag("apps_grid").fetchSemanticsNode()
+        assertEquals(-1f, letters.config[SemanticsProperties.TraversalIndex])
+        assertEquals("an index counts inside one group", letters.parent!!.id, grid.parent!!.id)
+        assertTrue(letters.parent!!.config[SemanticsProperties.IsTraversalGroup])
+    }
+
+    @Test fun `Home closes an open folder, also when this is the page Home goes to`() {
+        mode.value = LauncherViewModel.ViewMode.CATEGORIES
+        drawer.value = DrawerSettings().createFolder("Mine", listOf(AppRef("App 07")))
+        show()
+        composeRule.onNodeWithText("Mine").performClick()
+        composeRule.onNodeWithText("App 07").assertExists()
+
+        homeRequest.value = HomeRequest(animate = false)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("App 07").assertDoesNotExist()
+    }
+
+    @Test fun `and the question before a folder is deleted`() {
+        mode.value = LauncherViewModel.ViewMode.CATEGORIES
+        drawer.value = DrawerSettings().createFolder("Mine", emptyList())
+        show()
+        clickIcon(R.string.drawer_folder_options, "Mine")
+        click(R.string.drawer_folder_delete)
+        val question = text(R.string.drawer_folder_delete_body, "Mine")
+        composeRule.onNodeWithText(question).assertExists()
+
+        homeRequest.value = HomeRequest(animate = false)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(question).assertDoesNotExist()
+        assertEquals(1, drawer.value.folders.size)
+    }
+
     @Test fun `the folders page is as it was until a folder is made`() {
         mode.value = LauncherViewModel.ViewMode.CATEGORIES
         show()
@@ -222,7 +279,7 @@ class AppsScreenTest {
         show()
 
         clickIcon(R.string.drawer_folder_options, "Two")
-        composeRule.onNodeWithText(text(R.string.folder_move_up, "Two")).performClick()
+        composeRule.onNodeWithText(text(R.string.drawer_folder_move_earlier, "Two")).performClick()
         assertEquals(listOf("Two", "One"), drawer.value.folders.map { it.name })
 
         clickIcon(R.string.drawer_folder_options, "One")

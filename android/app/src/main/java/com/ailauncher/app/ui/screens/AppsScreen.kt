@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
@@ -64,6 +65,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -88,9 +91,11 @@ import com.ailauncher.app.ui.drawer.LETTER_STRIP_WIDTH
 import com.ailauncher.app.ui.drawer.LetterStrip
 import com.ailauncher.app.ui.drawer.SortMenu
 import com.ailauncher.app.ui.drawer.inFolder
+import com.ailauncher.app.ui.findLauncherActivity
 import com.ailauncher.app.ui.home.HomeApps
 import com.ailauncher.app.ui.launchApp
 import com.ailauncher.app.ui.listPadding
+import com.ailauncher.app.ui.sideInsets
 import com.ailauncher.app.ui.theme.launcherFontFamily
 
 @Composable
@@ -123,6 +128,14 @@ fun AppsScreen(
         }
     }
 
+    // Home pressed closes whatever is open over the page: this may be the page it goes to.
+    val homeRequest = context.findLauncherActivity()?.homeRequest?.value
+    LaunchedEffect(homeRequest) {
+        if (homeRequest == null) return@LaunchedEffect
+        folderDialogs.closeAll()
+        longPressTarget = null
+    }
+
     val workProfile = appState.profiles.firstOrNull { it.profile == AppProfile.WORK }
     val privateSpace = appState.profiles.firstOrNull { it.profile == AppProfile.PRIVATE }
 
@@ -131,6 +144,7 @@ fun AppsScreen(
             Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
+                .windowInsetsPadding(sideInsets())
                 .padding(horizontal = PAGE_MARGIN),
     ) {
         Spacer(modifier = Modifier.height(16.dp))
@@ -499,7 +513,8 @@ fun AppGrid(
     haptic: Boolean = true,
 ) {
     val hasLetters = sections.size > 1
-    Box(Modifier.fillMaxSize()) {
+    // The letters come before the grid for TalkBack too, or they are reached only past every app.
+    Box(Modifier.fillMaxSize().semantics { isTraversalGroup = true }) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(gridColumns),
             state = state,
@@ -536,7 +551,7 @@ fun AppGrid(
                 gridState = state,
                 itemsBefore = if (header != null) 1 else 0,
                 haptic = haptic,
-                // Out into the page's margin, to the very edge of the screen.
+                // Out into the page's margin, to the very edge.
                 modifier = Modifier.offset(x = PAGE_MARGIN).padding(contentPadding),
             )
         }

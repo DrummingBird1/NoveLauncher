@@ -1,6 +1,7 @@
 package com.ailauncher.app.ui.drawer
 
 import android.app.Application
+import android.view.View
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -18,6 +19,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -44,6 +46,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.math.roundToInt
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -54,6 +57,7 @@ class LetterStripTest {
     /** Ten letters of ten apps each, in rows of five; the last 20 fill the screen at the list's end. */
     private val sections = "ABCDEFGHIJ".mapIndexed { i, letter -> LetterSection("$letter", i * 10) }
     private lateinit var grid: LazyGridState
+    private lateinit var view: View
     private val pager = PagerState { 2 }
     private val ticks = mutableListOf<HapticFeedbackType>()
 
@@ -71,6 +75,7 @@ class LetterStripTest {
             }
         CompositionLocalProvider(LocalLayoutDirection provides direction, LocalHapticFeedback provides haptics) {
             grid = rememberLazyGridState()
+            view = LocalView.current
             HorizontalPager(pager, Modifier.size(300.dp, 400.dp)) {
                 Box(Modifier.fillMaxSize()) {
                     LazyVerticalGrid(GridCells.Fixed(5), Modifier.testTag("list"), grid) {
@@ -130,6 +135,15 @@ class LetterStripTest {
 
         composeRule.runOnIdle { assertEquals(0, pager.currentPage) }
         assertEquals(0f, pager.currentPageOffsetFraction, 0f)
+    }
+
+    @Test fun `nor does it count as the system's back gesture`() {
+        show()
+
+        val letters = strip.fetchSemanticsNode().boundsInWindow
+        val excluded = view.systemGestureExclusionRects.single()
+        assertEquals(letters.left.roundToInt()..letters.right.roundToInt(), excluded.left..excluded.right)
+        assertEquals(letters.top.roundToInt()..letters.bottom.roundToInt(), excluded.top..excluded.bottom)
     }
 
     @Test fun `it lies on the end edge, low, with the bubble clear of the finger`() {

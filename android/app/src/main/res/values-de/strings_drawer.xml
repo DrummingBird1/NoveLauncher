@@ -9,6 +9,8 @@
     <string name="drawer_folder_view">Ordneransicht</string>
     <string name="drawer_automatic_folders">Automatische Ordner</string>
     <string name="drawer_folder_options">Optionen für %1$s</string>
+    <string name="drawer_folder_move_earlier">%1$s weiter nach vorn</string>
+    <string name="drawer_folder_move_later">%1$s weiter nach hinten</string>
     <string name="drawer_folder_delete">Ordner löschen</string>
     <string name="drawer_folder_delete_body">Der Ordner %1$s wird gelöscht. Die Apps darin bleiben auf dem Gerät.</string>
     <string name="drawer_no_folders">Hier gibt es keine Ordner. Du kannst einen neuen anlegen oder die automatischen anzeigen.</string>

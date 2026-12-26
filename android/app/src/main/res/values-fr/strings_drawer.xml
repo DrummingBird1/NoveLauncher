@@ -9,6 +9,8 @@
     <string name="drawer_folder_view">Affichage des dossiers</string>
     <string name="drawer_automatic_folders">Dossiers automatiques</string>
     <string name="drawer_folder_options">Options de %1$s</string>
+    <string name="drawer_folder_move_earlier">Avancer %1$s d\'une place</string>
+    <string name="drawer_folder_move_later">Reculer %1$s d\'une place</string>
     <string name="drawer_folder_delete">Supprimer le dossier</string>
     <string name="drawer_folder_delete_body">Le dossier %1$s sera supprimé. Les applications qu\'il contient restent sur l\'appareil.</string>
     <string name="drawer_no_folders">Aucun dossier ici. Vous pouvez en créer un ou afficher les dossiers automatiques.</string>

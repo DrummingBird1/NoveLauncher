@@ -9,6 +9,8 @@
     <string name="drawer_folder_view">عرض المجلدات</string>
     <string name="drawer_automatic_folders">مجلدات تلقائية</string>
     <string name="drawer_folder_options">خيارات %1$s</string>
+    <string name="drawer_folder_move_earlier">نقل %1$s إلى موضع أسبق</string>
+    <string name="drawer_folder_move_later">نقل %1$s إلى موضع لاحق</string>
     <string name="drawer_folder_delete">حذف المجلد</string>
     <string name="drawer_folder_delete_body">سيُحذف المجلد %1$s. تبقى التطبيقات الموجودة فيه على الجهاز.</string>
     <string name="drawer_no_folders">لا توجد مجلدات هنا. يمكن إنشاء مجلد جديد أو إظهار المجلدات التلقائية.</string>
