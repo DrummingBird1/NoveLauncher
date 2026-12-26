@@ -86,8 +86,7 @@ fun HomeLayouts.delete(id: String): HomeLayouts? {
 
 /** Every widget id in these layouts. A copied layout has the same ids as the one it was copied from. */
 fun List<HomeLayout>.widgetIds(): Set<Int> =
-    flatMap { layout -> layout.zones.flatMap { layout.items(it) } }
-        .mapNotNullTo(mutableSetOf()) { (it.content as? HomeContent.Widget)?.widgetId }
+    flatMap { it.allContents() }.mapNotNullTo(mutableSetOf()) { (it as? HomeContent.Widget)?.widgetId }
 
 fun HomeLayouts.switchTo(id: String): HomeLayouts? = if (layout(id) == null) null else copy(activeId = id)
 

@@ -30,6 +30,7 @@ fun HomeLayout.fits(
 fun HomeItem.isDockable(): Boolean =
     spanX == 1 &&
         spanY == 1 &&
+        stacked.isEmpty() &&
         (content is HomeContent.App || content is HomeContent.Folder || content is HomeContent.Shortcut)
 
 /** First free rectangle of the given size, row by row from the top-left, as (x, y). */
@@ -100,7 +101,7 @@ fun HomeLayout.resize(
     return withItems(zone, items(zone).map { if (it.id == id) resized else it })
 }
 
-/** Replaces what an item shows, keeping its place (used by folder edits and widget re-adds). */
+/** Replaces what an item shows, keeping its place. For folder edits; one of a stack goes through [replaceEntry]. */
 fun HomeLayout.replaceContent(
     id: Long,
     content: HomeContent,
@@ -177,7 +178,7 @@ fun HomeLayout.sanitized(): HomeLayout {
                     }
                 }
             val id = if (original.id > 0 && used.add(original.id)) original.id else next++.also { used.add(it) }
-            val item = original.copy(id = id, content = content)
+            val item = original.copy(id = id, content = content).withSoundStack()
             if (result.fits(zone, item)) {
                 result = result.withItems(zone, result.items(zone) + item)
             } else {
