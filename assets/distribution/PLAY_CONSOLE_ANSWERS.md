@@ -13,7 +13,7 @@ actions.
 - [ ] The GitHub repository is renamed, and
       <https://drummingbird1.github.io/Habayta/privacy.html> opens. The old site
       address does not forward to the new one.
-- [ ] `grep -rn "20.0-COND" README.md docs assets` finds nothing except this line:
+- [ ] `grep -rn "20.0-COND" README.md ROADMAP.md docs assets` finds nothing except this line:
       every line marked that way is either true (remove the mark) or deleted.
 - [ ] Screenshots, icon and banner of 20.0 are ready.
 - [ ] The bundle of 20.0.0 (`versionCode` 16) is on the **Internal testing** track.
