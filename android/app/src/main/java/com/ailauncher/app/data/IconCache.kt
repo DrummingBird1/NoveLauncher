@@ -41,10 +41,10 @@ import javax.inject.Singleton
  *         Eviction is LRU, so the visible drawer + dock + recommended row stay
  *         resident; rarely-seen apps drop out.
  *
- * Keying: the package name alone isn't enough — a user-installed icon pack swap
- *         changes the rendered icon while the package name is unchanged. Callers
- *         should pass the IconPackManager-resolved Drawable identity as the loader,
- *         and invoke [invalidateAll] after icon-pack changes.
+ * Keying: the package name alone isn't enough — an icon pack, a chosen picture,
+ *         today's date or themed colours change the icon while the package name
+ *         stays the same. v20: callers pass AppInfo.iconKey, which tells all of
+ *         those apart, so a changed icon is a miss, never yesterday's picture.
  *
  * v9.3: added a disk layer under context.cacheDir (OS-reclaimable, not user
  *       data) purely to warm the in-memory cache across process restarts —
@@ -132,6 +132,19 @@ class IconCache
                 }
             }
 
+        /**
+         * v20: deletes every icon on disk that [keys] don't name: a calendar leaves one
+         * behind each day, and themed icons a whole set with every new wallpaper.
+         */
+        fun trimDisk(keys: List<String>) {
+            ioScope.launch {
+                runCatching {
+                    val current = keys.mapTo(hashSetOf()) { diskFile(it).name }
+                    diskCacheDir.listFiles { f -> f.name !in current }?.forEach { it.delete() }
+                }
+            }
+        }
+
         private fun persistToDiskAsync(
             key: String,
             bitmap: ImageBitmap,
@@ -146,10 +159,10 @@ class IconCache
             }
         }
 
-        // v10: keys are AppInfo.key ("pkg/activity#userSerial"). The file name
+        // v10: keys are AppInfo.iconKey ("pkg/activity#userSerial|variant"). The file name
         // keeps the package as a prefix (package names are filesystem-safe) so
         // [invalidatePackage] can find every entry of one app on disk; the hash
-        // makes it unique per activity/profile without sanitizing "/" and "#".
+        // makes it unique per activity/profile/variant without sanitizing "/" and "#".
         private fun diskFile(key: String): File = File(diskCacheDir, "${key.substringBefore('/')}_${key.hashCode()}.png")
 
         /** Drop everything. Call after an icon-pack swap or theme change that affects icons. */

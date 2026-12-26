@@ -1,6 +1,7 @@
 package com.ailauncher.app.ui.home
 
 import android.app.Application
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -30,6 +31,9 @@ import org.robolectric.annotation.GraphicsMode
 class HomeLabelsTest {
     @get:Rule val compose = createComposeRule()
 
+    private val maps =
+        RankedApp(AppInfo("maps", "Maps", null, AppCategory.UTILITIES, false, 0, 0), 0f, 0, 0, 0, AppCategory.UTILITIES)
+
     private fun assertOnlySpoken(
         name: String,
         content: @Composable () -> Unit,
@@ -42,15 +46,7 @@ class HomeLabelsTest {
     @Test fun `an app without its label still says its name`() =
         assertOnlySpoken("Maps") {
             HomeAppItem(
-                rankedApp =
-                    RankedApp(
-                        AppInfo("maps", "Maps", null, AppCategory.UTILITIES, false, 0, 0),
-                        0f,
-                        0,
-                        0,
-                        0,
-                        AppCategory.UTILITIES,
-                    ),
+                rankedApp = maps,
                 iconSizeDp = 56,
                 fontSizeSp = 12,
                 iconShape = IconShape.CIRCLE,
@@ -84,5 +80,19 @@ class HomeLabelsTest {
         assertEquals(44.dp, size(52.dp, hideLabel = true))
         // Never wider than the cell.
         assertEquals(48.dp, homeIconSize(60.dp, 100.dp, 56.dp, 15.dp, hideLabel = true))
+    }
+
+    @Test fun `a suggestion is sized for its own cell, not for the whole block`() {
+        val widths = mutableListOf<Dp>()
+        compose.setContent {
+            Column {
+                SuggestionRows(
+                    listOf(maps, maps, maps),
+                    columns = 8,
+                    width = 320.dp,
+                ) { _, width -> widths += width }
+            }
+        }
+        compose.runOnIdle { assertEquals(List(3) { 40.dp }, widths) }
     }
 }

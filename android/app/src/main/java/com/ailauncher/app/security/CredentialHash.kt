@@ -1,5 +1,6 @@
 package com.ailauncher.app.security
 
+import com.ailauncher.app.domain.models.LOST_CODE
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
@@ -34,7 +35,11 @@ internal object CredentialHash {
 
     /** Readable as it is: what the first versions stored, and the launcher password until 10.x. */
     fun isPlain(stored: String): Boolean =
-        stored.isNotEmpty() && !isCurrent(stored) && !isBoundToInstall(stored) && !isUnsaltedSha256(stored)
+        stored.isNotEmpty() &&
+            stored != LOST_CODE &&
+            !isCurrent(stored) &&
+            !isBoundToInstall(stored) &&
+            !isUnsaltedSha256(stored)
 
     /** [deviceSalt] is asked for only when [stored] is of the kind that needs it. */
     fun matches(
@@ -43,7 +48,7 @@ internal object CredentialHash {
         deviceSalt: () -> ByteArray,
     ): Boolean =
         when {
-            stored.isEmpty() -> false
+            stored.isEmpty() || stored == LOST_CODE -> false
             isCurrent(stored) -> matchesCurrent(input, stored)
             isBoundToInstall(stored) -> same(DEVICE_SALT_PREFIX + pbkdf2(input, deviceSalt(), ITERATIONS).toHex(), stored)
             isUnsaltedSha256(stored) -> same(MessageDigest.getInstance("SHA-256").digest(input.toByteArray()).toHex(), stored)

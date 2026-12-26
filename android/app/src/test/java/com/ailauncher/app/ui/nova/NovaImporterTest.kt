@@ -6,6 +6,8 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import com.ailauncher.app.data.SettingsRepository
 import com.ailauncher.app.data.launcher.AppLauncher
+import com.ailauncher.app.domain.gestures.GestureAction
+import com.ailauncher.app.domain.gestures.IconSwipe
 import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
@@ -116,6 +118,17 @@ class NovaImporterTest {
             assertEquals(before, layouts())
             assertEquals(pagesBefore, pageIds())
             verify { launcher.keepPinned("chat", 0, listOf("old")) }
+        }
+
+    @Test fun `a shortcut that a gesture opens stays pinned through an import and its undo`() =
+        runBlocking {
+            repo.saveHomeLayout(present)
+            val swipe = IconSwipe(AppRef("a"), GestureAction.OpenShortcut(HomeContent.Shortcut("chat", "swipe", "Swipe")))
+            repo.editSmartControl { it.copy(iconSwipes = listOf(swipe)) }
+            val added = importer.add(plan)!!
+            verify(exactly = 1) { launcher.keepPinned("chat", 0, listOf("old", "mom", "gone", "swipe")) }
+            importer.undo(added)
+            verify(exactly = 1) { launcher.keepPinned("chat", 0, listOf("old", "swipe")) }
         }
 
     @Test fun `undo keeps a new page that is in use by now`() =

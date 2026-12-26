@@ -29,7 +29,7 @@ if your SDK licences are accepted.
 ./gradlew testDebugUnitTest      # must pass
 ./gradlew verifyPaparazziDebug   # screenshot tests must pass
 ./gradlew ktlintCheck            # must pass (`./gradlew ktlintFormat` fixes most findings)
-./gradlew lint                   # advisory — findings won't block CI
+./gradlew lint                   # errors must be fixed, warnings don't block CI
 ```
 
 If you intentionally change something visual, regenerate the screenshot

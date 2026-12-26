@@ -154,7 +154,7 @@ project. Gradle needs **JDK 21** (set it as the Gradle JDK in Android Studio);
 the app itself compiles to Java 17 bytecode.
 
 ```bash
-./gradlew testDebugUnitTest      # unit, Robolectric and screenshot tests
+./gradlew testDebugUnitTest      # unit and Robolectric tests
 ./gradlew verifyPaparazziDebug   # screenshot tests only
 ./gradlew assembleRelease        # R8-minified release build
 ```

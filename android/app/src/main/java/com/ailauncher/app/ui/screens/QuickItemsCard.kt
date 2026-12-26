@@ -46,11 +46,10 @@ fun QuickItemsCard(
     val tasks by viewModel.tasks.collectAsState()
     val notes by viewModel.notes.collectAsState()
     var showTasks by rememberSaveable { mutableStateOf(true) }
-    var draft by rememberSaveable { mutableStateOf("") }
 
     fun submit() {
-        if (showTasks) viewModel.addTask(draft) else viewModel.addNote(draft)
-        draft = ""
+        if (showTasks) viewModel.addTask(viewModel.draft) else viewModel.addNote(viewModel.draft)
+        viewModel.draft = ""
     }
 
     Card(
@@ -77,15 +76,15 @@ fun QuickItemsCard(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
-                    value = draft,
-                    onValueChange = { draft = it },
+                    value = viewModel.draft,
+                    onValueChange = { viewModel.draft = it },
                     placeholder = {
                         Text(stringResource(if (showTasks) R.string.quick_hint_task else R.string.quick_hint_note))
                     },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                 )
-                IconButton(onClick = ::submit, enabled = draft.isNotBlank()) {
+                IconButton(onClick = ::submit, enabled = viewModel.draft.isNotBlank()) {
                     Icon(Icons.Rounded.Add, stringResource(R.string.quick_add))
                 }
             }

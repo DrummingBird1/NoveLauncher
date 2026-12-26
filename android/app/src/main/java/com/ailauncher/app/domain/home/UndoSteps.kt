@@ -23,7 +23,7 @@ data class UndoSteps(
         val known = if (latest != null && latest looksLike before) this else UndoSteps()
         val joins = gesture != null && gesture == known.gesture
         val steps = if (joins) known.layouts else known.layouts + before
-        return UndoSteps(steps.withoutRepeats(now).takeLast(MAX_STEPS), now, gesture)
+        return stepsTo(now, steps, gesture)
     }
 
     /**
@@ -40,12 +40,20 @@ data class UndoSteps(
     /** For a change that can't be undone, like an uninstalled app: going back must not bring it in again. */
     fun map(change: (HomeLayout) -> HomeLayout): UndoSteps {
         val now = latest?.let(change) ?: return this
-        return UndoSteps(layouts.map(change).withoutRepeats(now), now, gesture)
+        return stepsTo(now, layouts.map(change), gesture)
     }
 
     /** Leaves out the steps that would change nothing on screen. */
-    private fun List<HomeLayout>.withoutRepeats(now: HomeLayout): List<HomeLayout> =
-        filterIndexed { i, layout -> !(layout looksLike (getOrNull(i + 1) ?: now)) }
+    private fun stepsTo(
+        now: HomeLayout,
+        steps: List<HomeLayout>,
+        gesture: Any?,
+    ): UndoSteps {
+        val left = steps.filterIndexed { i, layout -> !(layout looksLike (steps.getOrNull(i + 1) ?: now)) }
+        // A drag that is back where it began has no step to join: if it goes on, that is a new one.
+        val backAtStart = steps.lastOrNull()?.let { it looksLike now } ?: true
+        return UndoSteps(left.takeLast(MAX_STEPS), now, gesture.takeUnless { backAtStart })
+    }
 
     private infix fun HomeLayout.looksLike(other: HomeLayout) = copy(nextId = other.nextId) == other
 

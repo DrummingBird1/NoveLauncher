@@ -1,6 +1,5 @@
 package com.ailauncher.app.data.launcher
 
-import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -36,21 +35,17 @@ class AppLauncher
         private val launcherApps = context.getSystemService(LauncherApps::class.java)
         private val userManager = context.getSystemService(UserManager::class.java)
 
-        private fun userOf(app: AppInfo): UserHandle =
-            if (app.profile == AppProfile.PERSONAL) {
-                Process.myUserHandle()
-            } else {
-                userManager.getUserForSerialNumber(app.userSerial) ?: Process.myUserHandle()
-            }
+        /** v20: null when the app's profile is gone. Never the personal profile instead: that is another copy of the app. */
+        private fun userOf(app: AppInfo): UserHandle? =
+            if (app.profile == AppProfile.PERSONAL) Process.myUserHandle() else userManager.getUserForSerialNumber(app.userSerial)
 
         private fun componentOf(app: AppInfo) = ComponentName(app.packageName, app.activityName)
-
-        private fun userOf(serial: Long): UserHandle = userManager.getUserForSerialNumber(serial) ?: Process.myUserHandle()
 
         /**
          * v11: a shortcut on the home screen, or null once its app no longer offers it.
          * A restored layout's shortcuts are not pinned here, so the app's own lists are
-         * searched too unless [pinnedOnly].
+         * searched too unless [pinnedOnly]. v20: also null when its profile is gone, not the
+         * personal app's shortcut of the same name.
          */
         fun homeShortcut(
             packageName: String,
@@ -74,40 +69,49 @@ class AppLauncher
                                     LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST
                             },
                         )
-                launcherApps.getShortcuts(query, userOf(userSerial))?.firstOrNull()
+                userManager.getUserForSerialNumber(userSerial)?.let { launcherApps.getShortcuts(query, it) }?.firstOrNull()
             } catch (e: Exception) {
                 Timber.w(e, "Pinned shortcut could not be read")
                 null
             }
         }
 
-        /** v11: tells the system which of an app's shortcuts are still on the home screen. */
+        /**
+         * v11: tells the system which of an app's shortcuts are still on the home screen. That
+         * replaces the whole list, so for a profile that is gone nothing may be sent: v20, the
+         * personal app lost all of its pinned shortcuts with the last one of the work profile.
+         */
         fun keepPinned(
             packageName: String,
             userSerial: Long,
             shortcutIds: List<String>,
         ) {
+            val user = userManager.getUserForSerialNumber(userSerial) ?: return
             try {
-                launcherApps.pinShortcuts(packageName, shortcutIds, userOf(userSerial))
+                launcherApps.pinShortcuts(packageName, shortcutIds, user)
             } catch (e: Exception) {
                 Timber.w(e, "pinShortcuts failed for %s", packageName)
             }
         }
 
-        /** Returns false if nothing could be started (app uninstalled, profile locked, …). */
+        /**
+         * Returns false if nothing could be started (app uninstalled, profile locked, …).
+         * v20: only a personal app is then tried by its package name, which always opens the personal copy.
+         */
         fun launch(
             app: AppInfo,
             sourceBounds: Rect? = null,
         ): Boolean {
-            if (app.activityName.isNotBlank()) {
+            val user = userOf(app)
+            if (app.activityName.isNotBlank() && user != null) {
                 try {
-                    launcherApps.startMainActivity(componentOf(app), userOf(app), sourceBounds, null)
+                    launcherApps.startMainActivity(componentOf(app), user, sourceBounds, null)
                     return true
                 } catch (e: Exception) {
                     Timber.w(e, "startMainActivity failed for %s", app.key)
                 }
             }
-            return launchPackage(app.packageName)
+            return app.profile == AppProfile.PERSONAL && launchPackage(app.packageName)
         }
 
         /** Personal-profile launch by package name only (Personal Zone, news app, tests). */
@@ -116,42 +120,40 @@ class AppLauncher
             return try {
                 context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 true
-            } catch (e: ActivityNotFoundException) {
+            } catch (e: Exception) {
                 Timber.w(e, "No launch activity for %s", packageName)
                 false
             }
         }
 
-        fun openAppInfo(app: AppInfo) {
-            try {
-                if (app.activityName.isNotBlank()) {
-                    launcherApps.startAppDetailsActivity(componentOf(app), userOf(app), null, null)
-                    return
+        /** Returns false if it could not be opened; like [launch], it never shows another copy's page instead. */
+        fun openAppInfo(app: AppInfo): Boolean {
+            val user = userOf(app)
+            if (app.activityName.isNotBlank() && user != null) {
+                try {
+                    launcherApps.startAppDetailsActivity(componentOf(app), user, null, null)
+                    return true
+                } catch (e: Exception) {
+                    Timber.w(e, "startAppDetailsActivity failed for %s", app.key)
                 }
-            } catch (e: Exception) {
-                Timber.w(e, "startAppDetailsActivity failed for %s", app.key)
             }
-            try {
-                context.startActivity(
-                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                        .setData(Uri.parse("package:${app.packageName}"))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
-            } catch (_: Exception) {
-            }
+            return app.profile == AppProfile.PERSONAL && startForPackage(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app)
         }
 
         /** Uninstall is offered for personal-profile apps only; other profiles go through App info. */
-        fun requestUninstall(app: AppInfo) {
+        fun requestUninstall(app: AppInfo): Boolean = startForPackage(Intent.ACTION_DELETE, app)
+
+        private fun startForPackage(
+            action: String,
+            app: AppInfo,
+        ): Boolean =
             try {
-                context.startActivity(
-                    Intent(Intent.ACTION_DELETE)
-                        .setData(Uri.parse("package:${app.packageName}"))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
-            } catch (_: Exception) {
+                context.startActivity(Intent(action, Uri.parse("package:${app.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                true
+            } catch (e: Exception) {
+                Timber.w(e, "%s failed for %s", action, app.key)
+                false
             }
-        }
 
         /**
          * App shortcuts (static manifest + dynamic + pinned), e.g. "New chat".
@@ -161,7 +163,8 @@ class AppLauncher
             app: AppInfo,
             max: Int = 5,
         ): List<ShortcutInfo> {
-            if (!hasShortcutAccess()) return emptyList()
+            val user = userOf(app)
+            if (user == null || !hasShortcutAccess()) return emptyList()
             return try {
                 val query =
                     LauncherApps
@@ -172,7 +175,7 @@ class AppLauncher
                                 LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or
                                 LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED,
                         ).apply { if (app.activityName.isNotBlank()) setActivity(componentOf(app)) }
-                (launcherApps.getShortcuts(query, userOf(app)) ?: emptyList())
+                (launcherApps.getShortcuts(query, user) ?: emptyList())
                     .filter { it.isEnabled }
                     .sortedWith(compareBy({ !it.isDeclaredInManifest }, { it.rank }))
                     .take(max)

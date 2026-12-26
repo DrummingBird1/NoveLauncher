@@ -4,6 +4,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import java.security.KeyStore
+import javax.crypto.BadPaddingException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -21,7 +22,9 @@ import javax.crypto.spec.GCMParameterSpec
  * Format: `Base64(iv || ciphertext)`. IV is the 12-byte GCM IV that AndroidKeyStore
  * generates per encryption. The first 12 bytes of the decoded payload are the IV.
  */
-class SecureCrypto {
+class SecureCrypto(
+    private val alias: String = KEY_ALIAS,
+) {
     companion object {
         private const val KEYSTORE = "AndroidKeyStore"
         private const val KEY_ALIAS = "novelauncher_security_v1"
@@ -30,14 +33,22 @@ class SecureCrypto {
         private const val TAG_LENGTH_BITS = 128
     }
 
+    /**
+     * Asked twice, each time with a new connection: before Android 12 a keystore that has just
+     * restarted also answers that there is no key.
+     */
+    private fun existingKey(): SecretKey? = findKey() ?: findKey()
+
+    private fun findKey(): SecretKey? = KeyStore.getInstance(KEYSTORE).apply { load(null) }.getKey(alias, null) as? SecretKey
+
+    /** Only to write: a new key takes the place of the old one, and what that one wrote is lost. */
     private fun getOrCreateKey(): SecretKey {
-        val keystore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
-        (keystore.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
+        existingKey()?.let { return it }
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE)
         generator.init(
             KeyGenParameterSpec
                 .Builder(
-                    KEY_ALIAS,
+                    alias,
                     KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
                 ).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
@@ -59,18 +70,36 @@ class SecureCrypto {
         return Base64.encodeToString(combined, Base64.NO_WRAP)
     }
 
-    /** Returns the decrypted plaintext, or null if decoding/decryption fails for any reason. */
-    fun decryptOrNull(encoded: String): String? {
+    /**
+     * Returns the plaintext, or null if this phone's key didn't write [encoded] (a settings file
+     * that Android moved from another phone, a damaged value).
+     *
+     * @throws KeystoreUnavailableException if the keystore gave no answer, which happens for a
+     * moment on some phones and says nothing about the value.
+     */
+    fun decrypt(encoded: String): String? {
+        val combined =
+            try {
+                Base64.decode(encoded, Base64.NO_WRAP)
+            } catch (_: IllegalArgumentException) {
+                return null
+            }
+        if (combined.size <= IV_LENGTH) return null
         return try {
-            val combined = Base64.decode(encoded, Base64.NO_WRAP)
-            if (combined.size <= IV_LENGTH) return null
+            val key = existingKey() ?: return null
             val iv = combined.copyOfRange(0, IV_LENGTH)
             val ciphertext = combined.copyOfRange(IV_LENGTH, combined.size)
             val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(TAG_LENGTH_BITS, iv))
+            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_LENGTH_BITS, iv))
             String(cipher.doFinal(ciphertext), Charsets.UTF_8)
-        } catch (_: Exception) {
+        } catch (_: BadPaddingException) {
             null
+        } catch (e: Exception) {
+            throw KeystoreUnavailableException(e)
         }
     }
 }
+
+class KeystoreUnavailableException(
+    cause: Exception,
+) : Exception(cause)

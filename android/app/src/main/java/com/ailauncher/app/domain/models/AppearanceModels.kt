@@ -367,6 +367,10 @@ data class WallpaperSettings(
     val hideHomeLabels: Boolean = false,
     val hideDockLabels: Boolean = false,
     val hideFolderLabels: Boolean = false,
+    // v20: a calendar's icon shows today's date, where the app or the icon pack has such icons.
+    val calendarDateIcons: Boolean = false,
+    // v20: monochrome icons in the system's colours (Android 13+).
+    val themedIcons: Boolean = false,
 )
 
 /**

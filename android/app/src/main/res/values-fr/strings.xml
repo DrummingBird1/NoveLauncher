@@ -431,8 +431,8 @@
     <string name="restore_set_locks_again">✓ Restauré. Les codes de verrouillage ne sont pas dans cette sauvegarde. Redéfinissez vos verrouillages dans Sécurité.</string>
     <string name="profile_toggle_failed">Impossible de modifier ce profil — NoveLauncher doit être votre application d\'accueil par défaut</string>
     <string name="toast_app_not_found">Impossible d\'ouvrir l\'application</string>
-    <string name="gesture_lock_setup_title">Toucher deux fois pour verrouiller</string>
-    <string name="gesture_lock_setup_body">Pour éteindre l\'écran, NoveLauncher utilise un service d\'accessibilité Android facultatif. Il n\'effectue que deux actions — éteindre l\'écran et ouvrir le volet des notifications — et uniquement lorsque vous faites le geste. Il ne peut pas lire le contenu de l\'écran, voir ce que vous tapez ni collecter de données. Vous pouvez le désactiver à tout moment dans les paramètres d\'accessibilité.</string>
+    <string name="gesture_lock_setup_title">Éteindre l\'écran avec un geste</string>
+    <string name="gesture_lock_setup_body">Pour éteindre l\'écran, NoveLauncher utilise un service d\'accessibilité Android facultatif. Il n\'effectue que trois actions — éteindre l\'écran, ouvrir le volet des notifications et ouvrir les réglages rapides — et uniquement lorsque vous faites un geste que vous avez choisi pour cela. Il ne peut pas lire le contenu de l\'écran, voir ce que vous tapez ni collecter de données. Vous pouvez le désactiver à tout moment dans les paramètres d\'accessibilité.</string>
     <string name="gesture_lock_unsupported">Éteindre l\'écran depuis le lanceur nécessite Android 9 ou une version ultérieure.</string>
     <string name="gesture_lock_setup_open">Ouvrir les paramètres d\'accessibilité</string>
     <string name="gesture_helper_manage">Gérer dans les paramètres d\'accessibilité</string>
@@ -440,7 +440,7 @@
     <string name="gesture_helper_status_off">Assistant d\'accessibilité : désactivé</string>
     <string name="gesture_restricted_hint">Si Android indique que le paramètre est restreint (fréquent pour les applis installées hors Google Play) : ouvrez les infos de l\'appli NoveLauncher → menu ⋮ → Autoriser les paramètres restreints, puis réessayez.</string>
     <string name="a11y_service_label">Gestes NoveLauncher</string>
-    <string name="a11y_service_description">Permet à NoveLauncher d\'éteindre l\'écran quand vous touchez deux fois l\'écran d\'accueil, et d\'ouvrir les notifications quand vous balayez vers le bas. Il n\'effectue que ces deux actions et ne peut lire ni le contenu de l\'écran ni ce que vous tapez.</string>
+    <string name="a11y_service_description">Permet à NoveLauncher d\'éteindre l\'écran, d\'ouvrir les notifications et d\'ouvrir les réglages rapides avec les gestes de l\'écran d\'accueil que vous choisissez. Il n\'effectue que ces trois actions et ne peut lire ni le contenu de l\'écran ni ce que vous tapez.</string>
     <string name="profile_work_app">Application professionnelle</string>
     <string name="profile_private_app">Dans l\'espace privé</string>
     <string name="profile_clone_app">Application clonée</string>
@@ -456,9 +456,6 @@
     <string name="settings_gestures">Gestes</string>
     <string name="settings_sub_gestures">Balayer haut/bas, double toucher pour verrouiller</string>
     <string name="gestures_enabled">Gestes sur l\'écran d\'accueil</string>
-    <string name="gesture_swipe_up">Balayer vers le haut → applis</string>
-    <string name="gesture_swipe_down">Balayer vers le bas → notifications</string>
-    <string name="gesture_double_tap_lock">Double toucher → écran éteint</string>
     <string name="settings_jewish_calendar">Calendrier hébraïque</string>
     <string name="settings_sub_jewish_calendar">Date hébraïque, fêtes, horaires et mode Chabbat</string>
     <string name="jc_section_display">Sur l\'écran d\'accueil</string>
@@ -522,7 +519,7 @@
     <string name="action_resize_widget">Redimensionner le widget</string>
     <string name="search_copy_result">Copier le résultat</string>
     <string name="search_copied">%1$s copié</string>
-    <string name="stats_permission_needed">Les statistiques nécessitent l\'autorisation « Accès aux données d\'utilisation » pour NoveLauncher.</string>
+    <string name="stats_permission_needed">Les statistiques et des suggestions plus justes nécessitent l\'autorisation « Accès aux données d\'utilisation » pour NoveLauncher.</string>
     <string name="stats_grant">Autoriser</string>
     <string name="stats_reset_learning">Réinitialiser l\'apprentissage des suggestions</string>
     <string name="stats_reset_learning_done">Suggestions réinitialisées</string>

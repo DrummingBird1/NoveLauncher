@@ -145,7 +145,7 @@ private fun SmallIcon(
     app: AppInfo?,
     modifier: Modifier,
 ) {
-    val icon = remember(app?.key) { app?.icon?.let { runCatching { it.toBitmap(ICON_PX, ICON_PX).asImageBitmap() }.getOrNull() } }
+    val icon = remember(app?.iconKey) { app?.icon?.let { runCatching { it.toBitmap(ICON_PX, ICON_PX).asImageBitmap() }.getOrNull() } }
     if (icon != null) {
         Image(icon, null, modifier)
     } else {

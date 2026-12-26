@@ -127,7 +127,7 @@ private fun FolderRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        val icon = app.app.icon?.let { d -> LocalIconCache.current.getOrLoad(app.app.key) { d } }
+        val icon = app.app.icon?.let { d -> LocalIconCache.current.getOrLoad(app.app.iconKey) { d } }
         if (icon != null) Image(icon, null, Modifier.size(32.dp))
         Text(app.app.label, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         IconButton(onClick = { onUp?.invoke() }, enabled = onUp != null, modifier = Modifier.size(36.dp)) {

@@ -29,7 +29,7 @@ class HomeLayoutFuzzTest {
                 val y = random.nextInt(-1, layout.rowsIn(zone) + 1)
                 val w = random.nextInt(0, 5)
                 val h = random.nextInt(0, 4)
-                val op = random.nextInt(11)
+                val op = random.nextInt(12)
                 history.addLast("$op zone=$zone at=$x,$y size=${w}x$h item=$item")
                 if (history.size > 5) history.removeFirst()
 
@@ -87,6 +87,10 @@ class HomeLayoutFuzzTest {
 
                         8 -> {
                             item?.let { layout.nudge(it.id, if (random.nextBoolean()) 1 else -1, 0) }
+                        }
+
+                        10 -> {
+                            item?.let { layout.moveToPage(it.id, if (random.nextBoolean()) "home" else "second") }
                         }
 
                         9 -> {

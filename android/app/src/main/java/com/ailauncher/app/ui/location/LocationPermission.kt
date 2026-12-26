@@ -31,7 +31,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.ailauncher.app.R
 import com.ailauncher.app.data.location.CoarseLocation
-import timber.log.Timber
+import com.ailauncher.app.ui.openOutside
 
 /**
  * Approximate location (ACCESS_COARSE_LOCATION — never FINE), asked for in
@@ -85,15 +85,8 @@ class LocationPermissionState internal constructor(
         launcher?.launch(PERMISSION)
     }
 
-    private fun openAppSettings() {
-        try {
-            context.startActivity(
-                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
-            )
-        } catch (e: Exception) {
-            Timber.w(e, "Could not open the app's settings page")
-        }
-    }
+    private fun openAppSettings() =
+        context.openOutside(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
 
     private fun wasAsked() = prefs().getBoolean(KEY_ASKED, false)
 

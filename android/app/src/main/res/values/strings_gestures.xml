@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gesture_name_swipe_up">החלקה למעלה</string>
+    <string name="gesture_name_swipe_down">החלקה למטה</string>
+    <string name="gesture_name_two_up">החלקה למעלה בשתי אצבעות</string>
+    <string name="gesture_name_two_down">החלקה למטה בשתי אצבעות</string>
+    <string name="gesture_name_double_tap">הקשה כפולה</string>
+    <string name="gesture_name_pinch">צביטה פנימה</string>
+    <string name="gesture_name_rotate">סיבוב בשתי אצבעות</string>
+    <string name="gesture_name_icon">החלקה למעלה על סמל של אפליקציה</string>
+    <string name="gesture_icon_hint">לחיצה ארוכה על סמל במסך הבית מאפשרת לבחור מה תפתח החלקה למעלה עליו.</string>
+    <string name="gesture_icon_row">החלקה למעלה על הסמל במסך הבית: %1$s</string>
+    <string name="gesture_action_none">ללא פעולה</string>
+    <string name="gesture_action_app">פתיחת אפליקציה</string>
+    <string name="gesture_action_app_named">פתיחת %1$s</string>
+    <string name="gesture_action_shortcut">פתיחת קיצור דרך של אפליקציה</string>
+    <string name="gesture_action_drawer">מגירת האפליקציות</string>
+    <string name="gesture_action_page">מעבר לעמוד</string>
+    <string name="gesture_action_page_named">מעבר לעמוד: %1$s</string>
+    <string name="gesture_action_notifications">פתיחת ההתראות</string>
+    <string name="gesture_action_quick_settings">פתיחת ההגדרות המהירות</string>
+    <string name="gesture_action_lock">כיבוי המסך</string>
+    <string name="gesture_action_settings">הגדרות הלאנצ\'ר</string>
+    <string name="gesture_choose_app">בחירת אפליקציה</string>
+    <string name="gesture_choose_shortcut">בחירת קיצור דרך</string>
+    <string name="gesture_choose_page">בחירת עמוד</string>
+    <string name="gesture_app_missing">האפליקציה אינה זמינה</string>
+    <string name="gesture_page_missing">העמוד כבוי</string>
+    <string name="gesture_layout_locked">סידור המסך נעול. לביטול הנעילה: הגדרות האבטחה.</string>
+    <string name="gesture_no_shortcuts">אין כאן קיצורי דרך. רק חלק מהאפליקציות מציעות אותם, והם זמינים רק כשהלאנצ\'ר הוא אפליקציית הבית של הטלפון.</string>
+</resources>

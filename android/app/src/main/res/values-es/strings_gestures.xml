@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gesture_name_swipe_up">Deslizar hacia arriba</string>
+    <string name="gesture_name_swipe_down">Deslizar hacia abajo</string>
+    <string name="gesture_name_two_up">Deslizar hacia arriba con dos dedos</string>
+    <string name="gesture_name_two_down">Deslizar hacia abajo con dos dedos</string>
+    <string name="gesture_name_double_tap">Tocar dos veces</string>
+    <string name="gesture_name_pinch">Pellizcar</string>
+    <string name="gesture_name_rotate">Girar dos dedos</string>
+    <string name="gesture_name_icon">Deslizar hacia arriba sobre un icono</string>
+    <string name="gesture_icon_hint">Mantén pulsado un icono de la pantalla de inicio para elegir qué abre al deslizar hacia arriba sobre él.</string>
+    <string name="gesture_icon_row">Deslizar hacia arriba sobre el icono de la pantalla de inicio: %1$s</string>
+    <string name="gesture_action_none">Nada</string>
+    <string name="gesture_action_app">Abrir una aplicación</string>
+    <string name="gesture_action_app_named">Abrir %1$s</string>
+    <string name="gesture_action_shortcut">Abrir un acceso directo de una aplicación</string>
+    <string name="gesture_action_drawer">Lista de aplicaciones</string>
+    <string name="gesture_action_page">Ir a una página</string>
+    <string name="gesture_action_page_named">Ir a la página: %1$s</string>
+    <string name="gesture_action_notifications">Abrir las notificaciones</string>
+    <string name="gesture_action_quick_settings">Abrir los ajustes rápidos</string>
+    <string name="gesture_action_lock">Apagar la pantalla</string>
+    <string name="gesture_action_settings">Ajustes del launcher</string>
+    <string name="gesture_choose_app">Elegir una aplicación</string>
+    <string name="gesture_choose_shortcut">Elegir un acceso directo</string>
+    <string name="gesture_choose_page">Elegir una página</string>
+    <string name="gesture_app_missing">La aplicación no está disponible</string>
+    <string name="gesture_page_missing">La página está desactivada</string>
+    <string name="gesture_layout_locked">Diseño bloqueado. Se desbloquea en Seguridad.</string>
+    <string name="gesture_no_shortcuts">Aquí no hay accesos directos. Solo algunas aplicaciones los ofrecen, y solo mientras este launcher sea la aplicación de inicio del teléfono.</string>
+</resources>

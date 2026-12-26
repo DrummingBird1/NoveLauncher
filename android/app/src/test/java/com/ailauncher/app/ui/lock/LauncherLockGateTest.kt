@@ -7,6 +7,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -53,7 +54,7 @@ class LauncherLockGateTest {
         every { locks.launcherLocked } returns locked
         every { locks.unlockLauncher() } answers { locked.value = false }
         coEvery { locks.verify(LockScope.LAUNCHER, any()) } answers { secondArg<String>() == "1357" }
-        coEvery { locks.lockoutRemainingMs() } answers { waitMs }
+        coEvery { locks.lockoutRemainingMs(LockScope.LAUNCHER) } answers { waitMs }
         every { prompter.hasPhoneLock } returns true
     }
 
@@ -72,6 +73,17 @@ class LauncherLockGateTest {
         show(LockMethod.NONE)
 
         composeRule.onNodeWithText("home 0").assertExists()
+    }
+
+    @Test fun `a lock that is set or restored while the launcher is open doesn't close it at once`() {
+        var method by mutableStateOf(LockMethod.NONE)
+        composeRule.setContent { LauncherLockGate(method, locks, prompter) { Text("home") } }
+
+        method = LockMethod.PIN
+        composeRule.onNodeWithText("home").assertExists()
+
+        locked.value = true // the screen went off
+        composeRule.onNodeWithText("home").assertDoesNotExist()
     }
 
     @Test fun `nothing of the home screen exists until the right code`() {
@@ -113,7 +125,7 @@ class LauncherLockGateTest {
     @Test fun `the phone's own lock is offered only when there is one`() {
         show(LockMethod.PIN)
         composeRule.onNodeWithText(phoneLock).performClick()
-        verify { prompter.askPhoneLock(any(), any()) }
+        verify { prompter.askPhoneLock(LockScope.LAUNCHER, any(), any()) }
     }
 
     @Test fun `no phone lock, no such button`() {
@@ -126,7 +138,7 @@ class LauncherLockGateTest {
         show(LockMethod.FINGERPRINT)
         composeRule.waitForIdle()
 
-        verify(exactly = 1) { prompter.askPhoneLock(any(), any()) }
+        verify(exactly = 1) { prompter.askPhoneLock(LockScope.LAUNCHER, any(), any()) }
         composeRule.onNodeWithTag("code_field").assertDoesNotExist()
     }
 }

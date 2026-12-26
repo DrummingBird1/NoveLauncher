@@ -45,7 +45,7 @@ NoveLauncher is a private Android launcher that organizes your home screen aroun
 
 🧷 **Icon Packs** — Apply any Nova / ADW / Lawnchair-compatible icon pack. Apps it doesn't cover keep their own icon.
 
-📰 **News Page** — Built-in RSS reader with 12 Hebrew & English sources (ynet, Walla, BBC, CNN, Google News, TechCrunch and more), plus any feed you add. Or embed any news app directly.
+📰 **News Page** — Built-in RSS reader with 11 Hebrew & English sources (ynet, Walla, BBC, Google News, TechCrunch and more), plus any feed you add. Or embed any news app directly.
 
 🔒 **Advanced Security** — App lock with PIN, password, pattern, fingerprint or face authentication. Hidden private folder. Layout lock to prevent accidental moves.
 

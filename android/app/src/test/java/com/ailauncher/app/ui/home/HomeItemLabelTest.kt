@@ -1,0 +1,121 @@
+package com.ailauncher.app.ui.home
+
+import android.app.Application
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
+import android.content.ComponentName
+import android.content.pm.ActivityInfo
+import android.content.pm.ApplicationInfo
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.test.core.app.ApplicationProvider
+import com.ailauncher.app.R
+import com.ailauncher.app.domain.home.AppRef
+import com.ailauncher.app.domain.home.HomeContent
+import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.add
+import com.ailauncher.app.domain.models.AppearanceSettings
+import com.ailauncher.app.domain.models.HiddenAppsSettings
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.util.ReflectionHelpers
+
+/** What a screen reader is told about the home screen while it is arranged. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [33], application = Application::class, qualifiers = "w400dp-h700dp-mdpi")
+class HomeItemLabelTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val context = ApplicationProvider.getApplicationContext<Application>()
+
+    private fun bindWidget(
+        id: Int,
+        packageName: String,
+        name: String,
+    ) {
+        val activity =
+            ActivityInfo().apply {
+                applicationInfo = ApplicationInfo()
+                nonLocalizedLabel = name
+            }
+        val info = AppWidgetProviderInfo().apply { provider = ComponentName(packageName, "$packageName.W") }
+        ReflectionHelpers.setField(info, "providerInfo", activity)
+        shadowOf(AppWidgetManager.getInstance(context)).addBoundWidget(id, info)
+    }
+
+    private fun spoken(hidden: HiddenAppsSettings): String {
+        bindWidget(5, "bank", "Bank balance")
+        bindWidget(6, "maps", "Maps traffic")
+        val layout =
+            HomeLayout()
+                .add("home", HomeContent.App(AppRef("bank")))!!
+                .add("home", HomeContent.Widget(5, "bank/bank.W"), 2, 2)!!
+                // Restored on another phone: the system knows no such widget.
+                .add("home", HomeContent.Widget(9, "bank/bank.W"), 2, 2)!!
+                .add("home", HomeContent.Shortcut("bank", "s", "Bank transfer"))!!
+                .add(HomeLayout.DOCK, HomeContent.Shortcut("bank", "s", "Bank transfer"))!!
+                .add("home", HomeContent.Widget(6, "maps/maps.W"), 2, 2)!!
+        compose.setContent {
+            val drag = rememberHomeDrag(rememberPagerState { 1 }, listOf("home"))
+            HomeGrids(
+                layout = layout,
+                pageId = "home",
+                appearance = AppearanceSettings(),
+                editing = true,
+                drag = drag,
+                scrollState = rememberScrollState(),
+                onDrop = { _, _, _ -> },
+                modifier = Modifier.fillMaxSize(),
+            ) { item, _, _ ->
+                EditableCell(
+                    editing = true,
+                    item = item,
+                    drag = drag,
+                    columns = layout.columns,
+                    rows = layout.rows,
+                    onRemove = {},
+                    onResize = { _, _, _ -> },
+                    label = homeItemLabel(item.content, HomeApps(emptyList(), emptySet()), hidden),
+                    onNudge = { _, _ -> },
+                    onPreviousPage = {},
+                    onNextPage = {},
+                ) { if (isOfHiddenApp(item.content, hidden)) MissingItem() else Text("shown") }
+            }
+        }
+
+        fun textOf(node: SemanticsNode): String =
+            node.config.joinToString { "${it.key.name}=${it.value}" } + node.children.joinToString { textOf(it) }
+        return textOf(compose.onRoot(useUnmergedTree = true).fetchSemanticsNode())
+    }
+
+    private fun assertNothingOfTheBank(hidden: HiddenAppsSettings) {
+        val spoken = spoken(hidden)
+        assertFalse(spoken, spoken.contains("bank", ignoreCase = true))
+        assertTrue(spoken, spoken.contains(context.getString(R.string.action_remove_item, "Maps traffic")))
+        assertTrue("the actions are in what was checked", spoken.contains(context.getString(R.string.action_next_page)))
+    }
+
+    @Test fun `nothing says the name of a hidden app's widget or shortcut`() =
+        assertNothingOfTheBank(HiddenAppsSettings(hiddenPackages = setOf("bank")))
+
+    @Test fun `nor of one in the Personal Zone`() = assertNothingOfTheBank(HiddenAppsSettings(privateFolderPackages = setOf("bank")))
+
+    @Test fun `the names of the others are said`() {
+        val spoken = spoken(HiddenAppsSettings())
+        assertTrue(spoken, spoken.contains("Bank balance") && spoken.contains("Bank transfer"))
+    }
+}

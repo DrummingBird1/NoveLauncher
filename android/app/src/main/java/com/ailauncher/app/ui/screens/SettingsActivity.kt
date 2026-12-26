@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -28,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.fragment.app.FragmentActivity
 import com.ailauncher.app.AppLocales
 import com.ailauncher.app.R
+import com.ailauncher.app.data.InstalledAppsRepository
 import com.ailauncher.app.data.JewishCalendarService
 import com.ailauncher.app.data.SettingsRepository
 import com.ailauncher.app.data.UsageStatsRepository
@@ -35,6 +37,8 @@ import com.ailauncher.app.data.backup.BackupManager
 import com.ailauncher.app.data.iconpack.IconPackManager
 import com.ailauncher.app.data.ml.SuggestionFeedbackRepository
 import com.ailauncher.app.data.update.UpdateChecker
+import com.ailauncher.app.domain.models.AppInfo
+import com.ailauncher.app.domain.models.AppProfile
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.BackupSettings
 import com.ailauncher.app.domain.models.HiddenAppsSettings
@@ -42,6 +46,7 @@ import com.ailauncher.app.domain.models.LockScope
 import com.ailauncher.app.domain.models.NewsSettings
 import com.ailauncher.app.domain.models.PagesSettings
 import com.ailauncher.app.domain.models.SecuritySettings
+import com.ailauncher.app.domain.models.appStyle
 import com.ailauncher.app.security.AppLockManager
 import com.ailauncher.app.security.BiometricHelper
 import com.ailauncher.app.ui.lock.AfterUnlock
@@ -51,6 +56,8 @@ import com.ailauncher.app.ui.nova.NovaImportPage
 import com.ailauncher.app.ui.theme.AILauncherTheme
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -89,6 +96,8 @@ class SettingsActivity : FragmentActivity() {
     @Inject lateinit var updateChecker: UpdateChecker
 
     @Inject lateinit var feedbackRepo: SuggestionFeedbackRepository
+
+    @Inject lateinit var installedAppsRepo: InstalledAppsRepository
 
     // Below Android 13 the in-app language is applied here, per Activity (Pitfall #12).
     override fun attachBaseContext(newBase: Context) {
@@ -135,6 +144,7 @@ class SettingsActivity : FragmentActivity() {
                             jewishCalendar,
                             updateChecker,
                             feedbackRepo,
+                            installedAppsRepo,
                         ),
                         initialPage = initialPage,
                         onBack = { finish() },
@@ -183,6 +193,7 @@ class SettingsDeps(
     val jewishCalendar: JewishCalendarService,
     val updateChecker: UpdateChecker,
     val feedbackRepo: SuggestionFeedbackRepository,
+    val installedAppsRepo: InstalledAppsRepository,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -318,9 +329,12 @@ fun SettingsRoot(
                 }
 
                 SettingsPage.BACKUP -> {
-                    BackupSection(backup, deps.backupManager, onNovaImport = { currentPage = SettingsPage.NOVA_IMPORT }) { change ->
-                        scope.launch { settingsRepo.editBackup(change) }
-                    }
+                    BackupSection(
+                        backup,
+                        deps.backupManager,
+                        beforeFullBackup = deps.prompter::beforeTakingCodes,
+                        onNovaImport = { currentPage = SettingsPage.NOVA_IMPORT },
+                    ) { change -> scope.launch { settingsRepo.editBackup(evenIfUnreadable = true, change) } }
                 }
 
                 SettingsPage.NOVA_IMPORT -> {
@@ -348,7 +362,18 @@ fun SettingsRoot(
                         R.string.personal_zone_enter_pin,
                         onCancelled = { goUp() },
                     ) {
-                        HiddenAppsSection(hidden) { scope.launch { settingsRepo.saveHiddenApps(it) } }
+                        val repo = deps.installedAppsRepo
+                        val installed by produceState(emptyList<AppInfo>() to false) {
+                            // Again on every change: work apps come and go when they are paused.
+                            repo.changes.onStart { emit(Unit) }.collect {
+                                val style = settingsRepo.appearanceFlow.first().appStyle(settingsRepo.appLooksFlow.first())
+                                val paused = repo.getProfiles().any { it.profile == AppProfile.WORK && it.isQuietModeEnabled }
+                                value = repo.getInstalledApps(style) to paused
+                            }
+                        }
+                        HiddenAppsSection(hidden, installed.first, workAppsPaused = installed.second) {
+                            scope.launch { settingsRepo.saveHiddenApps(it) }
+                        }
                     }
                 }
 
@@ -369,7 +394,7 @@ fun SettingsRoot(
                 }
 
                 SettingsPage.GESTURES -> {
-                    GesturesSection(smartControl) { scope.launch { settingsRepo.saveSmartControl(it) } }
+                    GesturesPage(deps.prompter)
                 }
 
                 SettingsPage.JEWISH_CALENDAR -> {

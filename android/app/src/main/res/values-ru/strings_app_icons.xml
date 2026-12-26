@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v20: names and icons the user gives apps, the date on calendar icons, themed icons. -->
+<resources>
+    <string name="app_look_title">Имя и иконка</string>
+    <string name="app_look_name">Имя</string>
+    <string name="app_look_original_name">Исходное имя: %1$s</string>
+    <string name="app_look_restore_name">Вернуть исходное имя</string>
+    <string name="app_look_from_pack">Иконка из иконпака</string>
+    <string name="app_look_from_picture">Картинка с телефона</string>
+    <string name="app_look_original_icon">Вернуть исходную иконку</string>
+    <string name="app_look_picture_failed">Не удалось открыть картинку.</string>
+    <string name="app_look_save">Сохранить</string>
+    <string name="app_look_choose_icon">Выбор иконки</string>
+    <string name="app_look_no_icons">Подходящих иконок нет.</string>
+    <string name="app_look_no_packs_hint">Установите иконпак, совместимый с Nova, ADW или Lawnchair, чтобы выбрать иконку из него.</string>
+    <string name="section_icons">Иконки</string>
+    <string name="icons_calendar_date">Сегодняшняя дата на иконке календаря</string>
+    <string name="icons_calendar_date_hint">Работает с календарями и иконпаками, в которых есть иконка на каждый день месяца.</string>
+    <string name="icons_themed">Иконки в цветах системы</string>
+    <string name="icons_themed_hint">Приложения без одноцветной иконки сохраняют обычную.</string>
+</resources>

@@ -12,7 +12,9 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.USE_FINGERPRINT" />
-    <uses-permission android:name="android.permission.BIND_APPWIDGET" />
+    <!-- Granted only where the launcher came with the phone, hence lint's "only granted to system apps".
+         Everywhere else Android asks the user before a widget is added. -->
+    <uses-permission android:name="android.permission.BIND_APPWIDGET" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <!-- v8: CALL_PHONE removed — GlobalSearchScreen uses ACTION_DIAL, which doesn't
@@ -25,7 +27,7 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <!-- v9.1: scheduled-backup failure notifications (ScheduledBackupWorker).
-         Requested at runtime on API 33+ since v9.3 (LauncherActivity.onCreate);
+         Requested when the user turns on automatic backup (BackupSettings.kt);
          if denied, NotificationManagerCompat.notify() is caught and skipped. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- v10: lets the default home app see Android 15's Private Space through
@@ -35,6 +37,10 @@
     <!-- v10: swipe-down-for-notifications fallback when the accessibility helper is
          off (GestureActions.expandNotifications). Normal permission, no prompt. -->
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+    <!-- v20: "Uninstall" in an app's menu (AppLauncher.requestUninstall). Without it Android 9+
+         drops the request without a word; Android itself still asks the user to confirm.
+         Normal permission, no prompt. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
     <application
         android:name=".AILauncherApp"
@@ -117,7 +123,7 @@
         <service
             android:name=".ui.components.LockLauncherTileService"
             android:exported="true"
-            android:icon="@drawable/ic_launcher_monochrome"
+            android:icon="@drawable/ic_brand_24"
             android:label="@string/qs_tile_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>

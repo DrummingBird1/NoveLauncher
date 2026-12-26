@@ -431,8 +431,8 @@
     <string name="restore_set_locks_again">✓ Восстановлено. В этой копии нет кодов блокировки. Задайте блокировки заново в разделе «Безопасность».</string>
     <string name="profile_toggle_failed">Не удалось изменить профиль — NoveLauncher должен быть главным экраном по умолчанию</string>
     <string name="toast_app_not_found">Не удалось открыть приложение</string>
-    <string name="gesture_lock_setup_title">Двойное касание для блокировки</string>
-    <string name="gesture_lock_setup_body">Чтобы выключать экран, NoveLauncher использует необязательную службу специальных возможностей Android. Она выполняет только два действия — выключение экрана и открытие панели уведомлений — и только когда вы делаете жест. Она не может читать содержимое экрана, видеть, что вы вводите, или собирать какие-либо данные. Её можно отключить в любой момент в настройках специальных возможностей.</string>
+    <string name="gesture_lock_setup_title">Выключение экрана жестом</string>
+    <string name="gesture_lock_setup_body">Чтобы выключать экран, NoveLauncher использует необязательную службу специальных возможностей Android. Она выполняет только три действия — выключение экрана, открытие панели уведомлений и открытие быстрых настроек — и только когда вы делаете жест, который для этого выбрали. Она не может читать содержимое экрана, видеть, что вы вводите, или собирать какие-либо данные. Её можно отключить в любой момент в настройках специальных возможностей.</string>
     <string name="gesture_lock_unsupported">Для выключения экрана из лаунчера нужен Android 9 или новее.</string>
     <string name="gesture_lock_setup_open">Открыть настройки спец. возможностей</string>
     <string name="gesture_helper_manage">Управлять в настройках спец. возможностей</string>
@@ -440,7 +440,7 @@
     <string name="gesture_helper_status_off">Помощник спец. возможностей: выключен</string>
     <string name="gesture_restricted_hint">Если Android сообщает, что настройка ограничена (обычно для приложений не из Google Play): откройте «О приложении» NoveLauncher → меню ⋮ → «Разрешить ограниченные настройки» и повторите.</string>
     <string name="a11y_service_label">Жесты NoveLauncher</string>
-    <string name="a11y_service_description">Позволяет NoveLauncher выключать экран двойным касанием главного экрана и открывать уведомления свайпом вниз. Выполняет только эти два действия и не может читать содержимое экрана или вводимый текст.</string>
+    <string name="a11y_service_description">Позволяет NoveLauncher выключать экран, открывать уведомления и быстрые настройки выбранными вами жестами на главном экране. Выполняет только эти три действия и не может читать содержимое экрана или вводимый текст.</string>
     <string name="profile_work_app">Рабочее приложение</string>
     <string name="profile_private_app">В личном пространстве</string>
     <string name="profile_clone_app">Клон приложения</string>
@@ -456,9 +456,6 @@
     <string name="settings_gestures">Жесты</string>
     <string name="settings_sub_gestures">Свайп вверх/вниз, двойное касание для блокировки</string>
     <string name="gestures_enabled">Жесты на главном экране</string>
-    <string name="gesture_swipe_up">Свайп вверх → приложения</string>
-    <string name="gesture_swipe_down">Свайп вниз → уведомления</string>
-    <string name="gesture_double_tap_lock">Двойное касание → выключить экран</string>
     <string name="settings_jewish_calendar">Еврейский календарь</string>
     <string name="settings_sub_jewish_calendar">Еврейская дата, праздники, время и режим субботы</string>
     <string name="jc_section_display">На главном экране</string>
@@ -522,7 +519,7 @@
     <string name="action_resize_widget">Изменить размер виджета</string>
     <string name="search_copy_result">Копировать результат</string>
     <string name="search_copied">Скопировано: %1$s</string>
-    <string name="stats_permission_needed">Для статистики NoveLauncher нужен «Доступ к истории использования».</string>
+    <string name="stats_permission_needed">Для статистики и более точных подсказок NoveLauncher нужен «Доступ к истории использования».</string>
     <string name="stats_grant">Предоставить доступ</string>
     <string name="stats_reset_learning">Сбросить обучение подсказок</string>
     <string name="stats_reset_learning_done">Подсказки сброшены</string>

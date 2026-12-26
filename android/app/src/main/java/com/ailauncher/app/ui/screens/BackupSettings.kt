@@ -1,8 +1,12 @@
 package com.ailauncher.app.ui.screens
 
+import android.Manifest.permission.POST_NOTIFICATIONS
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -20,7 +24,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Dns
@@ -59,6 +65,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.ailauncher.app.R
 import com.ailauncher.app.data.backup.BackupManager
 import com.ailauncher.app.data.backup.DriveAuth
@@ -79,6 +86,9 @@ fun BackupSection(
     backup: BackupSettings,
     backupManager: BackupManager,
     onNovaImport: () -> Unit = {},
+    // A backup with a password holds every lock code and the notes behind the Personal Zone's PIN, so
+    // whoever makes one has to know them.
+    beforeFullBackup: (action: () -> Unit) -> Unit = { it() },
     onUpdate: ((BackupSettings) -> BackupSettings) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -89,6 +99,9 @@ fun BackupSection(
     val restoredText = stringResource(R.string.restore_success)
     val setLocksAgainText = stringResource(R.string.restore_set_locks_again)
     val badFileText = stringResource(R.string.restore_error_file)
+    val notesLeftOutText = stringResource(R.string.backup_notes_left_out)
+    val notesNotInBackupText = stringResource(R.string.restore_notes_left_out)
+    val autoBackupOffText = stringResource(R.string.restore_auto_backup_off)
 
     // Not persisted (not part of BackupSettings) — entered fresh per action, same
     // as any password prompt. Blank = today's plain-JSON behavior, unchanged.
@@ -153,29 +166,59 @@ fun BackupSection(
         scope.launch {
             status =
                 when (val result = save()) {
-                    is BackupManager.BackupResult.Success -> resources.getString(R.string.backup_status_success, result.path)
-                    is BackupManager.BackupResult.Error -> resources.getString(R.string.backup_status_error, result.message)
+                    is BackupManager.BackupResult.Success -> {
+                        val saved = resources.getString(R.string.backup_status_success, result.path)
+                        if (result.notesLeftOut) "$saved\n$notesLeftOutText" else saved
+                    }
+
+                    is BackupManager.BackupResult.Error -> {
+                        resources.getString(R.string.backup_status_error, result.message)
+                    }
                 }
             working = false
         }
     }
 
+    fun whenAllowed(action: () -> Unit) = if (backupPassword.isEmpty()) action() else beforeFullBackup(action)
+
     // The file picker can outlive this screen (rotation, the launcher lock), and the password is
     // never written to the saved state. Then the file must not quietly come out unencrypted.
     var fileNeedsPassword by rememberSaveable { mutableStateOf(false) }
     val saveError = stringResource(R.string.backup_error_save)
+    val passwordAgainText = stringResource(R.string.backup_error_password_again)
     val saveToFile =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { file ->
             when {
-                file == null -> Unit
-                fileNeedsPassword && backupPassword.isEmpty() -> status = resources.getString(R.string.backup_status_error, saveError)
-                else -> runBackup { backupManager.backupTo(file, backupPassword) }
+                file == null -> {
+                    Unit
+                }
+
+                fileNeedsPassword && backupPassword.isEmpty() -> {
+                    status = resources.getString(R.string.backup_status_error, passwordAgainText)
+                }
+
+                else -> {
+                    runBackup { backupManager.backupTo(file, backupPassword) }
+                }
             }
         }
 
     // The end of a restore is shown in a dialog: it changes the length of this very page, so a
     // line of text in it is easily out of view.
     var restoreResult by remember { mutableStateOf<String?>(null) }
+    var restored by remember { mutableStateOf(false) }
+
+    // Only a backup that fails by itself posts a notification, so this is asked for when one is
+    // scheduled. Whatever the answer is, the backup runs; without it a failure only shows on this page.
+    val mayNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    val askToNotify = { if (context.mustAskToNotify()) mayNotify.launch(POST_NOTIFICATIONS) }
+
+    fun closeRestoreResult() {
+        restoreResult = null
+        // The restored settings may have brought a schedule along.
+        if (restored && backup.activeSchedule != BackupSchedule.MANUAL) askToNotify()
+        restored = false
+    }
     var downloading by remember { mutableStateOf(false) }
     // null = not fetched yet. Fetched on demand: it's a network call.
     var driveBackups by remember { mutableStateOf<List<DriveClient.DriveFile>?>(null) }
@@ -210,14 +253,24 @@ fun BackupSection(
                 return@launch
             }
             val result = backupManager.restoreFromJson(content, password)
-            encryptedWrongPassword = result == ImportResult.WRONG_PASSWORD
+            encryptedWrongPassword = result.settings == ImportResult.WRONG_PASSWORD
             encryptedPending = content.takeIf { encryptedWrongPassword }
-            restoreResult =
-                when (result) {
+            restored = result.settings.isRestored
+            val message =
+                when (result.settings) {
                     ImportResult.OK -> restoredText
                     ImportResult.OK_SET_LOCKS_AGAIN -> setLocksAgainText
+                    ImportResult.OK_LOCKS_UNREADABLE -> resources.getString(R.string.restore_locks_unreadable)
                     ImportResult.WRONG_PASSWORD -> null
                     ImportResult.INVALID -> resources.getString(R.string.backup_status_error, badFileText)
+                }
+            restoreResult =
+                message?.let {
+                    listOfNotNull(
+                        it,
+                        notesNotInBackupText.takeIf { result.notesLeftOut },
+                        autoBackupOffText.takeIf { result.autoBackupOff },
+                    ).joinToString("\n\n")
                 }
         }
     }
@@ -249,10 +302,10 @@ fun BackupSection(
 
     restoreResult?.let { message ->
         AlertDialog(
-            onDismissRequest = { restoreResult = null },
+            onDismissRequest = ::closeRestoreResult,
             title = { Text(stringResource(R.string.section_restore)) },
-            text = { Text(message) },
-            confirmButton = { TextButton(onClick = { restoreResult = null }) { Text(stringResource(R.string.action_ok)) } },
+            text = { Text(message, Modifier.verticalScroll(rememberScrollState())) },
+            confirmButton = { TextButton(onClick = ::closeRestoreResult) { Text(stringResource(R.string.action_ok)) } },
         )
     }
 
@@ -287,21 +340,25 @@ fun BackupSection(
                 },
                 stringResource(dest.displayNameRes),
             ) {
-                runBackup {
-                    backupManager.backup(dest, backupPassword).also {
-                        // A fetched Drive list no longer has the newest backup.
-                        if (dest == BackupDestination.GOOGLE_DRIVE) driveBackups = null
+                whenAllowed {
+                    runBackup {
+                        backupManager.backup(dest, backupPassword).also {
+                            // A fetched Drive list no longer has the newest backup.
+                            if (dest == BackupDestination.GOOGLE_DRIVE) driveBackups = null
+                        }
                     }
                 }
             }
         }
         item {
             BackupCard(Icons.Rounded.Save, stringResource(R.string.backup_to_file)) {
-                fileNeedsPassword = backupPassword.isNotEmpty()
-                try {
-                    saveToFile.launch(backupManager.newFileName())
-                } catch (_: ActivityNotFoundException) {
-                    status = resources.getString(R.string.backup_status_error, saveError)
+                whenAllowed {
+                    fileNeedsPassword = backupPassword.isNotEmpty()
+                    try {
+                        saveToFile.launch(backupManager.newFileName())
+                    } catch (_: ActivityNotFoundException) {
+                        status = resources.getString(R.string.backup_status_error, saveError)
+                    }
                 }
             }
         }
@@ -359,7 +416,7 @@ fun BackupSection(
 
         item { SectionLabel(stringResource(R.string.backup_auto_section)) }
         item {
-            AutomaticBackup(backup, availableDestinations, onUpdate)
+            AutomaticBackup(backup, availableDestinations, askToNotify, onUpdate)
         }
 
         item { SectionLabel("NAS") }
@@ -501,12 +558,17 @@ private fun BackupCard(
     }
 }
 
+private fun Context.mustAskToNotify() =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        ContextCompat.checkSelfPermission(this, POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+
 /** How often a backup runs by itself, and where to. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AutomaticBackup(
     backup: BackupSettings,
     destinations: List<BackupDestination>,
+    askToNotify: () -> Unit,
     onUpdate: ((BackupSettings) -> BackupSettings) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -515,6 +577,7 @@ private fun AutomaticBackup(
                 FilterChip(
                     selected = backup.activeSchedule == schedule,
                     onClick = {
+                        if (schedule != BackupSchedule.MANUAL) askToNotify()
                         onUpdate {
                             it.copy(
                                 schedule = schedule,
@@ -539,6 +602,11 @@ private fun AutomaticBackup(
                 }
             }
             Text(stringResource(R.string.backup_auto_note), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(R.string.backup_auto_notes_left_out),
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

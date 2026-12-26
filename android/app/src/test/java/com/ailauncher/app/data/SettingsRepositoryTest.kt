@@ -8,6 +8,9 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ApplicationProvider
 import com.ailauncher.app.R
+import com.ailauncher.app.domain.gestures.GestureAction
+import com.ailauncher.app.domain.gestures.HomeGesture
+import com.ailauncher.app.domain.gestures.gestureTable
 import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeBlock
 import com.ailauncher.app.domain.home.HomeContent
@@ -18,6 +21,7 @@ import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.BackupSettings
 import com.ailauncher.app.domain.models.ClockStyle
 import com.ailauncher.app.domain.models.LauncherFont
+import com.ailauncher.app.domain.models.WeekendDays
 import com.ailauncher.app.domain.repository.ImportResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -170,6 +174,12 @@ class SettingsRepositoryTest {
         val smart = repo.smartControlFlow.first()
         assertFalse(smart.hapticFeedback)
         assertTrue(smart.reduceMotion)
+        // v20: the switches of the versions before it still decide what the gestures do.
+        assertEquals(
+            mapOf(HomeGesture.SWIPE_UP to GestureAction.AppDrawer, HomeGesture.SWIPE_DOWN to GestureAction.Notifications),
+            smart.gestureTable,
+        )
+        assertEquals("upgrading follows the phone's region", WeekendDays.AUTOMATIC, smart.weekend)
         assertEquals(7, repo.adaptiveDisplayFlow.first().tabletColumns)
         assertEquals(setOf("p.x"), repo.hiddenAppsFlow.first().privateFolderPackages)
         assertEquals(13, repo.onboardingFlow.first().lastSeenVersionCode)
@@ -269,6 +279,16 @@ class SettingsRepositoryTest {
             assertEquals(grid, repo.homeLayoutFlow.first())
 
             repo.saveHomeLayout(grid)
+            assertEquals("not json", ds.data.first()[stringPreferencesKey("home_layout_unreadable")])
+        }
+
+    @Test fun `restoring a pre-11 backup keeps an unreadable grid aside`() =
+        runBlocking {
+            val old = repo.exportAllSettings().replace(Regex(",\\s*\"homeLayout\": null"), "")
+            ds.edit { it[stringPreferencesKey("home_layout")] = "not json" }
+
+            assertEquals(ImportResult.OK, repo.importAllSettings(old))
+
             assertEquals("not json", ds.data.first()[stringPreferencesKey("home_layout_unreadable")])
         }
 

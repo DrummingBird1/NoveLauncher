@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
@@ -52,6 +53,10 @@ import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.spanAfterDrag
 
+private val REMOVE_CIRCLE = 26.dp
+private val REMOVE_MAX = 48.dp
+private const val REMOVE_SHARE = 0.45f
+
 /**
  * An item in edit mode: it can be dragged and removed, and widgets and blocks have a resize
  * handle. A cover keeps touches off the content, so nothing launches while arranging.
@@ -71,6 +76,9 @@ fun EditableCell(
     onResize: (spanX: Int, spanY: Int, gesture: Any?) -> Unit,
     label: String,
     onNudge: (dx: Int, dy: Int) -> Unit,
+    // To the grid pages beside this one, null where there is none.
+    onPreviousPage: (() -> Unit)? = null,
+    onNextPage: (() -> Unit)? = null,
     folderTarget: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -120,7 +128,16 @@ fun EditableCell(
             content = content,
         )
         if (!editing) return@Box
-        val actions = editActions(item, resizable, rtl, onRemove, onNudge) { spanX, spanY -> onResize(spanX, spanY, null) }
+        val actions =
+            editActions(
+                item,
+                resizable,
+                rtl,
+                onRemove,
+                onNudge,
+                onPreviousPage,
+                onNextPage,
+            ) { spanX, spanY -> onResize(spanX, spanY, null) }
         Box(
             Modifier
                 .matchParentSize()
@@ -144,18 +161,20 @@ fun EditableCell(
                     }
                 },
         )
-        val remove = stringResource(R.string.action_remove)
-        // v20: the circle is small so the item stays in view, with room around it to hit it.
+        val remove = if (label.isEmpty()) stringResource(R.string.action_remove) else stringResource(R.string.action_remove_item, label)
+        // v20: the circle is small so the item stays in view, with room around it to hit it. That room
+        // ends before the middle of the item, which is where people touch it to drag it.
         Box(
             Modifier
                 .align(Alignment.TopStart)
-                .size(48.dp)
+                .sizeIn(REMOVE_CIRCLE, REMOVE_CIRCLE, REMOVE_MAX / REMOVE_SHARE, REMOVE_MAX / REMOVE_SHARE)
+                .fillMaxSize(REMOVE_SHARE)
                 .clip(RoundedCornerShape(13.dp))
                 .clickable(onClick = onRemove)
                 .semantics { contentDescription = remove },
         ) {
             Box(
-                Modifier.size(26.dp).clip(CircleShape).background(MaterialTheme.colorScheme.errorContainer),
+                Modifier.size(REMOVE_CIRCLE).clip(CircleShape).background(MaterialTheme.colorScheme.errorContainer),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(Icons.Rounded.Close, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onErrorContainer)
@@ -229,6 +248,8 @@ private fun editActions(
     rtl: Boolean,
     onRemove: () -> Unit,
     onNudge: (dx: Int, dy: Int) -> Unit,
+    onPreviousPage: (() -> Unit)?,
+    onNextPage: (() -> Unit)?,
     onResize: (spanX: Int, spanY: Int) -> Unit,
 ): List<CustomAccessibilityAction> {
     fun action(
@@ -240,11 +261,13 @@ private fun editActions(
     }
     val toStart = if (rtl) 1 else -1
     val moves =
-        listOf(
+        listOfNotNull(
             action(stringResource(R.string.action_nudge_up)) { onNudge(0, -1) },
             action(stringResource(R.string.action_nudge_down)) { onNudge(0, 1) },
             action(stringResource(R.string.action_nudge_left)) { onNudge(toStart, 0) },
             action(stringResource(R.string.action_nudge_right)) { onNudge(-toStart, 0) },
+            onPreviousPage?.let { action(stringResource(R.string.action_previous_page), it) },
+            onNextPage?.let { action(stringResource(R.string.action_next_page), it) },
             action(stringResource(R.string.action_remove), onRemove),
         )
     if (!resizable) return moves

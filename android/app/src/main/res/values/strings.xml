@@ -480,8 +480,8 @@
     <string name="restore_set_locks_again">✓ שוחזר. קודי הנעילה לא נמצאים בגיבוי הזה. הגדירו שוב את הנעילות במסך אבטחה.</string>
     <string name="profile_toggle_failed">לא ניתן לשנות את הפרופיל — צריך להגדיר את NoveLauncher כאפליקציית הבית</string>
     <string name="toast_app_not_found">לא ניתן לפתוח את האפליקציה</string>
-    <string name="gesture_lock_setup_title">נעילת מסך בהקשה כפולה</string>
-    <string name="gesture_lock_setup_body">כדי לכבות את המסך, NoveLauncher משתמש בשירות נגישות אופציונלי של Android. השירות מבצע רק שתי פעולות — כיבוי המסך ופתיחת מגירת ההתראות — ורק כשאתם מבצעים את המחווה. הוא לא יכול לקרוא את מה שמוצג על המסך, לראות מה אתם מקלידים או לאסוף מידע כלשהו. אפשר לכבות אותו בכל עת בהגדרות הנגישות.</string>
+    <string name="gesture_lock_setup_title">כיבוי המסך במחווה</string>
+    <string name="gesture_lock_setup_body">כדי לכבות את המסך, NoveLauncher משתמש בשירות נגישות אופציונלי של Android. השירות מבצע רק שלוש פעולות — כיבוי המסך, פתיחת מגירת ההתראות ופתיחת ההגדרות המהירות — ורק כשאתם מבצעים מחווה שבחרתם לכך. הוא לא יכול לקרוא את מה שמוצג על המסך, לראות מה אתם מקלידים או לאסוף מידע כלשהו. אפשר לכבות אותו בכל עת בהגדרות הנגישות.</string>
     <string name="gesture_lock_unsupported">כיבוי המסך מהלאנצ\'ר דורש Android 9 ומעלה.</string>
     <string name="gesture_lock_setup_open">פתח הגדרות נגישות</string>
     <string name="gesture_helper_manage">ניהול בהגדרות הנגישות</string>
@@ -489,7 +489,7 @@
     <string name="gesture_helper_status_off">שירות העזר לנגישות: כבוי</string>
     <string name="gesture_restricted_hint">אם Android מציין שההגדרה מוגבלת (נפוץ באפליקציות שלא הותקנו מ-Google Play): פתחו את פרטי האפליקציה של NoveLauncher ← תפריט ⋮ ← „אפשר הגדרות מוגבלות”, ונסו שוב.</string>
     <string name="a11y_service_label">מחוות NoveLauncher</string>
-    <string name="a11y_service_description">מאפשר ל-NoveLauncher לכבות את המסך בהקשה כפולה על מסך הבית ולפתוח את ההתראות בהחלקה למטה. השירות מבצע רק את שתי הפעולות האלה ואינו יכול לקרוא את תוכן המסך או את מה שאתם מקלידים.</string>
+    <string name="a11y_service_description">מאפשר ל-NoveLauncher לכבות את המסך, לפתוח את ההתראות ולפתוח את ההגדרות המהירות במחוות שבחרתם במסך הבית. השירות מבצע רק את שלוש הפעולות האלה ואינו יכול לקרוא את תוכן המסך או את מה שאתם מקלידים.</string>
     <string name="profile_work_app">אפליקציית עבודה</string>
     <string name="profile_private_app">במרחב הפרטי</string>
     <string name="profile_clone_app">אפליקציה משוכפלת</string>
@@ -505,9 +505,6 @@
     <string name="settings_gestures">מחוות</string>
     <string name="settings_sub_gestures">החלקה למעלה/למטה, הקשה כפולה לנעילה</string>
     <string name="gestures_enabled">מחוות במסך הבית</string>
-    <string name="gesture_swipe_up">החלקה למעלה ← אפליקציות</string>
-    <string name="gesture_swipe_down">החלקה למטה ← התראות</string>
-    <string name="gesture_double_tap_lock">הקשה כפולה ← כיבוי מסך</string>
     <string name="settings_jewish_calendar">לוח עברי</string>
     <string name="settings_sub_jewish_calendar">תאריך עברי, חגים, זמני שבת ומצב שבת</string>
     <string name="jc_section_display">במסך הבית</string>
@@ -571,7 +568,7 @@
     <string name="action_resize_widget">שינוי גודל הווידג\'ט</string>
     <string name="search_copy_result">העתק תוצאה</string>
     <string name="search_copied">הועתק: %1$s</string>
-    <string name="stats_permission_needed">סטטיסטיקות השימוש דורשות את הרשאת „גישה לנתוני שימוש” עבור NoveLauncher.</string>
+    <string name="stats_permission_needed">סטטיסטיקות השימוש והצעות מדויקות יותר דורשות את הרשאת „גישה לנתוני שימוש” עבור NoveLauncher.</string>
     <string name="stats_grant">הענק גישה</string>
     <string name="stats_reset_learning">אפס את מה שההצעות החכמות למדו</string>
     <string name="stats_reset_learning_done">ההצעות אופסו</string>

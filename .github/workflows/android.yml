@@ -1,16 +1,16 @@
 # GitHub Actions CI for NoveLauncher.
 #
-# Runs on every push to main + every pull request targeting main, as three
-# independent jobs that run in parallel (not chained with `needs:` — none of
-# them depends on another's output):
+# Runs on every push to main + every pull request into one of the branches
+# below, as three independent jobs that run in parallel (not chained with
+# `needs:` — none of them depends on another's output):
 #   1. build — assembleDebug + assembleRelease (R8), lint, ktlint, APK size.
-#      ktlint is a hard gate (the whole codebase was formatted with it);
-#      lint is still advisory.
-#   2. test — unit tests + Jacoco coverage.
-#   3. instrumented-tests — advisory only (continue-on-error), runs the single
-#      androidTest smoke test on an emulator. Kept separate from `build`/`test`
-#      because emulator boot is the slowest and flakiest part of the pipeline;
-#      isolating it means a flaky boot never blocks the fast, reliable jobs.
+#      ktlint findings and lint errors fail it; lint warnings don't.
+#   2. test — unit tests + Jacoco coverage + Paparazzi screenshots.
+#   3. instrumented-tests — advisory only (continue-on-error), runs the
+#      androidTest tests on emulators with API 33 and API 36. Kept separate
+#      from `build`/`test` because emulator boot is the slowest and flakiest
+#      part of the pipeline; isolating it means a flaky boot never blocks the
+#      fast, reliable jobs.
 #
 # v9.3: split from one sequential job into these three — the previous version
 # ran everything (build, lint, ktlint, tests, coverage) in a single job, so a
@@ -26,9 +26,9 @@
 #     android/app/build.gradle.kts only wires up signingConfigs["release"] when a
 #     real keystore file is present. No keystore is generated or stored by this repo.
 #   * Self-hosted runners are not necessary for this project; ubuntu-latest
-#     provides Android SDK 35 out of the box, and (per reactivecircus/android-
-#     emulator-runner's docs) GitHub-hosted Linux runners support the KVM
-#     acceleration the emulator job needs.
+#     comes with the Android SDK, and (per reactivecircus/android-emulator-
+#     runner's docs) GitHub-hosted Linux runners support the KVM acceleration
+#     the emulator job needs.
 
 name: Android CI
 
@@ -44,6 +44,11 @@ on:
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
+
+# All the jobs do with the repository is check it out. Artifacts and the Gradle
+# cache don't go through this token.
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -86,7 +91,6 @@ jobs:
 
       - name: Android Lint
         run: ./gradlew lint --stacktrace
-        continue-on-error: true  # lint findings shouldn't fail CI yet
 
       - name: ktlint
         run: ./gradlew ktlintCheck --stacktrace
@@ -227,13 +231,17 @@ jobs:
           if-no-files-found: ignore
 
   instrumented-tests:
-    name: Instrumented tests (emulator, advisory)
+    name: Instrumented tests (API ${{ matrix.api-level }}, advisory)
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # v9.3: first-ever androidTest job — no history of how reliable emulator
-    # boot is on this project's CI yet. continue-on-error so a flaky/slow boot
-    # never blocks a PR; promote this to blocking once it's proven stable.
+    # continue-on-error so a flaky/slow emulator boot never blocks a PR. API 33
+    # can be promoted to blocking once it's proven stable; API 36 (v20, the
+    # targetSdk) has no history on this project's CI yet.
     continue-on-error: true
+    strategy:
+      fail-fast: false  # one emulator's failure says nothing about the other's
+      matrix:
+        api-level: [33, 36]
     defaults:
       run:
         working-directory: android
@@ -264,7 +272,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           working-directory: android
-          api-level: 33
+          api-level: ${{ matrix.api-level }}
           target: google_apis
           arch: x86_64
           profile: pixel_5
@@ -275,7 +283,7 @@ jobs:
         uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: instrumented-test-report
+          name: instrumented-test-report-api${{ matrix.api-level }}
           path: android/app/build/reports/androidTests/connected/
           retention-days: 14
           if-no-files-found: ignore

@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -93,5 +94,52 @@ class IconCacheTest {
             }
 
             assertTrue("invalidate should have removed the disk file too", loaderCalled)
+        }
+
+    @Test
+    fun `after a restart yesterday's calendar icon is not served for today`() =
+        runTest {
+            newCache().getOrLoad("cal/cal.Main#0|day:5") { testDrawable() }
+
+            val nextDay = newCache()
+            nextDay.preloadFromDisk(listOf("cal/cal.Main#0|day:6"))
+
+            var loaderCalled = false
+            nextDay.getOrLoad("cal/cal.Main#0|day:6") {
+                loaderCalled = true
+                testDrawable()
+            }
+            assertTrue("today's icon must be drawn", loaderCalled)
+        }
+
+    @Test
+    fun `trimDisk deletes only the icons no app shows any more`() =
+        runTest {
+            val cache = newCache()
+            listOf("cal/cal.Main#0|day:5", "cal/cal.Main#0|day:6", "mail/mail.Main#0").forEach { key ->
+                cache.getOrLoad(key) { testDrawable() }
+            }
+            cache.trimDisk(listOf("cal/cal.Main#0|day:6", "mail/mail.Main#0"))
+
+            val restarted = newCache()
+            val loaded = mutableListOf<String>()
+            val keys = listOf("cal/cal.Main#0|day:5", "cal/cal.Main#0|day:6", "mail/mail.Main#0")
+            restarted.preloadFromDisk(keys)
+            keys.forEach { key -> restarted.getOrLoad(key) { testDrawable().also { loaded += key } } }
+            assertEquals(listOf("cal/cal.Main#0|day:5"), loaded)
+        }
+
+    @Test
+    fun `an updated app loses every variant of its icon`() =
+        runTest {
+            val cache = newCache()
+            cache.getOrLoad("cal/cal.Main#0|day:5") { testDrawable() }
+            cache.invalidatePackage("cal")
+
+            val restarted = newCache()
+            restarted.preloadFromDisk(listOf("cal/cal.Main#0|day:5"))
+            var loads = 0
+            listOf(cache, restarted).forEach { c -> c.getOrLoad("cal/cal.Main#0|day:5") { testDrawable().also { loads++ } } }
+            assertEquals(2, loads)
         }
 }

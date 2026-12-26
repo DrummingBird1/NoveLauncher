@@ -1,7 +1,13 @@
 package com.ailauncher.app.ui.screens
 
+import android.Manifest
 import android.app.Application
 import android.content.Context
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -18,11 +24,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
 import com.ailauncher.app.R
 import com.ailauncher.app.data.backup.BackupManager
 import com.ailauncher.app.data.backup.DriveClient
 import com.ailauncher.app.domain.models.BackupDestination
+import com.ailauncher.app.domain.models.BackupSchedule
 import com.ailauncher.app.domain.models.BackupSettings
 import com.ailauncher.app.domain.repository.ImportResult
 import io.mockk.coEvery
@@ -30,6 +38,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -68,8 +77,8 @@ class BackupSectionDriveRestoreTest {
         every { backupManager.listLocalBackups() } returns emptyList()
         coEvery { backupManager.listDriveBackups() } returns BackupManager.DriveResult.Success(listOf(driveFile))
         coEvery { backupManager.downloadDriveBackup(driveFile) } returns BackupManager.DriveResult.Success(envelope)
-        coEvery { backupManager.restoreFromJson(envelope, any()) } returns ImportResult.WRONG_PASSWORD
-        coEvery { backupManager.restoreFromJson(envelope, "right-password") } returns ImportResult.OK
+        coEvery { backupManager.restoreFromJson(envelope, any()) } returns BackupManager.RestoreResult(ImportResult.WRONG_PASSWORD)
+        coEvery { backupManager.restoreFromJson(envelope, "right-password") } returns BackupManager.RestoreResult(ImportResult.OK)
     }
 
     @Test
@@ -114,7 +123,7 @@ class BackupSectionDriveRestoreTest {
     @Test
     fun `plain Drive backup restores without a password prompt`() {
         coEvery { backupManager.downloadDriveBackup(driveFile) } returns BackupManager.DriveResult.Success("""{"appearance":{}}""")
-        coEvery { backupManager.restoreFromJson("""{"appearance":{}}""", "") } returns ImportResult.OK
+        coEvery { backupManager.restoreFromJson("""{"appearance":{}}""", "") } returns BackupManager.RestoreResult(ImportResult.OK)
 
         composeRule.setContent {
             BackupSection(BackupSettings(), backupManager, onUpdate = {})
@@ -135,7 +144,7 @@ class BackupSectionDriveRestoreTest {
     @Test
     fun `a restore that could not bring the locks says so`() {
         coEvery { backupManager.downloadDriveBackup(driveFile) } returns BackupManager.DriveResult.Success("{}")
-        coEvery { backupManager.restoreFromJson("{}", "") } returns ImportResult.OK_SET_LOCKS_AGAIN
+        coEvery { backupManager.restoreFromJson("{}", "") } returns BackupManager.RestoreResult(ImportResult.OK_SET_LOCKS_AGAIN)
         composeRule.setContent { BackupSection(BackupSettings(), backupManager, onUpdate = {}) }
 
         val show = ctx.getString(R.string.drive_restore_show)
@@ -145,6 +154,106 @@ class BackupSectionDriveRestoreTest {
         composeRule.onNodeWithText(driveFile.name).performClick()
         composeRule.waitForIdle()
         composeRule.onNode(hasText(ctx.getString(R.string.restore_set_locks_again)) and hasAnyAncestor(isDialog())).assertExists()
+    }
+
+    @Test
+    fun `a restore that brings a schedule asks to send notifications`() {
+        coEvery { backupManager.downloadDriveBackup(driveFile) } returns BackupManager.DriveResult.Success("{}")
+        coEvery { backupManager.restoreFromJson("{}", "") } returns BackupManager.RestoreResult(ImportResult.OK)
+        val asked = mutableListOf<Any?>()
+        val registry =
+            object : ActivityResultRegistry() {
+                override fun <I, O> onLaunch(
+                    requestCode: Int,
+                    contract: ActivityResultContract<I, O>,
+                    input: I,
+                    options: ActivityOptionsCompat?,
+                ) {
+                    asked += input
+                }
+            }
+        val owner =
+            object : ActivityResultRegistryOwner {
+                override val activityResultRegistry = registry
+            }
+        val scheduled = BackupSettings(schedule = BackupSchedule.DAILY, autoBackupEnabled = true)
+        composeRule.setContent {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
+                BackupSection(scheduled, backupManager, onUpdate = {})
+            }
+        }
+
+        val show = ctx.getString(R.string.drive_restore_show)
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(show))
+        composeRule.onNodeWithText(show).performClick()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(driveFile.name))
+        composeRule.onNodeWithText(driveFile.name).performClick()
+        composeRule.waitForIdle()
+        assertTrue("not before the result was read", asked.isEmpty())
+        composeRule.onNode(hasText(ctx.getString(R.string.action_ok)) and hasAnyAncestor(isDialog())).performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(listOf<Any?>(Manifest.permission.POST_NOTIFICATIONS), asked)
+    }
+
+    @Test
+    fun `a restore of a backup without the notes says so`() {
+        coEvery { backupManager.downloadDriveBackup(driveFile) } returns BackupManager.DriveResult.Success("{}")
+        coEvery { backupManager.restoreFromJson("{}", "") } returns BackupManager.RestoreResult(ImportResult.OK, notesLeftOut = true)
+        composeRule.setContent { BackupSection(BackupSettings(), backupManager, onUpdate = {}) }
+
+        val show = ctx.getString(R.string.drive_restore_show)
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(show))
+        composeRule.onNodeWithText(show).performClick()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(driveFile.name))
+        composeRule.onNodeWithText(driveFile.name).performClick()
+        composeRule.waitForIdle()
+        for (text in listOf(R.string.restore_success, R.string.restore_notes_left_out)) {
+            composeRule.onNode(hasText(ctx.getString(text), substring = true) and hasAnyAncestor(isDialog())).assertExists()
+        }
+    }
+
+    @Test
+    fun `a backup that left the notes out says so`() {
+        var result: BackupManager.BackupResult = BackupManager.BackupResult.Success("mine.json", notesLeftOut = true)
+        coEvery { backupManager.backup(BackupDestination.LOCAL, "") } answers { result }
+        composeRule.setContent { BackupSection(BackupSettings(), backupManager, onUpdate = {}) }
+
+        val leftOut = hasText(ctx.getString(R.string.backup_notes_left_out), substring = true)
+        val local = ctx.getString(BackupDestination.LOCAL.displayNameRes)
+        composeRule.onNodeWithText(local).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNode(leftOut and hasText("mine.json", substring = true)).assertExists()
+
+        result = BackupManager.BackupResult.Success("mine.json")
+        composeRule.onNodeWithText(local).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNode(leftOut).assertDoesNotExist()
+    }
+
+    @Test
+    fun `only a backup with a password waits for the Personal Zone's PIN`() {
+        coEvery { backupManager.backup(any(), any()) } returns BackupManager.BackupResult.Success("mine.json")
+        var waiting: (() -> Unit)? = null
+        composeRule.setContent { BackupSection(BackupSettings(), backupManager, beforeFullBackup = { waiting = it }, onUpdate = {}) }
+
+        val local = ctx.getString(BackupDestination.LOCAL.displayNameRes)
+        composeRule.onNodeWithText(local).performClick()
+        composeRule.waitForIdle()
+        coVerify(exactly = 1) { backupManager.backup(BackupDestination.LOCAL, "") }
+        assertNull(waiting)
+
+        val label = ctx.getString(R.string.backup_password_label)
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(label))
+        composeRule.onNode(hasSetTextAction() and hasText(label)).performTextInput("secret")
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(local))
+        composeRule.onNodeWithText(local).performClick()
+        composeRule.waitForIdle()
+        coVerify(exactly = 0) { backupManager.backup(any(), "secret") }
+
+        composeRule.runOnIdle { waiting!!() }
+        composeRule.waitForIdle()
+        coVerify(exactly = 1) { backupManager.backup(BackupDestination.LOCAL, "secret") }
     }
 
     @Test

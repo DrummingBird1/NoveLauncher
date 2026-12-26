@@ -431,8 +431,8 @@
     <string name="restore_set_locks_again">✓ تمت الاستعادة. رموز القفل غير موجودة في هذه النسخة. اضبط الأقفال من جديد في صفحة الأمان.</string>
     <string name="profile_toggle_failed">تعذّر تغيير الملف الشخصي — يجب تعيين NoveLauncher كتطبيق الشاشة الرئيسية الافتراضي</string>
     <string name="toast_app_not_found">تعذّر فتح التطبيق</string>
-    <string name="gesture_lock_setup_title">النقر المزدوج للقفل</string>
-    <string name="gesture_lock_setup_body">لإطفاء الشاشة، يستخدم NoveLauncher خدمة إمكانية وصول اختيارية من Android. تنفّذ الخدمة إجراءين فقط — إطفاء الشاشة وفتح لوحة الإشعارات — وذلك فقط عند قيامك بالإيماءة. لا يمكنها قراءة محتوى الشاشة أو رؤية ما تكتبه أو جمع أي بيانات. يمكنك إيقافها في أي وقت من إعدادات إمكانية الوصول.</string>
+    <string name="gesture_lock_setup_title">إطفاء الشاشة بإيماءة</string>
+    <string name="gesture_lock_setup_body">لإطفاء الشاشة، يستخدم NoveLauncher خدمة إمكانية وصول اختيارية من Android. تنفّذ الخدمة ثلاثة إجراءات فقط — إطفاء الشاشة وفتح لوحة الإشعارات وفتح الإعدادات السريعة — وذلك فقط عند قيامك بإيماءة اخترتها لذلك. لا يمكنها قراءة محتوى الشاشة أو رؤية ما تكتبه أو جمع أي بيانات. يمكنك إيقافها في أي وقت من إعدادات إمكانية الوصول.</string>
     <string name="gesture_lock_unsupported">يتطلب إطفاء الشاشة من المشغّل Android 9 أو أحدث.</string>
     <string name="gesture_lock_setup_open">فتح إعدادات إمكانية الوصول</string>
     <string name="gesture_helper_manage">الإدارة من إعدادات إمكانية الوصول</string>
@@ -440,7 +440,7 @@
     <string name="gesture_helper_status_off">مساعد إمكانية الوصول: متوقف</string>
     <string name="gesture_restricted_hint">إذا أظهر Android أن الإعداد مقيّد (شائع للتطبيقات المثبتة من خارج Google Play): افتح معلومات تطبيق NoveLauncher ← القائمة ⋮ ← السماح بالإعدادات المقيّدة، ثم حاول مجددًا.</string>
     <string name="a11y_service_label">إيماءات NoveLauncher</string>
-    <string name="a11y_service_description">يتيح لـ NoveLauncher إطفاء الشاشة عند النقر مرتين على الشاشة الرئيسية وفتح الإشعارات عند السحب للأسفل. ينفّذ هذين الإجراءين فقط ولا يمكنه قراءة محتوى الشاشة أو ما تكتبه.</string>
+    <string name="a11y_service_description">يتيح لـ NoveLauncher إطفاء الشاشة وفتح الإشعارات وفتح الإعدادات السريعة بإيماءات الشاشة الرئيسية التي تختارها. ينفّذ هذه الإجراءات الثلاثة فقط ولا يمكنه قراءة محتوى الشاشة أو ما تكتبه.</string>
     <string name="profile_work_app">تطبيق عمل</string>
     <string name="profile_private_app">في المساحة الخاصة</string>
     <string name="profile_clone_app">تطبيق مستنسخ</string>
@@ -456,9 +456,6 @@
     <string name="settings_gestures">الإيماءات</string>
     <string name="settings_sub_gestures">السحب لأعلى/لأسفل، النقر المزدوج للقفل</string>
     <string name="gestures_enabled">إيماءات الشاشة الرئيسية</string>
-    <string name="gesture_swipe_up">السحب لأعلى ← التطبيقات</string>
-    <string name="gesture_swipe_down">السحب لأسفل ← الإشعارات</string>
-    <string name="gesture_double_tap_lock">النقر المزدوج ← إطفاء الشاشة</string>
     <string name="settings_jewish_calendar">التقويم العبري</string>
     <string name="settings_sub_jewish_calendar">التاريخ العبري، الأعياد، أوقات السبت ووضع السبت</string>
     <string name="jc_section_display">على الشاشة الرئيسية</string>
@@ -522,7 +519,7 @@
     <string name="action_resize_widget">تغيير حجم الأداة</string>
     <string name="search_copy_result">نسخ النتيجة</string>
     <string name="search_copied">تم نسخ %1$s</string>
-    <string name="stats_permission_needed">تتطلب إحصاءات الاستخدام منح NoveLauncher إذن «الوصول إلى بيانات الاستخدام».</string>
+    <string name="stats_permission_needed">تتطلب إحصاءات الاستخدام والاقتراحات الأدق منح NoveLauncher إذن «الوصول إلى بيانات الاستخدام».</string>
     <string name="stats_grant">منح الإذن</string>
     <string name="stats_reset_learning">إعادة تعيين ما تعلمته الاقتراحات</string>
     <string name="stats_reset_learning_done">تمت إعادة تعيين الاقتراحات</string>

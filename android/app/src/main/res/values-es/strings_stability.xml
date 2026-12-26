@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nothing_opens_this">Ninguna aplicación de este teléfono puede abrir esto</string>
+    <string name="news_no_sources">No hay fuentes de noticias activadas. Se pueden elegir en Ajustes.</string>
+    <string name="section_weekend">Fin de semana</string>
+    <string name="weekend_description">Define los días en que se sugieren menos aplicaciones de trabajo y más entretenimiento y juegos. En modo automático, los días dependen de la región configurada en el teléfono.</string>
+    <string name="weekend_automatic">Automático</string>
+    <string name="weekend_friday_saturday">Viernes y sábado</string>
+    <string name="weekend_saturday_sunday">Sábado y domingo</string>
+    <string name="weekend_friday">Solo viernes</string>
+    <string name="weekend_sunday">Solo domingo</string>
+    <string name="hidden_apps_work_paused">Las apps de trabajo están en pausa. Las apps ocultas que solo están en el perfil de trabajo aparecerán aquí cuando vuelva a activarse.</string>
+    <string name="action_show_again">Mostrar de nuevo</string>
+</resources>

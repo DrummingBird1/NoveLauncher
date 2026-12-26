@@ -18,4 +18,7 @@
     <string name="labels_hide_home">Masquer les noms sur l’écran d’accueil</string>
     <string name="labels_hide_dock">Masquer les noms dans le dock</string>
     <string name="labels_hide_folders">Masquer les noms dans les dossiers</string>
+    <string name="action_remove_item">Supprimer %1$s</string>
+    <string name="action_previous_page">Déplacer vers la page précédente</string>
+    <string name="action_next_page">Déplacer vers la page suivante</string>
 </resources>

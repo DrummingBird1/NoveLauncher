@@ -8,19 +8,16 @@ import com.ailauncher.app.AppLocales
 import com.ailauncher.app.R
 import com.ailauncher.app.data.SettingsRepository
 import com.ailauncher.app.data.launcher.AppLauncher
-import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeItem
-import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
 import com.ailauncher.app.domain.home.addAndOpen
 import com.ailauncher.app.domain.home.delete
 import com.ailauncher.app.domain.home.nova.NovaPhone
 import com.ailauncher.app.domain.home.nova.NovaPlan
 import com.ailauncher.app.domain.home.remove
-import com.ailauncher.app.domain.home.shortcutIds
-import com.ailauncher.app.domain.home.shortcuts
 import com.ailauncher.app.domain.home.switchTo
 import com.ailauncher.app.domain.models.LauncherPage
+import com.ailauncher.app.domain.models.appStyle
 import com.ailauncher.app.domain.repository.InstalledAppsRepository
 import com.ailauncher.app.ui.home.HomeEditor
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -57,6 +54,8 @@ class NovaImporter
 
         suspend fun isLocked(): Boolean = settings.securityFlow.first().isLayoutLocked
 
+        private suspend fun style() = settings.appearanceFlow.first().appStyle(settings.appLooksFlow.first())
+
         suspend fun phone(): NovaPhone =
             withContext(Dispatchers.Default) {
                 val hidden = settings.hiddenAppsFlow.first()
@@ -68,7 +67,7 @@ class NovaImporter
                         ?.all
                         .orEmpty()
                 NovaPhone(
-                    apps = installedApps.getInstalledApps(settings.appearanceFlow.first().iconPackPackage),
+                    apps = installedApps.getInstalledApps(style()),
                     profiles = installedApps.getProfiles(),
                     hidden = hidden.hiddenPackages + hidden.privateFolderPackages,
                     widgets = AppWidgetManager.getInstance(context).installedProviders.mapTo(hashSetOf()) { it.provider.flattenToString() },
@@ -81,7 +80,9 @@ class NovaImporter
                                 .drop(1)
                                 .filterNot { it.isBuiltIn }
                                 .map { it.id },
-                    takenPages = ((pages.enabledPages + pages.customPages).map { it.id } + layouts.flatMap { it.pages.keys }).toSet(),
+                    takenPages =
+                        (pages.enabledPages + pages.customPages + pages.removedPages.map { it.page })
+                            .mapTo(layouts.flatMapTo(hashSetOf()) { it.pages.keys }) { it.id },
                     folderName = AppLocales.wrap(context).getString(R.string.folder_default_name),
                     ownPackage = context.packageName,
                     ownSerial = context.getSystemService(UserManager::class.java).getSerialNumberForUser(Process.myUserHandle()),
@@ -95,29 +96,28 @@ class NovaImporter
         suspend fun add(plan: NovaPlan): AddedLayout? =
             // Shortcuts and layout go together, so nothing stops this halfway.
             withContext(NonCancellable + Dispatchers.Default) {
-                val before = settings.homeLayoutsFlow.first() ?: return@withContext null
                 if (isLocked()) return@withContext null
-                val lost = pin(plan.layout, before.all)
-                val layout = lost.fold(plan.layout) { layout, item -> layout.remove(item.id) ?: layout }
                 val id = UUID.randomUUID().toString()
                 val baseName = AppLocales.wrap(context).getString(R.string.nova_layout_name)
                 var name = baseName
+                var previousId = HomeLayouts.MAIN
+                var lost = emptyList<HomeItem>()
                 val added =
                     try {
-                        editor.editAll { all ->
+                        editor.addMade(plan.layout) { all, missing ->
                             name = freeName(baseName, all)
-                            all.addAndOpen(id, name, layout)
+                            previousId = all.activeId
+                            lost =
+                                plan.layout.zones
+                                    .flatMap { plan.layout.items(it) }
+                                    .filter { it.content in missing }
+                            all.addAndOpen(id, name, lost.fold(plan.layout) { layout, item -> layout.remove(item.id) ?: layout })
                         }
                     } catch (e: IOException) {
                         Timber.w(e, "The imported layout could not be saved")
                         false
                     }
-                if (added) {
-                    AddedLayout(id, name, before.activeId, plan.newPages, lost.size)
-                } else {
-                    keepPinned(plan.layout, before.all)
-                    null
-                }
+                if (added) AddedLayout(id, name, previousId, plan.newPages, lost.size) else null
             }
 
         /**
@@ -155,27 +155,6 @@ class NovaImporter
                     customPages = pages.customPages.filterNot { it.id in unused },
                 ),
             )
-        }
-
-        /** Asks the system to keep the shortcuts of [new] too, and returns the ones it doesn't have. */
-        private fun pin(
-            new: HomeLayout,
-            others: List<HomeLayout>,
-        ): List<HomeItem> {
-            keepPinned(new, others + new)
-            return new.zones.flatMap { new.items(it) }.filter { item ->
-                val shortcut = item.content as? HomeContent.Shortcut
-                shortcut != null &&
-                    appLauncher.homeShortcut(shortcut.packageName, shortcut.shortcutId, shortcut.userSerial, pinnedOnly = true) == null
-            }
-        }
-
-        /** For every app with a shortcut in [new]: its shortcuts in all of [layouts], since each call replaces the whole list. */
-        private fun keepPinned(
-            new: HomeLayout,
-            layouts: List<HomeLayout>,
-        ) = new.shortcuts().map { it.packageName to it.userSerial }.distinct().forEach { (packageName, serial) ->
-            appLauncher.keepPinned(packageName, serial, layouts.flatMap { it.shortcutIds(packageName, serial) }.distinct())
         }
 
         private fun freeName(

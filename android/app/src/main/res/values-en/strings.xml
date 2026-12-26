@@ -431,8 +431,8 @@
     <string name="restore_set_locks_again">✓ Restored. The lock codes aren\'t in this backup. Set your locks again in Security.</string>
     <string name="profile_toggle_failed">Couldn\'t change that profile — NoveLauncher needs to be your default home app</string>
     <string name="toast_app_not_found">Couldn\'t open the app</string>
-    <string name="gesture_lock_setup_title">Double tap to lock</string>
-    <string name="gesture_lock_setup_body">To turn the screen off, NoveLauncher uses an optional Android accessibility service. It performs only two actions — screen off and opening the notification shade — and only when you make the gesture. It cannot read what\'s on your screen, see what you type, or collect any data. You can turn it off any time in Accessibility settings.</string>
+    <string name="gesture_lock_setup_title">Turning the screen off with a gesture</string>
+    <string name="gesture_lock_setup_body">To turn the screen off, NoveLauncher uses an optional Android accessibility service. It performs only three actions — screen off, opening the notification shade and opening quick settings — and only when you make a gesture you set to do that. It cannot read what\'s on your screen, see what you type, or collect any data. You can turn it off any time in Accessibility settings.</string>
     <string name="gesture_lock_unsupported">Turning the screen off from the launcher needs Android 9 or later.</string>
     <string name="gesture_lock_setup_open">Open accessibility settings</string>
     <string name="gesture_helper_manage">Manage in accessibility settings</string>
@@ -440,7 +440,7 @@
     <string name="gesture_helper_status_off">Accessibility helper: off</string>
     <string name="gesture_restricted_hint">If Android says the setting is restricted (common for apps installed outside Google Play): open App info for NoveLauncher → ⋮ menu → Allow restricted settings, then try again.</string>
     <string name="a11y_service_label">NoveLauncher gestures</string>
-    <string name="a11y_service_description">Lets NoveLauncher turn the screen off when you double-tap the home screen, and open notifications when you swipe down. It performs only these two actions and cannot read screen content or what you type.</string>
+    <string name="a11y_service_description">Lets NoveLauncher turn the screen off, open notifications and open quick settings with the home screen gestures you choose. It performs only these three actions and cannot read screen content or what you type.</string>
     <string name="profile_work_app">Work app</string>
     <string name="profile_private_app">In Private Space</string>
     <string name="profile_clone_app">Cloned app</string>
@@ -456,9 +456,6 @@
     <string name="settings_gestures">Gestures</string>
     <string name="settings_sub_gestures">Swipe up/down, double tap to lock</string>
     <string name="gestures_enabled">Home screen gestures</string>
-    <string name="gesture_swipe_up">Swipe up → apps</string>
-    <string name="gesture_swipe_down">Swipe down → notifications</string>
-    <string name="gesture_double_tap_lock">Double tap → screen off</string>
     <string name="settings_jewish_calendar">Jewish calendar</string>
     <string name="settings_sub_jewish_calendar">Hebrew date, holidays, Shabbat times &amp; Shabbat mode</string>
     <string name="jc_section_display">On the home screen</string>
@@ -522,7 +519,7 @@
     <string name="action_resize_widget">Resize widget</string>
     <string name="search_copy_result">Copy result</string>
     <string name="search_copied">Copied %1$s</string>
-    <string name="stats_permission_needed">Usage statistics need the “Usage access” permission for NoveLauncher.</string>
+    <string name="stats_permission_needed">Usage statistics and better suggestions need the “Usage access” permission for NoveLauncher.</string>
     <string name="stats_grant">Grant access</string>
     <string name="stats_reset_learning">Reset what suggestions have learned</string>
     <string name="stats_reset_learning_done">Suggestions reset</string>

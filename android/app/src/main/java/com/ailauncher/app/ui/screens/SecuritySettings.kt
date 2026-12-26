@@ -1,5 +1,6 @@
 package com.ailauncher.app.ui.screens
 
+import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -68,6 +69,7 @@ import com.ailauncher.app.security.AppLockManager
 import com.ailauncher.app.security.AppLockManager.Companion.asCode
 import com.ailauncher.app.security.RootDetection
 import com.ailauncher.app.ui.lock.CredentialPrompter
+import com.ailauncher.app.ui.lock.NoPhoneLockWarning
 import kotlinx.coroutines.launch
 
 /** A code being chosen in one of the dialogs below. */
@@ -217,7 +219,7 @@ fun SecuritySection(
         item { SectionLabel(stringResource(R.string.section_screen_lock)) }
         item {
             SwitchSetting(stringResource(R.string.security_layout_lock), security.isLayoutLocked) {
-                scope.launch { locks.setLayoutLocked(it) }
+                scope.launch { if (!locks.setLayoutLocked(it)) context.sayLocksUnreadable() }
             }
         }
 
@@ -253,20 +255,10 @@ fun SecuritySection(
     }
 
     withoutPhoneLock?.let { code ->
-        AlertDialog(
-            onDismissRequest = { withoutPhoneLock = null },
-            title = { Text(stringResource(R.string.lock_no_phone_lock_title)) },
-            text = { Text(stringResource(R.string.lock_no_phone_lock_message)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    newCode = code
-                    withoutPhoneLock = null
-                }) { Text(stringResource(R.string.action_continue)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { withoutPhoneLock = null }) { Text(stringResource(R.string.action_cancel)) }
-            },
-        )
+        NoPhoneLockWarning(onDismiss = { withoutPhoneLock = null }) {
+            newCode = code
+            withoutPhoneLock = null
+        }
     }
 
     newCode?.let { code ->
@@ -278,6 +270,8 @@ fun SecuritySection(
         }
     }
 }
+
+private fun Context.sayLocksUnreadable() = Toast.makeText(this, R.string.locks_unreadable_now, Toast.LENGTH_LONG).show()
 
 /** No pattern: the lock screen takes a typed code. One entry stands for both biometrics. */
 private val LAUNCHER_LOCK_METHODS = listOf(LockMethod.NONE, LockMethod.PIN, LockMethod.PASSWORD, LockMethod.FINGERPRINT)
@@ -327,9 +321,9 @@ fun AppLockListSection(
         locked: Boolean,
     ) {
         if (locked) {
-            prompter.beforeChange(LockScope.APPS) { locks.setAppLocked(pkg, false) }
+            prompter.beforeChange(LockScope.APPS) { if (!locks.setAppLocked(pkg, false)) context.sayLocksUnreadable() }
         } else {
-            scope.launch { locks.setAppLocked(pkg, true) }
+            scope.launch { if (!locks.setAppLocked(pkg, true)) context.sayLocksUnreadable() }
         }
     }
     val apps =

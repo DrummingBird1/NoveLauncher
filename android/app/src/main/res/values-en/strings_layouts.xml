@@ -18,4 +18,7 @@
     <string name="labels_hide_home">Hide names on the home screen</string>
     <string name="labels_hide_dock">Hide names in the dock</string>
     <string name="labels_hide_folders">Hide names inside folders</string>
+    <string name="action_remove_item">Remove %1$s</string>
+    <string name="action_previous_page">Move to the previous page</string>
+    <string name="action_next_page">Move to the next page</string>
 </resources>
