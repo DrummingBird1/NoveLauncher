@@ -63,10 +63,12 @@ import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.domain.models.SmartControlSettings
 import com.ailauncher.app.domain.models.SmartFolder
+import com.ailauncher.app.domain.models.gridPage
 import com.ailauncher.app.domain.search.SearchMatcher
 import com.ailauncher.app.domain.usecases.GetRankedAppsUseCase
 import com.ailauncher.app.security.AppLockManager
 import com.ailauncher.app.ui.home.HomeEditor
+import com.ailauncher.app.ui.widgets.WidgetTarget
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -644,8 +646,7 @@ class LauncherViewModel
         ) = editHome(onRefused = { _toastRes.emit(com.ailauncher.app.R.string.grid_size_refused) }) { it.regrid(columns, rows) }
 
         /** The grid page on screen, or Home when a list page is. */
-        private fun gridPageId(): String =
-            currentPage.value.takeIf { it.id == LauncherPage.HOME.id || !it.isBuiltIn }?.id ?: LauncherPage.HOME.id
+        private fun gridPageId(): String = pagesSettings.value.gridPage(currentPage.value.id)
 
         /** Every profile serial on this device, paused profiles included (see AppRef.resolve). */
         fun profileSerials(): Set<Long> {
@@ -656,32 +657,31 @@ class LauncherViewModel
             }
         }
 
-        /** The unavailable widget the next added one takes the place of. */
-        var widgetToReplace: Long? = null
-
         fun addWidget(
             widgetId: Int,
             spanX: Int,
             spanY: Int,
             provider: String,
+            target: WidgetTarget,
         ) {
-            val pageId = gridPageId()
             val content = HomeContent.Widget(widgetId, provider)
-            val replaced = widgetToReplace
-            widgetToReplace = null
-            editHome(
-                onRefused = {
-                    home.releaseWidget(widgetId)
-                    _toastRes.emit(com.ailauncher.app.R.string.home_no_room)
-                },
-            ) { layout ->
-                if (replaced != null && layout.find(replaced)?.second?.content is HomeContent.Widget) {
-                    // Takes over the unavailable one's place and size.
-                    layout.replaceContent(replaced, content)
-                } else {
-                    // The size the list showed, else whatever smaller size still fits.
-                    sizesUpTo(spanX.coerceIn(1, layout.columns), spanY.coerceIn(1, layout.rows))
-                        .firstNotNullOfOrNull { (w, h) -> layout.add(pageId, content, w, h) }
+            viewModelScope.launch {
+                // From the store: when the process died meanwhile, this runs before pagesSettings has loaded.
+                val pageId = settingsRepo.pagesFlow.first().gridPage(target.pageId)
+                editHome(
+                    onRefused = {
+                        home.releaseWidget(widgetId)
+                        _toastRes.emit(com.ailauncher.app.R.string.home_no_room)
+                    },
+                ) { layout ->
+                    if (target.replaces != null && layout.find(target.replaces)?.second?.content is HomeContent.Widget) {
+                        // Takes over the unavailable one's place and size.
+                        layout.replaceContent(target.replaces, content)
+                    } else {
+                        // The size the list showed, else whatever smaller size still fits.
+                        sizesUpTo(spanX.coerceIn(1, layout.columns), spanY.coerceIn(1, layout.rows))
+                            .firstNotNullOfOrNull { (w, h) -> layout.add(pageId, content, w, h) }
+                    }
                 }
             }
         }

@@ -91,6 +91,9 @@ fun isSquarelyOnCell(
 
 private const val SQUARE_DROP = 0.25f
 
+/** Whether [pageId] has the search block, and with it a button for the home menu. */
+fun HomeLayout.hasSearchBlock(pageId: String): Boolean = items(pageId).any { (it.content as? HomeContent.Block)?.block == HomeBlock.SEARCH }
+
 /** The other single-cell icon at [x], [y] that [id] could be dropped into. */
 fun HomeLayout.folderTarget(
     id: Long,

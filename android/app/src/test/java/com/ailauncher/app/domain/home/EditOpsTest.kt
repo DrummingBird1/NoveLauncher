@@ -152,6 +152,12 @@ class EditOpsTest {
         assertEquals(true, sizes.indexOf(4 to 1) < sizes.indexOf(1 to 2))
     }
 
+    @Test fun `a search block on another page is no way to this page's menu`() {
+        val layout = two.add("custom_1", HomeContent.Block(HomeBlock.SEARCH), 5, 1)!!
+        assertEquals(true, layout.hasSearchBlock("custom_1"))
+        assertEquals(false, layout.hasSearchBlock("home"))
+    }
+
     @Test fun `missing blocks are the ones on no page`() {
         val layout = two.add("custom_1", HomeContent.Block(HomeBlock.SEARCH), 5, 1)!!
         assertEquals(listOf(HomeBlock.CLOCK, HomeBlock.SUGGESTIONS), layout.missingBlocks())

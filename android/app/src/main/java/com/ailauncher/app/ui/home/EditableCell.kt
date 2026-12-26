@@ -145,17 +145,21 @@ fun EditableCell(
                 },
         )
         val remove = stringResource(R.string.action_remove)
+        // v20: the circle is small so the item stays in view, with room around it to hit it.
         Box(
             Modifier
                 .align(Alignment.TopStart)
-                .size(26.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.errorContainer)
+                .size(48.dp)
+                .clip(RoundedCornerShape(13.dp))
                 .clickable(onClick = onRemove)
                 .semantics { contentDescription = remove },
-            contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.Close, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onErrorContainer)
+            Box(
+                Modifier.size(26.dp).clip(CircleShape).background(MaterialTheme.colorScheme.errorContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.Close, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onErrorContainer)
+            }
         }
         if (resizable) {
             val resize = stringResource(R.string.action_resize)

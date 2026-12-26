@@ -52,13 +52,13 @@ import com.ailauncher.app.domain.models.ScreenType
 import com.ailauncher.app.domain.models.WallpaperMode
 import com.ailauncher.app.ui.gestures.GestureActions
 import com.ailauncher.app.ui.gestures.LockScreenAccessibilityService
+import com.ailauncher.app.ui.home.DraggedItem
+import com.ailauncher.app.ui.home.rememberHomeDrag
 import com.ailauncher.app.ui.screens.AppsScreen
 import com.ailauncher.app.ui.screens.GlobalSearchScreen
 import com.ailauncher.app.ui.screens.HomeScreen
 import com.ailauncher.app.ui.screens.NewsScreen
 import com.ailauncher.app.ui.screens.PersonalZoneScreen
-import com.ailauncher.app.ui.home.DraggedItem
-import com.ailauncher.app.ui.home.rememberHomeDrag
 import com.ailauncher.app.ui.theme.launcherFontFamily
 import com.ailauncher.app.ui.wallpaper.WallpaperLayer
 import kotlinx.coroutines.launch
@@ -155,9 +155,9 @@ fun LauncherRoot(
         }
     }
 
-    LaunchedEffect(pagerState.currentPage) {
-        if (pagerState.currentPage < enabledPages.size) viewModel.navigateToPage(enabledPages[pagerState.currentPage])
-    }
+    // v20: by page, not by number: when a page is deleted, another one takes its number.
+    val currentPage = enabledPages.getOrNull(pagerState.currentPage)
+    LaunchedEffect(currentPage) { currentPage?.let(viewModel::navigateToPage) }
     LaunchedEffect(showNavBar) {
         if (showNavBar) {
             kotlinx.coroutines.delay(3000)
@@ -166,7 +166,7 @@ fun LauncherRoot(
     }
 
     val gestures = smartControl.gesturesEnabled
-    val currentPageId = enabledPages.getOrNull(pagerState.currentPage)?.id ?: "home"
+    val currentPageId = currentPage?.id ?: "home"
 
     Box(Modifier.fillMaxSize().background(if (showSystemWallpaper) Color.Transparent else MaterialTheme.colorScheme.background)) {
         WallpaperLayer(appearance.wallpaper, pageId = currentPageId, dimmed = currentPageId in LIST_PAGE_IDS)

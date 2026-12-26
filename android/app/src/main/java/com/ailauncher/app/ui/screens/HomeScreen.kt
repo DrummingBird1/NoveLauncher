@@ -89,6 +89,7 @@ import com.ailauncher.app.domain.home.Landing
 import com.ailauncher.app.domain.home.appsOnHome
 import com.ailauncher.app.domain.home.folderTarget
 import com.ailauncher.app.domain.home.freeSpot
+import com.ailauncher.app.domain.home.hasSearchBlock
 import com.ailauncher.app.domain.home.landing
 import com.ailauncher.app.domain.home.missingBlocks
 import com.ailauncher.app.domain.models.IconShape
@@ -117,6 +118,7 @@ import com.ailauncher.app.ui.home.ShortcutTile
 import com.ailauncher.app.ui.home.TakeDrops
 import com.ailauncher.app.ui.home.drawn
 import com.ailauncher.app.ui.home.homeIconSize
+import com.ailauncher.app.ui.home.menuForScreenReader
 import com.ailauncher.app.ui.home.scaleDownToFit
 import com.ailauncher.app.ui.home.unlabelled
 import com.ailauncher.app.ui.launchApp
@@ -124,6 +126,7 @@ import com.ailauncher.app.ui.location.DefaultCityNote
 import com.ailauncher.app.ui.location.rememberLocationPermission
 import com.ailauncher.app.ui.theme.launcherFontFamily
 import com.ailauncher.app.ui.widgets.WidgetPickerDialog
+import com.ailauncher.app.ui.widgets.WidgetTarget
 
 /** Status bar, dock and navigation bar, to work out how many rows fit. */
 private const val RESERVED_HEIGHT_DP = 200
@@ -172,6 +175,8 @@ fun HomeScreen(
     var sizingGrid by remember { mutableStateOf(false) }
     var choosingLayout by remember { mutableStateOf(false) }
     var pickingWidget by rememberSaveable { mutableStateOf(false) }
+    // The unavailable widget the picked one takes the place of.
+    var widgetToReplace by rememberSaveable { mutableStateOf<Long?>(null) }
     val editRequested by viewModel.homeEditing.collectAsState()
     val canUndo by viewModel.canUndoHomeEdit.collectAsState()
     val editing = editRequested && !security.isLayoutLocked
@@ -313,7 +318,7 @@ fun HomeScreen(
                         content.provider,
                         onUnavailable = {
                             if (!security.isLayoutLocked) {
-                                viewModel.widgetToReplace = item.id
+                                widgetToReplace = item.id
                                 pickingWidget = true
                             }
                         },
@@ -509,6 +514,9 @@ fun HomeScreen(
     val latestOnDoubleTap = rememberUpdatedState(onDoubleTap)
     val gridScroll = rememberScrollState()
     val latestEditing = rememberUpdatedState(editing)
+    val menuLabel = stringResource(R.string.home_menu_title)
+    val needsMenuButton = !editing && layout?.hasSearchBlock(pageId) == false
+    val hasEmptyCell = layout?.freeSpot(pageId) != null
     Column(
         Modifier
             .fillMaxSize()
@@ -551,7 +559,7 @@ fun HomeScreen(
                     onDoubleTap = { if (!latestEditing.value) latestOnDoubleTap.value?.invoke() },
                     onLongPress = { if (!latestEditing.value) showMenu = true },
                 )
-            },
+            }.then(if (needsMenuButton && hasEmptyCell) Modifier.menuForScreenReader(menuLabel) { showMenu = true } else Modifier),
     ) {
         // v10: opt-in update check found a newer release.
         update?.let { info ->
@@ -567,9 +575,9 @@ fun HomeScreen(
 
         val current = layout
         // With no search block and no empty cell to long-press, nothing else opens the menu.
-        if (!editing && current != null && !current.hasSearchBlock() && current.freeSpot(pageId) == null) {
+        if (needsMenuButton && !hasEmptyCell) {
             IconButton(onClick = { showMenu = true }, modifier = Modifier.align(Alignment.End)) {
-                Icon(Icons.Rounded.MoreVert, stringResource(R.string.home_menu_title))
+                Icon(Icons.Rounded.MoreVert, menuLabel)
             }
         }
         if (editing && current != null) {
@@ -580,7 +588,7 @@ fun HomeScreen(
                 onAddApps = { addingApps = true },
                 onSuggestFolders = { suggestingFolders = true },
                 onAddWidget = {
-                    viewModel.widgetToReplace = null
+                    widgetToReplace = null
                     pickingWidget = true
                 },
                 onAddBlock = { viewModel.addBlock(it, pageId) },
@@ -658,7 +666,7 @@ fun HomeScreen(
                 onDismiss = { pickingWidget = false },
                 onPick = {
                     pickingWidget = false
-                    context.findLauncherActivity()?.addWidget(it)
+                    context.findLauncherActivity()?.addWidget(it, WidgetTarget(pageId, widgetToReplace))
                 },
             )
         }
@@ -717,7 +725,7 @@ fun HomeScreen(
             onEdit = { viewModel.setHomeEditing(true) },
             onAddApps = { addingApps = true },
             onAddWidget = {
-                viewModel.widgetToReplace = null
+                widgetToReplace = null
                 pickingWidget = true
             },
             onLayouts = { choosingLayout = true },
@@ -759,9 +767,6 @@ fun HomeScreen(
         )
     }
 }
-
-private fun HomeLayout.hasSearchBlock(): Boolean =
-    pages.values.any { items -> items.any { (it.content as? HomeContent.Block)?.block == HomeBlock.SEARCH } }
 
 /** v11: what a long press on empty space offers. */
 @Composable
