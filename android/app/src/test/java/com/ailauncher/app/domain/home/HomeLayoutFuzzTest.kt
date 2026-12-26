@@ -158,6 +158,45 @@ class HomeLayoutFuzzTest {
         }
     }
 
+    @Test fun `undo goes back through random edits one by one`() {
+        repeat(200) { seed ->
+            val random = Random(seed)
+            var layout = HomeLayout()
+            var steps = UndoSteps()
+            // The layouts to go back to, kept separately from the code under test.
+            var expected = emptyList<HomeLayout>()
+
+            repeat(150) { n ->
+                val trace = "seed $seed step $n"
+                val item = layout.all().randomOrNull(random)
+                val x = random.nextInt(layout.columns)
+                val y = random.nextInt(layout.rows)
+                if (random.nextInt(4) == 0) {
+                    val back = steps.back(layout)
+                    assertEquals(trace, expected.lastOrNull()?.copy(nextId = layout.nextId), back?.first)
+                    if (back != null) {
+                        layout = back.first
+                        steps = back.second
+                        expected = expected.dropLast(1)
+                    }
+                } else {
+                    val next =
+                        when (random.nextInt(5)) {
+                            0, 1 -> layout.add(zones.random(random), content(random, n))
+                            2 -> item?.let { layout.remove(it.id) }
+                            3 -> item?.let { layout.drop(it.id, zones.random(random), x, y, random.nextBoolean(), "New") }
+                            else -> item?.let { layout.resize(it.id, x, y) }
+                        } ?: return@repeat
+                    if (next.copy(nextId = layout.nextId) != layout) expected = (expected + layout).takeLast(UndoSteps.MAX_STEPS)
+                    steps = steps.after(layout, next)
+                    layout = next
+                }
+                assertEquals(trace, expected.size, steps.layouts.size)
+                assertSound(layout, trace)
+            }
+        }
+    }
+
     @Test fun `any stored layout is made sound`() {
         repeat(2_000) { seed ->
             val random = Random(seed)

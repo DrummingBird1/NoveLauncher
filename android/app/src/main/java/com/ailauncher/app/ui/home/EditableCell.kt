@@ -91,7 +91,8 @@ fun EditableCell(
     rows: Int,
     onDrop: () -> Unit,
     onRemove: () -> Unit,
-    onResize: (spanX: Int, spanY: Int) -> Unit,
+    // The gesture is the same for every size on the way of one drag.
+    onResize: (spanX: Int, spanY: Int, gesture: Any?) -> Unit,
     label: String,
     onNudge: (dx: Int, dy: Int) -> Unit,
     folderTarget: Boolean = false,
@@ -146,7 +147,7 @@ fun EditableCell(
             content = content,
         )
         if (!editing) return@Box
-        val actions = editActions(item, resizable, rtl, onRemove, onNudge, onResize)
+        val actions = editActions(item, resizable, rtl, onRemove, onNudge) { spanX, spanY -> onResize(spanX, spanY, null) }
         Box(
             Modifier
                 .matchParentSize()
@@ -200,6 +201,7 @@ fun EditableCell(
                         var cellWidth = 1f
                         var cellHeight = 1f
                         var asked = 1 to 1
+                        var gesture = Any()
                         detectDragGestures(
                             onDragStart = {
                                 total = Offset.Zero
@@ -208,6 +210,7 @@ fun EditableCell(
                                 cellWidth = size.width / startX.toFloat()
                                 cellHeight = size.height / startY.toFloat()
                                 asked = startX to startY
+                                gesture = Any()
                             },
                             onDrag = { change, amount ->
                                 change.consume()
@@ -218,7 +221,7 @@ fun EditableCell(
                                         spanAfterDrag(startY, total.y, cellHeight, rows)
                                 if (next != asked) {
                                     asked = next
-                                    latestResize(next.first, next.second)
+                                    latestResize(next.first, next.second, gesture)
                                 }
                             },
                         )

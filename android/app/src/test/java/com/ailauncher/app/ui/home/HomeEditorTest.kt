@@ -151,6 +151,87 @@ class HomeEditorTest {
             )
         }
 
+    @Test fun `what an undo step has is given back when the editing ends`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            editor.recordUndo(true)
+            editor.edit { it.remove(1)?.remove(2) }
+            assertEquals(emptyList<Int>(), released)
+            verify(exactly = 0) { launcher.keepPinned(any(), any(), any()) }
+            assertTrue(editor.canUndo.value)
+
+            editor.recordUndo(false)
+            assertEquals(listOf(5), released)
+            verify { launcher.keepPinned("chrome", 0, emptyList()) }
+            assertFalse(editor.canUndo.value)
+        }
+
+    @Test fun `undo brings a removed widget back with its id`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            editor.recordUndo(true)
+            editor.edit { it.remove(1) }
+            editor.undo()
+            assertEquals(grid, repo.homeLayoutFlow.first())
+            editor.recordUndo(false)
+            assertEquals(emptyList<Int>(), released)
+        }
+
+    @Test fun `undoing an add gives the new widget's id back`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            editor.recordUndo(true)
+            editor.edit { it.add("home", HomeContent.Widget(6)) }
+            editor.undo()
+            assertEquals(listOf(6), released)
+            assertFalse(editor.canUndo.value)
+        }
+
+    @Test fun `without an editing session there is nothing to undo`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            editor.edit { it.remove(3) }
+            assertFalse(editor.canUndo.value)
+            editor.undo()
+            assertEquals(2, repo.homeLayoutFlow.first()!!.items("home").size)
+        }
+
+    @Test fun `undo doesn't cross into another layout`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            editor.recordUndo(true)
+            editor.edit { it.remove(1) }
+            editor.editAll { it.saveCopy("w", "Work") }
+            assertTrue(editor.canUndo.value)
+            editor.editAll { it.switchTo("w") }
+            assertFalse(editor.canUndo.value)
+            assertEquals(listOf(5), released)
+        }
+
+    @Test fun `undo leaves alone a layout that was restored meanwhile`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            editor.recordUndo(true)
+            editor.edit { it.remove(1) }
+            repo.saveHomeLayout(HomeLayout())
+            editor.undo()
+            assertEquals(HomeLayout(), repo.homeLayoutFlow.first())
+            assertFalse(editor.canUndo.value)
+            assertEquals(listOf(5), released)
+        }
+
+    @Test fun `undo doesn't bring back an app that was uninstalled`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            editor.recordUndo(true)
+            editor.edit { it.remove(3) }
+            editor.edit { it.remove(1) }
+            editor.forgetApp("a", 0)
+            editor.undo()
+            assertEquals(listOf(1L, 2L), repo.homeLayoutFlow.first()!!.items("home").map { it.id })
+            assertFalse(editor.canUndo.value)
+        }
+
     @Test fun `ids that nothing uses are reclaimed at start`() =
         runBlocking {
             repo.saveHomeLayout(grid)

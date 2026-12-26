@@ -490,9 +490,17 @@ class LauncherViewModel
         /** One edit at a time, each on the freshly stored grid. [change] returns null to refuse. */
         private fun editHome(
             onRefused: suspend () -> Unit = { _toastRes.emit(com.ailauncher.app.R.string.home_no_room) },
+            gesture: Any? = null,
             change: (HomeLayout) -> HomeLayout?,
         ) {
-            viewModelScope.launch { if (!home.edit(change)) onRefused() }
+            viewModelScope.launch { if (!home.edit(gesture, change)) onRefused() }
+        }
+
+        /** v20: whether there is an edit of this editing session to take back. */
+        val canUndoHomeEdit: StateFlow<Boolean> = home.canUndo
+
+        fun undoHomeEdit() {
+            viewModelScope.launch { home.undo() }
         }
 
         private val _homeEditing = MutableStateFlow(false)
@@ -501,7 +509,9 @@ class LauncherViewModel
         val homeEditing: StateFlow<Boolean> = _homeEditing.asStateFlow()
 
         fun setHomeEditing(editing: Boolean) {
+            if (_homeEditing.value == editing) return
             _homeEditing.value = editing
+            viewModelScope.launch { home.recordUndo(editing) }
         }
 
         fun dropHomeItem(
@@ -564,7 +574,8 @@ class LauncherViewModel
             id: Long,
             spanX: Int,
             spanY: Int,
-        ) = editHome(onRefused = {}) { it.resize(id, spanX, spanY) }
+            gesture: Any?,
+        ) = editHome(onRefused = {}, gesture = gesture) { it.resize(id, spanX, spanY) }
 
         fun addBlock(
             block: HomeBlock,

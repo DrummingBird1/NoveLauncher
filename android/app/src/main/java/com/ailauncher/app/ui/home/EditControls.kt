@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.AlertDialog
@@ -40,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ailauncher.app.R
 import com.ailauncher.app.domain.home.AppRef
@@ -56,6 +58,8 @@ import com.ailauncher.app.ui.LocalIconCache
 @Composable
 fun EditBar(
     missingBlocks: List<HomeBlock>,
+    canUndo: Boolean,
+    onUndo: () -> Unit,
     onAddApps: () -> Unit,
     onSuggestFolders: () -> Unit,
     onAddWidget: () -> Unit,
@@ -94,8 +98,13 @@ fun EditBar(
                 missingBlocks.forEach { block -> Entry(block.label) { onAddBlock(block) } }
             }
         }
-        TextButton(onClick = onGridSize) { Text(stringResource(R.string.grid_size)) }
+        TextButton(onClick = onGridSize, modifier = Modifier.weight(1f, fill = false)) {
+            Text(stringResource(R.string.grid_size), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
         Spacer(Modifier.weight(1f))
+        IconButton(onClick = onUndo, enabled = canUndo) {
+            Icon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.edit_undo))
+        }
         Button(onClick = onDone) { Text(stringResource(R.string.edit_done)) }
     }
 }

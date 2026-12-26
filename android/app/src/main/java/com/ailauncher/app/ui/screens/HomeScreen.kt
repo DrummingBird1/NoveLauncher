@@ -173,6 +173,7 @@ fun HomeScreen(
     var sizingGrid by remember { mutableStateOf(false) }
     var pickingWidget by rememberSaveable { mutableStateOf(false) }
     val editRequested by viewModel.homeEditing.collectAsState()
+    val canUndo by viewModel.canUndoHomeEdit.collectAsState()
     val editing = editRequested && !security.isLayoutLocked
     val drag = remember { HomeDrag() }
     // Set by a widget that took the current gesture to scroll its own list.
@@ -495,7 +496,7 @@ fun HomeScreen(
             rows = current.rows,
             onDrop = { drop(item.id) },
             onRemove = { viewModel.removeHomeItem(item.id) },
-            onResize = { spanX, spanY -> viewModel.resizeHomeItem(item.id, spanX, spanY) },
+            onResize = { spanX, spanY, gesture -> viewModel.resizeHomeItem(item.id, spanX, spanY, gesture) },
             label = if (editing) labelOf(item) else "",
             onNudge = { dx, dy -> viewModel.nudgeHomeItem(item.id, dx, dy) },
             folderTarget = folderTargetId == item.id,
@@ -577,6 +578,8 @@ fun HomeScreen(
         if (editing && current != null) {
             EditBar(
                 missingBlocks = current.missingBlocks(),
+                canUndo = canUndo,
+                onUndo = viewModel::undoHomeEdit,
                 onAddApps = { addingApps = true },
                 onSuggestFolders = { suggestingFolders = true },
                 onAddWidget = {
