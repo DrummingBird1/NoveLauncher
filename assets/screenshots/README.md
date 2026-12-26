@@ -1,11 +1,14 @@
 # Screenshots
 
+> These show version 10, under the old name NoveLauncher. New ones are needed for
+> 20.0.
+
 Captured on 2026-10-17 from a real emulator run (AVD `Medium_Phone_API_36.1`,
 Android 16, 1080×2400) of a v10 debug build of `main`, English UI. They're not
 mockups. A debug build looks identical to the release: same app ID, label and
 UI. The emulator had a test work profile and a Private Space so the Apps page
 shows both, and Play Store plus a few system utilities were hidden in
-NoveLauncher's own Hidden apps so no store or developer tool shows up (Samsung
+the launcher's own Hidden apps so no store or developer tool shows up (Samsung
 and Huawei reject screenshots that show another store).
 
 | File | Shows |

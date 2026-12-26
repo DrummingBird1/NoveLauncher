@@ -16,12 +16,12 @@ and Arabic-speaking markets. Publishing is free and self-service.
 ## Account (owner's action)
 
 1. Sign up for the free [Uptodown Developers Console](https://en.uptodown.com/developers-console).
-2. If Uptodown already lists NoveLauncher (it sometimes adds apps itself),
+2. If Uptodown already lists the app, under this name or the old one, NoveLauncher (it sometimes adds apps itself),
    **claim authorship** of that listing instead of adding a new one.
 
 ## Submitting
 
-1. Download the signed release `.apk` from the [v10.0.0 GitHub Release](https://github.com/DrummingBird1/NoveLauncher/releases/tag/v10.0.0).
+1. Download the signed release `.apk` from the [latest GitHub Release](https://github.com/DrummingBird1/Habayta/releases/latest).
 2. Developers Console → Apps → **Add new app**, then upload the APK. Files over 4 GB would need a direct-download URL, which doesn't apply here.
 3. Fill in the details from the listing files, then upload the icon, the featured image and the screenshots.
 4. **Publish** (owner presses it). The Alerts section shows the reason if Uptodown rejects it.

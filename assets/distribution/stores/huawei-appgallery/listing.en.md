@@ -7,103 +7,128 @@ when this file was generated.
 
 ## App name
 
-_32 chars of 64 max_
+_25 chars of 64 max_
 
 ```text
-NoveLauncher - Smart AI Launcher
+Habayta: Private Launcher
 ```
 
 ## Brief introduction
 
-_69 chars of 80 max_
+_79 chars of 80 max_
 
 ```text
-A private home screen that learns your habits, entirely on your phone
+A private home screen that learns which apps you use and keeps it on your phone
 ```
 
 ## Introduction
 
-_3119 chars of 8000 max_
+_3699 chars of 8000 max_
 
 ```text
-NoveLauncher is an Android home screen that learns which apps you need and puts them in front of you. It doesn't send anything about you anywhere: every suggestion is worked out on your phone.
+Habayta (formerly NoveLauncher) is an Android home screen that learns from the way you use your phone, and keeps what it learns on your phone. No account, no ads, no analytics.
 
-WHAT'S INSIDE
+YOUR HOME SCREEN
+Put apps, folders, widgets and shortcuts anywhere on the grid, on as many pages as you need. Drag, resize, remove and undo. Start from a ready-made screen filled with your own apps, or save several layouts of your own. It also imports a home screen from a Nova Launcher backup.
 
-• Suggestions that learn: "Recommended now" ranks your apps by time of day, how often and how recently you use them, and which suggestions you actually tap. When headphones are connected, your music apps move up.
-• Smart search: find apps, contacts and settings despite a typo, by initials, or by typing a name in Hebrew letters for an English name (and the other way round). Type 15% of 80 or 10 km to mi for an instant answer.
-• Hebrew calendar and Shabbat: the Hebrew date, upcoming holidays, and candle-lighting and Havdalah times for where you are. An optional Shabbat mode quiets social, game and shopping suggestions and notification badges until nightfall. Nothing is blocked.
-• Work profile and Private Space: work apps and Android 15's Private Space get their own section. Pause work apps or lock the space right from the launcher.
-• App shortcuts: long-press any icon for its shortcuts, App info, hide, lock or uninstall.
-• Wallpapers: your own photos or built-in gradients, with a different one per page, per hour or per weekday. Adjust brightness, blur and warmth, or show your live wallpaper.
-• Gestures: swipe up for all apps, swipe down for notifications, double-tap to turn the screen off (optional).
-• Smart folders: apps are sorted automatically into Work, Social, Games, Tools and more.
-• Make it yours: 12 themes, custom colours or colours from your wallpaper, 16 fonts, icon shapes, third-party icon packs, a digital, analog or minimal clock, widgets, custom pages and a dock.
-• App lock: a PIN, password, pattern or fingerprint per app, a hidden private folder, and hidden apps.
-• News page: a built-in RSS reader with Hebrew and English sources, or add your own feeds.
-• Usage statistics: screen time and opens per app, by day, week or month.
-• Backups: to your phone or your own NAS, on a schedule, optionally encrypted with a password only you know.
-• Seven languages: Hebrew, English, Arabic, French, Russian, Spanish and German, with full right-to-left support.
+A SCREEN THAT FOLLOWS YOUR DAY
+Set suggestions, and a layout if you like, for the morning, for work, for the evening or for Shabbat.
 
-PRIVACY
+SUGGESTIONS THAT LEARN
+Apps are ordered by the time of day, by how often and how recently you use them, and by the suggestions you open.
 
-No ads, no analytics, no account. Your usage data never leaves your phone. The app only goes online for things you turn on: weather (Open-Meteo), news feeds, backups you set up, and an optional once-a-day check for a new version.
+LIVE BLOCKS
+The clock, the weather for the next hours and days, the battery, the music that is playing, and today's and tomorrow's events from your calendar.
 
-ABOUT APP LOCK
+SEARCH
+Every installed app, its shortcuts, settings and quick actions in one box. Hebrew and English spellings, typos and initials all work, and so do calculations and unit conversions.
 
-App lock keeps people who borrow your phone out of your apps. It is not a security guarantee: like every third-party launcher, it can't stop an app from opening from a notification, the recent-apps screen or another launcher.
+APP DRAWER
+By category, name, use or install date, with a strip of letters and folders you make yourself.
 
-PERMISSIONS
+YOUR STYLE
+12 colour themes, Material You, 16 fonts, 12 icon shapes, icon packs, your own name and picture for any app, and wallpapers that change by page, hour or weekday.
 
-• Usage access: to rank your apps. The data stays on your phone.
-• Notification access (optional): for unread badges.
-• Approximate location (optional): for weather and Shabbat times.
-• Contacts (optional): to show contacts in search.
-• Accessibility service (optional): used only for double-tap to lock and swipe down for notifications. It cannot read your screen.
+GESTURES
+Choose what a swipe with one or two fingers, a double tap, a pinch or a turn does on the home screen.
+
+ACCESSIBILITY SERVICE: OPTIONAL, OFF BY DEFAULT
+Habayta uses Android's AccessibilityService API for one feature, "Habayta gestures". The service performs only three actions: turning the screen off, opening the notification shade and opening quick settings, and only when you make a gesture you set to do that. It cannot read what is on your screen or what you type, and it does not collect, store or share any data. It is not an accessibility tool for people with disabilities. You turn it on yourself in Android's settings, after an explanation in the app, and you can turn it off at any time. The rest of the launcher works without it.
+
+LOCKS
+Lock single apps or the launcher itself with a PIN, a password or a fingerprint, apps also with a pattern, and the Personal Zone with a PIN. A lock keeps curious hands away; a locked app can still be opened from recent apps or notifications.
+
+JEWISH CALENDAR AND SHABBAT MODE
+Hebrew date, holidays, and candle-lighting and Havdalah times calculated on the phone. Shabbat mode hides distracting suggestions and badges until nightfall.
+
+WORK PROFILE AND PRIVATE SPACE
+Work apps keep their badge and can be paused. Android 15's Private Space has its own section.
+
+BACKUPS
+To a file you choose, to Downloads or to your own NAS, by hand or every day, week or month. A password encrypts the file.
+
+RSS PAGE
+Headlines from 11 Hebrew and English sources and from any feed you add. The page can be turned off.
+
+WHAT HABAYTA CAN ACCESS, AND WHY
+- Installed apps: a launcher has to show, search and open all of them.
+- Usage access (optional): to order the apps and show your usage statistics.
+- Notification access (optional): for unread counts and the music block. It does not read the text of notifications.
+- Approximate location (optional): for the local weather and Shabbat times.
+- Calendar (optional): for the agenda block.
+We receive none of this. Only the approximate location is sent out, to the weather service.
+
+WHEN IT GOES ONLINE
+For the weather, the feeds and news sites that are turned on, and backups to your NAS.
+
+Hebrew, English, Arabic, French, Russian, Spanish and German, with right-to-left support.
 
 Built with the help of AI and reviewed by the developer.
 ```
 
 ## New features
 
-_438 chars of 500 max; conservative; the console may allow more_
+_419 chars of 500 max; conservative; the console may allow more_
 
 ```text
-Version 10:
-• Work profile and Private Space support, plus long-press app shortcuts
-• Wallpapers: your own photos or built-in gradients, per page, hour or weekday
-• Smart search with typo tolerance, Hebrew-English matching and instant answers
-• Hebrew calendar, holidays, Shabbat times and an optional Shabbat mode
-• Suggestions that learn from what you tap
-• Icon packs, a full widget flow, home-screen gestures and real usage statistics
+NoveLauncher is now Habayta. Your settings stay.
+- Arrange the home screen freely, save several layouts, undo
+- A home screen that changes by time of day
+- Weather, music, battery and agenda blocks
+- Choose what every gesture does
+- Your own name and icon for any app
+- App drawer: sorting, letters, folders
+- Launcher lock, and backups to any file or on a schedule
+- Import a home screen from another launcher's backup
 ```
 
 ## Keywords
 
-_151 chars_
+_164 chars_
 
 ```text
-launcher, home screen, smart launcher, privacy, no ads, Hebrew, Jewish calendar, Shabbat, RTL, icon packs, widgets, app lock, smart folders, wallpapers
+launcher, home screen, privacy, no ads, widgets, gestures, icon packs, themes, wallpapers, app lock, app drawer, work profile, Hebrew, Jewish calendar, Shabbat, RTL
 ```
 
 ## Remarks for the reviewer
 
-_1617 chars; English only_
+_1966 chars; English only_
 
 ```text
-NoveLauncher is a home-screen (launcher) app. To test it, install it, open it and finish the short welcome screens, then set it as the default Home app when asked (or in Settings > Apps > Default apps > Home app). No account or login is needed, and there are no ads or in-app purchases.
+Habayta (formerly NoveLauncher, same package name) is a home-screen (launcher) app. To test it, install it, open it and finish the short introduction, then set it as the default Home app when asked (or in Settings > Apps > Default apps > Home app). No account or login is needed, and there are no ads or in-app purchases.
 
 Why it asks for each sensitive permission:
-- Usage access (PACKAGE_USAGE_STATS): ranks apps in "Recommended now" and feeds the Usage statistics page. Processed only on the device.
+- Usage access (PACKAGE_USAGE_STATS, optional): orders the suggested apps and feeds the Statistics page. Processed only on the device.
 - QUERY_ALL_PACKAGES: a launcher has to list every installed app in its app drawer and search.
-- Notification access (optional): counts unread notifications to show badges on app icons. Notification content is not stored or sent.
-- Approximate location (optional): local weather from Open-Meteo, and sunset-based candle-lighting times.
-- Contacts (optional): contacts appear in search results. Nothing leaves the device.
-- Accessibility service (optional, off until the user turns it on): performs exactly two global actions when the user makes the gesture, turning the screen off (double tap) and opening the notification shade (swipe down). It never retrieves window content (canRetrieveWindowContent="false"), and the app shows a full disclosure screen before sending the user to Accessibility settings.
-- ACCESS_HIDDEN_PROFILES: shows Android 15 Private Space apps in their own section when NoveLauncher is the default home app.
-- EXPAND_STATUS_BAR: swipe down on the home screen opens the notification shade.
-- Biometric: optional fingerprint unlock for apps the user locked.
-- Post notifications: only to report a scheduled backup that failed.
+- Notification access (optional): counts unread notifications for the badges on app icons, and lets the Music block show what is playing. The text of notifications is not read.
+- Approximate location (optional): local weather from Open-Meteo, and candle-lighting times calculated on the device.
+- Calendar (optional): asked for only when the user adds the Agenda block. Read on the device only.
+- Contacts: the app does not ask for this. If the user allows it in Android's settings, contacts appear in search. Nothing leaves the device.
+- Accessibility service (optional, off until the user turns it on): performs exactly three global actions, only when the user makes a gesture set to do that: turning the screen off, opening the notification shade and opening quick settings. It never retrieves window content (canRetrieveWindowContent="false"), and the app shows a full explanation before sending the user to Accessibility settings. To see it: Settings > Gestures, choose "screen off" for a gesture.
+- ACCESS_HIDDEN_PROFILES: shows Android 15 Private Space apps in their own section when Habayta is the default home app.
+- EXPAND_STATUS_BAR: opens notifications or quick settings by gesture when the accessibility service is off.
+- Biometric: optional fingerprint unlock for apps and the launcher.
+- Post notifications: only to report an automatic backup that failed.
 ```
 
 ## Other fields
@@ -111,10 +136,10 @@ Why it asks for each sensitive permission:
 - **Category:** Apps > Personalization (pick the launcher / themes sub-category the console offers)
 - **Age / content rating:** 3+
 - **Price:** Free, no in-app purchases, no ads
-- **Privacy policy URL:** https://drummingbird1.github.io/NoveLauncher/privacy.html
-- **Terms of service URL:** https://drummingbird1.github.io/NoveLauncher/terms.html
-- **Website:** https://drummingbird1.github.io/NoveLauncher/
+- **Privacy policy URL:** https://drummingbird1.github.io/Habayta/privacy.html
+- **Terms of service URL:** https://drummingbird1.github.io/Habayta/terms.html
+- **Website:** https://drummingbird1.github.io/Habayta/
 - **Support email:** solvaris2@gmail.com
-- **Source code (for reviewers):** https://github.com/DrummingBird1/NoveLauncher
+- **Source code (for reviewers):** https://github.com/DrummingBird1/Habayta
 - **Content-rating and privacy answers:** [CONTENT_RATING.md](../CONTENT_RATING.md)
 - **Permission justifications:** [PERMISSIONS.md](../PERMISSIONS.md)

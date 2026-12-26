@@ -4,7 +4,7 @@ Aptoide is an independent store. Apps submitted through **Aptoide Connect**
 also go to Aptoide's partner stores (OEM and carrier stores such as GetApps and
 OPPO App Market).
 
-**Cost: this one isn't free for NoveLauncher.** Aptoide Connect distributes
+**Cost: this one isn't free for Habayta.** Aptoide Connect distributes
 for free only apps that are already on Google Play and have no in-app
 purchases. Everything else is a manual submission, and Aptoide only reviews it
 with an active **Aptoide Connect subscription: US$69 / €69 a year**
@@ -28,8 +28,8 @@ Decide whether that's worth it before doing anything else here.
 
 ## Submitting
 
-1. Download the signed release `.apk` from the [v10.0.0 GitHub Release](https://github.com/DrummingBird1/NoveLauncher/releases/tag/v10.0.0). Aptoide takes APKs only, not `.aab`.
-2. Fill in the submission form: app files, distribution countries, distribution channels (partner stores), then app information and media from this kit. NoveLauncher isn't on Google Play, so Aptoide can't fetch the listing automatically.
+1. Download the signed release `.apk` from the [latest GitHub Release](https://github.com/DrummingBird1/Habayta/releases/latest). Aptoide takes APKs only, not `.aab`.
+2. Fill in the submission form: app files, distribution countries, distribution channels (partner stores), then app information and media from this kit. Habayta isn't on Google Play, so Aptoide can't fetch the listing automatically.
 3. Policy declarations and the Certified Developer Distribution Policy Annex: answers are in [CONTENT_RATING.md](../CONTENT_RATING.md).
 4. Choose the release mode (immediate or manual), then **Submit** (owner presses it).
 5. Listing changes after this need a new version or an update request.

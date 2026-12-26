@@ -1,7 +1,8 @@
-# Distributing NoveLauncher outside Google Play
+# Distributing Habayta outside Google Play
 
-Where NoveLauncher can be published besides Google Play, what each channel
-takes, and which are closed to it. Facts as of **2026-10-17**. Store rules
+Where Habayta can be published besides Google Play, what each channel
+takes, and which are closed to it. The app was called NoveLauncher until 20.0.
+Facts about the stores as of **2026-10-17**. Store rules
 change, so re-check the linked sources before acting on an old row.
 
 Upload-ready material for each store (listing text in English and Hebrew,
@@ -15,7 +16,7 @@ icons, banners, screenshots, permission and rating answers) is in
 | **GitHub Releases** | Live. Since v9.3.0 every release carries a signed release APK. | Nothing new: push a `vX.Y.Z` tag ([release.yml](../../.github/workflows/release.yml)) |
 | **Obtainium** | Live, no submission needed | Nothing: it installs and updates straight from GitHub Releases. Badge on the README and website. |
 | **Samsung Galaxy Store** | Kit ready: [stores/samsung-galaxy-store](stores/samsung-galaxy-store/README.md) | Owner: Samsung account + commercial seller status, then submit |
-| **Huawei AppGallery** | Kit ready: [stores/huawei-appgallery](stores/huawei-appgallery/README.md) | Owner: HUAWEI ID + identity verification, then submit. Google Drive backup doesn't work there. |
+| **Huawei AppGallery** | Kit ready: [stores/huawei-appgallery](stores/huawei-appgallery/README.md) | Owner: HUAWEI ID + identity verification, then submit |
 | **Uptodown** | Kit ready: [stores/uptodown](stores/uptodown/README.md) | Owner: free developer account, then submit |
 | **APKPure** | Kit ready: [stores/apkpure](stores/apkpure/README.md) | Owner: free developer account, claim the package, then submit |
 | **Aptoide** | Kit ready: [stores/aptoide](stores/aptoide/README.md) | Owner: Aptoide Connect subscription (**US$69 / €69 a year**), then submit |
@@ -56,7 +57,7 @@ signs the first upload, and a different key can't update anything already
 installed. Back the file up in at least two places (a password-manager
 attachment plus an offline copy). CI signs with it through the
 `RELEASE_KEYSTORE_BASE64` / `RELEASE_KEYSTORE_PASSWORD` / `RELEASE_KEY_ALIAS` /
-`RELEASE_KEY_PASSWORD` Actions secrets (see [CLAUDE.md](../../CLAUDE.md),
+`RELEASE_KEY_PASSWORD` Actions secrets (see [AGENTS.md](../../AGENTS.md),
 "Release signing").
 
 Because every channel ships the same signed APK, a user can move between
@@ -65,14 +66,15 @@ still install over each other.
 
 ### Shared listing facts
 
-- Privacy policy: https://drummingbird1.github.io/NoveLauncher/privacy.html
+- Privacy policy: https://drummingbird1.github.io/Habayta/privacy.html
   (served from `docs/privacy.html`). Terms: `.../terms.html`.
 - Support email: `solvaris2@gmail.com`. Reviewers do write to it, so keep it monitored.
 - Same `versionCode`/`versionName` in every store. Each store tracks its own installs.
 - Permission justifications: [stores/PERMISSIONS.md](stores/PERMISSIONS.md), with
   longer ready-to-paste text in [PLAY_POLICY_NOTES.md](PLAY_POLICY_NOTES.md).
   Rating and data questionnaires: [stores/CONTENT_RATING.md](stores/CONTENT_RATING.md).
-  Only approximate location leaves the device (to the weather API, if granted).
+  Of the data the app reads, only approximate location leaves the device (to the
+  weather API, if granted), apart from backups the user sends to their own NAS.
 - No store accepts listings or screenshots that mention or show another store.
   The kits' screenshots and text follow that rule.
 - The [LICENSE](../../LICENSE) doesn't let anyone except the owner publish the
@@ -89,22 +91,24 @@ person reviews before publishing. The workflow deliberately
 fails if the signing secrets are missing, so an unsigned APK can never be
 attached. Since v9.3.0 each release has a signed release `.apk`. The `.aab`
 that 9.3.0 and 10.0.0 also carried was removed on 2026-10-17: it is only an
-upload format for Google Play, which isn't in use. v9.1.0 and v9.2.0 only had debug APKs, signed with a
-different key, so installs from those two can't update in place. Add the APK's
-SHA-256 to the release notes by hand; the workflow doesn't yet.
+upload format for Google Play, which gets its own signed bundle
+([build-play-aab.ps1](build-play-aab.ps1)) and so far only on the internal
+testing track. v9.1.0 and v9.2.0 only had debug APKs, signed with a
+different key, so installs from those two can't update in place. The workflow
+also attaches a `.sha256` file for the APK.
 
 Expect friction: users have to allow "install unknown apps", and Android
 warns them first. Updates don't arrive by themselves. The in-app update
 check (Settings → About, opt-in, once a day) shows a link to the newest
 release, and Obtainium automates the whole thing. Store installs never see
 that check: the app hides it when a store is the installer of record, and its
-Rate button opens that store (CLAUDE.md Pitfall #40).
+Rate button opens that store ([agent-notes](../docs/agent-notes.md) Pitfall #40).
 
 ## Obtainium
 
 [Obtainium](https://github.com/ImranR98/Obtainium) installs apps straight from
 their release pages and keeps them updated. It needs no submission, account or
-approval. Users add `https://github.com/DrummingBird1/NoveLauncher` as an app
+approval. Users add `https://github.com/DrummingBird1/Habayta` as an app
 and get every new GitHub Release as an update, signed with the same key.
 
 The README (all seven languages) and the website show the official "Get it on
@@ -114,7 +118,7 @@ not to Obtainium's `apps.obtainium.imranr.dev/redirect` helper, because that
 page loads ads and analytics. The website also offers a direct
 `obtainium://add/…` link for people who already have Obtainium. GitHub strips
 custom-scheme links from READMEs, so those can't have one. Each release
-attaches exactly one `.apk` (next to a card image), so Obtainium
+attaches exactly one `.apk` (next to its `.sha256` and a card image), so Obtainium
 picks it without any filter.
 
 ## Samsung Galaxy Store
@@ -128,9 +132,9 @@ Reviewers look hard at launcher permissions. Kit, steps and review risks:
 ## Huawei AppGallery
 
 The store on Huawei phones, which ship without Google Play services. It
-reaches Europe, the Middle East and Africa. Google Drive backup needs Google
-Play services, so on those phones the app hides it and the AppGallery copy
-doesn't mention it; local and NAS backups work. Exclude mainland China, which needs an ICP filing.
+reaches Europe, the Middle East and Africa. Nothing in 20.0 needs Google Play
+services: Google Drive backup is switched off in every build, and local and NAS
+backups work. Exclude mainland China, which needs an ICP filing.
 Kit: [stores/huawei-appgallery](stores/huawei-appgallery/README.md).
 
 ## Uptodown, APKPure, Aptoide
@@ -142,7 +146,7 @@ All three accept the release APK as-is:
 - **APKPure:** free. Mostly worth doing defensively, so the official build is
   what people find. [Kit](stores/apkpure/README.md).
 - **Aptoide Connect:** reaches Aptoide's partner OEM and carrier stores, but
-  it's free only for apps already on Google Play. NoveLauncher isn't, so a
+  it's free only for apps already on Google Play. Habayta isn't, so a
   submission needs the **US$69 / €69 a year** subscription.
   [Kit](stores/aptoide/README.md).
 
@@ -155,7 +159,7 @@ Both only distribute free and open-source software:
 - [IzzyOnDroid's inclusion policy](https://izzyondroid.org/docs/general/AppInclusionPolicy/)
   also requires an OSI/FSF license, even though it ships the developer's own APK.
 
-NoveLauncher's [LICENSE](../../LICENSE) is "All Rights Reserved" (source
+Habayta's [LICENSE](../../LICENSE) is "All Rights Reserved" (source
 available, no redistribution). On **2026-10-17 the owner decided to keep it**,
 so neither repository can list the app. Relicensing released code can't be
 undone, which is why it's the owner's decision alone.
@@ -173,7 +177,7 @@ For the record, if that ever changes, the work would be:
    [ui/screens/BackupSettings.kt](../../android/app/src/main/java/com/ailauncher/app/ui/screens/BackupSettings.kt).
    In the `foss` flavor, Google Drive would be filtered out of the destination
    list the way OneDrive and Box already are. Keep the same `applicationId`
-   so `res/xml/shortcuts.xml` stays valid (CLAUDE.md, Pitfall #15).
+   so `res/xml/shortcuts.xml` stays valid ([agent-notes](../docs/agent-notes.md), Pitfall #15).
 3. Fastlane metadata (`fastlane/metadata/android/<locale>/`) for IzzyOnDroid,
    plus an `fdroiddata` merge request on GitLab, opened by the owner.
 
