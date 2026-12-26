@@ -3,6 +3,7 @@ package com.ailauncher.app.ui.home
 import com.ailauncher.app.domain.home.HomeBlock
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeItem
+import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.entries
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -21,7 +22,8 @@ class StackFrontsTest {
         now: Long,
         item: HomeItem = stack,
         shown: List<HomeContent> = item.entries,
-    ) = fronts.onReturn(listOf(item), now) { shown }
+        held: Boolean = false,
+    ) = fronts.onReturn(HomeLayout(pages = mapOf("home" to listOf(item))), held, now) { shown }
 
     @Test fun `the first entry is in front until another is shown`() {
         assertEquals(clock, front())
@@ -50,6 +52,14 @@ class StackFrontsTest {
         assertEquals(calendar, front())
         back(181_000)
         assertEquals("and around", clock, front())
+    }
+
+    @Test fun `nothing changes while the user is arranging or adding a widget`() {
+        back(0)
+        back(100_000, held = true)
+        assertEquals(clock, front())
+        back(100_001)
+        assertEquals(music, front())
     }
 
     @Test fun `a swipe by hand starts the minute again`() {

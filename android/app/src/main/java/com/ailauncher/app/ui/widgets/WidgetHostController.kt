@@ -9,14 +9,41 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.saveable.Saver
+import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.models.LauncherPage
 import timber.log.Timber
 
-/** v20: where a new widget goes: the page it was picked on, or in place of the unavailable widget [replaces]. */
+/**
+ * v20: where a new widget goes: the page it was picked on, or into the item [itemId] on it, as one more
+ * in that place or instead of the unavailable widget [replaces].
+ */
 data class WidgetTarget(
     val pageId: String,
-    val replaces: Long? = null,
-)
+    val itemId: Long? = null,
+    val replaces: HomeContent.Widget? = null,
+) {
+    fun toBundle() =
+        Bundle().apply {
+            putString("page", pageId)
+            itemId?.let { putLong("item", it) }
+            replaces?.let {
+                putInt("replaces_id", it.widgetId)
+                putString("replaces_provider", it.provider)
+            }
+        }
+
+    companion object {
+        fun from(bundle: Bundle): WidgetTarget? {
+            val pageId = bundle.getString("page") ?: return null
+            val itemId = if (bundle.containsKey("item")) bundle.getLong("item") else null
+            val replaces = bundle.getString("replaces_provider")?.let { HomeContent.Widget(bundle.getInt("replaces_id"), it) }
+            return WidgetTarget(pageId, itemId, replaces)
+        }
+
+        val Saver = Saver<WidgetTarget, Bundle>(save = { it.toBundle() }, restore = ::from)
+    }
+}
 
 /**
  * v10: the full "add a widget" flow. v11: the widget comes from the launcher's own list.
@@ -46,6 +73,9 @@ class WidgetHostController(
     private var pendingSpanX = 1
     private var pendingSpanY = 1
     private var pendingTarget = WidgetTarget(LauncherPage.HOME.id)
+
+    /** v20: between the steps of adding a widget; a system dialog or the widget's own setup may be open. */
+    val isAdding: Boolean get() = pendingId != AppWidgetManager.INVALID_APPWIDGET_ID
 
     private val binder =
         activity.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -123,8 +153,7 @@ class WidgetHostController(
         out.putInt(STATE_PENDING_ID, pendingId)
         out.putIntArray(STATE_PENDING_SPAN, intArrayOf(pendingSpanX, pendingSpanY))
         // The launcher can be killed while a widget's own setup screen is open.
-        out.putString(STATE_PENDING_PAGE, pendingTarget.pageId)
-        pendingTarget.replaces?.let { out.putLong(STATE_PENDING_REPLACES, it) }
+        out.putBundle(STATE_PENDING_TARGET, pendingTarget.toBundle())
     }
 
     fun onRestoreInstanceState(state: Bundle?) {
@@ -135,10 +164,7 @@ class WidgetHostController(
             pendingSpanX = it[0]
             pendingSpanY = it[1]
         }
-        state?.getString(STATE_PENDING_PAGE)?.let { pageId ->
-            val replaces = if (state.containsKey(STATE_PENDING_REPLACES)) state.getLong(STATE_PENDING_REPLACES) else null
-            pendingTarget = WidgetTarget(pageId, replaces)
-        }
+        state?.getBundle(STATE_PENDING_TARGET)?.let(WidgetTarget::from)?.let { pendingTarget = it }
     }
 
     private fun finish(
@@ -164,7 +190,6 @@ class WidgetHostController(
         internal const val REQUEST_CONFIGURE = 0x4E01
         private const val STATE_PENDING_ID = "widget_pending_id"
         private const val STATE_PENDING_SPAN = "widget_pending_span"
-        private const val STATE_PENDING_PAGE = "widget_pending_page"
-        private const val STATE_PENDING_REPLACES = "widget_pending_replaces"
+        private const val STATE_PENDING_TARGET = "widget_pending_target"
     }
 }

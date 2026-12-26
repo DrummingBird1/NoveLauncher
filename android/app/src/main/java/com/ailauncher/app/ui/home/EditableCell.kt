@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.QuestionMark
 import androidx.compose.material3.Icon
@@ -38,6 +39,7 @@ import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -56,6 +58,7 @@ import com.ailauncher.app.domain.home.spanAfterDrag
 private val REMOVE_CIRCLE = 26.dp
 private val REMOVE_MAX = 48.dp
 private const val REMOVE_SHARE = 0.45f
+private val STACK_BUTTON_FROM = 96.dp
 
 /**
  * An item in edit mode: it can be dragged and removed, and widgets and blocks have a resize
@@ -79,7 +82,10 @@ fun EditableCell(
     // To the grid pages beside this one, null where there is none.
     onPreviousPage: (() -> Unit)? = null,
     onNextPage: (() -> Unit)? = null,
-    folderTarget: Boolean = false,
+    // Whether what is dragged over this would join it, in a folder or a stack.
+    joinTarget: Boolean = false,
+    // Opens the list of what is in this place. Null where only one thing can be.
+    onStack: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val latestItem by rememberUpdatedState(item)
@@ -137,18 +143,19 @@ fun EditableCell(
                 onNudge,
                 onPreviousPage,
                 onNextPage,
+                onStack,
             ) { spanX, spanY -> onResize(spanX, spanY, null) }
         Box(
             Modifier
                 .matchParentSize()
                 .padding(2.dp)
-                // A thick, filled outline says "let go and this becomes a folder".
+                // A thick, filled outline says "let go and it joins this one".
                 .border(
-                    if (folderTarget) 3.dp else 1.dp,
-                    MaterialTheme.colorScheme.primary.copy(alpha = if (folderTarget) 1f else 0.6f),
+                    if (joinTarget) 3.dp else 1.dp,
+                    MaterialTheme.colorScheme.primary.copy(alpha = if (joinTarget) 1f else 0.6f),
                     RoundedCornerShape(14.dp),
                 ).background(
-                    MaterialTheme.colorScheme.primary.copy(alpha = if (folderTarget) 0.25f else 0f),
+                    MaterialTheme.colorScheme.primary.copy(alpha = if (joinTarget) 0.25f else 0f),
                     RoundedCornerShape(14.dp),
                 ).semantics {
                     contentDescription = label
@@ -178,6 +185,26 @@ fun EditableCell(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(Icons.Rounded.Close, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onErrorContainer)
+            }
+        }
+        // On a small item there is no room for a third button: it can be dragged, or has the action above.
+        val roomy = with(LocalDensity.current) { minOf(size.width, size.height) >= STACK_BUTTON_FROM.roundToPx() }
+        if (onStack != null && roomy) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary)
+                    .clickable(onClick = onStack),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Rounded.Layers,
+                    stringResource(R.string.action_stack),
+                    Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                )
             }
         }
         if (resizable) {
@@ -250,6 +277,7 @@ private fun editActions(
     onNudge: (dx: Int, dy: Int) -> Unit,
     onPreviousPage: (() -> Unit)?,
     onNextPage: (() -> Unit)?,
+    onStack: (() -> Unit)?,
     onResize: (spanX: Int, spanY: Int) -> Unit,
 ): List<CustomAccessibilityAction> {
     fun action(
@@ -268,6 +296,7 @@ private fun editActions(
             action(stringResource(R.string.action_nudge_right)) { onNudge(-toStart, 0) },
             onPreviousPage?.let { action(stringResource(R.string.action_previous_page), it) },
             onNextPage?.let { action(stringResource(R.string.action_next_page), it) },
+            onStack?.let { action(stringResource(R.string.action_stack), it) },
             action(stringResource(R.string.action_remove), onRemove),
         )
     if (!resizable) return moves

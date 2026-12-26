@@ -4,6 +4,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateMapOf
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeItem
+import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.stackKey
 
 /**
@@ -40,16 +41,18 @@ class StackFronts {
     }
 
     /**
-     * The user came back to the home screen: the stacks among [items] that change by themselves show
-     * their next entry. Not within a minute of their last change, by hand or not; and the first time
+     * The user came back to the home screen: the stacks of [layout] that change by themselves show
+     * their next entry. Not while something is being changed ([held]), not within a minute of their last change, by hand or not; and the first time
      * only starts that minute, so that a fresh start shows what comes first.
      */
     fun onReturn(
-        items: List<HomeItem>,
+        layout: HomeLayout,
+        held: Boolean,
         now: Long,
         shownOf: (HomeItem) -> List<HomeContent>,
     ) {
-        for (item in items.filter { it.autoChange }) {
+        if (held) return
+        for (item in layout.zones.flatMap(layout::items).filter { it.autoChange }) {
             val shown = shownOf(item)
             val current = front(item, shown) ?: continue
             val last = fronts[item.id]

@@ -20,6 +20,7 @@ import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.add
+import com.ailauncher.app.domain.home.addToStack
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.HiddenAppsSettings
 import org.junit.Assert.assertFalse
@@ -69,6 +70,7 @@ class HomeItemLabelTest {
                 .add("home", HomeContent.Shortcut("bank", "s", "Bank transfer"))!!
                 .add(HomeLayout.DOCK, HomeContent.Shortcut("bank", "s", "Bank transfer"))!!
                 .add("home", HomeContent.Widget(6, "maps/maps.W"), 2, 2)!!
+                .let { it.addToStack(it.nextId - 1, HomeContent.Widget(5, "bank/bank.W"))!! }
         compose.setContent {
             val drag = rememberHomeDrag(rememberPagerState { 1 }, listOf("home"))
             HomeGrids(
@@ -89,7 +91,7 @@ class HomeItemLabelTest {
                     rows = layout.rows,
                     onRemove = {},
                     onResize = { _, _, _ -> },
-                    label = homeItemLabel(item.content, HomeApps(emptyList(), emptySet()), hidden),
+                    label = homeItemLabel(item, HomeApps(emptyList(), emptySet()), hidden),
                     onNudge = { _, _ -> },
                     onPreviousPage = {},
                     onNextPage = {},
@@ -105,7 +107,8 @@ class HomeItemLabelTest {
     private fun assertNothingOfTheBank(hidden: HiddenAppsSettings) {
         val spoken = spoken(hidden)
         assertFalse(spoken, spoken.contains("bank", ignoreCase = true))
-        assertTrue(spoken, spoken.contains(context.getString(R.string.action_remove_item, "Maps traffic")))
+        val stack = context.getString(R.string.stack_label, "Maps traffic, " + context.getString(R.string.home_item_hidden))
+        assertTrue(spoken, spoken.contains(context.getString(R.string.action_remove_item, stack)))
         assertTrue("the actions are in what was checked", spoken.contains(context.getString(R.string.action_next_page)))
     }
 

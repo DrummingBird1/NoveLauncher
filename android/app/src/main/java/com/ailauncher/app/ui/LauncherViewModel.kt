@@ -1,5 +1,6 @@
 package com.ailauncher.app.ui
 
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ailauncher.app.data.IconCache
@@ -28,9 +29,11 @@ import com.ailauncher.app.domain.home.add
 import com.ailauncher.app.domain.home.addApps
 import com.ailauncher.app.domain.home.addFolders
 import com.ailauncher.app.domain.home.addToFolder
+import com.ailauncher.app.domain.home.addToStack
 import com.ailauncher.app.domain.home.defaultRows
 import com.ailauncher.app.domain.home.delete
 import com.ailauncher.app.domain.home.drop
+import com.ailauncher.app.domain.home.entries
 import com.ailauncher.app.domain.home.holds
 import com.ailauncher.app.domain.home.migrateHome
 import com.ailauncher.app.domain.home.missingBlocks
@@ -42,7 +45,7 @@ import com.ailauncher.app.domain.home.remove
 import com.ailauncher.app.domain.home.rename
 import com.ailauncher.app.domain.home.renameFolder
 import com.ailauncher.app.domain.home.reorderInFolder
-import com.ailauncher.app.domain.home.replaceContent
+import com.ailauncher.app.domain.home.replaceEntry
 import com.ailauncher.app.domain.home.resize
 import com.ailauncher.app.domain.home.resolve
 import com.ailauncher.app.domain.home.saveCopy
@@ -75,6 +78,7 @@ import com.ailauncher.app.domain.usecases.GetRankedAppsUseCase
 import com.ailauncher.app.security.AppLockManager
 import com.ailauncher.app.ui.home.HomeEditor
 import com.ailauncher.app.ui.home.StackFronts
+import com.ailauncher.app.ui.home.hides
 import com.ailauncher.app.ui.widgets.WidgetTarget
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -581,6 +585,23 @@ class LauncherViewModel
         /** v20: which entry each stack on the home screen shows. */
         val stackFronts = StackFronts()
 
+        /**
+         * v20: everything the home screen does when the launcher comes back to the front. [busy]: the user
+         * is still adding a widget. [ownerOf] gives the app a widget is of.
+         *
+         * What chooses the layout comes first, or the stacks of the wrong one would change.
+         */
+        suspend fun onReturn(
+            busy: Boolean,
+            ownerOf: (HomeContent) -> String?,
+        ) {
+            val layout = settingsRepo.homeLayoutFlow.first() ?: return
+            val hidden = settingsRepo.hiddenAppsFlow.first()
+            stackFronts.onReturn(layout, held = busy || homeEditing.value, now = SystemClock.elapsedRealtime()) { item ->
+                item.entries.filterNot { hidden.hides(ownerOf(it)) }
+            }
+        }
+
         private val _homeEditing = MutableStateFlow(false)
 
         /** v11: edit mode of the grid pages, where items are dragged, resized and removed. */
@@ -600,13 +621,29 @@ class LauncherViewModel
             onStored: () -> Unit,
         ) {
             viewModelScope.launch {
+                val dropped = homeLayout.value?.find(id)?.second
                 if (home.edit { it.drop(id, to.zone, to.x, to.y, to.squarely, newFolderName) }) {
                     val stored = settingsRepo.homeLayoutFlow.first()
+                    if (dropped != null && stored != null) showInStack(stored, dropped)
                     withTimeoutOrNull(1_000) { homeLayout.first { it == stored } }
                 }
                 onStored()
             }
         }
+
+        /** v20: a stack that [joined] was dropped on shows what was in front in it. */
+        private fun showInStack(
+            layout: HomeLayout,
+            joined: HomeItem,
+        ) {
+            if (layout.find(joined.id) != null) return
+            val front = stackFronts.front(joined, joined.entries) ?: return
+            val stack = layout.zones.flatMap(layout::items).firstOrNull { it.stacked.isNotEmpty() && front in it.entries } ?: return
+            stackFronts.show(stack.id, front, SystemClock.elapsedRealtime())
+        }
+
+        /** v20: one change from the list of what is in one place. */
+        fun editStack(change: (HomeLayout) -> HomeLayout?) = editHome(change = change)
 
         fun nudgeHomeItem(
             id: Long,
@@ -732,14 +769,18 @@ class LauncherViewModel
                         _toastRes.emit(com.ailauncher.app.R.string.home_no_room)
                     },
                 ) { layout ->
-                    if (target.replaces != null && layout.find(target.replaces)?.second?.content is HomeContent.Widget) {
-                        // Takes over the unavailable one's place and size.
-                        layout.replaceContent(target.replaces, content)
-                    } else {
-                        // The size the list showed, else whatever smaller size still fits.
-                        sizesUpTo(spanX.coerceIn(1, layout.columns), spanY.coerceIn(1, layout.rows))
-                            .firstNotNullOfOrNull { (w, h) -> layout.add(pageId, content, w, h) }
-                    }
+                    // Takes over the unavailable one's place and size, or joins what is there.
+                    val (_, itemId, replaces) = target
+                    val inPlace =
+                        when {
+                            itemId == null -> null
+                            replaces != null -> layout.replaceEntry(itemId, replaces, content)
+                            else -> layout.addToStack(itemId, content)
+                        }
+                    if (itemId != null && inPlace != null) stackFronts.show(itemId, content, SystemClock.elapsedRealtime())
+                    // The size the list showed, else whatever smaller size still fits.
+                    inPlace ?: sizesUpTo(spanX.coerceIn(1, layout.columns), spanY.coerceIn(1, layout.rows))
+                        .firstNotNullOfOrNull { (w, h) -> layout.add(pageId, content, w, h) }
                 }
             }
         }

@@ -111,6 +111,7 @@ import com.ailauncher.app.ui.home.MissingItem
 import com.ailauncher.app.ui.home.SearchBlock
 import com.ailauncher.app.ui.home.SeenEffect
 import com.ailauncher.app.ui.home.ShortcutTile
+import com.ailauncher.app.ui.home.StackSheet
 import com.ailauncher.app.ui.home.StackedContent
 import com.ailauncher.app.ui.home.StackedEntry
 import com.ailauncher.app.ui.home.SuggestionRows
@@ -123,6 +124,7 @@ import com.ailauncher.app.ui.home.isOfHiddenApp
 import com.ailauncher.app.ui.home.label
 import com.ailauncher.app.ui.home.menuForScreenReader
 import com.ailauncher.app.ui.home.scaleDownToFit
+import com.ailauncher.app.ui.home.stackEntryName
 import com.ailauncher.app.ui.home.unlabelled
 import com.ailauncher.app.ui.launchApp
 import com.ailauncher.app.ui.location.DefaultCityNote
@@ -181,8 +183,14 @@ fun HomeScreen(
     var sizingGrid by remember { mutableStateOf(false) }
     var choosingLayout by remember { mutableStateOf(false) }
     var pickingWidget by rememberSaveable { mutableStateOf(false) }
-    // The unavailable widget the picked one takes the place of.
-    var widgetToReplace by rememberSaveable { mutableStateOf<Long?>(null) }
+    var widgetTarget by rememberSaveable(stateSaver = WidgetTarget.Saver) { mutableStateOf(WidgetTarget(pageId)) }
+
+    fun pickWidget(target: WidgetTarget = WidgetTarget(pageId)) {
+        widgetTarget = target
+        pickingWidget = true
+    }
+    // The item whose list of widgets is open.
+    var openStack by rememberSaveable { mutableStateOf<Long?>(null) }
     val editRequested by viewModel.homeEditing.collectAsState()
     val canUndo by viewModel.canUndoHomeEdit.collectAsState()
     val editing = editRequested && !security.isLayoutLocked
@@ -213,8 +221,10 @@ fun HomeScreen(
         sizingGrid = false
         choosingLayout = false
         pickingWidget = false
+        openStack = null
         longPressed = null
     }
+    LaunchedEffect(editing) { if (!editing) openStack = null }
 
     val guarded = remember(hidden, security) { GuardedApps(hidden, security) }
 
@@ -288,10 +298,7 @@ fun HomeScreen(
                     content.widgetId,
                     content.provider,
                     onUnavailable = {
-                        if (!security.isLayoutLocked) {
-                            widgetToReplace = item.id
-                            pickingWidget = true
-                        }
+                        if (!security.isLayoutLocked) pickWidget(WidgetTarget(pageId, item.id, replaces = content))
                     },
                     onScrollClaimed = touch::cancel,
                     onLongPress =
@@ -454,7 +461,7 @@ fun HomeScreen(
     fun Cell(
         item: HomeItem,
         hideLabel: Boolean,
-        folderTarget: Boolean,
+        joinTarget: Boolean,
     ) {
         val current = layout ?: return
         // The dock is on every page.
@@ -470,11 +477,12 @@ fun HomeScreen(
             rows = current.rows,
             onRemove = { viewModel.removeHomeItem(item.id) },
             onResize = { spanX, spanY, gesture -> viewModel.resizeHomeItem(item.id, spanX, spanY, gesture) },
-            label = if (editing) homeItemLabel(item.content, homeApps, hidden) else "",
+            label = if (editing) homeItemLabel(item, homeApps, hidden) else "",
             onNudge = { dx, dy -> viewModel.nudgeHomeItem(item.id, dx, dy) },
             onPreviousPage = page?.let { moveTo(it - 1) },
             onNextPage = page?.let { moveTo(it + 1) },
-            folderTarget = folderTarget,
+            joinTarget = joinTarget,
+            onStack = { openStack = item.id }.takeIf { page != null && item.content.isStackable },
         ) { Item(item, hideLabel) }
     }
 
@@ -514,10 +522,7 @@ fun HomeScreen(
                 onUndo = viewModel::undoHomeEdit,
                 onAddApps = { addingApps = true },
                 onSuggestFolders = { suggestingFolders = true },
-                onAddWidget = {
-                    widgetToReplace = null
-                    pickingWidget = true
-                },
+                onAddWidget = { pickWidget() },
                 onAddBlock = {
                     viewModel.addBlock(it, pageId)
                     askForCalendar = it == HomeBlock.AGENDA
@@ -541,7 +546,7 @@ fun HomeScreen(
                 onDrop = { id, to, onStored -> viewModel.dropHomeItem(id, to, newFolderName, onStored) },
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 dockModifier = Modifier.gestureDock(touch),
-            ) { item, hideLabel, folderTarget -> Cell(item, hideLabel, folderTarget) }
+            ) { item, hideLabel, joinTarget -> Cell(item, hideLabel, joinTarget) }
         }
     }
 
@@ -572,7 +577,7 @@ fun HomeScreen(
                 onDismiss = { pickingWidget = false },
                 onPick = {
                     pickingWidget = false
-                    context.findLauncherActivity()?.addWidget(it, WidgetTarget(pageId, widgetToReplace))
+                    context.findLauncherActivity()?.addWidget(it, widgetTarget)
                 },
             )
         }
@@ -619,6 +624,19 @@ fun HomeScreen(
         }
     }
 
+    val stackLayout = layout
+    val stackItem = openStack?.let { stackLayout?.find(it)?.second }
+    if (editing && stackLayout != null && stackItem?.content?.isStackable == true) {
+        StackSheet(
+            layout = stackLayout,
+            item = stackItem,
+            nameOf = { stackEntryName(it, homeApps, hidden) },
+            onEdit = viewModel::editStack,
+            onAddWidget = { pickWidget(WidgetTarget(pageId, stackItem.id)) },
+            onDismiss = { openStack = null },
+        )
+    }
+
     LongPressedApp(longPressed, appState.rankedApps, viewModel) { longPressed = null }
 
     if (showMenu) {
@@ -628,10 +646,7 @@ fun HomeScreen(
             onSearch = onOpenSearch,
             onEdit = { viewModel.setHomeEditing(true) },
             onAddApps = { addingApps = true },
-            onAddWidget = {
-                widgetToReplace = null
-                pickingWidget = true
-            },
+            onAddWidget = { pickWidget() },
             onLayouts = { choosingLayout = true },
             onSettings = { context.startActivity(Intent(context, SettingsActivity::class.java)) },
         )

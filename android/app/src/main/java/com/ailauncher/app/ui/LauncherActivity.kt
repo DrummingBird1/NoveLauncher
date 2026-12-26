@@ -32,6 +32,7 @@ import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.security.AppLockManager
 import com.ailauncher.app.security.BiometricHelper
+import com.ailauncher.app.ui.home.ownerOf
 import com.ailauncher.app.ui.home.templates.FirstRun
 import com.ailauncher.app.ui.lock.CredentialPrompter
 import com.ailauncher.app.ui.lock.LauncherLockGate
@@ -148,6 +149,7 @@ class LauncherActivity : FragmentActivity() {
             LaunchedEffect(vm, lifecycleOwner) {
                 lifecycleOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
                     launch { vm.refreshOnShabbatChange() }
+                    launch { vm.onReturn(busy = widgets.isAdding, ownerOf = { ownerOf(it) }) }
                     while (true) vm.periodicRefreshTick()
                 }
             }
