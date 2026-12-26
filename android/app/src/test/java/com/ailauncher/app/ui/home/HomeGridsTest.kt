@@ -4,7 +4,6 @@ import android.app.Application
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +21,7 @@ import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.Landing
 import com.ailauncher.app.domain.home.add
 import com.ailauncher.app.domain.models.AppearanceSettings
+import com.ailauncher.app.ui.gestures.rememberGridScroll
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -62,7 +62,7 @@ class HomeGridsTest {
                 appearance = appearance,
                 editing = editing,
                 drag = drag,
-                scrollState = rememberScrollState(),
+                scrollState = rememberGridScroll(),
                 onDrop = { id, to, onStored ->
                     drops += id to to
                     onStored()

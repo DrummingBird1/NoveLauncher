@@ -1,6 +1,5 @@
 package com.ailauncher.app.ui.home
 
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -8,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -32,6 +30,8 @@ import com.ailauncher.app.domain.home.folderTarget
 import com.ailauncher.app.domain.home.landing
 import com.ailauncher.app.domain.home.stackTarget
 import com.ailauncher.app.domain.models.AppearanceSettings
+import com.ailauncher.app.ui.gestures.GridScroll
+import com.ailauncher.app.ui.gestures.rememberGridScroll
 import com.ailauncher.app.ui.screens.HOME_ROW_HEIGHT_DP
 
 /** Below this height edit mode doesn't hold space open for an empty dock row. */
@@ -49,7 +49,7 @@ fun HomeGrids(
     appearance: AppearanceSettings,
     editing: Boolean,
     drag: HomeDrag,
-    scrollState: ScrollState,
+    scrollState: GridScroll,
     onDrop: (id: Long, to: Landing, onStored: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
     dockModifier: Modifier = Modifier,
@@ -129,7 +129,7 @@ fun HomeGrids(
                     items = layout.dock,
                     columns = layout.columns,
                     rows = dockRows,
-                    scrollState = rememberScrollState(),
+                    scrollState = rememberGridScroll(),
                     modifier =
                         Modifier
                             .fillMaxWidth()

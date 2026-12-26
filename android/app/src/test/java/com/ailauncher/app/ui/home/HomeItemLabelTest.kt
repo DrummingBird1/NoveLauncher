@@ -8,7 +8,6 @@ import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsNode
@@ -23,6 +22,7 @@ import com.ailauncher.app.domain.home.add
 import com.ailauncher.app.domain.home.addToStack
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.HiddenAppsSettings
+import com.ailauncher.app.ui.gestures.rememberGridScroll
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -79,7 +79,7 @@ class HomeItemLabelTest {
                 appearance = AppearanceSettings(),
                 editing = true,
                 drag = drag,
-                scrollState = rememberScrollState(),
+                scrollState = rememberGridScroll(),
                 onDrop = { _, _, _ -> },
                 modifier = Modifier.fillMaxSize(),
             ) { item, _, _ ->

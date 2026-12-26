@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +42,7 @@ import com.ailauncher.app.domain.home.stackKey
 import com.ailauncher.app.domain.home.withEntries
 import com.ailauncher.app.ui.LocalReduceMotion
 import com.ailauncher.app.ui.gestures.homeGestures
+import com.ailauncher.app.ui.gestures.rememberGridScroll
 import com.ailauncher.app.ui.gestures.rememberHomeTouch
 import com.ailauncher.app.ui.widgets.LongPressWidgetView
 import kotlinx.coroutines.awaitCancellation
@@ -138,7 +137,7 @@ class StackedContentTest {
             CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
                 HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
                     val touch = rememberHomeTouch()
-                    val scroll = rememberScrollState()
+                    val scroll = rememberGridScroll()
                     Box(
                         Modifier.fillMaxSize().testTag("page$page").homeGestures(
                             touch,
@@ -148,8 +147,6 @@ class StackedContentTest {
                             onLongPress = {},
                         ),
                     ) {
-                        // Until something scrolls with it, a scroll state says it can go on.
-                        Box(Modifier.verticalScroll(scroll))
                         if (page == 0) {
                             Box(Modifier.size(300.dp, 200.dp).testTag("stack")) {
                                 StackedContent(

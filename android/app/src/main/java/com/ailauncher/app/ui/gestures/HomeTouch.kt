@@ -1,6 +1,5 @@
 package com.ailauncher.app.ui.gestures
 
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -77,7 +76,7 @@ fun rememberHomeTouch(): HomeTouch {
 @Composable
 fun Modifier.homeGestures(
     touch: HomeTouch,
-    gridScroll: ScrollState,
+    gridScroll: GridScroll,
     blocked: () -> Boolean,
     onGesture: (HomeGesture, AppInfo?) -> Boolean,
     onLongPress: () -> Unit,

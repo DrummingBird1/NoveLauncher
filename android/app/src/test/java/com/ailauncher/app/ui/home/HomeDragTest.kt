@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -31,6 +30,7 @@ import com.ailauncher.app.domain.home.add
 import com.ailauncher.app.domain.home.landing
 import com.ailauncher.app.domain.home.move
 import com.ailauncher.app.ui.LocalReduceMotion
+import com.ailauncher.app.ui.gestures.rememberGridScroll
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -111,7 +111,7 @@ class HomeDragTest {
             layout.items(pageId),
             layout.columns,
             layout.rows,
-            rememberScrollState(),
+            rememberGridScroll(),
             Modifier.fillMaxSize(),
             onPlaced = { grid = it },
         ) {

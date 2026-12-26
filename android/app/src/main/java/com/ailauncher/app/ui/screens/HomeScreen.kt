@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -68,6 +67,7 @@ import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.gestures.gestureDock
 import com.ailauncher.app.ui.gestures.homeGestures
+import com.ailauncher.app.ui.gestures.rememberGridScroll
 import com.ailauncher.app.ui.home.EditBar
 import com.ailauncher.app.ui.home.HOME_LABEL_LINE
 import com.ailauncher.app.ui.home.HomeCell
@@ -115,7 +115,7 @@ fun HomeScreen(
     val update by viewModel.update.collectAsState()
     val canUndo by viewModel.canUndoHomeEdit.collectAsState()
     val context = LocalContext.current
-    val gridScroll = rememberScrollState()
+    val gridScroll = rememberGridScroll()
     BackHandler(enabled = editing) { viewModel.setHomeEditing(false) }
 
     // v9: honour the SmartControl haptic setting when the long-press menu opens.
