@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import com.ailauncher.app.R
 import com.ailauncher.app.domain.models.LauncherPage
 import com.ailauncher.app.domain.models.PagesSettings
+import com.ailauncher.app.domain.models.withoutPage
 
 /**
  * v9: extracted from SettingsActivity.kt. The PAGES SettingsPage — enabled
@@ -185,12 +186,7 @@ fun PagesSection(
             confirmButton = {
                 TextButton(onClick = {
                     deleting = null
-                    onUpdate(
-                        pages.copy(
-                            enabledPages = pages.enabledPages.filter { it.id != page.id },
-                            customPages = pages.customPages.filter { it.id != page.id },
-                        ),
-                    )
+                    onUpdate(pages.withoutPage(page.id))
                 }) { Text(stringResource(R.string.action_remove)) }
             },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.action_cancel)) } },

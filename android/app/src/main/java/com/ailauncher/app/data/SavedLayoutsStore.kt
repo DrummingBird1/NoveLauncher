@@ -32,6 +32,10 @@ internal class SavedLayoutsStore(
         return HomeLayouts(main, saved, activeId, stored.byMoment)
     }
 
+    /** Whether something is kept here that this version can't read. */
+    fun hasUnreadable(prefs: Preferences): Boolean =
+        UNREADABLE in prefs || (KEY in prefs && stored(prefs)?.layouts?.all { decode(it) != null } != true)
+
     private fun decode(entry: StoredLayout): HomeLayout? =
         if (entry.id == HomeLayouts.MAIN) {
             null

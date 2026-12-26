@@ -2,6 +2,7 @@ package com.ailauncher.app.domain.home
 
 import com.ailauncher.app.domain.models.LauncherPage
 import com.ailauncher.app.domain.models.PagesSettings
+import com.ailauncher.app.domain.models.withoutPage
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 
@@ -40,6 +41,10 @@ data class HomeLayouts(
     val active: HomeLayout get() = layout(activeId) ?: main
 
     val all: List<HomeLayout> get() = listOf(main) + saved.map { it.layout }
+
+    /** The ones that aren't open. */
+    val others: List<HomeLayout>
+        get() = listOfNotNull(main.takeIf { activeId != MAIN }) + saved.filter { it.id != activeId }.map { it.layout }
 
     fun layout(id: String): HomeLayout? = if (id == MAIN) main else saved.firstOrNull { it.id == id }?.layout
 
@@ -94,16 +99,44 @@ fun HomeLayouts.switchTo(id: String): HomeLayouts? {
 
 /**
  * The pages belong to the launcher, not to a layout, so one can be deleted while another layout
- * has things on it. They stay in that layout, and opening it brings the page back.
+ * has things on it. They stay in that layout, and opening it brings the page back, as it was.
  */
 fun PagesSettings.withPagesOf(layout: HomeLayout): PagesSettings {
     val here = (enabledPages + LauncherPage.BUILT_IN).mapTo(hashSetOf()) { it.id }
-    val gridPages = enabledPages.count { it.id == LauncherPage.HOME.id || !it.isBuiltIn }
+    val missing = layout.usedPages() - here
+    val removed = removedPages.filter { it.page.id in missing }
+    // The last one deleted comes back first, since its place is from when the others were gone already.
+    val enabled =
+        removed.asReversed().fold(enabledPages) { pages, (page, position) ->
+            val at = if (position in pages.indices) position else pages.size
+            pages.take(at) + page + pages.drop(at)
+        }
+    val gridPages = copy(enabledPages = enabled).gridPages.size
     val back =
-        (layout.pages.filterValues { it.isNotEmpty() }.keys - here).mapIndexed { i, id ->
+        (missing - removed.map { it.page.id }.toSet()).mapIndexed { i, id ->
             customPages.firstOrNull { it.id == id } ?: LauncherPage(id, "${gridPages + i + 1}", "home", isBuiltIn = false)
         }
-    return copy(enabledPages = enabledPages + back, customPages = (customPages + back).distinctBy { it.id })
+    return copy(
+        enabledPages = enabled + back,
+        customPages = (customPages + removed.map { it.page } + back).distinctBy { it.id },
+        removedPages = removedPages - removed.toSet(),
+    )
+}
+
+private fun HomeLayout.usedPages(): Set<String> = pages.filterValues { it.isNotEmpty() }.keys
+
+/** Forgets the deleted pages that only the open layout had things on: it loses those with the page. */
+fun PagesSettings.withRemovedPagesFor(layouts: HomeLayouts): PagesSettings {
+    val used = layouts.others.flatMapTo(hashSetOf()) { it.usedPages() }
+    return copy(removedPages = removedPages.filter { it.page.id in used })
+}
+
+/** For a restored backup: remembers the pages of [phone] that it doesn't have, for the layouts that stay on the phone. */
+fun PagesSettings.rememberingPagesOf(phone: PagesSettings): PagesSettings {
+    val here = (enabledPages + customPages + removedPages.map { it.page }).mapTo(hashSetOf()) { it.id }
+    val gone = (phone.enabledPages + phone.customPages).filter { !it.isBuiltIn && it.id !in here }
+    val remembered = gone.fold(phone) { pages, page -> pages.withoutPage(page.id) }.removedPages
+    return copy(removedPages = removedPages + remembered.filter { it.page.id !in here })
 }
 
 /**

@@ -167,7 +167,7 @@ fun GlobalSearchScreen(
                     app.label,
                     "",
                     Icons.Rounded.Apps,
-                    bitmap = app.icon?.let { d -> iconCache.getOrLoad(app.key) { d } },
+                    bitmap = app.icon?.let { d -> iconCache.getOrLoad(app.iconKey) { d } },
                 ) { launchApp(context, app) } // routed through the app-lock check
             }
 

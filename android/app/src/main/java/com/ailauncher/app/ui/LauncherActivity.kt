@@ -1,28 +1,22 @@
 package com.ailauncher.app.ui
 
-import android.app.AppOpsManager
 import android.appwidget.AppWidgetHost
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.pm.ShortcutInfo
-import android.os.Build
 import android.os.Bundle
-import android.os.Process
-import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
-import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -83,19 +77,10 @@ class LauncherActivity : FragmentActivity() {
             ViewModelProvider(this)[LauncherViewModel::class.java].addWidget(id, spanX, spanY, provider, target)
         }
 
-    // v9.3: without this, POST_NOTIFICATIONS (API 33+) is never granted, so
-    // ScheduledBackupWorker's failure alert silently no-ops forever — see
-    // Pitfall #20 in CLAUDE.md. A no-op on API < 33 or once answered.
-    private val notificationPermissionLauncher =
-        registerForActivityResult(
-            ActivityResultContracts.RequestPermission(),
-        ) { /* Granted or denied — nothing more to do; a denial keeps backup alerts silent. */ }
-
     private var viewModel: LauncherViewModel? = null
 
-    // Tracks whether we've already prompted the user for UsageStats this process.
-    // Prevents an infinite redirect loop when the user denies the permission.
-    private var usagePermissionRequested = false
+    /** The splash goes once there is something to show under it. */
+    internal val splash = SplashGate()
 
     // v8: Re-lock after returning from recents — anything resumed after >30s gone gets cleared.
     private var pausedAt: Long = 0L
@@ -106,17 +91,11 @@ class LauncherActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // v8 FIX #11: splash before super.onCreate() — shows the logo while Hilt
         // initializes and the home screen renders its first frame.
-        installSplashScreen().setKeepOnScreenCondition { viewModel?.settingsReady?.value != true }
+        installSplashScreen().setKeepOnScreenCondition { splash.stays() }
         super.onCreate(savedInstanceState)
         widgets.onRestoreInstanceState(savedInstanceState)
         // v9: draw behind the system bars (enforced from targetSdk 35 anyway).
         enableEdgeToEdge()
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-        }
 
         setContent {
             val vm: LauncherViewModel = hiltViewModel()
@@ -141,16 +120,18 @@ class LauncherActivity : FragmentActivity() {
                             .semantics { testTagsAsResourceId = true },
                     ) {
                         val lock = launcherLock
-                        if (!settingsReady || lock == null) {
-                            // Splash is still showing; draw nothing rather than defaults.
-                        } else if (!onboarding.completed) {
-                            OnboardingScreen(onComplete = { vm.completeOnboarding() })
-                        } else {
-                            LauncherLockGate(lock, appLockManager, prompter) {
-                                LauncherRoot(viewModel = vm, activity = this@LauncherActivity)
-                                prompter.Dialogs()
-                                if (onboarding.lastSeenVersionCode < BuildConfig.VERSION_CODE) {
-                                    WhatsNewDialog(onDismiss = { vm.markWhatsNewSeen(BuildConfig.VERSION_CODE) })
+                        // Until then the splash is still showing; draw nothing rather than defaults.
+                        if (settingsReady && lock != null) {
+                            SideEffect { splash.onFirstScreen() }
+                            if (!onboarding.completed) {
+                                OnboardingScreen(onComplete = { vm.completeOnboarding() })
+                            } else {
+                                LauncherLockGate(lock, appLockManager, prompter) {
+                                    LauncherRoot(viewModel = vm, activity = this@LauncherActivity)
+                                    prompter.Dialogs()
+                                    if (onboarding.lastSeenVersionCode < BuildConfig.VERSION_CODE) {
+                                        WhatsNewDialog(onDismiss = { vm.markWhatsNewSeen(BuildConfig.VERSION_CODE) })
+                                    }
                                 }
                             }
                         }
@@ -168,6 +149,7 @@ class LauncherActivity : FragmentActivity() {
             val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
             LaunchedEffect(vm, lifecycleOwner) {
                 lifecycleOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                    launch { vm.refreshOnShabbatChange() }
                     vm.followTime(busy = widgets.isAdding)
                     while (true) vm.periodicRefreshTick()
                 }
@@ -184,18 +166,9 @@ class LauncherActivity : FragmentActivity() {
         super.onResume()
         wasStopped = false
         if (AppLocales.onResume(this)) return
-        if (!hasUsageStatsPermission() && !usagePermissionRequested) {
-            usagePermissionRequested = true
-            tryOpenOutside(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
-        }
         // Re-lock if we were paused for a while (likely user pressed Recents).
         if (pausedAt > 0 && System.currentTimeMillis() - pausedAt > RESUME_RELOCK_THRESHOLD_MS) {
             appLockManager.clearUnlockCache()
-        }
-        try {
-            widgetHost.startListening()
-        } catch (e: Exception) {
-            Timber.w(e, "widgetHost.startListening failed")
         }
         viewModel?.refresh()
     }
@@ -203,16 +176,26 @@ class LauncherActivity : FragmentActivity() {
     override fun onPause() {
         super.onPause()
         pausedAt = System.currentTimeMillis()
+    }
+
+    // v20: with the visible activity and not in onResume/onPause, which run while an app is opening or closing.
+    override fun onStart() {
+        super.onStart()
         try {
-            widgetHost.stopListening()
+            widgetHost.startListening()
         } catch (e: Exception) {
-            Timber.w(e, "widgetHost.stopListening failed")
+            Timber.w(e, "widgetHost.startListening failed")
         }
     }
 
     override fun onStop() {
         super.onStop()
         wasStopped = true
+        try {
+            widgetHost.stopListening()
+        } catch (e: Exception) {
+            Timber.w(e, "widgetHost.stopListening failed")
+        }
         // The next change of a lock from the long-press menu asks again.
         if (!isChangingConfigurations) appLockManager.forgetChangePermission()
     }
@@ -298,11 +281,6 @@ class LauncherActivity : FragmentActivity() {
             vm.markAppOpened(packageName)
             action()
         }
-    }
-
-    private fun hasUsageStatsPermission(): Boolean {
-        val appOps = getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
-        return appOps.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), packageName) == AppOpsManager.MODE_ALLOWED
     }
 
     private companion object {

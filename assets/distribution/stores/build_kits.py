@@ -27,7 +27,10 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.dirname(os.path.dirname(HERE))
-GRAPHICS = os.path.join(ASSETS, "graphics")
+sys.path.insert(0, ASSETS)
+import brand  # noqa: E402  (assets/brand.py)
+
+GRAPHICS = brand.GRAPHICS
 SHOTS_DIR = os.path.join(ASSETS, "screenshots")
 RAW = os.path.join(SHOTS_DIR, "raw")
 SOURCE = os.path.join(HERE, "source")
@@ -37,10 +40,6 @@ TERMS_URL = "https://drummingbird1.github.io/NoveLauncher/terms.html"
 WEBSITE = "https://drummingbird1.github.io/NoveLauncher/"
 SUPPORT_EMAIL = "solvaris2@gmail.com"
 SOURCE_URL = "https://github.com/DrummingBird1/NoveLauncher"
-
-# Background of the master icon just inside its rounded corners — used to fill
-# the corners for stores that want a full-bleed square (they mask it themselves).
-ICON_BG = (20, 20, 42)
 
 # Screenshot order, and where to anchor the crop when a store's aspect ratio is
 # shorter than the 1080x2400 capture: 0.0 keeps the top, 1.0 keeps the bottom.
@@ -213,11 +212,9 @@ def check_kb(path: str, max_kb: int, store: str) -> None:
 
 
 def make_icon(size: int, shape: str) -> Image.Image:
-    master = Image.open(os.path.join(GRAPHICS, "playstore-icon-1024.png")).convert("RGBA")
-    if shape == "square":
-        bg = Image.new("RGBA", master.size, ICON_BG + (255,))
-        master = Image.alpha_composite(bg, master).convert("RGB")
-    return master.resize((size, size), Image.LANCZOS)
+    """"square" is for stores that cut the corners themselves, "rounded" for the rest."""
+    master = Image.open(os.path.join(GRAPHICS, "playstore-icon-1024.png")).convert("RGB")
+    return brand.cut(master.resize((size, size), Image.LANCZOS), shape)
 
 
 def write_listing(slug: str, cfg: dict, lang: str, listing: dict[str, str]) -> None:

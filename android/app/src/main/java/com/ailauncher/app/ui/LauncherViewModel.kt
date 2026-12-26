@@ -8,6 +8,7 @@ import com.ailauncher.app.data.JewishCalendarService
 import com.ailauncher.app.data.SettingsRepository
 import com.ailauncher.app.data.api.WeatherData
 import com.ailauncher.app.data.api.WeatherService
+import com.ailauncher.app.data.api.WeatherUpdates
 import com.ailauncher.app.data.backup.BackupManager
 import com.ailauncher.app.data.db.NotificationDao
 import com.ailauncher.app.data.ml.AppPredictionEngine
@@ -30,11 +31,12 @@ import com.ailauncher.app.domain.home.delete
 import com.ailauncher.app.domain.home.drop
 import com.ailauncher.app.domain.home.holds
 import com.ailauncher.app.domain.home.migrateHome
+import com.ailauncher.app.domain.home.missingBlocks
+import com.ailauncher.app.domain.home.moveToPage
 import com.ailauncher.app.domain.home.nudge
 import com.ailauncher.app.domain.home.ref
 import com.ailauncher.app.domain.home.regrid
 import com.ailauncher.app.domain.home.remove
-import com.ailauncher.app.domain.home.removeFromFolder
 import com.ailauncher.app.domain.home.rename
 import com.ailauncher.app.domain.home.renameFolder
 import com.ailauncher.app.domain.home.reorderInFolder
@@ -44,13 +46,13 @@ import com.ailauncher.app.domain.home.resolve
 import com.ailauncher.app.domain.home.saveCopy
 import com.ailauncher.app.domain.home.sizesUpTo
 import com.ailauncher.app.domain.home.switchTo
+import com.ailauncher.app.domain.home.takeOutOfFolder
 import com.ailauncher.app.domain.models.AdaptiveDisplaySettings
 import com.ailauncher.app.domain.models.AppCategory
 import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.domain.models.AppProfile
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.BackupDestination
-import com.ailauncher.app.domain.models.BackupSettings
 import com.ailauncher.app.domain.models.HiddenAppsSettings
 import com.ailauncher.app.domain.models.LauncherPage
 import com.ailauncher.app.domain.models.LockMethod
@@ -63,17 +65,20 @@ import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.domain.models.SmartControlSettings
 import com.ailauncher.app.domain.models.SmartFolder
+import com.ailauncher.app.domain.models.appStyle
 import com.ailauncher.app.domain.models.gridPage
+import com.ailauncher.app.domain.models.zoneApps
 import com.ailauncher.app.domain.moments.HomeMoment
 import com.ailauncher.app.domain.moments.MomentSettings
 import com.ailauncher.app.domain.moments.suggestingFirst
-import com.ailauncher.app.domain.search.SearchMatcher
+import com.ailauncher.app.domain.search.searchScore
 import com.ailauncher.app.domain.usecases.GetRankedAppsUseCase
 import com.ailauncher.app.security.AppLockManager
 import com.ailauncher.app.ui.home.HomeByTime
 import com.ailauncher.app.ui.home.HomeEditor
 import com.ailauncher.app.ui.widgets.WidgetTarget
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -86,6 +91,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -165,7 +171,6 @@ class LauncherViewModel
         val appearance = settingsRepo.appearanceFlow.stateIn(viewModelScope, SharingStarted.Eagerly, AppearanceSettings())
         val pagesSettings = settingsRepo.pagesFlow.stateIn(viewModelScope, SharingStarted.Eagerly, PagesSettings())
         val security = settingsRepo.securityFlow.stateIn(viewModelScope, SharingStarted.Eagerly, SecuritySettings())
-        val backupSettings = settingsRepo.backupFlow.stateIn(viewModelScope, SharingStarted.Eagerly, BackupSettings())
 
         /** v11: the home grid; null until loaded, or until [ensureHomeLayout] has built it. */
         val homeLayout: StateFlow<HomeLayout?> = settingsRepo.homeLayoutFlow.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -231,14 +236,17 @@ class LauncherViewModel
         private val _toastRes = MutableSharedFlow<Int>()
         val toastRes: SharedFlow<Int> = _toastRes.asSharedFlow()
 
+        /** v20: the apps in the Personal Zone, null until they are known. They are in no other list here, see [refreshInternal]. */
+        private val installed = MutableStateFlow<List<AppInfo>?>(null)
+        val personalZoneApps: StateFlow<List<AppInfo>?> =
+            combine(installed, settingsRepo.hiddenAppsFlow) { apps, hidden -> apps?.let(hidden::zoneApps) }
+                .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
         private var refreshJob: Job? = null
         private var lastRefreshAt = 0L
 
-        // v8: Weather state for ClockHeader. Updates every 30 min, cached in memory.
-        private val _weather = MutableStateFlow<WeatherData?>(null)
-        val weather: StateFlow<WeatherData?> = _weather.asStateFlow()
-        private var weatherLastFetchedAt = 0L
-        private var weatherUsedLocation = false
+        private val weatherUpdates = WeatherUpdates({ weatherService.fetchWeather() }, weatherService::hasLocation)
+        val weather: StateFlow<WeatherData?> = weatherUpdates.weather
 
         /**
          * v10: today's Jewish-calendar info, recomputed every minute — but only while
@@ -269,20 +277,25 @@ class LauncherViewModel
                 a.jewishCalendar.shabbatMode && day?.isRestPeriodNow == true
             }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
+        /**
+         * Shabbat mode starting or ending changes which badges should show. v20: runs while the launcher
+         * is in front. For as long as the process lives it kept the calculation above going behind other
+         * apps; on return the first new value refreshes just the same.
+         */
+        suspend fun refreshOnShabbatChange() = shabbatModeActive.drop(1).collect { refreshInternal() }
+
         /** v10: a newer release found by the opt-in update check (not dismissed). */
         private val _update = MutableStateFlow<UpdateChecker.UpdateInfo?>(null)
         val update: StateFlow<UpdateChecker.UpdateInfo?> = _update.asStateFlow()
 
-        fun refreshWeather(force: Boolean = false) {
-            val now = System.currentTimeMillis()
-            if (!force && now - weatherLastFetchedAt < WEATHER_TTL_MS && _weather.value != null) return
-            val hasLocation = weatherService.hasLocation()
+        fun refreshWeather() {
+            // The weather is part of the clock. Without one, nothing is asked for and no place is sent.
+            if (homeLayout.value?.let { HomeBlock.CLOCK in it.missingBlocks() } != false) return
             viewModelScope.launch {
                 try {
-                    val data = weatherService.fetchWeather()
-                    _weather.value = data
-                    weatherLastFetchedAt = System.currentTimeMillis()
-                    if (data != null) weatherUsedLocation = hasLocation
+                    weatherUpdates.refresh()
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Timber.w(e, "Weather fetch failed")
                 }
@@ -296,30 +309,41 @@ class LauncherViewModel
             // LauncherActivity.kt. Without that gate, the 15-minute UsageStats + ML
             // wakeups were still firing while the launcher was buried under another
             // foreground app, burning battery for state the user can't see anyway.
-            refreshWeather()
+            viewModelScope.launch {
+                homeLayout
+                    .filterNotNull()
+                    .map { HomeBlock.CLOCK in it.missingBlocks() }
+                    .distinctUntilChanged()
+                    .collect { refreshWeather() }
+            }
             viewModelScope.launch { appLockManager.hashPlainCodes() }
 
             // v10: app installs/removals and profile changes (work apps paused,
             // Private Space unlocked) refresh right away — the user may still be
             // looking at the launcher when they happen.
-            viewModelScope.launch { installedApps.changes.collect { refreshInternal() } }
+            viewModelScope.launch {
+                installedApps.changes.conflate().collect {
+                    refreshInternal()
+                    delay(CHANGES_PAUSE_MS) // v20: a night of updates is a few refreshes, not one for each app
+                }
+            }
             // v11: the home grid forgets uninstalled apps and deleted pages.
             viewModelScope.launch {
-                installedApps.removed.collect { (packageName, serial) -> home.forgetApp(packageName, serial) }
+                installedApps.removed.collect { (packageName, serial) ->
+                    home.forgetApp(packageName, serial)
+                    settingsRepo.editAppLooks { it.without(packageName, serial) }
+                }
             }
             viewModelScope.launch { settingsRepo.storedPagesFlow.distinctUntilChanged().collect { home.forgetDeletedPages() } }
             viewModelScope.launch { home.reclaimWidgets() }
-            // Shabbat mode starting/ending changes which badges should show.
-            viewModelScope.launch { shabbatModeActive.drop(1).collect { refreshInternal() } }
-            // Icon-pack switch → rebuild the list with the new icons. Reads the
-            // repository flow, not the `appearance` StateFlow: that one starts from a
-            // default value, which would look like a switch on every cold start and
-            // wipe the disk icon cache the cold start depends on.
+            // Another icon pack, name or icon → rebuild the list with it. Reads the
+            // repository flows, not the `appearance` StateFlow: that one starts from a
+            // default value, which would look like a switch on every cold start.
             viewModelScope.launch {
-                settingsRepo.appearanceFlow.map { it.iconPackPackage }.distinctUntilChanged().drop(1).collect {
-                    iconCache.invalidateAll()
-                    refreshInternal()
-                }
+                combine(settingsRepo.appearanceFlow, settingsRepo.appLooksFlow) { appearance, looks -> appearance.appStyle(looks) }
+                    .distinctUntilChanged()
+                    .drop(1)
+                    .collect { refreshInternal() }
             }
             // v20: other weekend days change today's suggestions right away. The repository
             // flow, for the same reason as above.
@@ -346,9 +370,7 @@ class LauncherViewModel
          * user just bounces in/out of an app.
          */
         fun refresh() {
-            // Location granted (onboarding, the clock dialog, system settings) or revoked
-            // since the last weather fetch: refetch now rather than on the next start.
-            if (weatherService.hasLocation() != weatherUsedLocation) refreshWeather(force = true)
+            refreshWeather()
             val now = System.currentTimeMillis()
             if (now - lastRefreshAt < MIN_REFRESH_INTERVAL_MS) return
             refreshInternal()
@@ -377,7 +399,9 @@ class LauncherViewModel
                         // reaches composition, so a cold-started process doesn't re-decode
                         // every icon from PackageManager on the very first render. No-op
                         // for anything already resident (same-session refreshes).
-                        iconCache.preloadFromDisk((visible + result.privateSpaceApps).map { it.app.key })
+                        iconCache.preloadFromDisk((visible + result.privateSpaceApps).map { it.app.iconKey })
+                        iconCache.trimDisk((result.rankedApps + result.privateSpaceApps).map { it.app.iconKey })
+                        installed.value = result.rankedApps.map { it.app }
 
                         _appState.value =
                             _appState.value.copy(
@@ -429,7 +453,7 @@ class LauncherViewModel
             if (query.isBlank()) return emptyList()
             val s = _appState.value
             return (s.rankedApps + s.privateSpaceApps)
-                .map { it to SearchMatcher.score(query, it.app.label, it.app.packageName) }
+                .map { it to it.app.searchScore(query) }
                 .filter { it.second > 0 }
                 .sortedWith(compareByDescending<Pair<RankedApp, Int>> { it.second }.thenByDescending { it.first.weightScore })
                 .take(limit)
@@ -619,6 +643,17 @@ class LauncherViewModel
             dy: Int,
         ) = editHome { it.nudge(id, dx, dy) }
 
+        /** v20: [onMoved] runs once it is there, and not when there was no room. */
+        fun moveHomeItemToPage(
+            id: Long,
+            pageId: String,
+            onMoved: () -> Unit,
+        ) {
+            viewModelScope.launch {
+                if (home.edit { it.moveToPage(id, pageId) }) onMoved() else _toastRes.emit(com.ailauncher.app.R.string.home_no_room)
+            }
+        }
+
         fun renameHomeFolder(
             folderId: Long,
             name: String,
@@ -638,12 +673,9 @@ class LauncherViewModel
             folderId: Long,
             app: AppRef,
         ) {
-            val pageId = gridPageId()
-            editHome { layout ->
-                // This page first, then another one; with no room anywhere it just leaves the folder.
-                (listOf(pageId) + layout.pages.keys).firstNotNullOfOrNull { layout.removeFromFolder(folderId, app, placeOn = it) }
-                    ?: layout.removeFromFolder(folderId, app)
-            }
+            // This page first, then another one that is there: a layout can still know a deleted page.
+            val pageIds = listOf(gridPageId()) + pagesSettings.value.gridPages
+            editHome { it.takeOutOfFolder(folderId, app, pageIds) }
         }
 
         fun addToHomeFolder(
@@ -891,8 +923,8 @@ class LauncherViewModel
         }
 
         companion object {
+            private const val CHANGES_PAUSE_MS = 1_000L
             private const val MIN_REFRESH_INTERVAL_MS = 60_000L // 1 min throttle for onResume
-            private const val WEATHER_TTL_MS = 30 * 60 * 1000L
             private const val IMPRESSION_INTERVAL_MS = 5 * 60 * 1000L
             val SHABBAT_QUIET_CATEGORIES =
                 setOf(

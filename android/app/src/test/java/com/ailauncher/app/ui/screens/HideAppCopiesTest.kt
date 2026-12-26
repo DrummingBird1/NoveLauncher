@@ -25,6 +25,7 @@ import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.LocalAppLauncher
+import com.ailauncher.app.ui.gestures.fakeGesturesViewModel
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -71,9 +72,10 @@ class HideAppCopiesTest {
     ) {
         val apps = installed.map { ranked(appInfo(it)) }
         every { viewModel.appState } returns MutableStateFlow(LauncherViewModel.AppListState(rankedApps = apps))
+        val gestures = fakeGesturesViewModel()
         composeRule.setContent {
             CompositionLocalProvider(LocalAppLauncher provides mockk<AppLauncher>(relaxed = true)) {
-                AppActionsSheet(ranked(appInfo(profile)), viewModel, onDismiss = {})
+                AppActionsSheet(ranked(appInfo(profile)), viewModel, gestures, onDismiss = {})
             }
         }
     }

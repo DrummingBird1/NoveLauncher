@@ -3,17 +3,20 @@ package com.ailauncher.app.ui.home
 import android.appwidget.AppWidgetHost
 import com.ailauncher.app.data.SettingsRepository
 import com.ailauncher.app.data.launcher.AppLauncher
+import com.ailauncher.app.domain.gestures.gestureShortcuts
+import com.ailauncher.app.domain.gestures.shortcutIdsInUse
+import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
 import com.ailauncher.app.domain.home.UndoSteps
 import com.ailauncher.app.domain.home.editActive
 import com.ailauncher.app.domain.home.editEach
-import com.ailauncher.app.domain.home.shortcutIds
 import com.ailauncher.app.domain.home.shortcuts
 import com.ailauncher.app.domain.home.widgetIds
 import com.ailauncher.app.domain.home.withoutApp
 import com.ailauncher.app.domain.home.withoutPagesExcept
 import com.ailauncher.app.domain.models.LauncherPage
+import com.ailauncher.app.domain.models.SmartControlSettings
 import com.ailauncher.app.domain.moments.HomeMoment
 import com.ailauncher.app.domain.moments.during
 import com.ailauncher.app.ui.widgets.LauncherWidgetHost
@@ -32,6 +35,7 @@ import javax.inject.Singleton
  * v20: how the launcher changes its home layouts: one edit at a time, each on the freshly
  * stored ones. A widget's id and a shortcut's pin go back to the system only once no layout
  * uses them, since a copied layout shares them with the one it was copied from, and no undo step.
+ * A shortcut can be in a gesture too, so those are edited here as well.
  */
 @Singleton
 class HomeEditor
@@ -84,7 +88,7 @@ class HomeEditor
         suspend fun recordUndo(record: Boolean) {
             mutex.withLock {
                 recording = record
-                if (!record) dropSteps()
+                dropSteps()
             }
         }
 
@@ -125,18 +129,50 @@ class HomeEditor
             return true
         }
 
-        private fun giveBack(
+        private suspend fun giveBack(
             before: List<HomeLayout>,
             after: List<HomeLayout>,
         ) {
-            (before.widgetIds() - after.widgetIds()).forEach(::releaseWidget)
-            (before.flatMap { it.shortcuts() } - after.flatMap { it.shortcuts() }.toSet())
-                .map { it.packageName to it.userSerial }
-                .distinct()
-                .forEach { (packageName, serial) ->
-                    appLauncher.keepPinned(packageName, serial, after.flatMap { it.shortcutIds(packageName, serial) }.distinct())
-                }
+            val widgets = before.widgetIds() - after.widgetIds()
+            // A stored layout that this version can't read may still have it.
+            if (widgets.isNotEmpty()) (widgets - settings.storedWidgetIds().orEmpty()).forEach(::releaseWidget)
+            keepShortcuts(before.flatMap { it.shortcuts() } - after.flatMap { it.shortcuts() }.toSet(), after)
         }
+
+        /** Tells the apps of the [changed] shortcuts which ones are used now, by [layouts] or by a gesture. */
+        private suspend fun keepShortcuts(
+            changed: Collection<HomeContent.Shortcut>,
+            layouts: List<HomeLayout>,
+        ) {
+            // Which shortcuts a layout that can't be read has isn't known, so what is pinned stays as it is.
+            if (changed.isEmpty() || settings.hasUnreadableLayouts()) return
+            val gestures = settings.smartControlFlow.first()
+            changed.map { it.packageName to it.userSerial }.distinct().forEach { (packageName, serial) ->
+                appLauncher.keepPinned(packageName, serial, shortcutIdsInUse(layouts, gestures, packageName, serial))
+            }
+        }
+
+        /**
+         * Changes what the gestures do. Here, since an app can drop a shortcut that isn't pinned, and
+         * what is pinned depends on the layouts and the undo steps too.
+         */
+        suspend fun editGestures(change: (SmartControlSettings) -> SmartControlSettings) =
+            mutex.withLock {
+                var old = emptySet<HomeContent.Shortcut>()
+                var new = emptySet<HomeContent.Shortcut>()
+                settings.editSmartControl { before ->
+                    change(before).also { after ->
+                        old = before.gestureShortcuts().toSet()
+                        new = after.gestureShortcuts().toSet()
+                    }
+                }
+                val layouts =
+                    settings.homeLayoutsFlow
+                        .first()
+                        ?.all
+                        .orEmpty()
+                keepShortcuts((old - new) + (new - old), layouts + undoSteps.layouts)
+            }
 
         suspend fun forgetApp(
             packageName: String,
@@ -169,12 +205,13 @@ class HomeEditor
          * Gives back the widget ids that nothing uses: left behind by a restored backup, a reset, or
          * an add that was cut short. For the launcher's start. Waits for the first layout, which is
          * built from the ids of the versions before 11, and leaves alone what is being added now.
+         * An editing session that the last screen didn't end, since it was destroyed, ends here.
          */
         suspend fun reclaimWidgets() {
+            recordUndo(false)
             settings.homeLayoutsFlow.filterNotNull().first()
             mutex.withLock {
-                undoSteps = UndoSteps()
-                val used = settings.storedWidgetIds() ?: return
+                val used = (settings.storedWidgetIds() ?: return) + undoSteps.layouts.widgetIds()
                 val adding = (widgetHost as? LauncherWidgetHost)?.beingAdded.orEmpty()
                 val held = runCatching { widgetHost.appWidgetIds.toSet() }.getOrDefault(emptySet())
                 (held - used - adding).forEach(::releaseWidget)

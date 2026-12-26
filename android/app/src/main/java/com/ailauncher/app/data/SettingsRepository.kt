@@ -9,14 +9,18 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.ailauncher.app.data.backup.BackupManager
+import com.ailauncher.app.data.icons.IconPictures
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
 import com.ailauncher.app.domain.home.ShownByMoment
 import com.ailauncher.app.domain.home.editActive
+import com.ailauncher.app.domain.home.rememberingPagesOf
 import com.ailauncher.app.domain.home.sanitized
 import com.ailauncher.app.domain.home.withPagesOf
+import com.ailauncher.app.domain.home.withRemovedPagesFor
 import com.ailauncher.app.domain.models.AdaptiveDisplaySettings
+import com.ailauncher.app.domain.models.AppLooks
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.BackupDestination
 import com.ailauncher.app.domain.models.BackupSettings
@@ -39,10 +43,12 @@ import com.ailauncher.app.domain.notes.QuickItems
 import com.ailauncher.app.domain.repository.ImportResult
 import com.ailauncher.app.security.CredentialHash
 import com.ailauncher.app.security.SecureCrypto
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 
@@ -102,6 +108,7 @@ class SettingsRepository(
         private val K_HOME_UNREADABLE = stringPreferencesKey("home_layout_unreadable")
         private val HOME_KEYS = listOf(K_HOME, K_HOME_PREVIOUS, SavedLayoutsStore.KEY)
         private val WIDGET_ID = Regex("\"widgetId\"\\s*:\\s*(\\d+)")
+        private val K_LOOKS = stringPreferencesKey("app_looks")
 
         private val USER_INFO = Regex("^([a-zA-Z]+://)?.*@")
 
@@ -112,6 +119,8 @@ class SettingsRepository(
         /** In every backup any version has written. */
         private val EVERY_BACKUP_HAS = listOf("appearance", "pages")
     }
+
+    private val iconPictures by lazy { IconPictures(context) }
 
     private inline fun <reified T> flow(
         key: Preferences.Key<String>,
@@ -299,18 +308,55 @@ class SettingsRepository(
         return stored.filterNotNull().flatMap { text -> WIDGET_ID.findAll(text).mapNotNull { it.groupValues[1].toIntOrNull() } }.toSet()
     }
 
+    override suspend fun hasUnreadableLayouts(): Boolean {
+        val prefs = dataStore.data.first()
+        return K_HOME_UNREADABLE in prefs || (K_HOME in prefs && decodeHome(prefs[K_HOME]) == null) || savedLayouts.hasUnreadable(prefs)
+    }
+
     /** The active layout may have things on a page that was deleted while another one was open. */
     private fun MutablePreferences.bringBackPages() {
-        val active = homeLayouts(this)?.active ?: return
+        val layouts = homeLayouts(this) ?: return
         val raw = this[K_PAGES]
         val pages = if (raw == null) PagesSettings() else runCatching { json.decodeFromString<PagesSettings>(raw) }.getOrNull() ?: return
-        val next = pages.withPagesOf(active)
+        val next = pages.withPagesOf(layouts.active).withRemovedPagesFor(layouts)
         if (next != pages) this[K_PAGES] = json.encodeToString(PagesSettings.serializer(), next)
     }
 
+    override val appLooksFlow: Flow<AppLooks> = flow(K_LOOKS, AppLooks())
+
+    override suspend fun editAppLooks(change: (AppLooks) -> AppLooks) {
+        val saved =
+            dataStore.edit { prefs ->
+                val current = decodeLooks(prefs)
+                val next = change(current)
+                if (next != current) prefs[K_LOOKS] = json.encodeToString(AppLooks.serializer(), next)
+            }
+        withContext(Dispatchers.IO) { iconPictures.keepOnly(decodeLooks(saved).pictures) }
+    }
+
+    private suspend fun dropUnusedPictures() = editAppLooks { it }
+
+    /** v20: names and pictures behind the Personal Zone's PIN aren't in a file that anyone can read. Those on this phone stay. */
+    private fun restoredLooks(
+        backup: LauncherSettings,
+        theirs: AppLooks,
+        onPhone: AppLooks,
+    ): AppLooks {
+        val leftOut = if (LockScope.PERSONAL_ZONE.name in backup.locksLeftOut) backup.hiddenApps.privateFolderPackages else emptySet()
+        return AppLooks(theirs.sanitized().looks + onPhone.looks.filter { it.app.packageName in leftOut })
+    }
+
+    private fun decodeLooks(prefs: Preferences): AppLooks =
+        prefs[K_LOOKS]?.let { runCatching { json.decodeFromString(AppLooks.serializer(), it) }.getOrNull() } ?: AppLooks()
+
     override suspend fun saveAppearance(s: AppearanceSettings) = save(K_APPEARANCE, s)
 
-    override suspend fun savePages(s: PagesSettings) = save(K_PAGES, s)
+    override suspend fun savePages(s: PagesSettings) {
+        dataStore.edit { prefs ->
+            val next = if (s.removedPages.isEmpty()) s else homeLayouts(prefs)?.let(s::withRemovedPagesFor) ?: s
+            prefs[K_PAGES] = json.encodeToString(PagesSettings.serializer(), next)
+        }
+    }
 
     override suspend fun saveSecurity(s: SecuritySettings) {
         editSecurity(evenIfUnreadable = true) { s }
@@ -344,6 +390,13 @@ class SettingsRepository(
         }
     }
 
+    override suspend fun editSmartControl(change: (SmartControlSettings) -> SmartControlSettings) {
+        dataStore.edit { prefs ->
+            val current = prefs[K_SMART]?.let { runCatching { json.decodeFromString(SmartControlSettings.serializer(), it) }.getOrNull() }
+            prefs[K_SMART] = json.encodeToString(SmartControlSettings.serializer(), change(current ?: SmartControlSettings()))
+        }
+    }
+
     override suspend fun saveAdaptiveDisplay(s: AdaptiveDisplaySettings) = save(K_ADAPTIVE, s)
 
     override suspend fun saveRepair(s: RepairSettings) = save(K_REPAIR, s)
@@ -361,13 +414,15 @@ class SettingsRepository(
     override suspend fun exportAllSettings(quickItems: QuickItems): String {
         val all = buildExportSnapshot()
         val locked = LockScope.entries.filter { all.security.methodOf(it) != LockMethod.NONE }
+        val behindPin = if (LockScope.PERSONAL_ZONE in locked) all.hiddenApps.privateFolderPackages else emptySet()
         val readable =
             all.copy(
                 security = LockScope.entries.fold(all.security) { s, scope -> s.withoutLock(scope) },
                 locksLeftOut = locked.mapTo(linkedSetOf()) { it.name },
+                appLooks = all.appLooks?.withoutPackages(behindPin),
                 quickItems = quickItems,
             )
-        return json.encodeToString(LauncherSettings.serializer(), readable)
+        return encodeWithPictures(readable)
     }
 
     override suspend fun exportAllSettingsEncrypted(
@@ -377,7 +432,13 @@ class SettingsRepository(
         val all = buildExportSnapshot()
         // The user was asked for each code that is in use. Any other would leave without a word.
         val wanted = all.copy(security = all.security.withoutUnusedCodes(), quickItems = quickItems)
-        return portableBackupCrypto.encrypt(json.encodeToString(LauncherSettings.serializer(), wanted), password)
+        return portableBackupCrypto.encrypt(encodeWithPictures(wanted), password)
+    }
+
+    /** With the pictures of the names and icons in [settings], and no others. */
+    private suspend fun encodeWithPictures(settings: LauncherSettings): String {
+        val pictures = withContext(Dispatchers.IO) { iconPictures.export(settings.appLooks?.pictures.orEmpty()) }
+        return json.encodeToString(LauncherSettings.serializer(), settings.copy(iconPictures = pictures))
     }
 
     private suspend fun buildExportSnapshot(): LauncherSettings {
@@ -414,6 +475,7 @@ class SettingsRepository(
                 homeLayout = decodeHome(prefs[K_HOME]) ?: decodeHome(prefs[K_HOME_PREVIOUS]),
                 savedLayouts = savedLayouts.stored(prefs),
                 moments = decode(K_MOMENTS, MomentSettings(), MomentSettings.serializer()),
+                appLooks = decodeLooks(prefs),
             )
         return full
     }
@@ -439,6 +501,7 @@ class SettingsRepository(
             }
         return try {
             var result = ImportResult.OK
+            withContext(Dispatchers.IO) { iconPictures.restore(s.iconPictures) }
             dataStore.edit { prefs ->
                 fun <T> putJson(
                     key: Preferences.Key<String>,
@@ -452,7 +515,8 @@ class SettingsRepository(
                 // A backup from before 11 has no home grid. A grid the user arranged stays, with its
                 // pages; one holding only the built-in blocks is rebuilt from the restored dock and widgets.
                 val keepsGrid = home == null && here != null && !here.main.isUntouched()
-                val pages = if (keepsGrid) s.pages.withPagesUsedBy(here.all, storedPages(prefs)) else s.pages
+                val pagesHere = storedPages(prefs)
+                val pages = (if (keepsGrid) s.pages.withPagesUsedBy(here.all, pagesHere) else s.pages).rememberingPagesOf(pagesHere)
                 val keystoreAnswers = security.answers(prefs)
                 var zoneLocked = false
 
@@ -490,13 +554,24 @@ class SettingsRepository(
                 // v20: a backup from before saved layouts leaves the ones on this phone, and opens the main one it brought.
                 val saved =
                     s.savedLayouts
-                        ?: savedLayouts.stored(prefs)?.takeUnless { keepsGrid }?.copy(activeId = HomeLayouts.MAIN, byMoment = null)
+                        ?: savedLayouts.stored(prefs)?.let { onPhone ->
+                            if (keepsGrid) {
+                                // A page that the backup has isn't there only for the moment any more.
+                                val theirs = s.pages.enabledPages.mapTo(hashSetOf()) { it.id }
+                                onPhone.copy(byMoment = onPhone.byMoment?.let { it.copy(pages = it.pages - theirs) })
+                            } else {
+                                onPhone.copy(activeId = HomeLayouts.MAIN, byMoment = null)
+                            }
+                        }
                 if (saved != null) savedLayouts.replace(prefs, saved)
                 prefs.bringBackPages()
+                // A backup from before 20 says nothing about names and icons, so those here stay.
+                s.appLooks?.let { putJson(K_LOOKS, restoredLooks(s, it, decodeLooks(prefs)), AppLooks.serializer()) }
                 // Last and inside this edit: if the notes fail, the settings stay as they were. The other way
                 // round (the store can't be written after this) leaves notes added, which a retry doesn't double.
                 restoreQuickItems(s.quickItems)
             }
+            dropUnusedPictures()
             result
         } catch (_: Exception) {
             ImportResult.INVALID
@@ -598,6 +673,7 @@ class SettingsRepository(
     /** Reset everything to defaults */
     override suspend fun resetAll() {
         dataStore.edit { it.clear() }
+        withContext(Dispatchers.IO) { iconPictures.deleteAll() }
     }
 
     /** Increment crash counter for repair system */

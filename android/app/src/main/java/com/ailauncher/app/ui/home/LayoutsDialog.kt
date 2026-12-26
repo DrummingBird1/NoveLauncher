@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -100,7 +101,13 @@ fun LayoutsDialog(
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
     )
     if (saving) {
-        NameDialog(stringResource(R.string.layout_new_name, layouts.saved.size + 2), onDismiss = { saving = false }, onName = onSaveCopy)
+        // The first free number, the main layout being 1.
+        val resources = LocalResources.current
+        val name =
+            generateSequence(2) { it + 1 }
+                .map { resources.getString(R.string.layout_new_name, it) }
+                .first { name -> layouts.saved.none { it.name == name } }
+        NameDialog(name, onDismiss = { saving = false }, onName = onSaveCopy)
     }
     renaming?.let { saved -> NameDialog(saved.name, onDismiss = { renaming = null }) { onRename(saved.id, it) } }
     deleting?.let { saved ->
@@ -133,7 +140,7 @@ private fun LayoutRow(
         ) {
             RadioButton(selected = open, onClick = null)
             Spacer(Modifier.width(12.dp))
-            Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         actions()
     }

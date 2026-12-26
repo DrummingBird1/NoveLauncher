@@ -49,6 +49,7 @@ import com.ailauncher.app.domain.models.LockScope
 import com.ailauncher.app.domain.models.NewsSettings
 import com.ailauncher.app.domain.models.PagesSettings
 import com.ailauncher.app.domain.models.SecuritySettings
+import com.ailauncher.app.domain.models.appStyle
 import com.ailauncher.app.domain.ranking.Weekend
 import com.ailauncher.app.security.AppLockManager
 import com.ailauncher.app.security.BiometricHelper
@@ -377,8 +378,9 @@ private fun SettingsPages(
                         val installed by produceState(emptyList<AppInfo>() to false) {
                             // Again on every change: work apps come and go when they are paused.
                             repo.changes.onStart { emit(Unit) }.collect {
+                                val style = settingsRepo.appearanceFlow.first().appStyle(settingsRepo.appLooksFlow.first())
                                 val paused = repo.getProfiles().any { it.profile == AppProfile.WORK && it.isQuietModeEnabled }
-                                value = repo.getInstalledApps(settingsRepo.appearanceFlow.first().iconPackPackage) to paused
+                                value = repo.getInstalledApps(style) to paused
                             }
                         }
                         HiddenAppsSection(hidden, installed.first, workAppsPaused = installed.second) {
@@ -404,7 +406,7 @@ private fun SettingsPages(
                 }
 
                 SettingsPage.GESTURES -> {
-                    GesturesSection(smartControl) { scope.launch { settingsRepo.saveSmartControl(it) } }
+                    GesturesPage(deps.prompter)
                 }
 
                 SettingsPage.JEWISH_CALENDAR -> {

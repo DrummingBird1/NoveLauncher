@@ -6,6 +6,7 @@ import com.ailauncher.app.domain.home.ShownByMoment
 import com.ailauncher.app.domain.models.AppCategory
 import com.ailauncher.app.domain.models.PagesSettings
 import com.ailauncher.app.domain.models.RankedApp
+import com.ailauncher.app.domain.models.withoutPage
 import kotlinx.serialization.Serializable
 import java.time.DayOfWeek
 import java.time.LocalDateTime
@@ -152,19 +153,16 @@ fun HomeLayouts.during(
 /**
  * Puts away the pages that were there only for the layout of the moment that [ended]. One stays if
  * [open], the layout that comes now, has something on it, or if the user made it the default page.
- * They stay in customPages, so the next time they have their names.
+ * They go the way of a page the user deletes, so they come back with their name and place. One the
+ * user deleted meanwhile is gone already, and isn't touched.
  */
 fun PagesSettings.withoutPagesOf(
     ended: ShownByMoment,
     open: HomeLayout,
 ): PagesSettings =
-    copy(
-        enabledPages =
-            enabledPages.filterNot {
-                it.id in ended.pages && it.id != defaultPageId &&
-                    open.items(it.id).isEmpty()
-            },
-    )
+    enabledPages
+        .filter { !it.isBuiltIn && it.id in ended.pages && it.id != defaultPageId && open.items(it.id).isEmpty() }
+        .fold(this) { pages, page -> pages.withoutPage(page.id) }
 
 /**
  * The first [count] apps to suggest, with up to half of the places for the best ones of

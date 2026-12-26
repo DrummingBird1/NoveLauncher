@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="backup_notes_left_out">Les notes et les tâches de l\'espace personnel n\'ont pas été incluses, car elles sont protégées par un PIN. Une sauvegarde avec mot de passe les contient aussi.</string>
-    <string name="backup_auto_notes_left_out">Si l\'espace personnel a un PIN, ses notes et ses tâches n\'y figurent pas non plus.</string>
+    <string name="backup_auto_notes_left_out">Si l\'espace personnel a un PIN, ses notes et ses tâches n\'y figurent pas non plus, ni les noms et les icônes choisis pour ses applications.</string>
     <string name="restore_notes_left_out">Les notes et les tâches de l\'espace personnel ne sont pas dans cette sauvegarde, car elles étaient protégées par un PIN lors de sa création.</string>
     <string name="backup_confirm_apps">La sauvegarde contient le code du verrouillage des applications. Saisissez-le pour continuer.</string>
     <string name="backup_confirm_launcher">La sauvegarde contient le code du verrouillage du lanceur. Saisissez-le pour continuer.</string>

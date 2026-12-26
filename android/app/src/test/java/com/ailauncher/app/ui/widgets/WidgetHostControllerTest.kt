@@ -29,12 +29,12 @@ class WidgetHostControllerTest {
         }
     private val added = mutableListOf<String>()
 
-    private fun controller(): Pair<ComponentActivity, WidgetHostController> {
+    private fun controller(): Triple<ComponentActivity, WidgetHostController, LauncherWidgetHost> {
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).get()
         val host = LauncherWidgetHost(activity, 1)
         val controller =
             WidgetHostController(activity, { host }) { _, spanX, spanY, name, target -> added += "$name ${spanX}x$spanY $target" }
-        return activity to controller
+        return Triple(activity, controller, host)
     }
 
     /** The launcher is killed while the user is in the widget's setup screen, and comes back for its result. */
@@ -43,10 +43,13 @@ class WidgetHostControllerTest {
         val (_, first) = controller()
         first.add(WidgetOption(info, "Weather", "Weather", 3, 2), target)
         first.onSaveInstanceState(state)
+        // Robolectric gives out 0, which Android never does: it means no widget.
+        val id = 5
+        state.putInt("widget_pending_id", id)
 
-        val (activity, second) = controller()
+        val (activity, second, host) = controller()
         second.onRestoreInstanceState(state)
-        val id = state.getInt("widget_pending_id")
+        assertEquals("or HomeEditor.reclaimWidgets would delete it at start", setOf(id), host.beingAdded)
         shadowOf(AppWidgetManager.getInstance(activity)).addBoundWidget(id, info)
         second.onActivityResult(WidgetHostController.REQUEST_CONFIGURE, Activity.RESULT_OK)
     }

@@ -5,8 +5,11 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import com.ailauncher.app.data.InstalledAppsRepository
 import com.ailauncher.app.data.SettingsRepository
+import com.ailauncher.app.domain.home.AppRef
+import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
+import com.ailauncher.app.domain.home.add
 import com.ailauncher.app.domain.home.saveCopy
 import com.ailauncher.app.domain.moments.HomeMoment
 import com.ailauncher.app.domain.moments.MomentSettings
@@ -29,6 +32,7 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -47,10 +51,25 @@ class HomeEditingAndTimeTest {
     @get:Rule val tmp = TemporaryFolder()
 
     private lateinit var scope: CoroutineScope
+    private lateinit var repo: SettingsRepository
+    private lateinit var editor: HomeEditor
+    private lateinit var byTime: HomeByTime
+    private var clock = "08:50"
 
     @Before fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+        val store = PreferenceDataStoreFactory.create(scope = scope) { File(tmp.root, "s.preferences_pb") }
+        repo = SettingsRepository(ApplicationProvider.getApplicationContext(), store)
+        editor = HomeEditor(repo, mockk<LauncherWidgetHost>(relaxed = true), mockk(relaxed = true))
+        byTime = HomeByTime(repo, mockk(relaxed = true), editor).also { it.now = { LocalDateTime.parse("2026-12-21T$clock") } }
+        runBlocking {
+            repo.saveHomeLayout(HomeLayout())
+            editor.editAll { it.saveCopy("office", "Office") }
+            repo.editMoments {
+                MomentSettings(enabled = true, moments = listOf(HomeMoment("work", start = 9 * 60, end = 17 * 60, layoutId = "office")))
+            }
+        }
     }
 
     @After fun tearDown() {
@@ -58,42 +77,35 @@ class HomeEditingAndTimeTest {
         Dispatchers.resetMain()
     }
 
+    private fun viewModel(): LauncherViewModel {
+        val apps =
+            mockk<InstalledAppsRepository>(relaxed = true) {
+                every { changes } returns MutableSharedFlow()
+                every { removed } returns MutableSharedFlow()
+            }
+        return LauncherViewModel(
+            getRankedApps = mockk(relaxed = true),
+            settingsRepo = repo,
+            appLockManager = mockk(relaxed = true),
+            backupManager = mockk(relaxed = true),
+            notificationDao = mockk(relaxed = true),
+            predictionEngine = mockk(relaxed = true),
+            weatherService = mockk(relaxed = true),
+            iconCache = mockk(relaxed = true),
+            installedApps = apps,
+            home = editor,
+            homeByTime = byTime,
+            feedback = mockk(relaxed = true),
+            jewishCalendar = mockk(relaxed = true),
+            updateChecker = mockk(relaxed = true),
+        )
+    }
+
+    private suspend fun open() = repo.homeLayoutsFlow.first()!!.activeId
+
     @Test fun `the end of edit mode is stored before the home screen follows the time`() =
         runBlocking {
-            val store = PreferenceDataStoreFactory.create(scope = scope) { File(tmp.root, "s.preferences_pb") }
-            val repo = SettingsRepository(ApplicationProvider.getApplicationContext(), store)
-            val editor = HomeEditor(repo, mockk<LauncherWidgetHost>(relaxed = true), mockk(relaxed = true))
-            var clock = "08:50"
-            val byTime = HomeByTime(repo, mockk(relaxed = true), editor).also { it.now = { LocalDateTime.parse("2026-12-21T$clock") } }
-            repo.saveHomeLayout(HomeLayout())
-            editor.editAll { it.saveCopy("office", "Office") }
-            repo.editMoments {
-                MomentSettings(enabled = true, moments = listOf(HomeMoment("work", start = 9 * 60, end = 17 * 60, layoutId = "office")))
-            }
-            val apps =
-                mockk<InstalledAppsRepository>(relaxed = true) {
-                    every { changes } returns MutableSharedFlow()
-                    every { removed } returns MutableSharedFlow()
-                }
-            val viewModel =
-                LauncherViewModel(
-                    getRankedApps = mockk(relaxed = true),
-                    settingsRepo = repo,
-                    appLockManager = mockk(relaxed = true),
-                    backupManager = mockk(relaxed = true),
-                    notificationDao = mockk(relaxed = true),
-                    predictionEngine = mockk(relaxed = true),
-                    weatherService = mockk(relaxed = true),
-                    iconCache = mockk(relaxed = true),
-                    installedApps = apps,
-                    home = editor,
-                    homeByTime = byTime,
-                    feedback = mockk(relaxed = true),
-                    jewishCalendar = mockk(relaxed = true),
-                    updateChecker = mockk(relaxed = true),
-                )
-
-            suspend fun open() = repo.homeLayoutsFlow.first()!!.activeId
+            val viewModel = viewModel()
             viewModel.followTime(busy = false)
             assertEquals(HomeLayouts.MAIN, open())
             viewModel.setHomeEditing(true)
@@ -112,5 +124,17 @@ class HomeEditingAndTimeTest {
             viewModel.setHomeEditing(false) { viewModel.followTime(busy = false) }
             kotlinx.coroutines.delay(200)
             assertEquals("office", open())
+        }
+
+    @Test fun `an edit mode that ended with its screen doesn't stop the next one from following the time`() =
+        runBlocking {
+            // The screen was destroyed while it was being arranged; the editor lives on with the process.
+            editor.recordUndo(true)
+            editor.edit { it.add("home", HomeContent.App(AppRef("a"))) }
+            clock = "09:10"
+            val next = viewModel()
+            next.followTime(busy = false)
+            assertEquals("office", open())
+            assertFalse(next.homeEditing.value || editor.canUndo.value)
         }
 }

@@ -7,8 +7,11 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.test.core.app.ApplicationProvider
 import com.ailauncher.app.data.JewishCalendarService
 import com.ailauncher.app.data.SettingsRepository
+import com.ailauncher.app.domain.home.AppRef
+import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
+import com.ailauncher.app.domain.home.add
 import com.ailauncher.app.domain.home.saveCopy
 import com.ailauncher.app.domain.home.switchTo
 import com.ailauncher.app.domain.models.AppearanceSettings
@@ -27,7 +30,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -123,6 +128,30 @@ class HomeByTimeTest {
 
             editor.recordUndo(false)
             assertEquals(HomeLayouts.MAIN, comeBackAt("18:05"))
+        }
+
+    @Test fun `undo can't take back what a moment changed`() =
+        runBlocking {
+            editor.recordUndo(true)
+            editor.edit { it.add("home", HomeContent.App(AppRef("a"))) }
+            editor.recordUndo(false)
+            assertEquals("office", comeBackAt("10:00"))
+            assertFalse(editor.canUndo.value)
+
+            editor.recordUndo(true)
+            editor.edit { it.add("home", HomeContent.App(AppRef("b"))) }
+            assertTrue(editor.canUndo.value)
+            editor.undo()
+            assertFalse(editor.canUndo.value)
+            editor.undo()
+            assertEquals("office", open())
+            assertEquals(
+                emptyList<Any>(),
+                repo.homeLayoutsFlow
+                    .first()!!
+                    .active
+                    .items("home"),
+            )
         }
 
     @Test fun `a moment chosen by hand stays until automatic is back`() =
