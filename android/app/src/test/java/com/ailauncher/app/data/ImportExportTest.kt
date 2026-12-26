@@ -31,6 +31,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
@@ -329,12 +330,69 @@ class ImportExportTest {
             assertEquals(listOf(mail), repo.appLooksFlow.first().looks)
         }
 
+    /** The mail app is in the Personal Zone under a name and picture of the user's, and the zone has a PIN. */
+    private suspend fun nameBehindPin(): AppLook {
+        val secret = mail.copy(name = "Someone dear").withPicture(picture())
+        repo.editAppLooks { AppLooks(listOf(secret, maps)) }
+        repo.saveHiddenApps(HiddenAppsSettings(privateFolderPackages = setOf("mail")))
+        repo.saveSecurity(SecuritySettings(personalZonePin = zonePin))
+        return secret
+    }
+
+    private val maps = AppLook(AppRef("maps", "maps.Main"), name = "Map")
+
+    @Test fun `a readable backup holds no name or picture from behind the zone's PIN, and restoring it takes none away`() =
+        runBlocking {
+            val secret = nameBehindPin()
+            val file = repo.exportAllSettings()
+            assertFalse(file.contains("Someone dear"))
+            val inFile = Json.parseToJsonElement(file).jsonObject
+            assertEquals(JsonArray(emptyList()), inFile.getValue("iconPictures"))
+            assertTrue("the others are there", file.contains("\"Map\""))
+
+            repo.editAppLooks { AppLooks(listOf(secret, maps.copy(name = "Changed since"))) }
+            assertEquals(ImportResult.OK, repo.importAllSettings(file))
+            assertEquals(setOf(secret, maps), repo.appLooksFlow.first().looks.toSet())
+            assertTrue(IconPictures(context).load(secret.picture) != null)
+        }
+
+    @Test fun `without a PIN, or with a password, a backup holds the names and pictures of the zone`() =
+        runBlocking {
+            val secret = nameBehindPin()
+            val encrypted = repo.exportAllSettingsEncrypted("pw")
+            repo.saveSecurity(SecuritySettings())
+            val open = repo.exportAllSettings()
+
+            for (file in listOf(encrypted, open)) {
+                repo.resetAll()
+                repo.importAllSettingsEncrypted(file, "pw")
+                assertEquals(listOf(secret, maps), repo.appLooksFlow.first().looks)
+                assertTrue(IconPictures(context).load(secret.picture) != null)
+            }
+        }
+
+    @Test fun `a name from a backup is cut like a typed one`() =
+        runBlocking {
+            repo.editAppLooks { AppLooks(listOf(mail, maps)) }
+            val file = repo.exportAllSettings().replace("\"Post\"", "\"${"x".repeat(100_000)}\"").replace("\"Map\"", "\"   \"")
+            assertEquals(ImportResult.OK, repo.importAllSettings(file))
+            assertEquals(listOf(mail.copy(name = "x".repeat(AppLook.MAX_NAME))), repo.appLooksFlow.first().looks)
+        }
+
+    @Test fun `a picture in an open dialog survives a change to another app`() =
+        runBlocking {
+            val chosen = picture()
+            repo.editAppLooks { it.without("maps", 0) }
+            assertTrue(IconPictures(context).load(chosen) != null)
+        }
+
     @Test fun `a picture goes when the last app that used it lets go`() =
         runBlocking {
             val name = picture()
             val first = mail.withPicture(name)
             val second = AppLook(AppRef("maps")).withPicture(name)
             repo.editAppLooks { AppLooks(listOf(first, second)) }
+            File(context.filesDir, "app_icons/$name").setLastModified(System.currentTimeMillis() - 7_200_000)
 
             repo.editAppLooks { it.without("mail", 0) }
             assertTrue(IconPictures(context).load(name) != null)

@@ -58,7 +58,7 @@ interface SettingsRepository {
     /** v11: reads and writes the grid in one step. Null from [change], or no grid yet, writes nothing. */
     suspend fun editHomeLayout(change: (HomeLayout) -> HomeLayout?)
 
-    /** v20: reads and writes in one step, then deletes the pictures no app uses any more. */
+    /** v20: reads and writes in one step, then deletes the pictures no app uses, except those of the last hour. */
     suspend fun editAppLooks(change: (AppLooks) -> AppLooks)
 
     suspend fun saveAppearance(s: AppearanceSettings)
