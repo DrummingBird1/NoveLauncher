@@ -5,12 +5,10 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.ailauncher.app.security.KeystoreUnavailableException
 import com.ailauncher.app.security.SecureCrypto
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChangedBy
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
@@ -142,19 +140,17 @@ internal class EncryptedGroup<T : Any>(
         data: Flow<Preferences>,
         view: (T?, Preferences) -> T,
     ): Flow<T> =
-        data
-            .distinctUntilChangedBy { it[key] }
-            .transformLatest { prefs ->
-                if (!answers(prefs)) {
-                    emit(view(null, prefs))
-                    var wait = FIRST_RETRY_MS
-                    do {
-                        delay(wait)
-                        wait = (wait * 2).coerceAtMost(LONGEST_RETRY_MS)
-                    } while (!answers(prefs))
-                }
-                emit(view(storedOrNull(prefs), prefs))
-            }.flowOn(Dispatchers.Default)
+        data.distinctUntilChangedBy { it[key] }.transformLatest { prefs ->
+            if (!answers(prefs)) {
+                emit(view(null, prefs))
+                var wait = FIRST_RETRY_MS
+                do {
+                    delay(wait)
+                    wait = (wait * 2).coerceAtMost(LONGEST_RETRY_MS)
+                } while (!answers(prefs))
+            }
+            emit(view(storedOrNull(prefs), prefs))
+        }
 
     private companion object {
         val RETRY_AT_ONCE_MS = listOf(50L, 200L)

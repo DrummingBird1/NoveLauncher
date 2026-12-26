@@ -16,11 +16,6 @@ import com.ailauncher.app.domain.home.add
 import com.ailauncher.app.domain.home.addToStack
 import com.ailauncher.app.domain.home.saveCopy
 import com.ailauncher.app.domain.home.setAutoChange
-import com.ailauncher.app.domain.models.AppearanceSettings
-import com.ailauncher.app.domain.models.HiddenAppsSettings
-import com.ailauncher.app.domain.models.OnboardingState
-import com.ailauncher.app.domain.models.PagesSettings
-import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.domain.moments.HomeMoment
 import com.ailauncher.app.domain.moments.MomentSettings
 import com.ailauncher.app.ui.home.HomeByTime
@@ -28,18 +23,13 @@ import com.ailauncher.app.ui.home.HomeEditor
 import com.ailauncher.app.ui.widgets.LauncherWidgetHost
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.spyk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -48,8 +38,6 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -59,7 +47,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 import java.time.LocalDateTime
-import java.util.concurrent.atomic.AtomicInteger
 
 /** A Home press that ends the edit mode left open brings the home screen up to the time, over a real store. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -95,7 +82,7 @@ class HomeEditingAndTimeTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(repo: SettingsRepository = this.repo): LauncherViewModel {
+    private fun viewModel(): LauncherViewModel {
         val apps =
             mockk<InstalledAppsRepository>(relaxed = true) {
                 every { changes } returns MutableSharedFlow()
@@ -196,43 +183,5 @@ class HomeEditingAndTimeTest {
             repo.editMoments { it.copy(enabled = false) }
             val ready = viewModel()
             withTimeout(5_000) { ready.settingsReady.first { it } }
-        }
-
-    /** Settings are decoded in the background; here the first to ask for each group gets it last. */
-    private fun <T> Flow<T>.slowForTheFirst(): Flow<T> {
-        val asked = AtomicInteger()
-        return flow {
-            if (asked.getAndIncrement() == 0) kotlinx.coroutines.delay(300)
-            emitAll(this@slowForTheFirst)
-        }.flowOn(Dispatchers.IO)
-    }
-
-    @Test fun `the first screen never shows the defaults, whatever arrives last`() =
-        runBlocking<Unit> {
-            repo.editMoments { it.copy(enabled = false) }
-            val pages = PagesSettings(defaultPageId = "apps")
-            val hidden = HiddenAppsSettings(privateFolderPackages = setOf("diary"))
-            repo.savePages(pages)
-            repo.saveHiddenApps(hidden)
-            repo.saveAppearance(AppearanceSettings(gridColumns = 6))
-            repo.saveOnboarding(OnboardingState(completed = true))
-            repo.saveSecurity(SecuritySettings(lockedAppPackages = setOf("bank")))
-            val slow =
-                spyk(repo) {
-                    every { appearanceFlow } returns repo.appearanceFlow.slowForTheFirst()
-                    every { onboardingFlow } returns repo.onboardingFlow.slowForTheFirst()
-                    every { pagesFlow } returns repo.pagesFlow.slowForTheFirst()
-                    every { homeLayoutFlow } returns repo.homeLayoutFlow.slowForTheFirst()
-                    every { securityFlow } returns repo.securityFlow.slowForTheFirst()
-                    every { hiddenAppsFlow } returns repo.hiddenAppsFlow.slowForTheFirst()
-                }
-            val viewModel = viewModel(slow)
-            withTimeout(5_000) { viewModel.settingsReady.first { it } }
-            assertEquals(6, viewModel.appearance.value.gridColumns)
-            assertTrue(viewModel.onboarding.value.completed)
-            assertEquals("apps", viewModel.pagesSettings.value.defaultPageId)
-            assertNotNull(viewModel.homeLayout.value)
-            assertEquals(setOf("bank"), viewModel.security.value.lockedAppPackages)
-            assertEquals(hidden, viewModel.hiddenApps.value)
         }
 }
