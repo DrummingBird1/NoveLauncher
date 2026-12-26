@@ -16,4 +16,7 @@
     <string name="search_action_battery_saver">توفير شحن البطارية</string>
     <string name="search_action_battery_saver_words">battery saver,بطارية,طاقة</string>
     <string name="search_action_unavailable">هذا الإجراء غير متاح الآن</string>
+    <string name="search_type_event">موعد في التقويم</string>
+    <string name="search_events_offer">البحث في مواعيد التقويم أيضًا</string>
+    <string name="search_events_offer_note">سيطلب الهاتف السماح بالوصول إلى التقويم. تبقى المواعيد على الهاتف.</string>
 </resources>

@@ -78,8 +78,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.ailauncher.app.R
+import com.ailauncher.app.data.calendar.CalendarRepository
 import com.ailauncher.app.data.launcher.AppLauncher
+import com.ailauncher.app.domain.home.GuardedApps
 import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.domain.search.QuickAnswers
 import com.ailauncher.app.domain.search.SearchMatcher
@@ -90,11 +93,13 @@ import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.LocalAppLauncher
 import com.ailauncher.app.ui.LocalIconCache
 import com.ailauncher.app.ui.findLauncherActivity
+import com.ailauncher.app.ui.home.blocks.BlocksViewModel
 import com.ailauncher.app.ui.launchApp
 import com.ailauncher.app.ui.listPadding
 import com.ailauncher.app.ui.openLink
 import com.ailauncher.app.ui.openOutside
 import com.ailauncher.app.ui.search.QuickAction
+import com.ailauncher.app.ui.search.eventResults
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -109,7 +114,7 @@ import kotlinx.coroutines.withContext
  * - matching is SearchMatcher's: Hebrew ↔ English spellings, typos, initials.
  * Plus an instant-answer card (calculator, unit conversion) from QuickAnswers.
  *
- * v20: app shortcuts ("New message") and quick actions (Wi-Fi, flashlight, …) too.
+ * v20: app shortcuts ("New message"), quick actions (Wi-Fi, flashlight, …) and calendar events too.
  */
 data class SearchResult(
     val type: ResultType,
@@ -117,6 +122,8 @@ data class SearchResult(
     val subtitle: String = "",
     val icon: ImageVector,
     val bitmap: ImageBitmap? = null,
+    /** v20: offers something instead of being a match; search stays open after a tap. */
+    val isOffer: Boolean = false,
     val action: () -> Unit,
 )
 
@@ -129,8 +136,7 @@ enum class ResultType(
     ACTION(R.string.search_type_action),
     SETTING(R.string.search_type_setting),
     CONTACT(R.string.search_type_contact),
-
-    // v20: calendar events go here, once there is a source of them (see `local` below).
+    EVENT(R.string.search_type_event),
     WEB(R.string.search_type_web),
 }
 
@@ -159,6 +165,7 @@ private val SEARCHABLE_SETTINGS_PAGES =
 fun GlobalSearchScreen(
     viewModel: LauncherViewModel,
     onDismiss: () -> Unit,
+    calendar: CalendarRepository = hiltViewModel<BlocksViewModel>().calendar,
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -182,6 +189,11 @@ fun GlobalSearchScreen(
     val quickActions by produceState(emptyList<QuickAction>()) {
         value = withContext(Dispatchers.IO) { QuickAction.entries.filter { it.isAvailable(context) } }
     }
+
+    // v20: beside the other results, which don't wait for the calendar.
+    val appearance by viewModel.appearance.collectAsState()
+    val guarded = remember(hidden, security) { GuardedApps(hidden, security) }
+    val events = eventResults(query, guarded, appearance.clock.use24Hour, calendar)
 
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
     // v10: system Back closes the overlay (it used to do nothing).
@@ -288,7 +300,7 @@ fun GlobalSearchScreen(
                         QuickAnswerCard(a, onClick = { copyToClipboard(context, a.copyValue) })
                     }
                 }
-                if (query.isNotBlank() && !hasLocalMatches) {
+                if (query.isNotBlank() && !hasLocalMatches && events.all { it.isOffer }) {
                     item {
                         Text(
                             stringResource(R.string.search_no_local_matches),
@@ -298,7 +310,7 @@ fun GlobalSearchScreen(
                         )
                     }
                 }
-                results.groupBy { it.type }.toSortedMap(compareBy { it.ordinal }).forEach { (type, items) ->
+                (results + events).groupBy { it.type }.toSortedMap(compareBy { it.ordinal }).forEach { (type, items) ->
                     item {
                         Text(
                             stringResource(type.displayNameRes),
@@ -311,7 +323,7 @@ fun GlobalSearchScreen(
                         Card(
                             Modifier.fillMaxWidth().clickable {
                                 result.action()
-                                onDismiss()
+                                if (!result.isOffer) onDismiss()
                             },
                             shape = RoundedCornerShape(12.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),

@@ -16,4 +16,7 @@
     <string name="search_action_battery_saver">חיסכון בסוללה</string>
     <string name="search_action_battery_saver_words">battery saver,חסכון,סוללה,בטרייה</string>
     <string name="search_action_unavailable">הפעולה אינה זמינה כרגע</string>
+    <string name="search_type_event">אירוע ביומן</string>
+    <string name="search_events_offer">לחפש גם באירועים מהיומן</string>
+    <string name="search_events_offer_note">הטלפון יבקש גישה ליומן. האירועים נשארים בטלפון.</string>
 </resources>

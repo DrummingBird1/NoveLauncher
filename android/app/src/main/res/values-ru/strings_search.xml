@@ -16,4 +16,7 @@
     <string name="search_action_battery_saver">Экономия заряда</string>
     <string name="search_action_battery_saver_words">battery saver,батарея,энергосбережение,аккумулятор</string>
     <string name="search_action_unavailable">Сейчас это недоступно</string>
+    <string name="search_type_event">Событие календаря</string>
+    <string name="search_events_offer">Искать и в событиях календаря</string>
+    <string name="search_events_offer_note">Телефон запросит доступ к календарю. События остаются на телефоне.</string>
 </resources>

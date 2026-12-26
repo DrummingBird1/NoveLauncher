@@ -16,4 +16,7 @@
     <string name="search_action_battery_saver">Ahorro de batería</string>
     <string name="search_action_battery_saver_words">battery saver,energía</string>
     <string name="search_action_unavailable">Esto no está disponible ahora</string>
+    <string name="search_type_event">Evento del calendario</string>
+    <string name="search_events_offer">Buscar también en el calendario</string>
+    <string name="search_events_offer_note">El teléfono pedirá permiso para el calendario. Los eventos se quedan en el teléfono.</string>
 </resources>

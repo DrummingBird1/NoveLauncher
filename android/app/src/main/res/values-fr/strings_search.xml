@@ -16,4 +16,7 @@
     <string name="search_action_battery_saver">Économiseur de batterie</string>
     <string name="search_action_battery_saver_words">battery saver,batterie,énergie</string>
     <string name="search_action_unavailable">Cette action n\'est pas disponible pour le moment</string>
+    <string name="search_type_event">Événement de l\'agenda</string>
+    <string name="search_events_offer">Chercher aussi dans l\'agenda</string>
+    <string name="search_events_offer_note">Le téléphone demandera l\'accès à l\'agenda. Les événements restent sur le téléphone.</string>
 </resources>
