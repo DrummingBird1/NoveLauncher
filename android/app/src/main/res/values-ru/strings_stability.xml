@@ -9,4 +9,6 @@
     <string name="weekend_saturday_sunday">Суббота и воскресенье</string>
     <string name="weekend_friday">Только пятница</string>
     <string name="weekend_sunday">Только воскресенье</string>
+    <string name="hidden_apps_work_paused">Рабочие приложения приостановлены. Скрытые приложения, которые есть только в рабочем профиле, появятся здесь, когда он снова будет включён.</string>
+    <string name="action_show_again">Показать снова</string>
 </resources>

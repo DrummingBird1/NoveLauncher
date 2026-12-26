@@ -17,6 +17,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -112,6 +113,24 @@ class AppLauncherTest {
         assertTrue(launcher.launch(app(AppProfile.PERSONAL)))
         verify { launcherApps.startMainActivity(any(), Process.myUserHandle(), any(), any()) }
         assertEquals("com.example.mail", started.single().component?.packageName)
+    }
+
+    @Test fun `a shortcut whose profile is gone isn't looked for in the personal one`() {
+        every { launcherApps.hasShortcutHostPermission() } returns true
+        every { userManager.getUserForSerialNumber(10L) } returns null
+
+        assertNull(launcher.homeShortcut("com.example.mail", "compose", 10L))
+        verify(exactly = 0) { launcherApps.getShortcuts(any(), any()) }
+    }
+
+    @Test fun `removing a shortcut of a profile that is gone keeps those of the personal app`() {
+        every { userManager.getUserForSerialNumber(10L) } returns null
+        launcher.keepPinned("com.example.mail", 10L, emptyList())
+        verify(exactly = 0) { launcherApps.pinShortcuts(any(), any(), any()) }
+
+        every { userManager.getUserForSerialNumber(10L) } returns workUser
+        launcher.keepPinned("com.example.mail", 10L, listOf("compose"))
+        verify(exactly = 1) { launcherApps.pinShortcuts("com.example.mail", listOf("compose"), workUser) }
     }
 
     @Test fun `App info of a work app never shows the personal copy's page`() {

@@ -22,7 +22,9 @@ import javax.crypto.spec.GCMParameterSpec
  * Format: `Base64(iv || ciphertext)`. IV is the 12-byte GCM IV that AndroidKeyStore
  * generates per encryption. The first 12 bytes of the decoded payload are the IV.
  */
-class SecureCrypto {
+class SecureCrypto(
+    private val alias: String = KEY_ALIAS,
+) {
     companion object {
         private const val KEYSTORE = "AndroidKeyStore"
         private const val KEY_ALIAS = "novelauncher_security_v1"
@@ -31,14 +33,22 @@ class SecureCrypto {
         private const val TAG_LENGTH_BITS = 128
     }
 
+    /**
+     * Asked twice, each time with a new connection: before Android 12 a keystore that has just
+     * restarted also answers that there is no key.
+     */
+    private fun existingKey(): SecretKey? = findKey() ?: findKey()
+
+    private fun findKey(): SecretKey? = KeyStore.getInstance(KEYSTORE).apply { load(null) }.getKey(alias, null) as? SecretKey
+
+    /** Only to write: a new key takes the place of the old one, and what that one wrote is lost. */
     private fun getOrCreateKey(): SecretKey {
-        val keystore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
-        (keystore.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
+        existingKey()?.let { return it }
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE)
         generator.init(
             KeyGenParameterSpec
                 .Builder(
-                    KEY_ALIAS,
+                    alias,
                     KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
                 ).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
@@ -76,10 +86,11 @@ class SecureCrypto {
             }
         if (combined.size <= IV_LENGTH) return null
         return try {
+            val key = existingKey() ?: return null
             val iv = combined.copyOfRange(0, IV_LENGTH)
             val ciphertext = combined.copyOfRange(IV_LENGTH, combined.size)
             val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(TAG_LENGTH_BITS, iv))
+            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_LENGTH_BITS, iv))
             String(cipher.doFinal(ciphertext), Charsets.UTF_8)
         } catch (_: BadPaddingException) {
             null

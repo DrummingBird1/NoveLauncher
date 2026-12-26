@@ -314,4 +314,19 @@ class BackupManagerTest {
             assertEquals(ListenableWorker.Result.retry(), worker(1).doWork())
             assertEquals(ListenableWorker.Result.failure(), worker(2).doWork())
         }
+
+    @Test fun `unread settings don't pass for a schedule that is off`() =
+        runBlocking {
+            val unread = mockk<SettingsRepository> { coEvery { backupOrNull() } returns null }
+
+            fun worker(attempt: Int) =
+                ScheduledBackupWorker(
+                    ctx,
+                    mockk<WorkerParameters>(relaxed = true) { every { runAttemptCount } returns attempt },
+                    manager,
+                    unread,
+                )
+            assertEquals(ListenableWorker.Result.retry(), worker(0).doWork())
+            assertEquals(ListenableWorker.Result.failure(), worker(2).doWork())
+        }
 }

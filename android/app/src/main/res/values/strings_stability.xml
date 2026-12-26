@@ -9,4 +9,6 @@
     <string name="weekend_saturday_sunday">שבת וראשון</string>
     <string name="weekend_friday">שישי בלבד</string>
     <string name="weekend_sunday">ראשון בלבד</string>
+    <string name="hidden_apps_work_paused">אפליקציות העבודה מושהות. אפליקציות מוסתרות שקיימות רק בפרופיל העבודה יופיעו כאן אחרי שהוא יופעל שוב.</string>
+    <string name="action_show_again">להציג שוב</string>
 </resources>

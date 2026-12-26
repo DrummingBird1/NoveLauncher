@@ -9,4 +9,6 @@
     <string name="weekend_saturday_sunday">السبت والأحد</string>
     <string name="weekend_friday">الجمعة فقط</string>
     <string name="weekend_sunday">الأحد فقط</string>
+    <string name="hidden_apps_work_paused">تطبيقات العمل متوقفة مؤقتًا. ستظهر هنا التطبيقات المخفية الموجودة في ملف العمل فقط بعد تشغيله من جديد.</string>
+    <string name="action_show_again">إظهار من جديد</string>
 </resources>

@@ -81,6 +81,19 @@ class NewsFeedsTest {
             assertFalse(list!!.isStale)
         }
 
+    @Test fun `a source whose articles don't fit in the list doesn't make it old`() =
+        runTest {
+            online["one"] = listOf(item("a"), item("b"))
+            online["two"] = listOf(item("c"))
+            feeds.load(listOf(one, two), 2)
+
+            online.remove("two")
+            val list = feeds.load(listOf(one, two), 2, forceRefresh = true)
+
+            assertEquals(listOf("a", "b"), list.titles())
+            assertFalse(list!!.isStale)
+        }
+
     @Test fun `nothing now and nothing before is an error`() =
         runTest {
             assertNull(feeds.load(listOf(one), 10))

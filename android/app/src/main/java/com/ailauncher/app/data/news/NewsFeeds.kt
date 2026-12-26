@@ -51,9 +51,9 @@ class NewsFeeds(
         if (!forceRefresh && key == loadedKey && now() - loadedAt < TTL_MS) return loaded
 
         val answered = sources.filter { source -> fetchOrEmpty(source).also { if (it.isNotEmpty()) lastGood[source.id] = it }.isNotEmpty() }
-        val items = sources.flatMap { lastGood[it.id].orEmpty() }.take(maxArticles)
-        if (items.isEmpty()) return null
-        val list = NewsList(items, isStale = sources.any { it !in answered && it.id in lastGood })
+        val shown = sources.flatMap { source -> lastGood[source.id].orEmpty().map { source to it } }.take(maxArticles)
+        if (shown.isEmpty()) return null
+        val list = NewsList(shown.map { it.second }, isStale = shown.any { (source, _) -> source !in answered })
         // With no answer at all (no network) the next visit to the page tries again.
         if (answered.isNotEmpty()) {
             loaded = list

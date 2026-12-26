@@ -23,15 +23,21 @@ fun Context.openOutside(vararg choices: Intent) {
 
 fun Context.openLink(url: String) = openOutside(viewIntent(url))
 
-fun viewIntent(url: String) = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+/** In a task of its own: a page must not open inside the home app's task, where Home would close it. */
+fun viewIntent(url: String): Intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
 /** The same for a system screen that hands back a result, such as the photo picker. */
 fun <I> Context.openOutside(
     launcher: ActivityResultLauncher<I>,
     input: I,
 ) {
-    if (!started { launcher.launch(input) }) sayNothingOpens()
+    if (!tryOpenOutside(launcher, input)) sayNothingOpens()
 }
+
+fun <I> tryOpenOutside(
+    launcher: ActivityResultLauncher<I>,
+    input: I,
+): Boolean = started { launcher.launch(input) }
 
 /** Without the message: for a screen the user didn't ask for just now. */
 fun Context.tryOpenOutside(intent: Intent): Boolean {

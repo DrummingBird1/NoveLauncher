@@ -9,6 +9,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 // ── Entities ─────────────────────────────────────────────────────────
@@ -142,8 +143,35 @@ interface NotificationDao {
         time: Long,
     )
 
+    /** Its notifications are gone. Not [markOpened], which would also hide one that is just arriving. */
+    @Query("UPDATE notification_tracking SET unreadCount = 0 WHERE packageName = :pkg")
+    suspend fun clearUnread(pkg: String)
+
     @Query("SELECT packageName FROM notification_tracking WHERE unreadCount > 0")
     suspend fun getAppsWithUnread(): List<String>
+
+    /**
+     * v20: counts the notifications, by when each was posted ([postTimes]), that are newer than
+     * the last time the app was opened. In one transaction, so that opening the app meanwhile
+     * is not overwritten.
+     */
+    @Transaction
+    suspend fun recount(
+        pkg: String,
+        postTimes: List<Long>,
+        notifiedAt: Long? = null,
+    ) {
+        val old = get(pkg)
+        val openedAt = old?.lastOpenedTime ?: 0L
+        upsert(
+            NotificationEntity(
+                packageName = pkg,
+                unreadCount = postTimes.count { it > openedAt },
+                lastNotificationTime = notifiedAt ?: old?.lastNotificationTime ?: System.currentTimeMillis(),
+                lastOpenedTime = openedAt,
+            ),
+        )
+    }
 }
 
 @Dao

@@ -9,4 +9,6 @@
     <string name="weekend_saturday_sunday">Saturday and Sunday</string>
     <string name="weekend_friday">Friday only</string>
     <string name="weekend_sunday">Sunday only</string>
+    <string name="hidden_apps_work_paused">Work apps are paused. Hidden apps that are only in the work profile appear here once it is turned on again.</string>
+    <string name="action_show_again">Show again</string>
 </resources>

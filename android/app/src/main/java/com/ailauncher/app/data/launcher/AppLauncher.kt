@@ -41,12 +41,11 @@ class AppLauncher
 
         private fun componentOf(app: AppInfo) = ComponentName(app.packageName, app.activityName)
 
-        private fun userOf(serial: Long): UserHandle = userManager.getUserForSerialNumber(serial) ?: Process.myUserHandle()
-
         /**
          * v11: a shortcut on the home screen, or null once its app no longer offers it.
          * A restored layout's shortcuts are not pinned here, so the app's own lists are
-         * searched too unless [pinnedOnly].
+         * searched too unless [pinnedOnly]. v20: also null when its profile is gone, not the
+         * personal app's shortcut of the same name.
          */
         fun homeShortcut(
             packageName: String,
@@ -70,21 +69,26 @@ class AppLauncher
                                     LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST
                             },
                         )
-                launcherApps.getShortcuts(query, userOf(userSerial))?.firstOrNull()
+                userManager.getUserForSerialNumber(userSerial)?.let { launcherApps.getShortcuts(query, it) }?.firstOrNull()
             } catch (e: Exception) {
                 Timber.w(e, "Pinned shortcut could not be read")
                 null
             }
         }
 
-        /** v11: tells the system which of an app's shortcuts are still on the home screen. */
+        /**
+         * v11: tells the system which of an app's shortcuts are still on the home screen. That
+         * replaces the whole list, so for a profile that is gone nothing may be sent: v20, the
+         * personal app lost all of its pinned shortcuts with the last one of the work profile.
+         */
         fun keepPinned(
             packageName: String,
             userSerial: Long,
             shortcutIds: List<String>,
         ) {
+            val user = userManager.getUserForSerialNumber(userSerial) ?: return
             try {
-                launcherApps.pinShortcuts(packageName, shortcutIds, userOf(userSerial))
+                launcherApps.pinShortcuts(packageName, shortcutIds, user)
             } catch (e: Exception) {
                 Timber.w(e, "pinShortcuts failed for %s", packageName)
             }

@@ -20,7 +20,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Dns
@@ -237,6 +239,7 @@ fun BackupSection(
                 when (result.settings) {
                     ImportResult.OK -> restoredText
                     ImportResult.OK_SET_LOCKS_AGAIN -> setLocksAgainText
+                    ImportResult.OK_LOCKS_UNREADABLE -> resources.getString(R.string.restore_locks_unreadable)
                     ImportResult.WRONG_PASSWORD -> null
                     ImportResult.INVALID -> resources.getString(R.string.backup_status_error, badFileText)
                 }
@@ -280,7 +283,7 @@ fun BackupSection(
         AlertDialog(
             onDismissRequest = { restoreResult = null },
             title = { Text(stringResource(R.string.section_restore)) },
-            text = { Text(message) },
+            text = { Text(message, Modifier.verticalScroll(rememberScrollState())) },
             confirmButton = { TextButton(onClick = { restoreResult = null }) { Text(stringResource(R.string.action_ok)) } },
         )
     }
