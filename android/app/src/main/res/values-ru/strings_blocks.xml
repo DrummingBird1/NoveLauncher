@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v20: the information blocks on the home screen (battery, music, weather, agenda). -->
+<resources>
+    <string name="block_battery">Батарея</string>
+    <string name="block_music">Музыка</string>
+    <string name="block_weather">Погода</string>
+    <string name="block_agenda">Расписание</string>
+    <string name="block_app_hidden">Приложение скрыто или находится в личной папке, поэтому отсюда его не открыть.</string>
+    <string name="battery_full">Заряжена полностью</string>
+    <string name="battery_full_in_hours">До полной: %1$d ч %2$d мин</string>
+    <string name="battery_full_in_minutes">До полной: %1$d мин</string>
+    <string name="battery_charging">Заряжается</string>
+    <string name="battery_low">Низкий заряд</string>
+    <string name="battery_on_battery">Не заряжается</string>
+    <string name="music_needs_access">Нажмите и разрешите доступ к уведомлениям, чтобы видеть текущий трек.</string>
+    <string name="music_silence">Ничего не играет</string>
+    <string name="music_previous">Предыдущий трек</string>
+    <string name="music_next">Следующий трек</string>
+    <string name="music_play">Воспроизвести</string>
+    <string name="music_pause">Пауза</string>
+    <string name="weather_high_low">↑%1$s ↓%2$s</string>
+    <string name="weather_updated">Обновлено: %1$s</string>
+    <string name="weather_unavailable">Прогноза пока нет. Он появится, когда будет соединение.</string>
+    <string name="weather_no_location">Местоположение телефона сейчас неизвестно, поэтому показана погода в Тель-Авиве.</string>
+    <string name="weather_location_settings">Настройки местоположения</string>
+    <string name="agenda_needs_access">Нажмите и разрешите календарь, чтобы видеть события на сегодня и завтра.</string>
+    <string name="agenda_needs_settings">Нет доступа к календарю. Нажмите, чтобы открыть настройки системы.</string>
+    <string name="agenda_private">События скрыты: приложение календаря заблокировано или скрыто.</string>
+    <string name="agenda_empty">На сегодня и завтра событий нет</string>
+    <string name="agenda_today">Сегодня</string>
+    <string name="agenda_tomorrow">Завтра</string>
+    <string name="agenda_all_day">Весь день</string>
+    <string name="agenda_until">До %1$s</string>
+    <string name="agenda_untitled">Событие без названия</string>
+    <plurals name="agenda_events">
+        <item quantity="one">%1$d событие сегодня и завтра</item>
+        <item quantity="few">%1$d события сегодня и завтра</item>
+        <item quantity="many">%1$d событий сегодня и завтра</item>
+        <item quantity="other">%1$d события сегодня и завтра</item>
+    </plurals>
+    <plurals name="agenda_more">
+        <item quantity="one">и ещё %1$d</item>
+        <item quantity="few">и ещё %1$d</item>
+        <item quantity="many">и ещё %1$d</item>
+        <item quantity="other">и ещё %1$d</item>
+    </plurals>
+</resources>

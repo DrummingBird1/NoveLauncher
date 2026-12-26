@@ -17,6 +17,9 @@
     <uses-permission android:name="android.permission.BIND_APPWIDGET" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- v20: the agenda block on the home screen (CalendarRepository). Asked for only when the
+         user adds that block or taps it; events stay on the phone and are never logged. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- v8: CALL_PHONE removed — GlobalSearchScreen uses ACTION_DIAL, which doesn't
          require it. Keeping the permission would have triggered "Privacy & Security"
          warnings in the Play Store listing for no benefit. -->

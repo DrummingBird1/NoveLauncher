@@ -16,14 +16,19 @@ import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
+import com.ailauncher.app.domain.home.HomeTemplate
+import com.ailauncher.app.domain.home.TemplateApps
 import com.ailauncher.app.domain.home.add
 import com.ailauncher.app.domain.home.delete
+import com.ailauncher.app.domain.home.editActiveKeepingCopy
 import com.ailauncher.app.domain.home.remove
 import com.ailauncher.app.domain.home.replaceContent
 import com.ailauncher.app.domain.home.saveCopy
 import com.ailauncher.app.domain.home.switchTo
+import com.ailauncher.app.domain.home.withTemplate
 import com.ailauncher.app.domain.models.LauncherPage
 import com.ailauncher.app.domain.models.PagesSettings
+import com.ailauncher.app.domain.models.withoutPage
 import com.ailauncher.app.ui.widgets.LauncherWidgetHost
 import io.mockk.every
 import io.mockk.mockk
@@ -265,7 +270,7 @@ class HomeEditorTest {
             repo.saveHomeLayout(grid)
             store.edit {
                 it[stringPreferencesKey("home_layouts_saved")] =
-                    """{"layouts":[{"id":"x","name":"New","layout":{"pages":{"home":[{"content":{"type":"new","widgetId":8}}]}}}]}"""
+                    """{"layouts":[{"id":"x","name":"New","layout":{"columns":"?","pages":{"home":[{"content":{"type":"widget","widgetId":8}}]}}}]}"""
             }
             every { host.appWidgetIds } returns intArrayOf(5, 8)
             editor.reclaimWidgets()
@@ -295,16 +300,103 @@ class HomeEditorTest {
             assertEquals(listOf(8), released)
         }
 
+    private suspend fun applyReadyMadeHome() =
+        editor.editAll { all ->
+            all.editActiveKeepingCopy(
+                "before",
+                "Before Calm",
+            ) { it.withTemplate(HomeTemplate.CALM, TemplateApps(emptyList(), emptyMap())) { "" } }
+        }
+
+    @Test fun `a ready-made home keeps what only the layout before it has`() =
+        runBlocking {
+            val other = HomeContent.Shortcut("chrome", "s2", "Other")
+            repo.saveHomeLayout(grid.add("custom_1", other)!!.add("custom_1", HomeContent.Widget(7))!!)
+            assertTrue(applyReadyMadeHome())
+
+            // Taken off the other page, which the ready-made home left in place.
+            editor.edit { layout -> layout.items("custom_1").fold(layout) { l, item -> l.remove(item.id)!! } }
+            assertEquals(emptyList<Int>(), released)
+            verify(exactly = 0) { launcher.keepPinned(any(), any(), any()) }
+
+            editor.editAll { it.delete("before") }
+            assertEquals(setOf(5, 7), released.toSet())
+            verify(exactly = 1) { launcher.keepPinned("chrome", 0, emptyList()) }
+        }
+
+    @Test fun `an uninstalled app leaves the layout saved before a ready-made home too`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            applyReadyMadeHome()
+            editor.forgetApp("a", 0)
+            editor.editAll { it.switchTo("before") }
+            assertEquals(grid.remove(3), repo.homeLayoutFlow.first())
+        }
+
+    @Test fun `one undo takes a ready-made home back`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            editor.recordUndo(true)
+            applyReadyMadeHome()
+            assertTrue(repo.homeLayoutFlow.first() != grid)
+            editor.undo()
+            // The counter stays ahead, so that an id is never given twice.
+            assertEquals(grid, repo.homeLayoutFlow.first()!!.copy(nextId = grid.nextId))
+            assertFalse(editor.canUndo.value)
+        }
+
     @Test fun `an edit leaves alone what a layout that can't be read may have`() =
+        runBlocking {
+            repo.saveHomeLayout(grid.add("home", HomeContent.Widget(6))!!)
+            store.edit {
+                it[stringPreferencesKey("home_layouts_saved")] =
+                    """{"layouts":[{"id":"x","name":"New","layout":{"columns":"?","pages":{"home":[{"content":{"type":"widget","widgetId":5}}]}}}]}"""
+            }
+            editor.edit { it.remove(1)?.remove(2)?.remove(4) }
+            assertEquals("only the one it doesn't have", listOf(6), released)
+            verify(exactly = 0) { launcher.keepPinned(any(), any(), any()) }
+        }
+
+    @Test fun `an unknown item keeps its widget, and doesn't make its layout one that can't be read`() =
         runBlocking {
             repo.saveHomeLayout(grid.add("home", HomeContent.Widget(6))!!)
             store.edit {
                 it[stringPreferencesKey("home_layouts_saved")] =
                     """{"layouts":[{"id":"x","name":"New","layout":{"pages":{"home":[{"content":{"type":"new","widgetId":5}}]}}}]}"""
             }
+            assertFalse(repo.hasUnreadableLayouts())
             editor.edit { it.remove(1)?.remove(2)?.remove(4) }
-            assertEquals("only the one it doesn't have", listOf(6), released)
-            verify(exactly = 0) { launcher.keepPinned(any(), any(), any()) }
+            assertEquals(listOf(6), released)
+            verify(exactly = 1) { launcher.keepPinned("chrome", 0, emptyList()) }
+
+            every { host.appWidgetIds } returns intArrayOf(5, 8)
+            editor.reclaimWidgets()
+            assertEquals(listOf(6, 8), released)
+        }
+
+    @Test fun `a gesture's shortcut and the pages stay right after a ready-made home`() =
+        runBlocking {
+            val page = LauncherPage("custom_1", "Work", "tab", isBuiltIn = false)
+            val pages = PagesSettings(enabledPages = listOf(LauncherPage.HOME, page, LauncherPage.APPS), customPages = listOf(page))
+            repo.savePages(pages)
+            repo.saveHomeLayout(grid.add("custom_1", HomeContent.App(AppRef("b")))!!)
+            onPinch(GestureAction.OpenShortcut(site))
+            applyReadyMadeHome()
+
+            repo.savePages(pages.withoutPage("custom_1"))
+            editor.forgetDeletedPages()
+            editor.editAll { it.switchTo("before") }
+            assertEquals(pages, repo.pagesFlow.first())
+            assertEquals(
+                1,
+                repo.homeLayoutFlow
+                    .first()!!
+                    .items("custom_1")
+                    .size,
+            )
+
+            editor.edit { it.remove(2) }
+            verify(exactly = 0) { launcher.keepPinned(any(), any(), emptyList()) }
         }
 
     private val site = HomeContent.Shortcut("chrome", "s1", "Site")

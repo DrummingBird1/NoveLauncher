@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v20: the information blocks on the home screen (battery, music, weather, agenda). -->
+<resources>
+    <string name="block_battery">סוללה</string>
+    <string name="block_music">מוזיקה</string>
+    <string name="block_weather">מזג אוויר</string>
+    <string name="block_agenda">סדר יום</string>
+    <string name="block_app_hidden">האפליקציה מוסתרת או בתיקייה הפרטית, ולכן אי אפשר לפתוח אותה מכאן.</string>
+    <string name="battery_full">טעינה מלאה</string>
+    <string name="battery_full_in_hours">טעינה מלאה בעוד %1$d שע׳ ו־%2$d דק׳</string>
+    <string name="battery_full_in_minutes">טעינה מלאה בעוד %1$d דק׳</string>
+    <string name="battery_charging">בטעינה</string>
+    <string name="battery_low">סוללה חלשה</string>
+    <string name="battery_on_battery">לא בטעינה</string>
+    <string name="music_needs_access">הצגת השיר המתנגן דורשת גישה להתראות. הקשה לאישור.</string>
+    <string name="music_silence">שום דבר לא מתנגן</string>
+    <string name="music_previous">לשיר הקודם</string>
+    <string name="music_next">לשיר הבא</string>
+    <string name="music_play">ניגון</string>
+    <string name="music_pause">השהיה</string>
+    <string name="weather_high_low">↑%1$s ↓%2$s</string>
+    <string name="weather_updated">עודכן: %1$s</string>
+    <string name="weather_unavailable">אין כרגע תחזית. ננסה שוב כשיהיה חיבור.</string>
+    <string name="weather_no_location">מיקום המכשיר לא ידוע כרגע, ולכן מוצג מזג האוויר בתל אביב.</string>
+    <string name="weather_location_settings">הגדרות המיקום</string>
+    <string name="agenda_needs_access">הצגת האירועים של היום ומחר דורשת גישה ליומן. הקשה לאישור.</string>
+    <string name="agenda_needs_settings">אין גישה ליומן. הקשה פותחת את הגדרות המערכת.</string>
+    <string name="agenda_private">האירועים מוסתרים, כי אפליקציית היומן נעולה או מוסתרת.</string>
+    <string name="agenda_empty">אין אירועים היום ומחר</string>
+    <string name="agenda_today">היום</string>
+    <string name="agenda_tomorrow">מחר</string>
+    <string name="agenda_all_day">כל היום</string>
+    <string name="agenda_until">עד %1$s</string>
+    <string name="agenda_untitled">אירוע בלי שם</string>
+    <plurals name="agenda_events">
+        <item quantity="one">אירוע אחד היום ומחר</item>
+        <item quantity="two">שני אירועים היום ומחר</item>
+        <item quantity="other">%1$d אירועים היום ומחר</item>
+    </plurals>
+    <plurals name="agenda_more">
+        <item quantity="one">ועוד אירוע אחד</item>
+        <item quantity="two">ועוד שני אירועים</item>
+        <item quantity="other">ועוד %1$d אירועים</item>
+    </plurals>
+</resources>

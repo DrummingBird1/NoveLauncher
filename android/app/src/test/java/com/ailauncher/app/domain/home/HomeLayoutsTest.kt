@@ -82,6 +82,26 @@ class HomeLayoutsTest {
         assertEquals(listOf(page), back.customPages)
     }
 
+    @Test fun `a name that is taken gets a number`() {
+        val none = HomeLayouts(HomeLayout())
+        assertEquals("Before Calm", none.freeName("Before Calm"))
+        val one = none.saveCopy("a", "Before Calm")!!
+        assertEquals("Before Calm 2", one.freeName("Before Calm"))
+        assertEquals("Before Calm 3", one.saveCopy("b", "Before Calm 2")!!.freeName("Before Calm"))
+        assertEquals("Before Calm 2", one.saveCopy("b", "Before Calm 3")!!.freeName("Before Calm"))
+    }
+
+    @Test fun `a big change saves the open layout first, whichever it is`() {
+        val mine = HomeLayout().add("home", HomeContent.App(AppRef("mine")))!!
+        val all = HomeLayouts(HomeLayout(), listOf(NamedLayout("w", "Work", mine)), activeId = "w")
+        val after = all.editActiveKeepingCopy("c", "Before Calm") { HomeLayout(rows = 7) }!!
+        assertEquals("w", after.activeId)
+        assertEquals(HomeLayout(rows = 7), after.active)
+        assertEquals(NamedLayout("c", "Before Calm", mine), after.saved.last())
+        assertEquals(all.main, after.main)
+        assertNull(all.editActiveKeepingCopy("c", "Before Calm") { null })
+    }
+
     private fun page(id: String) = LauncherPage(id, "Page $id", "tab", isBuiltIn = false)
 
     private fun layoutOn(vararg pages: String) = pages.fold(HomeLayout()) { layout, id -> layout.add(id, HomeContent.App(AppRef("a")))!! }

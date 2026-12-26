@@ -120,8 +120,7 @@ class ZoneInBackupTest {
         repo.editHomeLayouts { all ->
             all.saveCopy("w", "Work")!!.switchTo("w")!!.editActive { it.with(HomeContent.App(AppRef("work"))) }
         }
-        val item = """{"id":1,"x":0,"y":0,"content":{"type":"new","of":"$DIARY"}}"""
-        val newer = """{"id":"x","name":"Newer","layout":{"pages":{"home":[$item]}}}"""
+        val newer = """{"id":"x","name":"Newer","layout":{"pages":"new","of":"$DIARY"}}"""
         store.edit { it[savedKey] = it[savedKey]!!.replaceFirst("\"layouts\": [", "\"layouts\": [$newer,") }
         repo.editDrawer { DrawerSettings().createFolder("Drawer", listOf(mail, diary)) }
         repo.editAppLooks {

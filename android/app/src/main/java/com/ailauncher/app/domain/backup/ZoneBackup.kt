@@ -15,8 +15,6 @@ import com.ailauncher.app.domain.home.putBack
 import com.ailauncher.app.domain.home.replaceContent
 import com.ailauncher.app.domain.home.sameApp
 import com.ailauncher.app.domain.home.sanitized
-import com.ailauncher.app.domain.home.shortcuts
-import com.ailauncher.app.domain.home.widgetIds
 import com.ailauncher.app.domain.models.AppLook
 import com.ailauncher.app.domain.models.AppLooks
 import com.ailauncher.app.domain.models.HiddenAppsSettings
@@ -153,31 +151,49 @@ private fun AppLooks.withZoneOf(
     }
 }
 
-/** The part of this that belongs to an app [wanted] says yes to, by package name; null when there is none. */
-private fun HomeContent.partOf(wanted: (String) -> Boolean): HomeContent? =
+/*
+ * What an item is made of. Nothing else here looks inside one: an item that holds others, like a
+ * folder, is taken apart in entries and partOf, and anything that names an app says so in owner.
+ */
+
+private fun HomeContent.entries(): List<HomeContent> =
     when (this) {
-        is HomeContent.App -> takeIf { wanted(app.packageName) }
-        is HomeContent.Folder -> copy(apps = apps.filter { wanted(it.packageName) }).takeIf { it.apps.isNotEmpty() }
-        is HomeContent.Widget -> takeIf { wanted(provider.substringBefore('/')) }
-        is HomeContent.Shortcut -> takeIf { wanted(packageName) }
-        is HomeContent.Block -> null
+        is HomeContent.Folder -> apps.map { HomeContent.App(it) }
+        is HomeContent.App, is HomeContent.Widget, is HomeContent.Shortcut, is HomeContent.Block -> listOf(this)
+    }
+
+/** This with only the [entries] that are [wanted]; null when there are none. */
+private fun HomeContent.partOf(wanted: (HomeContent) -> Boolean): HomeContent? =
+    when (this) {
+        is HomeContent.Folder -> copy(apps = apps.filter { wanted(HomeContent.App(it)) }).takeIf { it.apps.isNotEmpty() }
+        is HomeContent.App, is HomeContent.Widget, is HomeContent.Shortcut, is HomeContent.Block -> takeIf(wanted)
+    }
+
+/** The package of the app that one of the [entries] is about. A block is about none: what it shows is never stored. */
+private val HomeContent.owner: String?
+    get() =
+        when (this) {
+            is HomeContent.App -> app.packageName
+            is HomeContent.Widget -> provider.substringBefore('/')
+            is HomeContent.Shortcut -> packageName
+            is HomeContent.Folder, is HomeContent.Block -> null
+        }
+
+private fun HomeContent.isSameAs(other: HomeContent): Boolean =
+    when (this) {
+        is HomeContent.App -> other is HomeContent.App && app.sameApp(other.app)
+        is HomeContent.Shortcut -> other is HomeContent.Shortcut && copy(label = "") == other.copy(label = "")
+        is HomeContent.Widget -> other is HomeContent.Widget && widgetId == other.widgetId
+        is HomeContent.Folder, is HomeContent.Block -> this == other
     }
 
 /** Leaves holes where the apps of [zone] were. A folder with one other app in it becomes that app, as everywhere. */
 fun HomeLayout.withoutZone(zone: Set<String>): HomeLayout {
     fun clean(items: List<HomeItem>) =
         items.mapNotNull { item ->
-            when (val content = item.content) {
-                is HomeContent.Block -> {
-                    item
-                }
-
-                else -> {
-                    val rest = content.partOf { it !in zone }
-                    val single = (rest as? HomeContent.Folder)?.apps?.singleOrNull()
-                    rest?.let { item.copy(content = if (single != null) HomeContent.App(single) else it) }
-                }
-            }
+            val rest = item.content.partOf { it.owner !in zone }
+            val single = (rest as? HomeContent.Folder)?.apps?.singleOrNull()
+            rest?.let { item.copy(content = if (single != null) HomeContent.App(single) else it) }
         }
     return copy(pages = pages.mapValues { clean(it.value) }, dock = clean(dock))
 }
@@ -192,12 +208,12 @@ fun HomeLayout.withZoneOf(
     zone: Set<String>,
 ): HomeLayout {
     val start = sanitized().let { it.copy(nextId = maxOf(it.nextId, here.nextId)) }
+    val theirs = start.zones.flatMap { start.items(it) }.flatMap { it.content.entries() }
     val secret =
         here.zones.flatMap { page ->
             here.items(page).mapNotNull { item ->
                 item.content
-                    .partOf { it in zone }
-                    ?.notIn(start)
+                    .partOf { mine -> mine.owner in zone && theirs.none { it.isSameAs(mine) } }
                     ?.let { page to item.copy(content = it) }
             }
         }
@@ -221,25 +237,6 @@ fun HomeLayout.withZoneOf(
             val pages = (listOf(page, LauncherPage.HOME.id) + layout.pages.keys).distinct()
             layout.addPinned(pages, item.content, item.spanX, item.spanY) ?: layout
         }.sanitized()
-}
-
-/** Without what [layout] holds on any page, in the dock or in a folder; null when nothing is left. */
-private fun HomeContent.notIn(layout: HomeLayout): HomeContent? {
-    val apps =
-        layout.zones.flatMap { layout.items(it) }.flatMap { item ->
-            when (val content = item.content) {
-                is HomeContent.App -> listOf(content.app)
-                is HomeContent.Folder -> content.apps
-                is HomeContent.Shortcut, is HomeContent.Widget, is HomeContent.Block -> emptyList()
-            }
-        }
-    return when (this) {
-        is HomeContent.App -> takeIf { apps.none { it.sameApp(app) } }
-        is HomeContent.Folder -> copy(apps = this.apps.filter { mine -> apps.none { it.sameApp(mine) } }).takeIf { it.apps.isNotEmpty() }
-        is HomeContent.Shortcut -> takeIf { layout.shortcuts().none { it.copy(label = "") == copy(label = "") } }
-        is HomeContent.Widget -> takeIf { widgetId !in listOf(layout).widgetIds() }
-        is HomeContent.Block -> this
-    }
 }
 
 /** Null when the folder isn't there any more. One left with a single app was saved as just that app. */
