@@ -46,6 +46,7 @@ import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.domain.models.sortKey
 import com.ailauncher.app.domain.search.searchScore
 import com.ailauncher.app.ui.lock.CredentialPrompter
+import com.ailauncher.app.ui.screens.profileLabel
 
 /** The kinds of action, in the order the picker lists them. */
 enum class ActionKind(
@@ -112,6 +113,10 @@ fun rememberGestureChoices(
     }
 }
 
+/** Copies of an app in other profiles have its name too, so theirs says which copy it is. */
+@Composable
+fun nameWithProfile(app: AppInfo): String = profileLabel(app.profile)?.let { "${app.label} (${stringResource(it)})" } ?: app.label
+
 /** The action in words. A locked app's shortcut is named by its app alone: its own name can be a contact's. */
 @Composable
 fun GestureChoices.nameOf(action: GestureAction): String {
@@ -119,15 +124,15 @@ fun GestureChoices.nameOf(action: GestureAction): String {
     val general = stringResource(action.kind.label)
     return when (action) {
         is GestureAction.OpenApp -> {
-            targets?.app(action.app)?.let { stringResource(R.string.gesture_action_app_named, it.label) } ?: general
+            targets?.app(action.app)?.let { stringResource(R.string.gesture_action_app_named, nameWithProfile(it)) } ?: general
         }
 
         is GestureAction.OpenShortcut -> {
             val app = targets?.appOf(action.shortcut)
             when {
                 app == null -> general
-                app.packageName in lockedApps -> app.label
-                else -> "${app.label} · ${action.shortcut.label}"
+                app.packageName in lockedApps -> nameWithProfile(app)
+                else -> "${nameWithProfile(app)} · ${action.shortcut.label}"
             }
         }
 
@@ -314,7 +319,7 @@ private fun AppList(
         LazyColumn(Modifier.heightIn(max = LIST_HEIGHT), list) {
             items(shown, key = { it.key }) { app ->
                 val icon = app.icon?.let { drawable -> icons?.getOrLoad(app.iconKey) { drawable } }
-                ListRow(app.label, icon = { if (icon != null) Image(icon, null, Modifier.size(32.dp)) }) { onPick(app) }
+                ListRow(nameWithProfile(app), icon = { if (icon != null) Image(icon, null, Modifier.size(32.dp)) }) { onPick(app) }
             }
         }
     }

@@ -40,7 +40,7 @@ import com.ailauncher.app.domain.gestures.actionFor
 import com.ailauncher.app.domain.gestures.iconSwipe
 import com.ailauncher.app.domain.gestures.withGesture
 import com.ailauncher.app.domain.gestures.withIconSwipe
-import com.ailauncher.app.domain.home.ref
+import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.domain.models.SmartControlSettings
 import com.ailauncher.app.ui.LockGestureSetupDialog
@@ -51,6 +51,7 @@ import com.ailauncher.app.ui.gestures.GesturePicker
 import com.ailauncher.app.ui.gestures.GesturesViewModel
 import com.ailauncher.app.ui.gestures.LockScreenAccessibilityService
 import com.ailauncher.app.ui.gestures.nameOf
+import com.ailauncher.app.ui.gestures.nameWithProfile
 import com.ailauncher.app.ui.gestures.problemOf
 import com.ailauncher.app.ui.gestures.rememberGestureChoices
 import com.ailauncher.app.ui.lock.CredentialPrompter
@@ -88,6 +89,7 @@ fun GesturesSection(
     var choosingIcon by remember { mutableStateOf<AppInfo?>(null) }
     // The gesture that will turn the screen off once the user agrees to the disclosure.
     var awaitingConsent by remember { mutableStateOf<HomeGesture?>(null) }
+    val resolve = { ref: AppRef -> choices.targets?.app(ref) }
     // Re-check whenever the user comes back from system settings.
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(lifecycleOwner) {
@@ -116,12 +118,9 @@ fun GesturesSection(
             }
             item { SectionLabel(stringResource(R.string.gesture_name_icon)) }
             // An app that is hidden or gone has no icon to swipe, so it isn't listed.
-            items(
-                settings.iconSwipes.mapNotNull { swipe ->
-                    choices.targets?.app(swipe.app)?.let { it to swipe.action }
-                },
-            ) { (app, action) ->
-                GestureRow(app.label, choices.nameOf(action), choices.problemOf(action)) { choosingIcon = app }
+            items(settings.iconSwipes.mapNotNull { resolve(it.app) }.distinctBy { it.key }) { app ->
+                val action = settings.iconSwipe(app, resolve)
+                GestureRow(nameWithProfile(app), choices.nameOf(action), choices.problemOf(action)) { choosingIcon = app }
             }
             item {
                 Text(
@@ -191,13 +190,13 @@ fun GesturesSection(
     }
     choosingIcon?.let { app ->
         GesturePicker(
-            title = app.label,
-            current = settings.iconSwipe(app.ref),
+            title = nameWithProfile(app),
+            current = settings.iconSwipe(app, resolve),
             choices = choices,
             onDismiss = { choosingIcon = null },
             kinds = ActionKind.FOR_ICON,
             ownApp = app,
-        ) { action -> onEdit { it.withIconSwipe(app.ref, action) } }
+        ) { action -> onEdit { it.withIconSwipe(app, action, resolve) } }
     }
     awaitingConsent?.let { gesture ->
         LockGestureSetupDialog(

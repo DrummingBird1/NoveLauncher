@@ -1,6 +1,7 @@
 package com.ailauncher.app.ui.screens
 
 import android.content.pm.ShortcutInfo
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -227,7 +228,8 @@ fun AppActionsSheet(
     }
 }
 
-private fun profileLabel(profile: AppProfile): Int? =
+@StringRes
+internal fun profileLabel(profile: AppProfile): Int? =
     when (profile) {
         AppProfile.WORK -> R.string.profile_work_app
         AppProfile.PRIVATE -> R.string.profile_private_app

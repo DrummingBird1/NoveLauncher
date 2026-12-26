@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isToggleable
@@ -17,18 +18,20 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.ailauncher.app.R
 import com.ailauncher.app.domain.gestures.GestureAction
 import com.ailauncher.app.domain.gestures.GestureTargets
 import com.ailauncher.app.domain.gestures.HomeGesture
+import com.ailauncher.app.domain.gestures.IconSwipe
 import com.ailauncher.app.domain.gestures.actionFor
 import com.ailauncher.app.domain.gestures.withGesture
-import com.ailauncher.app.domain.gestures.withIconSwipe
 import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.models.AppCategory
 import com.ailauncher.app.domain.models.AppInfo
+import com.ailauncher.app.domain.models.AppProfile
 import com.ailauncher.app.domain.models.LauncherPage
 import com.ailauncher.app.domain.models.SmartControlSettings
 import com.ailauncher.app.ui.gestures.GestureChoices
@@ -67,13 +70,14 @@ class GesturesSettingsTest {
     private var settings by mutableStateOf(SmartControlSettings())
 
     private fun show(
+        apps: List<AppInfo> = listOf(chat),
         lockedApps: Set<String> = emptySet(),
         beforeOpening: (String, () -> Unit) -> Unit = { _, action -> action() },
     ) = composeRule.setContent {
         GesturesSection(
             settings,
             GestureChoices(
-                GestureTargets(listOf(chat), setOf(0L), listOf(LauncherPage.HOME, LauncherPage.APPS)),
+                GestureTargets(apps, apps.map { it.userSerial }.toSet(), listOf(LauncherPage.HOME, LauncherPage.APPS)),
                 lockedApps,
                 shortcutsOf = { listOf(friend) },
                 beforeOpening = beforeOpening,
@@ -171,13 +175,61 @@ class GesturesSettingsTest {
         settings =
             settings
                 .withGesture(HomeGesture.SWIPE_UP, GestureAction.OpenApp(gone))
-                .withIconSwipe(gone, GestureAction.OpenApp(AppRef("com.chat")))
-                .withIconSwipe(AppRef("com.chat"), GestureAction.OpenShortcut(friend))
+                .copy(
+                    iconSwipes =
+                        listOf(
+                            IconSwipe(gone, GestureAction.OpenApp(AppRef("com.chat"))),
+                            IconSwipe(AppRef("com.chat"), GestureAction.OpenShortcut(friend)),
+                        ),
+                )
         show()
         composeRule.onNode(hasText(str(R.string.gesture_app_missing))).assertExists()
         scrollTo("Chat")
         composeRule.onNode(hasText("Chat · Dana")).assertExists()
         composeRule.onNode(hasText("com.gone", substring = true)).assertDoesNotExist()
+    }
+
+    @Test fun `an icon swipe can be removed after the app renamed its activity`() {
+        settings = settings.copy(iconSwipes = listOf(IconSwipe(AppRef("com.chat", "com.chat.Old"), GestureAction.OpenShortcut(friend))))
+        show(listOf(chat.copy(activityName = "com.chat.New")))
+        scrollTo("Chat")
+        composeRule.onNode(hasText("Chat") and hasClickAction()).performClick()
+        pick(str(R.string.gesture_action_none))
+
+        assertEquals(emptyList<IconSwipe>(), settings.iconSwipes)
+        composeRule.onNode(hasText("Chat") and hasClickAction()).assertDoesNotExist()
+    }
+
+    @Test fun `a work copy is told apart from the personal one, in the list and once chosen`() {
+        val work = chat.copy(profile = AppProfile.WORK, userSerial = 10)
+        val workName = "Chat (${str(R.string.profile_work_app)})"
+        settings = settings.copy(iconSwipes = listOf(IconSwipe(AppRef("com.chat", userSerial = 10), GestureAction.OpenShortcut(friend))))
+        show(listOf(chat, work))
+        scrollTo(workName)
+        composeRule.onNode(hasText("Chat · Dana")).assertExists()
+        open(R.string.gesture_name_rotate)
+        pick(str(R.string.gesture_action_app))
+        inDialog("Chat").assertExists()
+        pick(workName)
+
+        assertEquals(GestureAction.OpenApp(AppRef("com.chat", userSerial = 10)), settings.actionFor(HomeGesture.ROTATE))
+        scrollTo(str(R.string.gesture_name_rotate))
+        composeRule.onNode(hasText(str(R.string.gesture_action_app_named, workName))).assertExists()
+    }
+
+    @Test fun `the app list finds a renamed app by the name it came with`() {
+        show(
+            listOf(
+                chat.copy(label = "Friends", originalLabel = "Chat"),
+                chat.copy(packageName = "com.maps", label = "Maps", originalLabel = "Maps"),
+            ),
+        )
+        open(R.string.gesture_name_rotate)
+        pick(str(R.string.gesture_action_app))
+        composeRule.onNode(hasSetTextAction()).performTextInput("chat")
+
+        inDialog("Friends").assertExists()
+        inDialog("Maps").assertDoesNotExist()
     }
 
     @Test fun `the long-press vibration switch stays reachable with gestures off`() {

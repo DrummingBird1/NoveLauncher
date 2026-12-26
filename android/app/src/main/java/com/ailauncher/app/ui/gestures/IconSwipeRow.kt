@@ -11,7 +11,7 @@ import androidx.compose.ui.res.stringResource
 import com.ailauncher.app.R
 import com.ailauncher.app.domain.gestures.iconSwipe
 import com.ailauncher.app.domain.gestures.withIconSwipe
-import com.ailauncher.app.domain.home.ref
+import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.ui.findLauncherActivity
 
@@ -28,8 +28,9 @@ fun IconSwipeRow(
 ) {
     val settings by viewModel.settings.collectAsState()
     val choices = rememberGestureChoices(viewModel, LocalContext.current.findLauncherActivity()?.prompter)
+    val resolve = { ref: AppRef -> choices.targets?.app(ref) }
     var choosing by remember { mutableStateOf(false) }
-    val action = settings?.takeIf { it.gesturesEnabled }?.iconSwipe(app.ref) ?: return
+    val action = settings?.takeIf { it.gesturesEnabled }?.iconSwipe(app, resolve) ?: return
     row(stringResource(R.string.gesture_icon_row, choices.nameOf(action))) { choosing = true }
     if (choosing) {
         GesturePicker(
@@ -40,7 +41,7 @@ fun IconSwipeRow(
             kinds = ActionKind.FOR_ICON,
             ownApp = app,
         ) { picked ->
-            viewModel.edit { it.withIconSwipe(app.ref, picked) }
+            viewModel.edit { it.withIconSwipe(app, picked, resolve) }
             onDone()
         }
     }

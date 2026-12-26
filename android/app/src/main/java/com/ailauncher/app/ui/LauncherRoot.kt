@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ailauncher.app.R
 import com.ailauncher.app.domain.gestures.actionFor
-import com.ailauncher.app.domain.home.ref
+import com.ailauncher.app.domain.home.resolve
 import com.ailauncher.app.domain.models.LauncherPage
 import com.ailauncher.app.domain.models.ScreenType
 import com.ailauncher.app.domain.models.WallpaperMode
@@ -208,8 +208,12 @@ fun LauncherRoot(
                             pageId = page?.id ?: "home",
                             bottomInset = !showNavBar,
                             onGesture = { gesture, icon ->
+                                val apps =
+                                    viewModel.appState.value.rankedApps
+                                        .map { it.app }
+                                val serials = viewModel.profileSerials()
                                 runGesture(
-                                    smartControl.actionFor(gesture, icon?.ref),
+                                    smartControl.actionFor(gesture, icon) { it.resolve(apps, serials) },
                                     activity,
                                     viewModel,
                                     enabledPages,

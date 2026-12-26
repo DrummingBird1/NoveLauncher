@@ -4,8 +4,10 @@ import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.addPinned
+import com.ailauncher.app.domain.home.resolve
 import com.ailauncher.app.domain.models.AppCategory
 import com.ailauncher.app.domain.models.AppInfo
+import com.ailauncher.app.domain.models.AppProfile
 import com.ailauncher.app.domain.models.LauncherPage
 import com.ailauncher.app.domain.models.SmartControlSettings
 import kotlinx.serialization.encodeToString
@@ -19,7 +21,22 @@ class GestureTableTest {
     private val chat = AppRef("com.chat")
     private val friend = HomeContent.Shortcut("com.chat", "friend", "Friend", 0)
 
-    private fun app(packageName: String) = AppInfo(packageName, packageName, null, AppCategory.UNCATEGORIZED, false, 0L, 0L)
+    private fun app(
+        packageName: String,
+        activityName: String = "",
+        profile: AppProfile = AppProfile.PERSONAL,
+    ) = AppInfo(packageName, packageName, null, AppCategory.UNCATEGORIZED, false, 0L, 0L, activityName, profile, profile.ordinal * 10L)
+
+    private val chatApp = app("com.chat")
+
+    /** Looks up stored apps among [apps], as on a phone with a personal and, unless [work] is false, a work profile. */
+    private fun on(
+        vararg apps: AppInfo,
+        work: Boolean = true,
+    ): (AppRef) -> AppInfo? {
+        val serials = if (work) setOf(0L, AppProfile.WORK.ordinal * 10L) else setOf(0L)
+        return { it.resolve(apps.toList(), serials) }
+    }
 
     @Test fun `the three old switches give the same gestures as before, in every combination`() {
         val both = listOf(true, false)
@@ -38,7 +55,7 @@ class GestureTableTest {
     @Test fun `the new gestures start with nothing`() {
         val new = HomeGesture.entries - setOf(HomeGesture.SWIPE_UP, HomeGesture.SWIPE_DOWN, HomeGesture.DOUBLE_TAP)
         new.forEach { assertEquals(GestureAction.None, SmartControlSettings().actionFor(it)) }
-        assertEquals(GestureAction.None, SmartControlSettings().iconSwipe(chat))
+        assertEquals(GestureAction.None, SmartControlSettings().iconSwipe(chatApp, on(chatApp)))
     }
 
     @Test fun `the old switches are converted once`() {
@@ -52,20 +69,57 @@ class GestureTableTest {
     }
 
     @Test fun `with gestures switched off nothing runs, and the choices are kept`() {
-        val on = SmartControlSettings().withIconSwipe(chat, GestureAction.OpenApp(chat))
-        val off = on.copy(gesturesEnabled = false)
-        HomeGesture.entries.forEach { assertEquals(GestureAction.None, off.actionFor(it, chat)) }
-        assertEquals(GestureAction.OpenApp(chat), off.copy(gesturesEnabled = true).actionFor(HomeGesture.SWIPE_UP, chat))
+        val phone = on(chatApp)
+        val off = SmartControlSettings(gesturesEnabled = false).withIconSwipe(chatApp, GestureAction.OpenApp(chat), phone)
+        HomeGesture.entries.forEach { assertEquals(GestureAction.None, off.actionFor(it, chatApp, phone)) }
+        val on = off.copy(gesturesEnabled = true)
+        assertEquals(GestureAction.OpenApp(chat), on.actionFor(HomeGesture.SWIPE_UP, chatApp, phone))
     }
 
     @Test fun `an icon's own swipe up comes before the page's, on that icon and for that gesture only`() {
-        val settings = SmartControlSettings().withIconSwipe(chat, GestureAction.OpenShortcut(friend))
-        assertEquals(GestureAction.OpenShortcut(friend), settings.actionFor(HomeGesture.SWIPE_UP, chat))
-        assertEquals(GestureAction.AppDrawer, settings.actionFor(HomeGesture.SWIPE_UP, AppRef("com.other")))
-        assertEquals(GestureAction.AppDrawer, settings.actionFor(HomeGesture.SWIPE_UP))
-        assertEquals(GestureAction.Notifications, settings.actionFor(HomeGesture.SWIPE_DOWN, chat))
-        assertEquals(GestureAction.None, settings.actionFor(HomeGesture.TWO_FINGER_SWIPE_UP, chat))
-        assertEquals(SmartControlSettings(), settings.withIconSwipe(chat, GestureAction.None))
+        val other = app("com.other")
+        val phone = on(chatApp, other)
+        val settings = SmartControlSettings().withIconSwipe(chatApp, GestureAction.OpenShortcut(friend), phone)
+        assertEquals(GestureAction.OpenShortcut(friend), settings.actionFor(HomeGesture.SWIPE_UP, chatApp, phone))
+        assertEquals(GestureAction.AppDrawer, settings.actionFor(HomeGesture.SWIPE_UP, other, phone))
+        assertEquals(GestureAction.AppDrawer, settings.actionFor(HomeGesture.SWIPE_UP, null, phone))
+        assertEquals(GestureAction.Notifications, settings.actionFor(HomeGesture.SWIPE_DOWN, chatApp, phone))
+        assertEquals(GestureAction.None, settings.actionFor(HomeGesture.TWO_FINGER_SWIPE_UP, chatApp, phone))
+        assertEquals(SmartControlSettings(), settings.withIconSwipe(chatApp, GestureAction.None, phone))
+    }
+
+    @Test fun `an icon keeps its swipe when an update renames the app's activity`() {
+        val before = app("com.chat", "com.chat.Main")
+        val after = app("com.chat", "com.chat.NewMain")
+        val settings = SmartControlSettings().withIconSwipe(before, GestureAction.Search, on(before))
+        assertEquals(GestureAction.Search, settings.actionFor(HomeGesture.SWIPE_UP, after, on(after)))
+
+        val changed = settings.withIconSwipe(after, GestureAction.EditHome, on(after))
+        assertEquals(
+            "changed, not added",
+            listOf(IconSwipe(AppRef("com.chat", "com.chat.NewMain"), GestureAction.EditHome)),
+            changed.iconSwipes,
+        )
+        assertEquals(emptyList<IconSwipe>(), settings.withIconSwipe(after, GestureAction.None, on(after)).iconSwipes)
+    }
+
+    @Test fun `two icons of one package have a swipe each`() {
+        val dialer = app("com.phone", "com.phone.Dialer")
+        val contacts = app("com.phone", "com.phone.Contacts")
+        val phone = on(dialer, contacts)
+        val one = SmartControlSettings().withIconSwipe(contacts, GestureAction.Search, phone)
+        assertEquals(GestureAction.None, one.iconSwipe(dialer, phone))
+        val both = one.withIconSwipe(dialer, GestureAction.EditHome, phone)
+        assertEquals(GestureAction.Search, both.iconSwipe(contacts, phone))
+        assertEquals(GestureAction.EditHome, both.iconSwipe(dialer, phone))
+    }
+
+    @Test fun `a work copy's swipe goes to the personal icon only where there is no such profile`() {
+        val work = app("com.chat", profile = AppProfile.WORK)
+        val settings = SmartControlSettings().withIconSwipe(work, GestureAction.Search, on(chatApp, work))
+        assertEquals(GestureAction.None, settings.iconSwipe(chatApp, on(chatApp, work)))
+        assertEquals("work apps are paused", GestureAction.None, settings.iconSwipe(chatApp, on(chatApp)))
+        assertEquals("restored on another phone", GestureAction.Search, settings.iconSwipe(chatApp, on(chatApp, work = false)))
     }
 
     @Test fun `an app keeps the shortcuts that the home screen or a gesture still uses`() {
@@ -74,7 +128,7 @@ class GestureTableTest {
             SmartControlSettings()
                 .withGesture(HomeGesture.ROTATE, GestureAction.OpenShortcut(friend.copy(shortcutId = "group")))
                 .withGesture(HomeGesture.PINCH_IN, GestureAction.OpenShortcut(friend.copy(userSerial = 10, shortcutId = "work")))
-                .withIconSwipe(chat, GestureAction.OpenShortcut(friend))
+                .withIconSwipe(chatApp, GestureAction.OpenShortcut(friend), on(chatApp))
         assertEquals(listOf("friend", "group"), shortcutIdsInUse(layout, settings, "com.chat", 0))
         assertEquals(listOf("group", "friend"), shortcutIdsInUse(null, settings, "com.chat", 0))
         assertEquals(emptyList<String>(), shortcutIdsInUse(layout, settings, "com.other", 0))

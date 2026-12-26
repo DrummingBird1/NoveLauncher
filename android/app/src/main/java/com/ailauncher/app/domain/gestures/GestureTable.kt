@@ -3,6 +3,7 @@ package com.ailauncher.app.domain.gestures
 import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.ref
 import com.ailauncher.app.domain.home.resolve
 import com.ailauncher.app.domain.home.shortcutIds
 import com.ailauncher.app.domain.models.AppInfo
@@ -98,24 +99,40 @@ fun SmartControlSettings.withGesture(
     action: GestureAction,
 ): SmartControlSettings = copy(gestures = gestureTable + (gesture to action))
 
-fun SmartControlSettings.iconSwipe(app: AppRef): GestureAction = iconSwipes.firstOrNull { it.app == app }?.action ?: GestureAction.None
-
-fun SmartControlSettings.withIconSwipe(
-    app: AppRef,
-    action: GestureAction,
-): SmartControlSettings {
-    val others = iconSwipes.filterNot { it.app == app }
-    return copy(iconSwipes = if (action == GestureAction.None) others else others + IconSwipe(app, action))
+/**
+ * The swipe up of [app]'s icon. [resolve] finds the app a stored reference opens now (AppRef.resolve):
+ * the icon on the home screen is found that way too, so its swipe stays with it when the app renames
+ * its activity, or after a restore on another phone.
+ */
+fun SmartControlSettings.iconSwipe(
+    app: AppInfo,
+    resolve: (AppRef) -> AppInfo?,
+): GestureAction {
+    val own = iconSwipes.firstOrNull { it.app == app.ref } ?: iconSwipes.firstOrNull { resolve(it.app)?.key == app.key }
+    return own?.action ?: GestureAction.None
 }
 
-/** What [gesture] does now. [icon] is the app whose icon the finger landed on: its own swipe up comes first. */
+fun SmartControlSettings.withIconSwipe(
+    app: AppInfo,
+    action: GestureAction,
+    resolve: (AppRef) -> AppInfo?,
+): SmartControlSettings {
+    val others = iconSwipes.filterNot { it.app == app.ref || resolve(it.app)?.key == app.key }
+    return copy(iconSwipes = if (action == GestureAction.None) others else others + IconSwipe(app.ref, action))
+}
+
+/** What [gesture] does now. */
+fun SmartControlSettings.actionFor(gesture: HomeGesture): GestureAction =
+    gestureTable[gesture]?.takeIf { gesturesEnabled } ?: GestureAction.None
+
+/** The same with the finger on the icon of [icon], whose own swipe up comes first. */
 fun SmartControlSettings.actionFor(
     gesture: HomeGesture,
-    icon: AppRef? = null,
+    icon: AppInfo?,
+    resolve: (AppRef) -> AppInfo?,
 ): GestureAction {
-    if (!gesturesEnabled) return GestureAction.None
-    val own = if (gesture == HomeGesture.SWIPE_UP && icon != null) iconSwipe(icon) else GestureAction.None
-    return if (own != GestureAction.None) own else gestureTable[gesture] ?: GestureAction.None
+    val own = if (gesturesEnabled && gesture == HomeGesture.SWIPE_UP && icon != null) iconSwipe(icon, resolve) else GestureAction.None
+    return if (own != GestureAction.None) own else actionFor(gesture)
 }
 
 fun SmartControlSettings.gestureShortcuts(): List<HomeContent.Shortcut> =
