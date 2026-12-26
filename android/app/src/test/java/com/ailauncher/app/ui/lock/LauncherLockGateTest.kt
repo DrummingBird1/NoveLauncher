@@ -7,6 +7,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -72,6 +73,17 @@ class LauncherLockGateTest {
         show(LockMethod.NONE)
 
         composeRule.onNodeWithText("home 0").assertExists()
+    }
+
+    @Test fun `a lock that is set or restored while the launcher is open doesn't close it at once`() {
+        var method by mutableStateOf(LockMethod.NONE)
+        composeRule.setContent { LauncherLockGate(method, locks, prompter) { Text("home") } }
+
+        method = LockMethod.PIN
+        composeRule.onNodeWithText("home").assertExists()
+
+        locked.value = true // the screen went off
+        composeRule.onNodeWithText("home").assertDoesNotExist()
     }
 
     @Test fun `nothing of the home screen exists until the right code`() {

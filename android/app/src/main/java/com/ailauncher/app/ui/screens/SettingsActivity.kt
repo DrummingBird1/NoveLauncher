@@ -311,7 +311,13 @@ fun SettingsRoot(
                 }
 
                 SettingsPage.BACKUP -> {
-                    BackupSection(backup, deps.backupManager, settingsRepo) { scope.launch { settingsRepo.saveBackup(it) } }
+                    BackupSection(
+                        backup,
+                        deps.backupManager,
+                        beforeFullBackup = { action ->
+                            deps.prompter.beforeChange(LockScope.PERSONAL_ZONE, message = R.string.personal_zone_enter_pin) { action() }
+                        },
+                    ) { change -> scope.launch { settingsRepo.editBackup(change) } }
                 }
 
                 SettingsPage.SECURITY -> {

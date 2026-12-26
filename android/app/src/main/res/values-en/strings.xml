@@ -384,7 +384,7 @@
     <string name="backup_nas_password_label">Password (optional)</string>
     <string name="backup_encryption_section">Encryption</string>
     <string name="backup_password_label">Backup password (optional)</string>
-    <string name="backup_password_hint">If set, the backup file is encrypted. You\'ll need the same password to restore it.</string>
+    <string name="backup_password_hint">If set, the backup file is encrypted. You\'ll need the same password to restore it. Without a password, lock codes are left out of the backup.</string>
     <string name="backup_local_retention_section">Local backup retention</string>
     <string name="backup_retention_label">Backups to keep</string>
     <string name="backup_retention_unlimited">Unlimited</string>
@@ -419,6 +419,16 @@
     <string name="restore_password_title">Encrypted backup</string>
     <string name="restore_password_message">This backup is password-protected. Enter the password it was created with.</string>
     <string name="restore_password_wrong">Wrong password</string>
+    <string name="backup_to_file">Save to a file</string>
+    <string name="backup_error_save">Couldn\'t save the file</string>
+    <string name="backup_auto_section">Automatic backup</string>
+    <string name="backup_auto_destination">Where to save</string>
+    <string name="backup_auto_note">An automatic backup has no password, so lock codes are left out of it.</string>
+    <string name="backup_error_nas_address">The NAS address isn\'t valid</string>
+    <string name="backup_error_nas_folder">The folder %1$s doesn\'t exist on the NAS. Create it there and try again.</string>
+    <string name="restore_from_file">Choose a backup file</string>
+    <string name="restore_error_file">The file can\'t be read, or it isn\'t a backup of this launcher</string>
+    <string name="restore_set_locks_again">✓ Restored. The lock codes aren\'t in this backup. Set your locks again in Security.</string>
     <string name="profile_toggle_failed">Couldn\'t change that profile — NoveLauncher needs to be your default home app</string>
     <string name="toast_app_not_found">Couldn\'t open the app</string>
     <string name="gesture_lock_setup_title">Double tap to lock</string>

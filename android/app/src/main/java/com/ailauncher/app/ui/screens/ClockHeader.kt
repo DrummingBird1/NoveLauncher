@@ -18,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -270,7 +269,6 @@ fun JewishCalendarLines(
     clock: ClockSettings,
 ) {
     if (day == null) return
-    val context = LocalContext.current
     val color = clockTextColor(clock, MaterialTheme.colorScheme.onBackground).copy(alpha = clock.opacity * 0.8f)
     val font = launcherFontFamily(clock.font)
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
@@ -293,7 +291,7 @@ fun JewishCalendarLines(
         if (settings.showHebrewDate) CalendarLine(day.hebrewDate, color, font)
         if (settings.showHolidays) {
             if (day.holidaysToday.isNotEmpty()) {
-                CalendarLine(day.holidaysToday.joinToString(" · ") { context.getString(it.nameRes) }, color, font)
+                CalendarLine(day.holidaysToday.map { stringResource(it.nameRes) }.joinToString(" · "), color, font)
             } else {
                 day.nextHoliday?.let { (holiday, days) ->
                     if (days <= 30) {

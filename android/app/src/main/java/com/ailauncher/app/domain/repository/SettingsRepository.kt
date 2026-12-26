@@ -12,6 +12,7 @@ import com.ailauncher.app.domain.models.RepairSettings
 import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.domain.models.SmartControlSettings
 import com.ailauncher.app.domain.models.WidgetSlot
+import com.ailauncher.app.domain.notes.QuickItems
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -61,6 +62,9 @@ interface SettingsRepository {
 
     suspend fun saveBackup(s: BackupSettings)
 
+    /** v20: reads and writes in one step, so a backup that ends while the user types loses nothing. */
+    suspend fun editBackup(change: (BackupSettings) -> BackupSettings)
+
     suspend fun saveWidgets(w: List<WidgetSlot>)
 
     suspend fun saveNews(s: NewsSettings)
@@ -75,22 +79,33 @@ interface SettingsRepository {
 
     suspend fun saveOnboarding(s: OnboardingState)
 
-    suspend fun exportAllSettings(): String
+    /** Readable by anyone who gets the file, so it holds no lock codes. [quickItems] go in as they are. */
+    suspend fun exportAllSettings(quickItems: QuickItems = QuickItems()): String
 
-    suspend fun importAllSettings(jsonStr: String): Boolean
+    /**
+     * Never opens, removes or replaces a lock that is set on this phone. The notes and tasks are
+     * handed to [restoreQuickItems]; if that fails, nothing is restored.
+     */
+    suspend fun importAllSettings(
+        jsonStr: String,
+        restoreQuickItems: suspend (QuickItems) -> Unit = {},
+    ): ImportResult
 
-    /** Same export, wrapped in password-derived AES-256-GCM (see PortableBackupCrypto). */
-    suspend fun exportAllSettingsEncrypted(password: String): String
+    /** The same with the lock codes, wrapped in password-derived AES-256-GCM (see PortableBackupCrypto). */
+    suspend fun exportAllSettingsEncrypted(
+        password: String,
+        quickItems: QuickItems = QuickItems(),
+    ): String
 
     /**
      * Accepts both a [PortableBackupCrypto]-encrypted export and a legacy plain-JSON
-     * one — [password] is ignored for plain-JSON content. Returns false on a wrong
-     * password, a corrupt file, or any of [importAllSettings]'s existing failure modes.
+     * one — [password] is ignored for plain-JSON content.
      */
     suspend fun importAllSettingsEncrypted(
         content: String,
         password: String,
-    ): Boolean
+        restoreQuickItems: suspend (QuickItems) -> Unit = {},
+    ): ImportResult
 
     suspend fun resetAll()
 

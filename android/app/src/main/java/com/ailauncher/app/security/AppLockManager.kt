@@ -322,7 +322,7 @@ class AppLockManager(
         }
     }
 
-    /** Turns the launcher lock on, or off with NONE. The launcher stays open until it locks next. */
+    /** Turns the launcher lock on, or off with NONE. An open launcher stays open until it locks next. */
     suspend fun setLauncherLock(
         method: LockMethod,
         code: String = "",
@@ -330,7 +330,6 @@ class AppLockManager(
         require(method != LockMethod.PATTERN) { "The launcher lock has no pattern" }
         val slot = launcherSlot(method)
         val hash = slot?.let { hashNew(code) }
-        unlockLauncherIfOff()
         return change(LockScope.LAUNCHER) { s ->
             val cleared =
                 s.copy(
@@ -341,11 +340,6 @@ class AppLockManager(
                 )
             if (slot != null && hash != null) slot.write(cleared, hash) else cleared
         }
-    }
-
-    /** Without this, turning the lock on would lock the user out of the screen they are on. */
-    private suspend fun unlockLauncherIfOff() {
-        if (methodOf(LockScope.LAUNCHER) == LockMethod.NONE) unlockLauncher()
     }
 
     /** An empty [pin] removes it, and the zone is open. */

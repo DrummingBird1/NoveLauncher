@@ -225,8 +225,9 @@ class AppLockManagerTest {
             assertEquals(LockMethod.NONE, locks.methodOf(LockScope.LAUNCHER))
         }
 
-    @Test fun `turning the launcher lock on leaves it open until the screen goes off`() =
+    @Test fun `turning the launcher lock on leaves an open launcher open until the screen goes off`() =
         runBlocking {
+            locks.unlockLauncher()
             locks.setLauncherLock(LockMethod.PIN, "1357")
             assertEquals(LockMethod.PIN, locks.methodOf(LockScope.LAUNCHER))
             assertFalse(locks.launcherLocked.value)

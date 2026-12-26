@@ -384,7 +384,7 @@
     <string name="backup_nas_password_label">Contraseña (opcional)</string>
     <string name="backup_encryption_section">Cifrado</string>
     <string name="backup_password_label">Contraseña de copia de seguridad (opcional)</string>
-    <string name="backup_password_hint">Si se establece, el archivo de copia se cifrará. Necesitarás la misma contraseña para restaurarlo.</string>
+    <string name="backup_password_hint">Si se establece, el archivo de copia se cifrará. Necesitarás la misma contraseña para restaurarlo. Sin contraseña, la copia no incluye los códigos de bloqueo.</string>
     <string name="backup_local_retention_section">Retención de copias locales</string>
     <string name="backup_retention_label">Copias a conservar</string>
     <string name="backup_retention_unlimited">Ilimitado</string>
@@ -419,6 +419,16 @@
     <string name="restore_password_title">Copia de seguridad cifrada</string>
     <string name="restore_password_message">Esta copia de seguridad está protegida con contraseña. Introduce la contraseña con la que se creó.</string>
     <string name="restore_password_wrong">Contraseña incorrecta</string>
+    <string name="backup_to_file">Guardar en un archivo</string>
+    <string name="backup_error_save">No se pudo guardar el archivo</string>
+    <string name="backup_auto_section">Copia automática</string>
+    <string name="backup_auto_destination">Dónde guardar</string>
+    <string name="backup_auto_note">La copia automática no tiene contraseña, así que no incluye los códigos de bloqueo.</string>
+    <string name="backup_error_nas_address">La dirección del NAS no es válida</string>
+    <string name="backup_error_nas_folder">La carpeta %1$s no existe en el NAS. Créala allí e inténtalo de nuevo.</string>
+    <string name="restore_from_file">Elegir un archivo de copia</string>
+    <string name="restore_error_file">No se puede leer el archivo o no es una copia de este launcher</string>
+    <string name="restore_set_locks_again">✓ Restaurado. Los códigos de bloqueo no están en esta copia. Vuelve a configurar los bloqueos en Seguridad.</string>
     <string name="profile_toggle_failed">No se pudo cambiar el perfil: NoveLauncher debe ser tu aplicación de inicio predeterminada</string>
     <string name="toast_app_not_found">No se pudo abrir la aplicación</string>
     <string name="gesture_lock_setup_title">Tocar dos veces para bloquear</string>
