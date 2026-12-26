@@ -276,6 +276,8 @@ class GlobalSearchScreenTest {
         installCalendar()
         allowCalendar()
         search("dent", until = "Dentist")
+        // The web row can come a moment after the event.
+        waitFor(webRow)
 
         assertTrue(top(hasText("Dentist")) < top(hasText(webRow)))
         assertNotFound(context.getString(R.string.search_no_local_matches))
@@ -294,6 +296,10 @@ class GlobalSearchScreenTest {
 
         composeRule.onNodeWithText(offer).performClick()
         composeRule.waitForIdle()
+        composeRule.waitUntil(5_000) {
+            composeRule.mainClock.advanceTimeBy(200)
+            shadowOf(composeRule.activity).lastRequestedPermission != null
+        }
         val asked = shadowOf(composeRule.activity).lastRequestedPermission
         assertEquals(Manifest.permission.READ_CALENDAR, asked.requestedPermissions.single())
         assertFalse(dismissed)
