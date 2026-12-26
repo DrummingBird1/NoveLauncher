@@ -1,8 +1,20 @@
 package com.ailauncher.app.ui.apps
 
 import android.app.Application
+import android.net.Uri
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -11,6 +23,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
 import com.ailauncher.app.R
 import com.ailauncher.app.data.iconpack.IconPackInfo
@@ -80,6 +93,55 @@ class EditAppDialogTest {
         text(R.string.app_look_original_icon).performScrollTo().performClick()
         text(R.string.app_look_save).performClick()
         verify { viewModel.save(mail, look) }
+    }
+
+    @Test fun `what was typed and chosen is still there after the launcher was closed meanwhile`() {
+        val restoration = StateRestorationTester(composeRule)
+        restoration.setContent { EditAppDialog(mail, {}, viewModel) }
+        composeRule.onNode(hasSetTextAction()).performTextReplacement("Post")
+        text(R.string.app_look_from_pack).performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("phone").performClick()
+
+        restoration.emulateSavedInstanceStateRestore()
+        text(R.string.app_look_save).performClick()
+        verify { viewModel.save(mail, look.withPackIcon("pack", "phone").copy(name = "Post")) }
+    }
+
+    @Test fun `a screen reader hears that a picture could not be opened`() {
+        val picker =
+            object : ActivityResultRegistry() {
+                override fun <I, O> onLaunch(
+                    requestCode: Int,
+                    contract: ActivityResultContract<I, O>,
+                    input: I,
+                    options: ActivityOptionsCompat?,
+                ) {
+                    dispatchResult(requestCode, Uri.parse("content://photos/1"))
+                }
+            }
+        val owner =
+            object : ActivityResultRegistryOwner {
+                override val activityResultRegistry = picker
+            }
+        coEvery { viewModel.import(any()) } returns null
+        composeRule.setContent {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) { EditAppDialog(mail, {}, viewModel) }
+        }
+        val spoken = composeRule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        spoken.assertTextEquals("")
+
+        text(R.string.app_look_from_picture).performScrollTo().performClick()
+        spoken.assertTextEquals(context.getString(R.string.app_look_picture_failed))
+    }
+
+    @Test fun `each search shows its best matches, not where the first icon went`() {
+        coEvery { viewModel.icons("pack") } returns listOf("about_phone") + (1..100).map { "p_%03d".format(it) }
+        composeRule.setContent { PackIconPicker(viewModel, "pack", {}) { _, _ -> } }
+        composeRule.waitUntil(5_000) { composeRule.onAllNodesWithContentDescription("about phone").fetchSemanticsNodes().isNotEmpty() }
+
+        composeRule.onNode(hasSetTextAction()).performTextInput("p")
+        composeRule.waitUntil(5_000) { composeRule.onAllNodesWithContentDescription("about phone").fetchSemanticsNodes().isEmpty() }
+        composeRule.onNodeWithContentDescription("p 001").assertIsDisplayed()
     }
 
     @Test fun `closing without saving changes nothing`() {

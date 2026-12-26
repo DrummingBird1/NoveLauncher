@@ -182,13 +182,13 @@ fun HomeScreen(
     var dockCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     BackHandler(enabled = editing) { viewModel.setHomeEditing(false) }
-    var longPressTarget by remember { mutableStateOf<RankedApp?>(null) }
+    var longPressed by rememberSaveable { mutableStateOf<String?>(null) }
 
     // v9: honour the SmartControl haptic setting when the long-press menu opens.
     val smartControl by viewModel.smartControl.collectAsState()
     val haptics = LocalHapticFeedback.current
-    LaunchedEffect(longPressTarget, showMenu) {
-        if ((longPressTarget != null || showMenu) && smartControl.hapticFeedback) {
+    LaunchedEffect(longPressed, showMenu) {
+        if ((longPressed != null || showMenu) && smartControl.hapticFeedback) {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         }
     }
@@ -205,7 +205,7 @@ fun HomeScreen(
         suggestingFolders = false
         sizingGrid = false
         pickingWidget = false
-        longPressTarget = null
+        longPressed = null
     }
 
     // The first launch of 11 builds the grid for this screen's size.
@@ -245,7 +245,7 @@ fun HomeScreen(
                 onLaunch()
                 launchApp(context, app.app)
             },
-            onLongClick = { if (!touch.twoFingers) longPressTarget = app },
+            onLongClick = { if (!touch.twoFingers) longPressed = app.app.key },
             modifier = Modifier.gestureIcon(touch, app.app),
         )
     }
@@ -520,7 +520,8 @@ fun HomeScreen(
             .homeGestures(
                 touch,
                 gridScroll,
-                blocked = { editing || showMenu || longPressTarget != null },
+                // An app that is gone by now has no menu, and must not leave the gestures off.
+                blocked = { editing || showMenu || appState.rankedApps.any { it.app.key == longPressed } },
                 onGesture = onGesture,
                 onLongPress = { showMenu = true },
             ),
@@ -669,9 +670,7 @@ fun HomeScreen(
         }
     }
 
-    longPressTarget?.let { target ->
-        AppActionsSheet(target = target, viewModel = viewModel, onDismiss = { longPressTarget = null })
-    }
+    LongPressedApp(longPressed, appState.rankedApps, viewModel) { longPressed = null }
 
     if (showMenu) {
         HomeMenu(
