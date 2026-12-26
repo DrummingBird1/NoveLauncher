@@ -32,7 +32,7 @@ fun HomeLayout.landing(
     rtl: Boolean,
 ): Landing {
     val toDock = dock != null && top + itemHeight / 2f >= dock.top
-    val grid = if (toDock) dock!! else page
+    val grid = if (toDock) dock else page
     val cellWidth = grid.width / columns
     val cellHeight = grid.height / grid.rows
     val x = left - grid.left

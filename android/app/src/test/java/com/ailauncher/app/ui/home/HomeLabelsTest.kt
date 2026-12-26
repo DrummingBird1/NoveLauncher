@@ -42,7 +42,15 @@ class HomeLabelsTest {
     @Test fun `an app without its label still says its name`() =
         assertOnlySpoken("Maps") {
             HomeAppItem(
-                rankedApp = RankedApp(AppInfo("maps", "Maps", null, AppCategory.OTHER, false, 0, 0), 0f, 0, 0, 0, AppCategory.OTHER),
+                rankedApp =
+                    RankedApp(
+                        AppInfo("maps", "Maps", null, AppCategory.UTILITIES, false, 0, 0),
+                        0f,
+                        0,
+                        0,
+                        0,
+                        AppCategory.UTILITIES,
+                    ),
                 iconSizeDp = 56,
                 fontSizeSp = 12,
                 iconShape = IconShape.CIRCLE,

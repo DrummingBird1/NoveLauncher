@@ -66,7 +66,16 @@ class HomeLayoutFuzzTest {
                                 val left = random.nextInt(-500, 1500).toFloat()
                                 val top = random.nextInt(-500, 2500).toFloat()
                                 val to =
-                                    layout.landing(it, left, top, 100f, "second", page, dock.takeIf { random.nextBoolean() }, random.nextBoolean())
+                                    layout.landing(
+                                        it,
+                                        left,
+                                        top,
+                                        100f,
+                                        "second",
+                                        page,
+                                        dock.takeIf { random.nextBoolean() },
+                                        random.nextBoolean(),
+                                    )
                                 assertTrue("seed $seed: $to", to.x in 0 until layout.columns && to.y in 0 until layout.rowsIn(to.zone))
                                 layout.drop(it.id, to.zone, to.x, to.y, to.squarely, "New")
                             }

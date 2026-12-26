@@ -28,7 +28,6 @@ import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.Landing
 import com.ailauncher.app.domain.home.add
-import com.ailauncher.app.domain.home.find
 import com.ailauncher.app.domain.home.landing
 import com.ailauncher.app.domain.home.move
 import com.ailauncher.app.ui.LocalReduceMotion
@@ -81,14 +80,30 @@ class HomeDragTest {
         TakeDrops(drag, pageId) { id, onStored ->
             val item = layout.find(id)!!.second
             val to =
-                layout.landing(item, drag.topLeft.x, drag.topLeft.y, drag.size.height.toFloat(), pageId, grid!!.drawn(layout.rows), null, rtl)
+                layout.landing(
+                    item,
+                    drag.topLeft.x,
+                    drag.topLeft.y,
+                    drag.size.height.toFloat(),
+                    pageId,
+                    grid!!.drawn(layout.rows),
+                    null,
+                    rtl,
+                )
             drops += to
             store = {
                 layout = layout.move(id, to.zone, to.x, to.y)!!
                 onStored()
             }
         }
-        HomeGrid(layout.items(pageId), layout.columns, layout.rows, rememberScrollState(), Modifier.fillMaxSize(), onPlaced = { grid = it }) {
+        HomeGrid(
+            layout.items(pageId),
+            layout.columns,
+            layout.rows,
+            rememberScrollState(),
+            Modifier.fillMaxSize(),
+            onPlaced = { grid = it },
+        ) {
             EditableCell(
                 editing = true,
                 item = it,
@@ -111,18 +126,21 @@ class HomeDragTest {
     // Through the root, whose coordinates stay put while the pages move.
     private fun touch(block: TouchInjectionScope.() -> Unit) = compose.onRoot().performTouchInput(block)
 
-    private fun dragTo(vararg points: Offset) =
+    private fun dragTo(points: List<Offset>) {
         touch {
             points.forEach { point ->
                 moveTo(point - Offset(1f, 0f))
                 moveTo(point)
             }
         }
+        // The clock alone doesn't tell the composition that the finger moved.
+        compose.waitForIdle()
+    }
 
     @Test fun `a dropped item waits where it was let go until its new place is stored`() {
         show()
         touch { down(Offset(50f, 60f)) }
-        dragTo(Offset(150f, 160f), Offset(250f, 260f))
+        dragTo(listOf(Offset(150f, 160f), Offset(250f, 260f)))
         touch { up() }
         compose.waitForIdle()
 
@@ -142,7 +160,7 @@ class HomeDragTest {
         edgeX: Float,
     ) {
         touch { down(Offset(startX, 60f)) }
-        dragTo(Offset(200f, 160f), Offset(edgeX, 160f))
+        dragTo(listOf(Offset(200f, 160f), Offset(edgeX, 160f)))
         compose.mainClock.advanceTimeBy(300)
         assertEquals("not before it was held there a moment", 0, pager.currentPage)
         compose.mainClock.advanceTimeBy(2_000)
@@ -150,7 +168,7 @@ class HomeDragTest {
         assertEquals("past the page that isn't a grid", 2, pager.currentPage)
         assertEquals("the widget keeps its view", 1, viewsMade)
 
-        dragTo(Offset(250f, 260f))
+        dragTo(listOf(Offset(250f, 260f)))
         touch { up() }
         compose.waitForIdle()
         assertEquals("second", drops.single().zone)
@@ -181,7 +199,7 @@ class HomeDragTest {
     @Test fun `letting go while the pages move drops on the page they stop at`() {
         show()
         touch { down(Offset(50f, 60f)) }
-        dragTo(Offset(200f, 160f), Offset(390f, 160f))
+        dragTo(listOf(Offset(200f, 160f), Offset(390f, 160f)))
         compose.mainClock.autoAdvance = false
         compose.mainClock.advanceTimeBy(700)
         touch { up() }
@@ -194,7 +212,7 @@ class HomeDragTest {
     @Test fun `there is nowhere to go before the first page`() {
         show()
         touch { down(Offset(50f, 60f)) }
-        dragTo(Offset(10f, 160f))
+        dragTo(listOf(Offset(10f, 160f)))
         compose.mainClock.advanceTimeBy(2_000)
         assertEquals(0, pager.currentPage)
         touch { cancel() }
