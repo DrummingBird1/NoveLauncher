@@ -66,7 +66,7 @@ class HomeTemplatesUiTest {
         AppCategory.entries.flatMap { category ->
             (1..4).map { i ->
                 val name = "${category.name.lowercase()}.$i"
-                RankedApp(AppInfo(name, name, null, category, false, 0, 0, "A"), 0f, 0, 0, 0, category)
+                RankedApp(AppInfo(name, name, null, category, false, 0, "A"), 0f, 0, 0, 0, category)
             }
         }
 

@@ -46,7 +46,7 @@ import org.robolectric.annotation.GraphicsMode
 class HomeTouchTest {
     @get:Rule val composeRule = createComposeRule()
 
-    private val app = AppInfo("com.chat", "Chat", null, AppCategory.UNCATEGORIZED, false, 0L, 0L)
+    private val app = AppInfo("com.chat", "Chat", null, AppCategory.UNCATEGORIZED, false, 0L)
     private val seen = mutableListOf<Pair<HomeGesture, String?>>()
     private val touched = mutableListOf<String>()
     private var blocked = false

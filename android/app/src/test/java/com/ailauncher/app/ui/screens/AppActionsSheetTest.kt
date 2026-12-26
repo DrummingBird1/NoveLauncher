@@ -51,7 +51,7 @@ class AppActionsSheetTest {
             every { dockItemFor(any(), any()) } returns null
         }
     private val gestures = fakeGesturesViewModel()
-    private val app = AppInfo("mail", "Post", null, AppCategory.UTILITIES, false, 0, 0, "mail.Main", originalLabel = "Mail")
+    private val app = AppInfo("mail", "Post", null, AppCategory.UTILITIES, false, 0, "mail.Main", originalLabel = "Mail")
 
     private fun show(app: AppInfo = this.app) {
         every { launcher.shortcutIcon(any()) } returns null

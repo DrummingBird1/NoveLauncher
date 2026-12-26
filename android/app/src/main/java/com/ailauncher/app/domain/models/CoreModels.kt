@@ -34,7 +34,6 @@ data class AppInfo(
     val category: AppCategory,
     val isSystemApp: Boolean,
     val installTime: Long,
-    val lastUpdateTime: Long,
     // v10: which launcher activity, in which profile. A package can expose more
     // than one launcher activity, and the same package can be installed in the
     // personal *and* work profile, so packageName alone is not an identity.

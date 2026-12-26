@@ -21,7 +21,7 @@ class HomeTemplatesTest {
         category: AppCategory,
         profile: AppProfile = AppProfile.PERSONAL,
     ) = RankedApp(
-        AppInfo(name, name, null, category, false, 0, 0, "$name.Main", profile, if (profile == AppProfile.PERSONAL) 0 else 10),
+        AppInfo(name, name, null, category, false, 0, "$name.Main", profile, if (profile == AppProfile.PERSONAL) 0 else 10),
         0f,
         0,
         0,

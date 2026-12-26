@@ -192,7 +192,7 @@ class HomeMomentsTest {
         category: AppCategory,
         lastUsed: Long = 1,
     ) = RankedApp(
-        AppInfo(name, name, null, category, isSystemApp = false, installTime = 0, lastUpdateTime = 0),
+        AppInfo(name, name, null, category, isSystemApp = false, installTime = 0),
         weightScore = 0f,
         usageMinutesToday = 0,
         launchCountToday = 0,

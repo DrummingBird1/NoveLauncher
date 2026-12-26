@@ -63,7 +63,6 @@ class GetRankedAppsUseCaseTest {
             category = AppCategory.UTILITIES,
             isSystemApp = false,
             installTime = 0L,
-            lastUpdateTime = 0L,
         )
 
     private val rankedApp =

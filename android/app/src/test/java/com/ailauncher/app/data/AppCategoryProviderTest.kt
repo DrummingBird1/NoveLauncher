@@ -77,9 +77,9 @@ class AppCategoryProviderTest {
     @Test fun `rankApps sorts descending by score`() {
         val apps =
             listOf(
-                AppInfo("a", "A", null, AppCategory.UTILITIES, false, 0, 0),
-                AppInfo("b", "B", null, AppCategory.UTILITIES, false, 0, 0),
-                AppInfo("c", "C", null, AppCategory.UTILITIES, false, 0, 0),
+                AppInfo("a", "A", null, AppCategory.UTILITIES, false, 0),
+                AppInfo("b", "B", null, AppCategory.UTILITIES, false, 0),
+                AppInfo("c", "C", null, AppCategory.UTILITIES, false, 0),
             )
         val now = System.currentTimeMillis()
         val snapshots =
@@ -119,7 +119,7 @@ class AppCategoryProviderTest {
         cat: AppCategory,
         score: Float,
     ) = com.ailauncher.app.domain.models.RankedApp(
-        app = AppInfo(pkg, pkg, null, cat, false, 0, 0),
+        app = AppInfo(pkg, pkg, null, cat, false, 0),
         weightScore = score,
         usageMinutesToday = 1,
         launchCountToday = 1,

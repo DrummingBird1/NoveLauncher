@@ -49,7 +49,7 @@ class EditAppViewModelTest {
     private val context = ApplicationProvider.getApplicationContext<Application>()
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val pictures = IconPictures(context)
-    private val mail = AppInfo("mail", "Mail", null, AppCategory.UTILITIES, false, 0, 0, "mail.Main")
+    private val mail = AppInfo("mail", "Mail", null, AppCategory.UTILITIES, false, 0, "mail.Main")
     private val look = AppLook(AppRef("mail", "mail.Main"))
     private lateinit var repo: SettingsRepository
     private lateinit var viewModel: EditAppViewModel

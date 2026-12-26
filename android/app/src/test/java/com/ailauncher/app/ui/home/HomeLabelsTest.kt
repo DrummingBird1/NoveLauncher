@@ -32,7 +32,7 @@ class HomeLabelsTest {
     @get:Rule val compose = createComposeRule()
 
     private val maps =
-        RankedApp(AppInfo("maps", "Maps", null, AppCategory.UTILITIES, false, 0, 0), 0f, 0, 0, 0, AppCategory.UTILITIES)
+        RankedApp(AppInfo("maps", "Maps", null, AppCategory.UTILITIES, false, 0), 0f, 0, 0, 0, AppCategory.UTILITIES)
 
     private fun assertOnlySpoken(
         name: String,

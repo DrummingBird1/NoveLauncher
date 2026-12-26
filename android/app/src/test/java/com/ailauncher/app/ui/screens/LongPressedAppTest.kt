@@ -67,7 +67,7 @@ class LongPressedAppTest {
     @get:Rule val composeRule = createComposeRule()
 
     private val context = ApplicationProvider.getApplicationContext<Application>()
-    private val apps = listOf("Mail", "Maps").map { AppInfo(it, it, null, AppCategory.UTILITIES, false, 0, 0, "$it.Main") }
+    private val apps = listOf("Mail", "Maps").map { AppInfo(it, it, null, AppCategory.UTILITIES, false, 0, "$it.Main") }
     private val ranked = apps.map { RankedApp(it, 0f, 0, 0, 0, it.category) }
     private val appState = MutableStateFlow(LauncherViewModel.AppListState(isLoading = false, rankedApps = ranked))
     private val viewModel =

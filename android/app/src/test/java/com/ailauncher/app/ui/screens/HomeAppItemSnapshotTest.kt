@@ -39,7 +39,6 @@ class HomeAppItemSnapshotTest {
                 category = AppCategory.UTILITIES,
                 isSystemApp = false,
                 installTime = 0L,
-                lastUpdateTime = 0L,
             ),
         weightScore = 0.5f,
         usageMinutesToday = 0L,

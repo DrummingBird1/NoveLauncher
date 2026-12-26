@@ -24,7 +24,6 @@ class SearchSourcesTest {
                 AppCategory.UTILITIES,
                 isSystemApp = false,
                 installTime = 0,
-                lastUpdateTime = 0,
                 profile = profile,
             ),
         weightScore = 0f,

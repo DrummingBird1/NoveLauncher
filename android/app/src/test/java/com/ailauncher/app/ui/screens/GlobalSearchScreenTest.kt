@@ -113,7 +113,7 @@ class GlobalSearchScreenTest {
 
     private fun app(label: String) =
         RankedApp(
-            app = AppInfo(label.lowercase(), label, null, AppCategory.UTILITIES, isSystemApp = false, installTime = 0, lastUpdateTime = 0),
+            app = AppInfo(label.lowercase(), label, null, AppCategory.UTILITIES, isSystemApp = false, installTime = 0),
             weightScore = 0f,
             usageMinutesToday = 0,
             launchCountToday = 0,

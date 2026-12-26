@@ -59,7 +59,7 @@ class GesturesSettingsTest {
     @get:Rule val composeRule = createComposeRule()
 
     private val app = ApplicationProvider.getApplicationContext<Application>()
-    private val chat = AppInfo("com.chat", "Chat", null, AppCategory.UNCATEGORIZED, false, 0L, 0L)
+    private val chat = AppInfo("com.chat", "Chat", null, AppCategory.UNCATEGORIZED, false, 0L)
     private val friend = HomeContent.Shortcut("com.chat", "friend", "Dana", 0)
 
     private fun str(

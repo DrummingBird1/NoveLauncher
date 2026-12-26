@@ -13,7 +13,7 @@ class LetterIndexTest {
         label: String,
         installed: Long = 0,
     ) = RankedApp(
-        app = AppInfo(label, label, null, AppCategory.UTILITIES, isSystemApp = false, installTime = installed, lastUpdateTime = 0),
+        app = AppInfo(label, label, null, AppCategory.UTILITIES, isSystemApp = false, installTime = installed),
         weightScore = 0f,
         usageMinutesToday = 0,
         launchCountToday = 0,

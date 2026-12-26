@@ -346,12 +346,6 @@ class InstalledAppsRepository(
             category = categoryProvider.categorize(pkg, appInfo),
             isSystemApp = appInfo != null && (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0,
             installTime = lai.firstInstallTime,
-            lastUpdateTime =
-                try {
-                    context.packageManager.getPackageInfo(pkg, 0).lastUpdateTime
-                } catch (_: Exception) {
-                    0L
-                },
             activityName = component.className,
             profile = profile,
             userSerial = serial,

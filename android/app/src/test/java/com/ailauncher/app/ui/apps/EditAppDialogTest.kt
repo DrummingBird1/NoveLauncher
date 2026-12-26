@@ -50,7 +50,7 @@ class EditAppDialogTest {
 
     private val context = ApplicationProvider.getApplicationContext<Application>()
     private val viewModel = mockk<EditAppViewModel>(relaxed = true)
-    private val mail = AppInfo("mail", "Mail", null, AppCategory.UTILITIES, false, 0, 0, "mail.Main")
+    private val mail = AppInfo("mail", "Mail", null, AppCategory.UTILITIES, false, 0, "mail.Main")
     private val look = AppLook(AppRef("mail", "mail.Main"))
 
     @Before fun setUp() {
