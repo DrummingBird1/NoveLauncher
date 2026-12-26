@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gesture_name_swipe_up">Свайп вверх</string>
+    <string name="gesture_name_swipe_down">Свайп вниз</string>
+    <string name="gesture_name_two_up">Свайп вверх двумя пальцами</string>
+    <string name="gesture_name_two_down">Свайп вниз двумя пальцами</string>
+    <string name="gesture_name_double_tap">Двойное касание</string>
+    <string name="gesture_name_pinch">Сведение пальцев</string>
+    <string name="gesture_name_rotate">Поворот двумя пальцами</string>
+    <string name="gesture_name_icon">Свайп вверх по значку приложения</string>
+    <string name="gesture_icon_hint">Долгое нажатие на значок на главном экране позволяет выбрать, что откроет свайп вверх по нему.</string>
+    <string name="gesture_icon_row">Свайп вверх по значку на главном экране: %1$s</string>
+    <string name="gesture_action_none">Ничего</string>
+    <string name="gesture_action_app">Открыть приложение</string>
+    <string name="gesture_action_app_named">Открыть: %1$s</string>
+    <string name="gesture_action_shortcut">Открыть ярлык приложения</string>
+    <string name="gesture_action_drawer">Список приложений</string>
+    <string name="gesture_action_page">Перейти на страницу</string>
+    <string name="gesture_action_page_named">Перейти на страницу: %1$s</string>
+    <string name="gesture_action_notifications">Открыть уведомления</string>
+    <string name="gesture_action_quick_settings">Открыть быстрые настройки</string>
+    <string name="gesture_action_lock">Выключить экран</string>
+    <string name="gesture_action_settings">Настройки лаунчера</string>
+    <string name="gesture_choose_app">Выбор приложения</string>
+    <string name="gesture_choose_shortcut">Выбор ярлыка</string>
+    <string name="gesture_choose_page">Выбор страницы</string>
+    <string name="gesture_app_missing">Приложение недоступно</string>
+    <string name="gesture_page_missing">Страница отключена</string>
+    <string name="gesture_layout_locked">Раскладка главного экрана заблокирована. Снять блокировку можно в настройках безопасности.</string>
+    <string name="gesture_no_shortcuts">Здесь нет ярлыков. Их предлагают не все приложения, и доступны они, только когда этот лаунчер выбран главным экраном телефона.</string>
+</resources>

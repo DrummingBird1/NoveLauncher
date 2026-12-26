@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.SwipeUp
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -50,6 +51,7 @@ import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.LocalAppLauncher
 import com.ailauncher.app.ui.findLauncherActivity
+import com.ailauncher.app.ui.gestures.IconSwipeRow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -148,6 +150,9 @@ fun AppActionsSheet(
                         ) {}
                     }
                 }
+            }
+            if (app.profile != AppProfile.PRIVATE) {
+                IconSwipeRow(app, onDone = onDismiss) { label, choose -> ActionRow(Icons.Rounded.SwipeUp, label, onClick = choose) }
             }
             ActionRow(Icons.Rounded.VisibilityOff, stringResource(R.string.action_hide_app)) {
                 viewModel.hideApp(app.packageName)

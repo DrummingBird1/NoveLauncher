@@ -8,9 +8,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -61,8 +58,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
@@ -83,6 +78,7 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ailauncher.app.R
 import com.ailauncher.app.data.update.UpdateChecker
+import com.ailauncher.app.domain.gestures.HomeGesture
 import com.ailauncher.app.domain.home.HomeBlock
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeItem
@@ -93,11 +89,15 @@ import com.ailauncher.app.domain.home.folderTarget
 import com.ailauncher.app.domain.home.freeSpot
 import com.ailauncher.app.domain.home.isSquarelyOnCell
 import com.ailauncher.app.domain.home.missingBlocks
+import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.domain.models.IconShape
 import com.ailauncher.app.domain.models.LauncherFont
 import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.findLauncherActivity
+import com.ailauncher.app.ui.gestures.gestureIcon
+import com.ailauncher.app.ui.gestures.homeGestures
+import com.ailauncher.app.ui.gestures.rememberHomeTouch
 import com.ailauncher.app.ui.home.AddAppsDialog
 import com.ailauncher.app.ui.home.EDITING_MIN_CELL_HEIGHT
 import com.ailauncher.app.ui.home.EditBar
@@ -148,9 +148,7 @@ fun HomeScreen(
     viewModel: LauncherViewModel,
     pageId: String,
     bottomInset: Boolean = true,
-    onSwipeUp: (() -> Unit)? = null,
-    onSwipeDown: (() -> Unit)? = null,
-    onDoubleTap: (() -> Unit)? = null,
+    onGesture: (HomeGesture, AppInfo?) -> Boolean = { _, _ -> false },
     onOpenSearch: () -> Unit = {},
 ) {
     val appState by viewModel.appState.collectAsState()
@@ -175,8 +173,7 @@ fun HomeScreen(
     val editRequested by viewModel.homeEditing.collectAsState()
     val editing = editRequested && !security.isLayoutLocked
     val drag = remember { HomeDrag() }
-    // Set by a widget that took the current gesture to scroll its own list.
-    val widgetScrolled = remember { BooleanArray(1) }
+    val touch = rememberHomeTouch()
     var gridCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var dockCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -244,7 +241,8 @@ fun HomeScreen(
                 onLaunch()
                 launchApp(context, app.app)
             },
-            onLongClick = { longPressTarget = app },
+            onLongClick = { if (!touch.twoFingers) longPressTarget = app },
+            modifier = Modifier.gestureIcon(touch, app.app),
         )
     }
 
@@ -273,7 +271,7 @@ fun HomeScreen(
                         fontSizeSp = appearance.folderFontSizeSp,
                         font = appearance.folderFont,
                         onClick = { openFolder = item.id },
-                        onLongClick = { if (!security.isLayoutLocked) viewModel.setHomeEditing(true) },
+                        onLongClick = { if (!security.isLayoutLocked && !touch.twoFingers) viewModel.setHomeEditing(true) },
                     )
                 }
 
@@ -300,7 +298,7 @@ fun HomeScreen(
                                 pickingWidget = true
                             }
                         },
-                        onScrollClaimed = { widgetScrolled[0] = true },
+                        onScrollClaimed = touch::cancel,
                         onLongPress =
                             if (security.isLayoutLocked) {
                                 null
@@ -322,7 +320,7 @@ fun HomeScreen(
                             fontSizeSp = appearance.fontSizeSp,
                             font = appearance.appFont,
                             onClick = { context.findLauncherActivity()?.launchPinnedShortcut(content) },
-                            onLongClick = { if (!security.isLayoutLocked) viewModel.setHomeEditing(true) },
+                            onLongClick = { if (!security.isLayoutLocked && !touch.twoFingers) viewModel.setHomeEditing(true) },
                         )
                     } else if (editing) {
                         MissingItem()
@@ -504,56 +502,19 @@ fun HomeScreen(
 
     val raised: (HomeItem) -> Modifier = { if (drag.id == it.id) Modifier.zIndex(1f) else Modifier }
 
-    // v9.4 FIX: pointerInput must be keyed by something stable; read the latest callbacks
-    // through rememberUpdatedState instead of keying on the lambdas.
-    val latestOnSwipeUp = rememberUpdatedState(onSwipeUp)
-    val latestOnSwipeDown = rememberUpdatedState(onSwipeDown)
-    val latestOnDoubleTap = rememberUpdatedState(onDoubleTap)
     val gridScroll = rememberScrollState()
-    val latestEditing = rememberUpdatedState(editing)
     Column(
         Modifier
             .fillMaxSize()
             .statusBarsPadding()
             .then(if (bottomInset) Modifier.navigationBarsPadding() else Modifier)
-            .pointerInput(Unit) {
-                // v10: home swipes are read from the raw pointer stream in the Initial
-                // pass, without consuming anything, so icons and widgets still work.
-                val threshold = 48.dp.toPx()
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    // A grid too tall for the screen scrolls; a swipe only counts from its edge.
-                    val atTop = !gridScroll.canScrollBackward
-                    val atBottom = !gridScroll.canScrollForward
-                    var dx = 0f
-                    var dy = 0f
-                    var fired = false
-                    widgetScrolled[0] = false
-                    while (true) {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                        if (!change.pressed) break
-                        dx += change.position.x - change.previousPosition.x
-                        dy += change.position.y - change.previousPosition.y
-                        if (!latestEditing.value && !fired && !widgetScrolled[0] && kotlin.math.abs(dy) > threshold &&
-                            kotlin.math.abs(dy) > 1.5f * kotlin.math.abs(dx)
-                        ) {
-                            fired = true
-                            if (dy > 0 && atTop) {
-                                latestOnSwipeDown.value?.invoke()
-                            } else if (dy < 0 && atBottom) {
-                                latestOnSwipeUp.value?.invoke()
-                            }
-                        }
-                    }
-                }
-            }.pointerInput(Unit) {
-                // Empty space only: icons and blocks consume their own taps first.
-                detectTapGestures(
-                    onDoubleTap = { if (!latestEditing.value) latestOnDoubleTap.value?.invoke() },
-                    onLongPress = { if (!latestEditing.value) showMenu = true },
-                )
-            },
+            .homeGestures(
+                touch,
+                gridScroll,
+                blocked = { editing || showMenu || longPressTarget != null },
+                onGesture = onGesture,
+                onLongPress = { showMenu = true },
+            ),
     ) {
         // v10: opt-in update check found a newer release.
         update?.let { info ->
@@ -849,6 +810,7 @@ fun HomeAppItem(
     onLongClick: (() -> Unit)? = null,
     showScore: Boolean = true,
     compact: Boolean = false,
+    modifier: Modifier = Modifier,
 ) {
     val shape =
         when (iconShape) {
@@ -869,7 +831,7 @@ fun HomeAppItem(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier =
-            Modifier
+            modifier
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
                 .padding(horizontal = 4.dp, vertical = if (compact) 2.dp else 4.dp),
     ) {

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gesture_name_swipe_up">Nach oben wischen</string>
+    <string name="gesture_name_swipe_down">Nach unten wischen</string>
+    <string name="gesture_name_two_up">Mit zwei Fingern nach oben wischen</string>
+    <string name="gesture_name_two_down">Mit zwei Fingern nach unten wischen</string>
+    <string name="gesture_name_double_tap">Doppeltippen</string>
+    <string name="gesture_name_pinch">Finger zusammenziehen</string>
+    <string name="gesture_name_rotate">Zwei Finger drehen</string>
+    <string name="gesture_name_icon">Auf einem App-Symbol nach oben wischen</string>
+    <string name="gesture_icon_hint">Halte ein Symbol auf dem Startbildschirm gedrückt, um zu wählen, was ein Wischen nach oben darauf öffnet.</string>
+    <string name="gesture_icon_row">Auf dem Symbol auf dem Startbildschirm nach oben wischen: %1$s</string>
+    <string name="gesture_action_none">Nichts</string>
+    <string name="gesture_action_app">App öffnen</string>
+    <string name="gesture_action_app_named">%1$s öffnen</string>
+    <string name="gesture_action_shortcut">App-Verknüpfung öffnen</string>
+    <string name="gesture_action_drawer">App-Übersicht</string>
+    <string name="gesture_action_page">Zu einer Seite wechseln</string>
+    <string name="gesture_action_page_named">Zur Seite wechseln: %1$s</string>
+    <string name="gesture_action_notifications">Benachrichtigungen öffnen</string>
+    <string name="gesture_action_quick_settings">Schnelleinstellungen öffnen</string>
+    <string name="gesture_action_lock">Bildschirm ausschalten</string>
+    <string name="gesture_action_settings">Launcher-Einstellungen</string>
+    <string name="gesture_choose_app">App auswählen</string>
+    <string name="gesture_choose_shortcut">Verknüpfung auswählen</string>
+    <string name="gesture_choose_page">Seite auswählen</string>
+    <string name="gesture_app_missing">Die App ist nicht verfügbar</string>
+    <string name="gesture_page_missing">Die Seite ist ausgeschaltet</string>
+    <string name="gesture_layout_locked">Das Layout des Startbildschirms ist gesperrt. Es lässt sich in den Sicherheitseinstellungen entsperren.</string>
+    <string name="gesture_no_shortcuts">Hier gibt es keine Verknüpfungen. Nur manche Apps bieten sie an, und nur solange dieser Launcher die Start-App des Telefons ist.</string>
+</resources>

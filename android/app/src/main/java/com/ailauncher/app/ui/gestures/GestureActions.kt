@@ -6,29 +6,35 @@ import android.content.Intent
 import android.provider.Settings
 import timber.log.Timber
 
-/**
- * v10: what the home-screen gestures do. The settings for these existed since
- * v5 (SmartControlSettings.doubleTapToSleep / swipeDownNotifications /
- * swipeUpAppDrawer / gesturesEnabled) but nothing ever read them.
- */
+/** The gesture actions that need the system: the shade, quick settings and the screen. */
 object GestureActions {
-    /** Swipe down → notification shade. */
-    @SuppressLint("WrongConstant") // "statusbar" isn't a public Context constant
     fun expandNotifications(context: Context) {
-        if (LockScreenAccessibilityService.openNotifications()) return
-        // Fallback when the accessibility helper isn't enabled: the hidden-but-
-        // unrestricted StatusBarManager.expandNotificationsPanel() (needs the
-        // normal EXPAND_STATUS_BAR permission). Every major third-party launcher
-        // relies on it; if an OEM blocks it, the gesture simply does nothing.
+        if (!LockScreenAccessibilityService.openNotifications()) expand(context, "expandNotificationsPanel")
+    }
+
+    fun expandQuickSettings(context: Context) {
+        if (!LockScreenAccessibilityService.openQuickSettings()) expand(context, "expandSettingsPanel")
+    }
+
+    /**
+     * Fallback when the accessibility helper isn't enabled: the hidden-but-unrestricted methods
+     * of StatusBarManager (they need the normal EXPAND_STATUS_BAR permission). Every major
+     * third-party launcher relies on them; if an OEM blocks one, the gesture simply does nothing.
+     */
+    @SuppressLint("WrongConstant") // "statusbar" isn't a public Context constant
+    private fun expand(
+        context: Context,
+        method: String,
+    ) {
         try {
             val service = context.getSystemService("statusbar")
-            Class.forName("android.app.StatusBarManager").getMethod("expandNotificationsPanel").invoke(service)
+            Class.forName("android.app.StatusBarManager").getMethod(method).invoke(service)
         } catch (e: Exception) {
-            Timber.w(e, "expandNotificationsPanel unavailable")
+            Timber.w(e, "%s unavailable", method)
         }
     }
 
-    /** Double tap → screen off. Returns false if the accessibility helper isn't connected. */
+    /** Turns the screen off. Returns false if the accessibility helper isn't connected. */
     fun lockScreen(): Boolean = LockScreenAccessibilityService.lockScreen()
 
     fun openAccessibilitySettings(context: Context) {

@@ -431,8 +431,8 @@
     <string name="restore_set_locks_again">✓ Restaurado. Los códigos de bloqueo no están en esta copia. Vuelve a configurar los bloqueos en Seguridad.</string>
     <string name="profile_toggle_failed">No se pudo cambiar el perfil: NoveLauncher debe ser tu aplicación de inicio predeterminada</string>
     <string name="toast_app_not_found">No se pudo abrir la aplicación</string>
-    <string name="gesture_lock_setup_title">Tocar dos veces para bloquear</string>
-    <string name="gesture_lock_setup_body">Para apagar la pantalla, NoveLauncher usa un servicio de accesibilidad de Android opcional. Solo realiza dos acciones —apagar la pantalla y abrir el panel de notificaciones— y únicamente cuando haces el gesto. No puede leer lo que hay en pantalla, ver lo que escribes ni recopilar datos. Puedes desactivarlo cuando quieras en los ajustes de accesibilidad.</string>
+    <string name="gesture_lock_setup_title">Apagar la pantalla con un gesto</string>
+    <string name="gesture_lock_setup_body">Para apagar la pantalla, NoveLauncher usa un servicio de accesibilidad de Android opcional. Solo realiza tres acciones —apagar la pantalla, abrir el panel de notificaciones y abrir los ajustes rápidos— y únicamente cuando haces un gesto que has elegido para ello. No puede leer lo que hay en pantalla, ver lo que escribes ni recopilar datos. Puedes desactivarlo cuando quieras en los ajustes de accesibilidad.</string>
     <string name="gesture_lock_unsupported">Apagar la pantalla desde el launcher requiere Android 9 o posterior.</string>
     <string name="gesture_lock_setup_open">Abrir ajustes de accesibilidad</string>
     <string name="gesture_helper_manage">Gestionar en ajustes de accesibilidad</string>
@@ -440,7 +440,7 @@
     <string name="gesture_helper_status_off">Asistente de accesibilidad: desactivado</string>
     <string name="gesture_restricted_hint">Si Android indica que el ajuste está restringido (habitual en apps instaladas fuera de Google Play): abre Información de la app de NoveLauncher → menú ⋮ → Permitir ajustes restringidos y vuelve a intentarlo.</string>
     <string name="a11y_service_label">Gestos de NoveLauncher</string>
-    <string name="a11y_service_description">Permite que NoveLauncher apague la pantalla al tocar dos veces la pantalla de inicio y abra las notificaciones al deslizar hacia abajo. Solo realiza esas dos acciones y no puede leer el contenido de la pantalla ni lo que escribes.</string>
+    <string name="a11y_service_description">Permite que NoveLauncher apague la pantalla, abra las notificaciones y abra los ajustes rápidos con los gestos de la pantalla de inicio que elijas. Solo realiza esas tres acciones y no puede leer el contenido de la pantalla ni lo que escribes.</string>
     <string name="profile_work_app">App de trabajo</string>
     <string name="profile_private_app">En el espacio privado</string>
     <string name="profile_clone_app">App clonada</string>
@@ -456,9 +456,6 @@
     <string name="settings_gestures">Gestos</string>
     <string name="settings_sub_gestures">Deslizar arriba/abajo, tocar dos veces para bloquear</string>
     <string name="gestures_enabled">Gestos en la pantalla de inicio</string>
-    <string name="gesture_swipe_up">Deslizar hacia arriba → apps</string>
-    <string name="gesture_swipe_down">Deslizar hacia abajo → notificaciones</string>
-    <string name="gesture_double_tap_lock">Tocar dos veces → apagar pantalla</string>
     <string name="settings_jewish_calendar">Calendario hebreo</string>
     <string name="settings_sub_jewish_calendar">Fecha hebrea, festividades, horarios y modo Shabat</string>
     <string name="jc_section_display">En la pantalla de inicio</string>

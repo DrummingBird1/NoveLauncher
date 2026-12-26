@@ -356,7 +356,7 @@ fun SettingsRoot(
                 }
 
                 SettingsPage.GESTURES -> {
-                    GesturesSection(smartControl) { scope.launch { settingsRepo.saveSmartControl(it) } }
+                    GesturesPage(deps.prompter)
                 }
 
                 SettingsPage.JEWISH_CALENDAR -> {

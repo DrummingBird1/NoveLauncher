@@ -431,8 +431,8 @@
     <string name="restore_set_locks_again">✓ Wiederhergestellt. Die Sperrcodes sind nicht in dieser Sicherung. Richte deine Sperren unter „Sicherheit“ neu ein.</string>
     <string name="profile_toggle_failed">Profil konnte nicht geändert werden – NoveLauncher muss deine Standard-Startbildschirm-App sein</string>
     <string name="toast_app_not_found">App konnte nicht geöffnet werden</string>
-    <string name="gesture_lock_setup_title">Doppeltippen zum Sperren</string>
-    <string name="gesture_lock_setup_body">Zum Ausschalten des Bildschirms nutzt NoveLauncher einen optionalen Android-Bedienungshilfendienst. Er führt nur zwei Aktionen aus – Bildschirm aus und Benachrichtigungsleiste öffnen – und nur, wenn du die Geste ausführst. Er kann weder Bildschirminhalte lesen noch Eingaben sehen oder Daten sammeln. Du kannst ihn jederzeit in den Bedienungshilfe-Einstellungen deaktivieren.</string>
+    <string name="gesture_lock_setup_title">Bildschirm per Geste ausschalten</string>
+    <string name="gesture_lock_setup_body">Zum Ausschalten des Bildschirms nutzt NoveLauncher einen optionalen Android-Bedienungshilfendienst. Er führt nur drei Aktionen aus – Bildschirm aus, Benachrichtigungsleiste öffnen und Schnelleinstellungen öffnen – und nur, wenn du eine Geste ausführst, die du dafür gewählt hast. Er kann weder Bildschirminhalte lesen noch Eingaben sehen oder Daten sammeln. Du kannst ihn jederzeit in den Bedienungshilfe-Einstellungen deaktivieren.</string>
     <string name="gesture_lock_unsupported">Das Ausschalten des Bildschirms aus dem Launcher erfordert Android 9 oder neuer.</string>
     <string name="gesture_lock_setup_open">Bedienungshilfen öffnen</string>
     <string name="gesture_helper_manage">In den Bedienungshilfen verwalten</string>
@@ -440,7 +440,7 @@
     <string name="gesture_helper_status_off">Bedienungshilfe-Dienst: aus</string>
     <string name="gesture_restricted_hint">Meldet Android, dass die Einstellung eingeschränkt ist (häufig bei Apps außerhalb von Google Play): App-Info von NoveLauncher öffnen → Menü ⋮ → „Eingeschränkte Einstellungen zulassen“ und erneut versuchen.</string>
     <string name="a11y_service_label">NoveLauncher-Gesten</string>
-    <string name="a11y_service_description">Ermöglicht NoveLauncher, den Bildschirm per Doppeltippen auf den Startbildschirm auszuschalten und per Wischen nach unten die Benachrichtigungen zu öffnen. Führt nur diese zwei Aktionen aus und kann weder Bildschirminhalte noch Eingaben lesen.</string>
+    <string name="a11y_service_description">Ermöglicht NoveLauncher, mit den von dir gewählten Gesten auf dem Startbildschirm den Bildschirm auszuschalten, die Benachrichtigungen und die Schnelleinstellungen zu öffnen. Führt nur diese drei Aktionen aus und kann weder Bildschirminhalte noch Eingaben lesen.</string>
     <string name="profile_work_app">Arbeits-App</string>
     <string name="profile_private_app">Im privaten Bereich</string>
     <string name="profile_clone_app">Geklonte App</string>
@@ -456,9 +456,6 @@
     <string name="settings_gestures">Gesten</string>
     <string name="settings_sub_gestures">Hoch/runter wischen, Doppeltippen zum Sperren</string>
     <string name="gestures_enabled">Gesten auf dem Startbildschirm</string>
-    <string name="gesture_swipe_up">Nach oben wischen → Apps</string>
-    <string name="gesture_swipe_down">Nach unten wischen → Benachrichtigungen</string>
-    <string name="gesture_double_tap_lock">Doppeltippen → Bildschirm aus</string>
     <string name="settings_jewish_calendar">Jüdischer Kalender</string>
     <string name="settings_sub_jewish_calendar">Hebräisches Datum, Feiertage, Schabbat-Zeiten &amp; -Modus</string>
     <string name="jc_section_display">Auf dem Startbildschirm</string>
