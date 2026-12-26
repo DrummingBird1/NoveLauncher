@@ -163,11 +163,11 @@
             <li><strong>Sharing:</strong> Handled entirely by Android system, never accessed by us</li>
         </ul>
 
-        <h3>1.7 Wallpaper Photos (Optional)</h3>
+        <h3>1.7 Wallpaper Photos and App-Icon Pictures (Optional)</h3>
         <ul>
             <li><strong>What:</strong> Only the images you pick in Android's photo picker, which gives the app access to that one image — not to the rest of your gallery</li>
-            <li><strong>Where it goes:</strong> A downscaled copy is kept in the app's private storage so the wallpaper survives the original being moved or deleted</li>
-            <li><strong>Sharing:</strong> Never transmitted, and not included in settings exports or backups</li>
+            <li><strong>Where it goes:</strong> A downscaled copy of a wallpaper is kept in the app's private storage, so it survives the original being moved or deleted. Of a picture you choose as an app's icon, only a small square copy is kept there, and it is deleted when no app uses it any more</li>
+            <li><strong>Sharing:</strong> Wallpapers are never transmitted, and are not included in settings exports or backups. App-icon pictures are included in the backups you make (see section 2) and are not sent anywhere else</li>
         </ul>
 
         <h3>1.8 Gestures Accessibility Service (Optional)</h3>
@@ -186,9 +186,10 @@
         </ul>
 
         <h2>2. Optional Backups</h2>
-        <p>Backups are off unless you set them up. A backup contains your launcher settings as a JSON file — including the hashed (never plain-text) lock credentials and the list of locked and hidden apps. If you set a backup password, the file is encrypted with AES-256-GCM using a key derived from that password. Wallpaper images are not included.</p>
+        <p>Backups are off unless you set them up. A backup contains your launcher settings as a JSON file — including the lists of locked and hidden apps and of the apps in your Personal Zone, the names and icon pictures you chose for apps, and the Personal Zone's notes and tasks. Wallpaper images are not included.</p>
+        <p>If you set a backup password, the file is encrypted with AES-256-GCM using a key derived from that password. Only such a backup holds lock codes: the ones in use, hashed (never plain text). A backup without a password can be read by anyone who has the file, so it leaves out every lock code, and if the Personal Zone has a PIN, also its notes and tasks and the names and icon pictures you chose for its apps.</p>
         <ul>
-            <li><strong>Local file:</strong> Saved to your device's Downloads folder. Never transmitted.</li>
+            <li><strong>Local file:</strong> Saved to your device's Downloads folder, or to a file you choose. The app sends it nowhere; if you choose a place that belongs to a cloud app, that app may upload it.</li>
             <li><strong>Google Drive:</strong> You connect your own Google account in Settings → Backup through Google's consent screen (Google Identity Services, provided by Google Play services). The app requests only two scopes: <code>drive.file</code> — it can create and see only the files it creates itself, never the rest of your Drive — and <code>email</code>, used only to show which account is connected. Your Google password never passes through the app. Google Play services issues short-lived access tokens when a backup runs; the app stores only the connected account's email address on your device. &quot;Disconnect&quot; revokes the grant with Google.</li>
             <li><strong>NAS / WebDAV:</strong> You provide your own server address. The file is sent to that address only, over HTTPS (plain HTTP is refused). The NAS password is stored encrypted on your device and is never included in exported files.</li>
             <li><strong>OneDrive and Box</strong> are not available in the app.</li>
@@ -226,6 +227,7 @@
         <h2>7. Changes to This Policy</h2>
         <p>If this policy changes, we will update the &quot;Last updated&quot; date at the top. Material changes will be highlighted in the app's release notes.</p>
         <ul>
+            <li><strong>December 26, 2026:</strong> Covers what the next version adds — pictures you choose as app icons, which are part of backups (sections 1.7 and 2) — and says what a backup with a password and one without it hold: only the first has lock codes, and without a password, what is behind the Personal Zone's PIN is left out.</li>
             <li><strong>October 17, 2026:</strong> Covers what NoveLauncher 10 adds — the optional update check, the Google Drive connection details, the gestures accessibility service, work profile and Private Space, wallpaper photos, the Jewish calendar's use of location, and the headphones ranking hint. Every network connection is now listed in section 3. OneDrive and Box, which the app does not offer, were removed.</li>
         </ul>
 

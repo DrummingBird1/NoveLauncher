@@ -15,6 +15,7 @@
     <string name="app_look_no_packs_hint">يمكن تثبيت حزمة أيقونات متوافقة مع Nova أو ADW أو Lawnchair والاختيار منها.</string>
     <string name="section_icons">الأيقونات</string>
     <string name="icons_calendar_date">تاريخ اليوم على أيقونة التقويم</string>
+    <string name="icons_calendar_date_hint">يعمل مع تطبيقات التقويم وحزم الأيقونات التي فيها أيقونة لكل يوم من أيام الشهر.</string>
     <string name="icons_themed">أيقونات بألوان النظام</string>
     <string name="icons_themed_hint">التطبيقات التي ليست لها أيقونة بلون واحد تحتفظ بأيقونتها العادية.</string>
 </resources>

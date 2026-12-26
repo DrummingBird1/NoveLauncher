@@ -15,6 +15,7 @@
     <string name="app_look_no_packs_hint">Installez un pack d\'icônes compatible avec Nova, ADW ou Lawnchair pour y choisir une icône.</string>
     <string name="section_icons">Icônes</string>
     <string name="icons_calendar_date">Date du jour sur l\'icône de l\'agenda</string>
+    <string name="icons_calendar_date_hint">Fonctionne avec les agendas et les packs d\'icônes qui ont une icône pour chaque jour du mois.</string>
     <string name="icons_themed">Icônes aux couleurs du système</string>
     <string name="icons_themed_hint">Les applications sans icône monochrome gardent leur icône normale.</string>
 </resources>

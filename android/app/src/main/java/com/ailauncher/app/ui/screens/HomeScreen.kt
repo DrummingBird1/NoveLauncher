@@ -184,13 +184,13 @@ fun HomeScreen(
     var dockCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     BackHandler(enabled = editing) { viewModel.setHomeEditing(false) }
-    var longPressTarget by remember { mutableStateOf<RankedApp?>(null) }
+    var longPressed by rememberSaveable { mutableStateOf<String?>(null) }
 
     // v9: honour the SmartControl haptic setting when the long-press menu opens.
     val smartControl by viewModel.smartControl.collectAsState()
     val haptics = LocalHapticFeedback.current
-    LaunchedEffect(longPressTarget, showMenu) {
-        if ((longPressTarget != null || showMenu) && smartControl.hapticFeedback) {
+    LaunchedEffect(longPressed, showMenu) {
+        if ((longPressed != null || showMenu) && smartControl.hapticFeedback) {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         }
     }
@@ -207,7 +207,7 @@ fun HomeScreen(
         suggestingFolders = false
         sizingGrid = false
         pickingWidget = false
-        longPressTarget = null
+        longPressed = null
     }
 
     // The first launch of 11 builds the grid for this screen's size.
@@ -247,7 +247,7 @@ fun HomeScreen(
                 onLaunch()
                 launchApp(context, app.app)
             },
-            onLongClick = { longPressTarget = app },
+            onLongClick = { longPressed = app.app.key },
         )
     }
 
@@ -706,9 +706,7 @@ fun HomeScreen(
         }
     }
 
-    longPressTarget?.let { target ->
-        AppActionsSheet(target = target, viewModel = viewModel, onDismiss = { longPressTarget = null })
-    }
+    LongPressedApp(longPressed, appState.rankedApps, viewModel) { longPressed = null }
 
     if (showMenu) {
         HomeMenu(

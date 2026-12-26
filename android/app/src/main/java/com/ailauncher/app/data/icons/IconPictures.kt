@@ -4,7 +4,9 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
+import android.graphics.Matrix
 import android.graphics.Rect
+import android.media.ExifInterface
 import android.media.ThumbnailUtils
 import android.net.Uri
 import android.os.Build
@@ -17,6 +19,7 @@ import java.io.File
 import java.security.MessageDigest
 import java.util.Base64
 import javax.inject.Inject
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
@@ -50,8 +53,20 @@ class IconPictures
         /** Null when the file is gone: the app then gets its normal icon. */
         fun load(name: String): Bitmap? = file(name)?.let { BitmapFactory.decodeFile(it.path) }
 
+        /**
+         * Deletes the pictures that [names] doesn't hold. One that came in lately stays: it may be the
+         * choice in a dialog that is still open, which no saved look names yet.
+         */
         fun keepOnly(names: Set<String>) {
-            dir.listFiles()?.filterNot { it.name in names }?.forEach { it.delete() }
+            val now = System.currentTimeMillis()
+            dir.listFiles()?.filterNot { it.name in names || abs(now - it.lastModified()) < NEW_MS }?.forEach { it.delete() }
+        }
+
+        /** The dialog that brought [names] in is done with them: from now on only a saved look keeps them. */
+        fun release(names: Set<String>) = names.forEach { file(it)?.setLastModified(0) }
+
+        fun deleteAll() {
+            dir.listFiles()?.forEach { it.delete() }
         }
 
         /** [names] for a backup, as Base64. Stops at [MAX_BACKUP_BYTES], so that pictures never make a backup too big to restore. */
@@ -86,7 +101,9 @@ class IconPictures
             val hash = MessageDigest.getInstance("SHA-256").digest(bytes)
             val name = hash.take(16).joinToString("") { "%02x".format(it) } + ".webp"
             val target = File(dir.apply { mkdirs() }, name)
-            if (!target.isFile) {
+            if (target.isFile) {
+                target.setLastModified(System.currentTimeMillis()) // chosen again, so new again
+            } else {
                 val partial = File(dir, "$name.part")
                 partial.writeBytes(bytes)
                 partial.renameTo(target)
@@ -108,6 +125,10 @@ class IconPictures
                     decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                 }
             }
+            return decodeSquareBeforeApi28(uri)
+        }
+
+        internal fun decodeSquareBeforeApi28(uri: Uri): Bitmap? {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
             val short = min(bounds.outWidth, bounds.outHeight)
@@ -116,7 +137,25 @@ class IconPictures
             val options = BitmapFactory.Options().apply { inSampleSize = sample }
             val picture = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) } ?: return null
             val side = minOf(SIDE_PX, picture.width, picture.height)
-            return ThumbnailUtils.extractThumbnail(picture, side, side)
+            return ThumbnailUtils.extractThumbnail(picture, side, side).upright(uri)
+        }
+
+        /** A camera held sideways saves the photo lying down, with a note that ImageDecoder follows and BitmapFactory doesn't. */
+        private fun Bitmap.upright(uri: Uri): Bitmap {
+            val turned =
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.use {
+                        ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+                    }
+                }.getOrNull()
+            val degrees =
+                when (turned) {
+                    ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                    ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                    ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                    else -> return this
+                }
+            return Bitmap.createBitmap(this, 0, 0, width, height, Matrix().apply { setRotate(degrees) }, true)
         }
 
         private companion object {
@@ -124,6 +163,7 @@ class IconPictures
             const val MAX_SIDE_PX = 512
             const val MAX_PICTURE_BYTES = 100 * 1024
             const val MAX_BACKUP_BYTES = 2 * 1024 * 1024
+            const val NEW_MS = 60 * 60 * 1000L
             val NAME = Regex("[0-9a-f]{32}\\.webp")
         }
     }

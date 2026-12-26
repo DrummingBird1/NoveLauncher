@@ -251,7 +251,8 @@ class InstalledAppsRepository(
     ): List<AppInfo> {
         if (looks.looks.isEmpty()) return apps
         val serials = getProfiles().mapTo(apps.mapTo(hashSetOf()) { it.userSerial }) { it.userSerial }
-        val byApp = looks.byApp(apps, serials)
+        // Private Space apps have no look. One from another phone may name this phone's serial of that space.
+        val byApp = looks.byApp(apps.filter { it.profile != AppProfile.PRIVATE }, serials)
         return apps.map { app -> byApp[app.key]?.let { app.wearing(it) } ?: app }
     }
 

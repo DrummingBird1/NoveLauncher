@@ -28,8 +28,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -108,9 +108,8 @@ internal fun PackIconPicker(
                     }
 
                     else -> {
-                        // Cells are keyed, so the grid would otherwise stay where the old first icon went.
-                        val grid = rememberLazyGridState()
-                        LaunchedEffect(pack, query) { grid.scrollToItem(0) }
+                        // Cells are keyed, so one grid for all lists would stay where the old first icon went.
+                        val grid = key(names) { rememberLazyGridState() }
                         LazyVerticalGrid(GridCells.Adaptive(68.dp), Modifier.fillMaxSize(), grid) {
                             items(names, key = { it }) { name -> PackIcon(viewModel, pack, name) { onPick(pack, name) } }
                         }
