@@ -10,6 +10,9 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.ailauncher.app.data.backup.BackupManager
 import com.ailauncher.app.data.icons.IconPictures
+import com.ailauncher.app.domain.drawer.DrawerSettings
+import com.ailauncher.app.domain.drawer.withZoneOf
+import com.ailauncher.app.domain.drawer.withoutZone
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
@@ -103,6 +106,7 @@ class SettingsRepository(
         private val K_HOME_UNREADABLE = stringPreferencesKey("home_layout_unreadable")
         private val HOME_KEYS = listOf(K_HOME, K_HOME_PREVIOUS, SavedLayoutsStore.KEY)
         private val WIDGET_ID = Regex("\"widgetId\"\\s*:\\s*(\\d+)")
+        private val K_DRAWER = stringPreferencesKey("drawer")
         private val K_LOOKS = stringPreferencesKey("app_looks")
 
         private val USER_INFO = Regex("^([a-zA-Z]+://)?.*@")
@@ -294,6 +298,19 @@ class SettingsRepository(
         if (next != pages) this[K_PAGES] = json.encodeToString(PagesSettings.serializer(), next)
     }
 
+    override val drawerFlow: Flow<DrawerSettings> = flow(K_DRAWER, DrawerSettings())
+
+    override suspend fun editDrawer(change: (DrawerSettings) -> DrawerSettings) {
+        dataStore.edit { prefs ->
+            val current = storedDrawer(prefs)
+            val next = change(current)
+            if (next != current) prefs[K_DRAWER] = json.encodeToString(DrawerSettings.serializer(), next)
+        }
+    }
+
+    private fun storedDrawer(prefs: Preferences): DrawerSettings =
+        prefs[K_DRAWER]?.let { runCatching { json.decodeFromString<DrawerSettings>(it) }.getOrNull() } ?: DrawerSettings()
+
     override val appLooksFlow: Flow<AppLooks> = flow(K_LOOKS, AppLooks())
 
     override suspend fun editAppLooks(change: (AppLooks) -> AppLooks) {
@@ -386,6 +403,7 @@ class SettingsRepository(
                 locksLeftOut = locked.mapTo(linkedSetOf()) { it.name },
                 appLooks = all.appLooks?.withoutPackages(behindPin),
                 quickItems = quickItems,
+                drawer = all.drawer?.withoutZone(behindPin),
             )
         return encodeWithPictures(readable)
     }
@@ -439,6 +457,7 @@ class SettingsRepository(
                 onboarding = decode(K_ONBOARDING, OnboardingState(), OnboardingState.serializer()),
                 homeLayout = decodeHome(prefs[K_HOME]) ?: decodeHome(prefs[K_HOME_PREVIOUS]),
                 savedLayouts = savedLayouts.stored(prefs),
+                drawer = decode(K_DRAWER, DrawerSettings(), DrawerSettings.serializer()),
                 appLooks = decodeLooks(prefs),
             )
         return full
@@ -481,6 +500,7 @@ class SettingsRepository(
                 val keepsGrid = home == null && here != null && !here.main.isUntouched()
                 val pagesHere = storedPages(prefs)
                 val pages = (if (keepsGrid) s.pages.withPagesUsedBy(here.all, pagesHere) else s.pages).rememberingPagesOf(pagesHere)
+                val hiddenHere = storedHidden(prefs)
                 val keystoreAnswers = security.answers(prefs)
                 var zoneLocked = false
 
@@ -502,11 +522,17 @@ class SettingsRepository(
                 backup.edit(prefs, BackupSettings(), evenIfUnreadable = true) { onPhone -> restoredBackup(s.backup, onPhone) }
                 putJson(K_WIDGETS, s.widgets, kotlinx.serialization.builtins.ListSerializer(WidgetSlot.serializer()))
                 putJson(K_NEWS, s.news, NewsSettings.serializer())
-                putJson(K_HIDDEN, if (zoneLocked) s.hiddenApps + storedHidden(prefs) else s.hiddenApps, HiddenAppsSettings.serializer())
+                putJson(K_HIDDEN, if (zoneLocked) s.hiddenApps + hiddenHere else s.hiddenApps, HiddenAppsSettings.serializer())
                 putJson(K_SMART, s.smartControl, SmartControlSettings.serializer())
                 putJson(K_ADAPTIVE, s.adaptiveDisplay, AdaptiveDisplaySettings.serializer())
                 putJson(K_REPAIR, s.repair, RepairSettings.serializer())
                 putJson(K_ONBOARDING, s.onboarding, OnboardingState.serializer())
+                s.drawer?.let { theirs ->
+                    // Lists of folders are keyed by id, and two of the same would crash them.
+                    val drawer = theirs.copy(folders = theirs.folders.distinctBy { it.id })
+                    val zone = if (LockScope.PERSONAL_ZONE.name in s.locksLeftOut) hiddenHere.privateFolderPackages else emptySet()
+                    putJson(K_DRAWER, drawer.withZoneOf(storedDrawer(prefs), zone), DrawerSettings.serializer())
+                }
                 if (home != null) {
                     prefs.putHome(home)
                 } else if (!keepsGrid) {

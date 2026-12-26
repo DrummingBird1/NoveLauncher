@@ -15,6 +15,8 @@ import com.ailauncher.app.data.ml.AppPredictionEngine
 import com.ailauncher.app.data.ml.SuggestionFeedbackRepository
 import com.ailauncher.app.data.update.UpdateChecker
 import com.ailauncher.app.domain.calendar.JewishDayInfo
+import com.ailauncher.app.domain.drawer.DrawerSettings
+import com.ailauncher.app.domain.drawer.withoutApp
 import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeBlock
 import com.ailauncher.app.domain.home.HomeContent
@@ -169,6 +171,9 @@ class LauncherViewModel
         /** v11: the home grid; null until loaded, or until [ensureHomeLayout] has built it. */
         val homeLayout: StateFlow<HomeLayout?> = settingsRepo.homeLayoutFlow.stateIn(viewModelScope, SharingStarted.Eagerly, null)
         private val homeMutex = Mutex()
+
+        /** v20: the order and the folders of the Apps page. */
+        val drawer = settingsRepo.drawerFlow.stateIn(viewModelScope, SharingStarted.Eagerly, DrawerSettings())
         val newsSettings = settingsRepo.newsFlow.stateIn(viewModelScope, SharingStarted.Eagerly, NewsSettings())
         val hiddenApps = settingsRepo.hiddenAppsFlow.stateIn(viewModelScope, SharingStarted.Eagerly, HiddenAppsSettings())
         val smartControl = settingsRepo.smartControlFlow.stateIn(viewModelScope, SharingStarted.Eagerly, SmartControlSettings())
@@ -293,10 +298,11 @@ class LauncherViewModel
                     delay(CHANGES_PAUSE_MS) // v20: a night of updates is a few refreshes, not one for each app
                 }
             }
-            // v11: the home grid forgets uninstalled apps and deleted pages.
+            // v11: the home grid forgets uninstalled apps and deleted pages; v20: so do the drawer's folders.
             viewModelScope.launch {
                 installedApps.removed.collect { (packageName, serial) ->
                     home.forgetApp(packageName, serial)
+                    editDrawer { it.withoutApp(packageName, serial) }
                     settingsRepo.editAppLooks { it.without(packageName, serial) }
                 }
             }
@@ -390,6 +396,10 @@ class LauncherViewModel
 
         fun toggleViewMode() {
             _viewMode.value = if (_viewMode.value == ViewMode.GRID) ViewMode.CATEGORIES else ViewMode.GRID
+        }
+
+        fun editDrawer(change: (DrawerSettings) -> DrawerSettings) {
+            viewModelScope.launch { settingsRepo.editDrawer(change) }
         }
 
         fun expandFolder(c: AppCategory?) {

@@ -37,6 +37,9 @@
     <!-- v10: swipe-down-for-notifications fallback when the accessibility helper is
          off (GestureActions.expandNotifications). Normal permission, no prompt. -->
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+    <!-- v20: "New alarm" and "New timer" in search (QuickAction). Clock apps let only
+         holders of this open those pages. Normal permission, no prompt. -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <!-- v20: "Uninstall" in an app's menu (AppLauncher.requestUninstall). Without it Android 9+
          drops the request without a word; Android itself still asks the user to confirm.
          Normal permission, no prompt. -->

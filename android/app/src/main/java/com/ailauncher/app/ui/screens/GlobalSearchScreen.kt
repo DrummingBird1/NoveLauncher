@@ -7,6 +7,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.ShortcutInfo
 import android.net.Uri
 import android.provider.ContactsContract
 import android.widget.Toast
@@ -33,6 +34,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AppShortcut
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -48,8 +50,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -58,10 +62,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -71,14 +77,24 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.toBitmap
 import com.ailauncher.app.R
+import com.ailauncher.app.data.launcher.AppLauncher
+import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.domain.search.QuickAnswers
 import com.ailauncher.app.domain.search.SearchMatcher
+import com.ailauncher.app.domain.search.appsWithSearchableShortcuts
+import com.ailauncher.app.domain.search.nameScore
+import com.ailauncher.app.ui.KeyboardAsInset
 import com.ailauncher.app.ui.LauncherViewModel
+import com.ailauncher.app.ui.LocalAppLauncher
 import com.ailauncher.app.ui.LocalIconCache
+import com.ailauncher.app.ui.findLauncherActivity
 import com.ailauncher.app.ui.launchApp
+import com.ailauncher.app.ui.listPadding
 import com.ailauncher.app.ui.openLink
 import com.ailauncher.app.ui.openOutside
+import com.ailauncher.app.ui.search.QuickAction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -92,6 +108,8 @@ import kotlinx.coroutines.withContext
  * - work-profile and (unlocked) Private Space apps are included;
  * - matching is SearchMatcher's: Hebrew ↔ English spellings, typos, initials.
  * Plus an instant-answer card (calculator, unit conversion) from QuickAnswers.
+ *
+ * v20: app shortcuts ("New message") and quick actions (Wi-Fi, flashlight, …) too.
  */
 data class SearchResult(
     val type: ResultType,
@@ -102,12 +120,17 @@ data class SearchResult(
     val action: () -> Unit,
 )
 
+/** In the order the groups are listed. */
 enum class ResultType(
     @StringRes val displayNameRes: Int,
 ) {
     APP(R.string.search_type_app),
-    CONTACT(R.string.search_type_contact),
+    SHORTCUT(R.string.search_type_shortcut),
+    ACTION(R.string.search_type_action),
     SETTING(R.string.search_type_setting),
+    CONTACT(R.string.search_type_contact),
+
+    // v20: calendar events go here, once there is a source of them (see `local` below).
     WEB(R.string.search_type_web),
 }
 
@@ -144,12 +167,26 @@ fun GlobalSearchScreen(
     var answer by remember { mutableStateOf<QuickAnswers.Answer?>(null) }
     var hasLocalMatches by remember { mutableStateOf(true) }
     val focusRequester = remember { FocusRequester() }
+    KeyboardAsInset()
+
+    // v20: read when the list of apps changes, not for every letter.
+    val appLauncher = LocalAppLauncher.current
+    val appState by viewModel.appState.collectAsState()
+    val hidden by viewModel.hiddenApps.collectAsState()
+    val security by viewModel.security.collectAsState()
+    val shortcuts by produceState(emptyList<Pair<AppInfo, ShortcutInfo>>(), appState.rankedApps, hidden, security) {
+        val apps = appsWithSearchableShortcuts(appState.rankedApps, hidden, security)
+        value = withContext(Dispatchers.IO) { appLauncher.shortcutsOf(apps) }
+    }
+    val quickActions by produceState(emptyList<QuickAction>()) {
+        value = withContext(Dispatchers.IO) { QuickAction.entries.filter { it.isAvailable(context) } }
+    }
 
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
     // v10: system Back closes the overlay (it used to do nothing).
     androidx.activity.compose.BackHandler(onBack = onDismiss)
 
-    LaunchedEffect(query) {
+    LaunchedEffect(query, shortcuts, quickActions) {
         if (query.isBlank()) {
             results = emptyList()
             answer = null
@@ -170,6 +207,16 @@ fun GlobalSearchScreen(
                 ) { launchApp(context, app) } // routed through the app-lock check
             }
 
+        val shortcutMatches = withContext(Dispatchers.IO) { searchShortcuts(context, appLauncher, shortcuts, query) }
+        val actionMatches =
+            quickActions
+                .map { it to nameScore(query, it.names(resources)) }
+                .filter { it.second > 0 }
+                .sortedByDescending { it.second }
+                .map { (action, _) ->
+                    SearchResult(ResultType.ACTION, resources.getString(action.label), "", action.icon) { action.run(context) }
+                }
+
         val contacts = withContext(Dispatchers.IO) { searchContacts(context, query) }
 
         val settingsMatches =
@@ -188,7 +235,7 @@ fun GlobalSearchScreen(
                 }
             }
 
-        val local = apps + contacts + settingsMatches
+        val local = apps + shortcutMatches + actionMatches + settingsMatches + contacts
         hasLocalMatches = local.isNotEmpty() || answer != null
 
         // Web search fallback — always offered, even when nothing local matched.
@@ -199,7 +246,7 @@ fun GlobalSearchScreen(
     }
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background.copy(alpha = 0.97f)).clickable(onClick = onDismiss)) {
-        Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().padding(start = 16.dp, top = 16.dp, end = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onDismiss) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.action_close)) }
                 Spacer(Modifier.width(8.dp))
@@ -230,7 +277,11 @@ fun GlobalSearchScreen(
 
             Spacer(Modifier.height(16.dp))
 
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                contentPadding = listPadding(),
+                modifier = Modifier.testTag("search_results"),
+            ) {
                 answer?.let { a ->
                     item(key = "answer") {
                         QuickAnswerCard(a, onClick = { copyToClipboard(context, a.copyValue) })
@@ -298,6 +349,35 @@ fun GlobalSearchScreen(
         }
     }
 }
+
+/** v20: the best few of [shortcuts]; of equal matches, the one whose app is used more. */
+private fun searchShortcuts(
+    context: Context,
+    appLauncher: AppLauncher,
+    shortcuts: List<Pair<AppInfo, ShortcutInfo>>,
+    query: String,
+): List<SearchResult> =
+    shortcuts
+        .map { it to nameScore(query, listOfNotNull(it.second.shortLabel, it.second.longLabel).map(CharSequence::toString)) }
+        .filter { it.second > 0 }
+        .sortedByDescending { it.second }
+        .take(MAX_SHORTCUTS)
+        .map { (match, _) ->
+            val (app, shortcut) = match
+            SearchResult(
+                ResultType.SHORTCUT,
+                (shortcut.shortLabel ?: shortcut.longLabel).toString(),
+                app.label,
+                Icons.Rounded.AppShortcut,
+                bitmap =
+                    appLauncher.badgedShortcutIcon(shortcut)?.let { icon ->
+                        runCatching { icon.toBitmap(SHORTCUT_ICON_PX, SHORTCUT_ICON_PX).asImageBitmap() }.getOrNull()
+                    },
+            ) { context.findLauncherActivity()?.launchShortcutWithLockCheck(app, shortcut) }
+        }
+
+private const val MAX_SHORTCUTS = 4
+private const val SHORTCUT_ICON_PX = 128
 
 /** Contacts by name (only if READ_CONTACTS is granted — silently skipped otherwise). */
 private fun searchContacts(

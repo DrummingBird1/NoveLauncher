@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- *_words: other names to find the action by, separated by commas. -->
+    <string name="search_type_shortcut">Ярлык</string>
+    <string name="search_type_action">Действие</string>
+    <string name="search_action_wifi">Wi-Fi</string>
+    <string name="search_action_wifi_words">wifi,вайфай,вай-фай,интернет,сеть</string>
+    <string name="search_action_bluetooth">Bluetooth</string>
+    <string name="search_action_bluetooth_words">блютуз,блютус,наушники</string>
+    <string name="search_action_flashlight">Фонарик</string>
+    <string name="search_action_flashlight_words">flashlight,фонарь,свет,вспышка</string>
+    <string name="search_action_alarm">Новый будильник</string>
+    <string name="search_action_alarm_words">alarm,разбудить,часы</string>
+    <string name="search_action_timer">Новый таймер</string>
+    <string name="search_action_timer_words">timer,обратный отсчёт</string>
+    <string name="search_action_battery_saver">Экономия заряда</string>
+    <string name="search_action_battery_saver_words">battery saver,батарея,энергосбережение,аккумулятор</string>
+    <string name="search_action_unavailable">Сейчас это недоступно</string>
+</resources>

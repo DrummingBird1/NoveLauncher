@@ -198,7 +198,7 @@ fun LauncherRoot(
                 val page = enabledPages.getOrNull(pageIndex)
                 when (page?.id) {
                     "apps" -> {
-                        AppsScreen(viewModel = viewModel, gridColumns = effectiveColumns)
+                        AppsScreen(viewModel = viewModel, gridColumns = effectiveColumns, bottomInset = !showNavBar)
                     }
 
                     "news" -> {
