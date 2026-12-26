@@ -384,7 +384,7 @@
     <string name="backup_nas_password_label">Пароль (необязательно)</string>
     <string name="backup_encryption_section">Шифрование</string>
     <string name="backup_password_label">Пароль резервной копии (необязательно)</string>
-    <string name="backup_password_hint">Если указан, файл резервной копии будет зашифрован. Для восстановления потребуется тот же пароль. Без пароля коды блокировки в копию не входят.</string>
+    <string name="backup_password_hint">Если указан, файл резервной копии будет зашифрован. Для восстановления потребуется тот же пароль. Без пароля коды блокировки в копию не входят. Если у личной зоны есть PIN, её приложения в копии тоже не упоминаются.</string>
     <string name="backup_local_retention_section">Хранение локальных резервных копий</string>
     <string name="backup_retention_label">Сколько копий хранить</string>
     <string name="backup_retention_unlimited">Без ограничений</string>
@@ -428,7 +428,7 @@
     <string name="backup_error_nas_folder">Папки %1$s нет на NAS. Создайте её и повторите попытку.</string>
     <string name="restore_from_file">Выбрать файл резервной копии</string>
     <string name="restore_error_file">Файл не читается или не является резервной копией этого лаунчера</string>
-    <string name="restore_set_locks_again">✓ Восстановлено. В этой копии нет кодов блокировки. Задайте блокировки заново в разделе «Безопасность».</string>
+    <string name="restore_set_locks_again">✓ Восстановлено. В этой копии нет кодов блокировки. Задайте блокировки заново в разделе «Безопасность». Если у личной зоны был PIN, её приложений в копии тоже нет: проверьте, какие приложения сейчас в этой зоне.</string>
     <string name="profile_toggle_failed">Не удалось изменить профиль — NoveLauncher должен быть главным экраном по умолчанию</string>
     <string name="toast_app_not_found">Не удалось открыть приложение</string>
     <string name="gesture_lock_setup_title">Выключение экрана жестом</string>
