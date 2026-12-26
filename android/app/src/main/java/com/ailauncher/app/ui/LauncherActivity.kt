@@ -35,6 +35,7 @@ import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.security.AppLockManager
 import com.ailauncher.app.security.BiometricHelper
 import com.ailauncher.app.ui.home.HomeByTime
+import com.ailauncher.app.ui.home.ownerOf
 import com.ailauncher.app.ui.home.templates.FirstRun
 import com.ailauncher.app.ui.lock.CredentialPrompter
 import com.ailauncher.app.ui.lock.LauncherLockGate
@@ -105,12 +106,12 @@ class LauncherActivity : FragmentActivity() {
 
         // v9: lifecycle-gated periodic refresh — runs only while STARTED, so the
         // 15-min UsageStats requery + ML prediction don't fire while buried. v20: not from
-        // the composition, because the splash waits for followTime and nothing is drawn under it.
+        // the composition, because the splash waits for onReturn to follow the time, and nothing is drawn under it.
         val started = ViewModelProvider(this)[LauncherViewModel::class.java]
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { started.refreshOnShabbatChange() }
-                started.followTime(busy = widgets.isAdding)
+                started.onReturn(busy = widgets.isAdding, ownerOf = { ownerOf(it) })
                 while (true) started.periodicRefreshTick()
             }
         }

@@ -29,7 +29,7 @@ class HomeLayoutFuzzTest {
                 val y = random.nextInt(-1, layout.rowsIn(zone) + 1)
                 val w = random.nextInt(0, 5)
                 val h = random.nextInt(0, 4)
-                val op = random.nextInt(12)
+                val op = random.nextInt(19)
                 history.addLast("$op zone=$zone at=$x,$y size=${w}x$h item=$item")
                 if (history.size > 5) history.removeFirst()
 
@@ -52,7 +52,7 @@ class HomeLayoutFuzzTest {
                         }
 
                         4 -> {
-                            item?.let { gone -> layout.remove(gone.id)?.also { expected -= things(gone.content).toSet() } }
+                            item?.let { gone -> layout.remove(gone.id)?.also { expected -= things(gone).toSet() } }
                         }
 
                         5 -> {
@@ -93,6 +93,15 @@ class HomeLayoutFuzzTest {
                             item?.let { layout.moveToPage(it.id, if (random.nextBoolean()) "home" else "second") }
                         }
 
+                        in 11..16 -> {
+                            item?.let { layout.stackEdit(op - 11, it, random, HomeContent.Widget(100_000 + nextThing)) }?.also {
+                                nextThing++
+                                val now = it.all().flatMap(::things).toSet()
+                                if (op - 11 in ADDING) expected += now - expected
+                                if (op - 11 in REMOVING) expected -= (expected - now).single()
+                            }
+                        }
+
                         9 -> {
                             val content = HomeContent.Shortcut("pin.$nextThing", "id", "Pin")
                             layout.addPinned(listOf("home", "second"), content, maxOf(w, 1), maxOf(h, 1))?.also {
@@ -112,8 +121,8 @@ class HomeLayoutFuzzTest {
 
                 val trace = "seed $seed, last edits:\n" + history.joinToString("\n")
                 assertSound(layout, trace)
-                assertEquals(trace, expected, layout.all().flatMap { things(it.content) }.toSet())
-                assertEquals("$trace\nsomething is there twice", expected.size, layout.all().sumOf { things(it.content).size })
+                assertEquals(trace, expected, layout.all().flatMap(::things).toSet())
+                assertEquals("$trace\nsomething is there twice", expected.size, layout.all().sumOf { things(it).size })
             }
         }
     }
@@ -165,8 +174,25 @@ class HomeLayoutFuzzTest {
                         else -> {
                             val content = content(random, n)
                             val change = { layout: HomeLayout ->
-                                val gone = layout.items("home").randomOrNull(Random(n))
-                                if (gone != null && n % 3 == 0) layout.remove(gone.id) else layout.add("home", content)
+                                val chosen = layout.items("home").randomOrNull(Random(n))
+                                when {
+                                    chosen != null && n % 3 == 0 -> {
+                                        layout.remove(chosen.id)
+                                    }
+
+                                    chosen != null && n % 3 == 1 -> {
+                                        layout.stackEdit(
+                                            n % 6,
+                                            chosen,
+                                            Random(n),
+                                            HomeContent.Widget(100_000 + n),
+                                        )
+                                    }
+
+                                    else -> {
+                                        layout.add("home", content)
+                                    }
+                                }
                             }
                             layouts.editActive(change)?.also { expected[active] = change(expected.getValue(active))!! }
                         }
@@ -181,7 +207,7 @@ class HomeLayoutFuzzTest {
                 val widgets =
                     expected.values
                         .flatMap { it.all() }
-                        .flatMap { things(it.content) }
+                        .flatMap(::things)
                         .filter { it.startsWith("widget.") }
                 assertEquals("seed $seed step $n", widgets.toSet(), layouts.all.widgetIds().mapTo(mutableSetOf()) { "widget.$it" })
             }
@@ -211,10 +237,11 @@ class HomeLayoutFuzzTest {
                     }
                 } else {
                     val next =
-                        when (random.nextInt(5)) {
+                        when (random.nextInt(7)) {
                             0, 1 -> layout.add(zones.random(random), content(random, n))
                             2 -> item?.let { layout.remove(it.id) }
-                            3 -> item?.let { layout.drop(it.id, zones.random(random), x, y, random.nextBoolean(), "New") }
+                            3, 4 -> item?.let { layout.stackEdit(random.nextInt(6), it, random, HomeContent.Widget(100_000 + n)) }
+                            5 -> item?.let { layout.drop(it.id, zones.random(random), x, y, random.nextBoolean(), "New") }
                             else -> item?.let { layout.resize(it.id, x, y) }
                         } ?: return@repeat
                     if (next.copy(nextId = layout.nextId) != layout) expected = (expected + layout).takeLast(UndoSteps.MAX_STEPS)
@@ -240,6 +267,8 @@ class HomeLayoutFuzzTest {
                         spanX = random.nextInt(-3, 12),
                         spanY = random.nextInt(-3, 12),
                         content = content(random, seed * 100 + i),
+                        stacked = List(maxOf(0, random.nextInt(-6, 9))) { content(random, seed * 100 + random.nextInt(40)) },
+                        autoChange = random.nextBoolean(),
                     )
                 }
             val bad =
@@ -256,18 +285,38 @@ class HomeLayoutFuzzTest {
         }
     }
 
+    /** One of the things the sheet of a stack can do, on [item]. */
+    private fun HomeLayout.stackEdit(
+        op: Int,
+        item: HomeItem,
+        random: Random,
+        new: HomeContent.Widget,
+    ): HomeLayout? {
+        val entry = item.entries.random(random)
+        return when (op) {
+            0 -> stackPartners(item.id).randomOrNull(random)?.let { stackOnto(item.id, it.id) }
+            1 -> addToStack(item.id, new)
+            2 -> moveInStack(item.id, entry, if (random.nextBoolean()) 1 else -1)
+            3 -> takeFromStack(item.id, entry)
+            4 -> setAutoChange(item.id, random.nextBoolean())
+            else -> if (entry is HomeContent.Widget) removeFromStack(item.id, entry) else null
+        }
+    }
+
     private fun content(
         random: Random,
         n: Int,
     ): HomeContent =
-        when (random.nextInt(5)) {
+        when (random.nextInt(7)) {
             0, 1 -> HomeContent.App(AppRef("app.$n", "Main"))
             2 -> HomeContent.Folder("F$n", listOf(AppRef("app.$n.a", "Main"), AppRef("app.$n.b", "Main")))
-            3 -> HomeContent.Widget(n)
+            3, 4, 5 -> HomeContent.Widget(n)
             else -> HomeContent.Block(HomeBlock.entries.random(random))
         }
 
     /** What must survive edits: apps (also inside folders), widgets and shortcuts, by name. */
+    private fun things(item: HomeItem): List<String> = item.entries.flatMap(::things)
+
     private fun things(content: HomeContent): List<String> =
         when (content) {
             is HomeContent.App -> listOf(content.app.packageName)
@@ -288,10 +337,26 @@ class HomeLayoutFuzzTest {
         val ids = layout.all().map { it.id }
         assertEquals("$trace\nduplicate ids", ids.size, ids.toSet().size)
         assertTrue("$trace\nid not below nextId", ids.all { it < layout.nextId })
+        // Found another way: as SettingsRepository.storedWidgetIds reads them, from the text.
+        val inText = WIDGET_ID.findAll(Json.encodeToString(HomeLayout.serializer(), layout)).map { it.groupValues[1].toInt() }
+        assertEquals("$trace\nwidget ids", inText.toSet(), listOf(layout).widgetIds())
         for (zone in layout.zones) {
             for (item in layout.items(zone)) {
                 assertTrue("$trace\nmisplaced in $zone: $item", layout.fits(zone, item))
+                if (item.stacked.isEmpty()) {
+                    assertTrue("$trace\nnothing to change to: $item", !item.autoChange)
+                } else {
+                    assertTrue("$trace\na stack in the dock", zone != HomeLayout.DOCK)
+                    assertTrue("$trace\n$item", item.entries.size in 2..MAX_STACK && item.entries.all { it.isStackable })
+                    assertEquals("$trace\nthe same twice", item.entries.size, item.entries.toSet().size)
+                }
             }
         }
+    }
+
+    private companion object {
+        val ADDING = listOf(1)
+        val REMOVING = listOf(5)
+        val WIDGET_ID = Regex("\"widgetId\"\\s*:\\s*(\\d+)")
     }
 }

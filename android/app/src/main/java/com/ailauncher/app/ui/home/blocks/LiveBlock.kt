@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,12 +54,14 @@ fun LiveBlock(
     guarded: GuardedApps,
     homeRequest: HomeRequest?,
     onLongClick: (() -> Unit)?,
+    // The block opened a dialog of its own, or closed it.
+    onDialog: (open: Boolean) -> Unit = {},
     viewModel: BlocksViewModel = hiltViewModel(),
 ) {
     when (block) {
         HomeBlock.BATTERY -> BatteryBlock(viewModel, onLongClick)
         HomeBlock.MUSIC -> MusicBlock(viewModel, guarded, onLongClick)
-        HomeBlock.WEATHER -> WeatherBlock(viewModel, use24Hour, homeRequest, onLongClick)
+        HomeBlock.WEATHER -> WeatherBlock(viewModel, use24Hour, homeRequest, onLongClick, onDialog)
         HomeBlock.AGENDA -> AgendaBlock(viewModel, use24Hour, guarded, onLongClick)
         HomeBlock.CLOCK, HomeBlock.SEARCH, HomeBlock.SUGGESTIONS -> Unit
     }
@@ -103,6 +106,7 @@ private fun WeatherBlock(
     use24Hour: Boolean,
     homeRequest: HomeRequest?,
     onLongClick: (() -> Unit)?,
+    onDialog: (open: Boolean) -> Unit,
 ) {
     val location = rememberLocationPermission()
     // Started again when location is allowed: the forecast is then for another place.
@@ -112,6 +116,10 @@ private fun WeatherBlock(
     LaunchedEffect(homeRequest) { if (homeRequest != null) open = false }
     WeatherCard(state, use24Hour, onClick = { open = true }, onLongClick)
     if (open) {
+        DisposableEffect(Unit) {
+            onDialog(true)
+            onDispose { onDialog(false) }
+        }
         WeatherDialog(state, use24Hour, onDismiss = { open = false }) {
             if (location.granted) {
                 if (state?.forecast?.forDevice == false) NoLocationNote()

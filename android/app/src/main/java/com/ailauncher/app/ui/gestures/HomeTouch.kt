@@ -1,6 +1,5 @@
 package com.ailauncher.app.ui.gestures
 
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -40,6 +39,9 @@ class HomeTouch(
     /** A finger held still while another one moves is part of a gesture, not a long press. */
     val twoFingers: Boolean get() = recognizer.twoFingers
 
+    /** The finger that just landed is on a stack, which turns with a swipe up or down. */
+    fun onOwnSwipes() = recognizer.onOwnSwipes()
+
     /** A widget took the touch to scroll its own list. */
     fun cancel() = recognizer.cancel()
 }
@@ -74,7 +76,7 @@ fun rememberHomeTouch(): HomeTouch {
 @Composable
 fun Modifier.homeGestures(
     touch: HomeTouch,
-    gridScroll: ScrollState,
+    gridScroll: GridScroll,
     blocked: () -> Boolean,
     onGesture: (HomeGesture, AppInfo?) -> Boolean,
     onLongPress: () -> Unit,

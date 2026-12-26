@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Search
@@ -41,6 +40,7 @@ import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.ref
 import com.ailauncher.app.domain.models.AppInfo
+import com.ailauncher.app.ui.gestures.rememberGridScroll
 import com.ailauncher.app.ui.home.HomeGrid
 
 private val CELL_WIDTH = 28.dp
@@ -86,7 +86,7 @@ private fun Picture(
             items = items,
             columns = columns,
             rows = rows,
-            scrollState = rememberScrollState(),
+            scrollState = rememberGridScroll(),
             modifier =
                 Modifier
                     .padding(top = 4.dp)

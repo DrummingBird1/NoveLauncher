@@ -118,6 +118,17 @@ class NovaImportTest {
         assertEquals(2, plan.report.moved)
     }
 
+    @Test fun `widgets on one place are spread out and never become a stack`() {
+        val plan = plan(widget(0.0, 0.0, 2.0, 2.0), widget(0.0, 0.0, 2.0, 2.0), widget(1.0, 0.0, 2.0, 2.0))
+        val widgets =
+            plan.layout.zones
+                .flatMap { plan.layout.items(it) }
+                .filter { it.content is HomeContent.Widget }
+        assertEquals(3, widgets.size)
+        assertTrue(widgets.all { it.stacked.isEmpty() })
+        assertEquals(plan.layout, plan.layout.sanitized())
+    }
+
     @Test fun `a half-cell icon takes the free side, and whole-cell ones are never pushed`() {
         val plan = plan(app('h', 1.5, 0.0), app('a', 1.0, 0.0), app('b', 0.0, 1.0), app('i', -0.5, 1.0))
         assertEquals(

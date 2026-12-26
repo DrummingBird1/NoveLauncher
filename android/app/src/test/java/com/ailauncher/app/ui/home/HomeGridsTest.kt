@@ -4,7 +4,6 @@ import android.app.Application
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +21,7 @@ import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.Landing
 import com.ailauncher.app.domain.home.add
 import com.ailauncher.app.domain.models.AppearanceSettings
+import com.ailauncher.app.ui.gestures.rememberGridScroll
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -62,16 +62,16 @@ class HomeGridsTest {
                 appearance = appearance,
                 editing = editing,
                 drag = drag,
-                scrollState = rememberScrollState(),
+                scrollState = rememberGridScroll(),
                 onDrop = { id, to, onStored ->
                     drops += id to to
                     onStored()
                 },
                 modifier = Modifier.fillMaxSize(),
-            ) { item, hideLabel, folderTarget ->
+            ) { item, hideLabel, joinTarget ->
                 SideEffect {
                     hidesLabel[item.id] = hideLabel
-                    if (folderTarget) outlined = item.id
+                    if (joinTarget) outlined = item.id
                 }
                 Box(Modifier.fillMaxSize().testTag("cell${item.id}")) {
                     EditableCell(
@@ -113,6 +113,19 @@ class HomeGridsTest {
         compose.runOnIdle { assertEquals(mapOf(1L to true, 2L to false), hidesLabel) }
         appearance = AppearanceSettings(hideDockLabels = true)
         compose.runOnIdle { assertEquals(mapOf(1L to false, 2L to true), hidesLabel) }
+    }
+
+    @Test fun `a widget over the middle of another is outlined and says where it was dropped`() {
+        layout =
+            HomeLayout(columns = 4, rows = 5)
+                .add("home", HomeContent.Widget(1, "a/.W"), 2, 1, at = 0 to 0)!!
+                .add("home", HomeContent.Widget(2, "b/.W"), 4, 2, at = 0 to 3)!!
+        editing = true
+        show()
+        holdOver(2)
+        compose.runOnIdle { assertEquals(2L, outlined) }
+        compose.onRoot().performTouchInput { up() }
+        compose.runOnIdle { assertEquals(listOf(1L to Landing("home", 0, 3, squarely = true)), drops) }
     }
 
     @Test fun `an icon in the second dock row is outlined and takes the drop`() {

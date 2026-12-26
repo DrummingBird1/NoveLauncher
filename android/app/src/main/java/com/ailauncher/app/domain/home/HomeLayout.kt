@@ -2,6 +2,8 @@ package com.ailauncher.app.domain.home
 
 import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.domain.models.AppProfile
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -9,7 +11,10 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 
 /*
@@ -119,40 +124,70 @@ fun AppRef.resolve(
 }
 
 /** A single cell or rectangle of cells. */
-@Serializable data class HomeItem(
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class HomeItem(
     val id: Long,
     val x: Int,
     val y: Int,
     val spanX: Int = 1,
     val spanY: Int = 1,
     val content: HomeContent,
+    /**
+     * v20: what else sits in this place, in order after [content]; see StackOps.kt. Not a kind of
+     * content, so that a version without it still shows the first one.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @Serializable(HomeContentsSerializer::class)
+    val stacked: List<HomeContent> = emptyList(),
+    /** v20: show the next one each time the user comes back. Only in a stack. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val autoChange: Boolean = false,
 )
 
 /**
- * v20: reads the items one by one and leaves out the ones this version doesn't know, such as a
- * block added later. One of them must not make the whole screen, or a whole backup, unreadable.
+ * v20: reads a list one by one and leaves out what this version doesn't know, such as a block
+ * added later. One of them must not make the whole screen, or a whole backup, unreadable.
  */
-internal object HomeItemsSerializer : KSerializer<List<HomeItem>> {
-    private val items = ListSerializer(HomeItem.serializer())
+internal open class KnownOnly<T : Any>(
+    private val element: KSerializer<T>,
+) : KSerializer<List<T>> {
+    private val list = ListSerializer(element)
 
-    override val descriptor: SerialDescriptor = items.descriptor
+    override val descriptor: SerialDescriptor = list.descriptor
+
+    /** What to try when [unknown] can't be read; null when nothing is left of it. */
+    protected open fun instead(unknown: JsonElement): JsonElement? = null
 
     override fun serialize(
         encoder: Encoder,
-        value: List<HomeItem>,
-    ) = items.serialize(encoder, value)
+        value: List<T>,
+    ) = list.serialize(encoder, value)
 
-    override fun deserialize(decoder: Decoder): List<HomeItem> {
-        if (decoder !is JsonDecoder) return items.deserialize(decoder)
-        return decoder.decodeJsonElement().jsonArray.mapNotNull { item ->
-            try {
-                decoder.json.decodeFromJsonElement(HomeItem.serializer(), item)
-            } catch (_: IllegalArgumentException) {
-                null
+    override fun deserialize(decoder: Decoder): List<T> {
+        if (decoder !is JsonDecoder) return list.deserialize(decoder)
+        return decoder.decodeJsonElement().jsonArray.mapNotNull { stored ->
+            generateSequence(stored, ::instead).firstNotNullOfOrNull {
+                try {
+                    decoder.json.decodeFromJsonElement(element, it)
+                } catch (_: IllegalArgumentException) {
+                    null
+                }
             }
         }
     }
 }
+
+internal object HomeItemsSerializer : KnownOnly<HomeItem>(HomeItem.serializer()) {
+    /** An unknown first entry of a stack costs only itself: the next one takes its place. */
+    override fun instead(unknown: JsonElement): JsonElement? {
+        val item = unknown as? JsonObject ?: return null
+        val stacked = (item["stacked"] as? JsonArray)?.takeUnless { it.isEmpty() } ?: return null
+        return JsonObject(item + mapOf("content" to stacked.first(), "stacked" to JsonArray(stacked.drop(1))))
+    }
+}
+
+internal object HomeContentsSerializer : KnownOnly<HomeContent>(HomeContent.serializer())
 
 /**
  * [pages] is keyed by LauncherPage.id. The dock is addressed as the zone [DOCK], a

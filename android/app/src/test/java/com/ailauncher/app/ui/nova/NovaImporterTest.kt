@@ -17,6 +17,7 @@ import com.ailauncher.app.domain.home.HomeLayouts
 import com.ailauncher.app.domain.home.HomeTemplate
 import com.ailauncher.app.domain.home.TemplateApps
 import com.ailauncher.app.domain.home.add
+import com.ailauncher.app.domain.home.addToStack
 import com.ailauncher.app.domain.home.delete
 import com.ailauncher.app.domain.home.editActive
 import com.ailauncher.app.domain.home.editActiveKeepingCopy
@@ -25,6 +26,7 @@ import com.ailauncher.app.domain.home.nova.NovaReport
 import com.ailauncher.app.domain.home.rename
 import com.ailauncher.app.domain.home.saveCopy
 import com.ailauncher.app.domain.home.shortcuts
+import com.ailauncher.app.domain.home.stackOnto
 import com.ailauncher.app.domain.home.switchTo
 import com.ailauncher.app.domain.home.withTemplate
 import com.ailauncher.app.domain.models.AppCategory
@@ -75,6 +77,7 @@ class NovaImporterTest {
     private lateinit var importer: NovaImporter
     private lateinit var byTime: HomeByTime
     private var clock = "10:00"
+    private val host = mockk<LauncherWidgetHost>(relaxed = true)
     private val launcher = mockk<AppLauncher>(relaxed = true)
     private val installed = mockk<InstalledAppsRepository>(relaxed = true)
 
@@ -91,7 +94,6 @@ class NovaImporterTest {
         scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
         val context = ApplicationProvider.getApplicationContext<Application>()
         repo = SettingsRepository(context, PreferenceDataStoreFactory.create(scope = scope) { File(tmp.root, "s.preferences_pb") })
-        val host = mockk<LauncherWidgetHost>(relaxed = true)
         every { host.appWidgetIds } returns intArrayOf()
         val editor = HomeEditor(repo, host, launcher)
         byTime = HomeByTime(repo, mockk(relaxed = true), editor).also { it.now = { LocalDateTime.parse("2026-12-21T$clock") } }
@@ -280,6 +282,24 @@ class NovaImporterTest {
             assertEquals(true, importer.undo(third))
             assertEquals("office", layouts().activeId)
             assertEquals("mine", comeBackAt("23:40"))
+        }
+
+    @Test fun `undo leaves the stacks of the other layouts whole, and is over once the import has one`() =
+        runBlocking {
+            every { host.appWidgetIds } returns intArrayOf(5, 6)
+            val stacked = present.add("home", HomeContent.Widget(5, "p/a"), 2, 2)!!.addToStack(2, HomeContent.Widget(6, "p/b"))!!
+            repo.saveHomeLayout(stacked)
+            val added = importer.add(plan)!!
+            assertEquals(true, importer.undo(added))
+            assertEquals(stacked, layouts().active)
+            verify(exactly = 0) { host.deleteAppWidgetId(any()) }
+
+            val waiting = made.add("home", HomeContent.Widget(0, "p/a"), 2, 2)!!.add("home", HomeContent.Widget(0, "p/b"), 2, 2)!!
+            val second = importer.add(plan.copy(layout = waiting))!!
+            val (a, b) = second.layout.items("home").filter { it.content is HomeContent.Widget }
+            repo.editHomeLayouts { all -> all.editActive { it.stackOnto(b.id, a.id) } }
+            assertEquals(false, importer.undo(second))
+            assertEquals(second.id, layouts().activeId)
         }
 
     @Test fun `a moment whose layout was taken back by undo shows the usual one`() =

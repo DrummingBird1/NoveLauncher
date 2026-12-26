@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- v20: widget stacks, and widgets in the dock -->
+    <string name="action_stack">Стопка виджетов</string>
+    <string name="stack_title">Виджеты в этом месте</string>
+    <string name="stack_add">Добавить сюда виджет</string>
+    <string name="stack_with">Объединить в стопку: %1$s</string>
+    <string name="stack_take_out">Вынуть из стопки: %1$s</string>
+    <string name="stack_full">В одном месте помещается виджетов: до %1$d</string>
+    <string name="stack_auto">Показывать следующий при возвращении на главный экран</string>
+    <string name="stack_label">Стопка: %1$s</string>
+    <string name="stack_position">%1$d из %2$d: %3$s</string>
+    <string name="stack_next">Следующий виджет</string>
+    <string name="stack_previous">Предыдущий виджет</string>
+    <string name="home_item_hidden">Скрытый элемент</string>
+    <string name="action_to_dock">Переместить в док</string>
+    <string name="action_from_dock">Переместить на эту страницу</string>
+    <string name="dock_no_room">В доке нет места</string>
+</resources>

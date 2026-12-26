@@ -1,6 +1,5 @@
 package com.ailauncher.app.ui.home
 
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -8,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -30,7 +28,10 @@ import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.Landing
 import com.ailauncher.app.domain.home.folderTarget
 import com.ailauncher.app.domain.home.landing
+import com.ailauncher.app.domain.home.stackTarget
 import com.ailauncher.app.domain.models.AppearanceSettings
+import com.ailauncher.app.ui.gestures.GridScroll
+import com.ailauncher.app.ui.gestures.rememberGridScroll
 import com.ailauncher.app.ui.screens.HOME_ROW_HEIGHT_DP
 
 /** Below this height edit mode doesn't hold space open for an empty dock row. */
@@ -39,7 +40,7 @@ private const val SHORT_SCREEN_DP = 500
 /**
  * One grid page and, below it, the dock that all grid pages share. It works out where a dragged
  * item is over them: [onDrop] gets the place it was let go at, and [cell] whether the item would
- * become a folder there.
+ * join another there, in a folder or a stack.
  */
 @Composable
 fun HomeGrids(
@@ -48,11 +49,11 @@ fun HomeGrids(
     appearance: AppearanceSettings,
     editing: Boolean,
     drag: HomeDrag,
-    scrollState: ScrollState,
+    scrollState: GridScroll,
     onDrop: (id: Long, to: Landing, onStored: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
     dockModifier: Modifier = Modifier,
-    cell: @Composable (item: HomeItem, hideLabel: Boolean, folderTarget: Boolean) -> Unit,
+    cell: @Composable (item: HomeItem, hideLabel: Boolean, joinTarget: Boolean) -> Unit,
 ) {
     // v11: up to two dock rows. While editing both are open, so there is somewhere to drop.
     // A short screen (a phone on its side) has no room to spare for an empty one.
@@ -66,7 +67,7 @@ fun HomeGrids(
     var gridCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var dockCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
 
-    // As state, since folderTargetId keeps the landing() of the composition it was made in.
+    // As state, since joinTargetId keeps the landing() of the composition it was made in.
     val latestLayout by rememberUpdatedState(layout)
     val latestDockRows by rememberUpdatedState(dockRows)
     val latestRtl by rememberUpdatedState(LocalLayoutDirection.current == LayoutDirection.Rtl)
@@ -94,12 +95,13 @@ fun HomeGrids(
         if (to == null) onStored() else onDrop(id, to, onStored)
     }
 
-    // The icon that would turn into a folder if the finger lifted now.
-    val folderTargetId by remember(drag, pageId) {
+    // The item that would turn into a folder or a stack if the finger lifted now. Asked in the order of drop().
+    val joinTargetId by remember(drag, pageId) {
         derivedStateOf {
             val id = drag.id ?: return@derivedStateOf null
-            val to = landing()?.takeIf { it.squarely } ?: return@derivedStateOf null
-            latestLayout.folderTarget(id, to.zone, to.x, to.y)?.id
+            val to = landing() ?: return@derivedStateOf null
+            val folder = if (to.squarely) latestLayout.folderTarget(id, to.zone, to.x, to.y) else null
+            (folder ?: latestLayout.stackTarget(id, to.zone, to.x, to.y, to.squarely))?.id
         }
     }
 
@@ -120,14 +122,14 @@ fun HomeGrids(
                         .padding(horizontal = 8.dp)
                         .testTag("home_grid"),
                 onPlaced = { gridCoordinates = it },
-            ) { cell(it, appearance.hideHomeLabels, folderTargetId == it.id) }
+            ) { cell(it, appearance.hideHomeLabels, joinTargetId == it.id) }
             if (dockRows > 0) {
                 val dockOutline = MaterialTheme.colorScheme.outlineVariant
                 HomeGrid(
                     items = layout.dock,
                     columns = layout.columns,
                     rows = dockRows,
-                    scrollState = rememberScrollState(),
+                    scrollState = rememberGridScroll(),
                     modifier =
                         Modifier
                             .fillMaxWidth()
@@ -136,7 +138,7 @@ fun HomeGrids(
                             .padding(horizontal = 8.dp)
                             .then(if (editing) Modifier.border(1.dp, dockOutline, RoundedCornerShape(16.dp)) else Modifier),
                     onPlaced = { dockCoordinates = it },
-                ) { cell(it, appearance.hideDockLabels, folderTargetId == it.id) }
+                ) { cell(it, appearance.hideDockLabels, joinTargetId == it.id) }
             }
         }
     }

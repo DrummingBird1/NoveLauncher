@@ -1,6 +1,5 @@
 package com.ailauncher.app.ui.home
 
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -9,6 +8,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ailauncher.app.domain.home.HomeItem
+import com.ailauncher.app.ui.gestures.GridScroll
 import kotlin.math.roundToInt
 
 private val MAX_GRID_WIDTH = 600.dp
@@ -48,7 +49,7 @@ fun HomeGrid(
     items: List<HomeItem>,
     columns: Int,
     rows: Int,
-    scrollState: ScrollState,
+    scrollState: GridScroll,
     modifier: Modifier = Modifier,
     minCellHeight: Dp = MIN_CELL_HEIGHT,
     onPlaced: (LayoutCoordinates) -> Unit = {},
@@ -57,9 +58,10 @@ fun HomeGrid(
     BoxWithConstraints(modifier, contentAlignment = Alignment.TopCenter) {
         val width = minOf(maxWidth, MAX_GRID_WIDTH)
         val tooShort = maxHeight / rows < minCellHeight
+        SideEffect { scrollState.scrolls = tooShort }
         val sizing =
             if (tooShort) {
-                Modifier.verticalScroll(scrollState).width(width).height(SCROLLING_CELL_HEIGHT * rows)
+                Modifier.verticalScroll(scrollState.state).width(width).height(SCROLLING_CELL_HEIGHT * rows)
             } else {
                 Modifier.width(width).fillMaxHeight()
             }

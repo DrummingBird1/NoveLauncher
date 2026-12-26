@@ -118,7 +118,7 @@ fun HomeLayout.folderTarget(
     }
 }
 
-/** What letting go of a dragged item does: into a folder, else move or swap. */
+/** What letting go of a dragged item does: into a folder or a stack, else move or swap. */
 fun HomeLayout.drop(
     id: Long,
     zone: String,
@@ -132,6 +132,7 @@ fun HomeLayout.drop(
             combine(id, target.id, newFolderName)?.let { return it }
         }
     }
+    stackTarget(id, zone, x, y, squarely)?.let { return stackOnto(id, it.id) }
     return moveOrSwap(id, zone, x, y)
 }
 
@@ -227,8 +228,8 @@ val HomeBlock.defaultRows: Int
             HomeBlock.CLOCK, HomeBlock.SUGGESTIONS, HomeBlock.MUSIC, HomeBlock.WEATHER, HomeBlock.AGENDA -> 2
         }
 
-/** Built-in blocks that are on no page. */
+/** Built-in blocks that are nowhere on the home screen. */
 fun HomeLayout.missingBlocks(): List<HomeBlock> {
-    val present = pages.values.flatten().mapNotNull { (it.content as? HomeContent.Block)?.block }
+    val present = allContents().mapNotNull { (it as? HomeContent.Block)?.block }
     return HomeBlock.entries.filter { it !in present }
 }

@@ -4,7 +4,6 @@ import android.app.Application
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHeightIsEqualTo
@@ -15,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import com.ailauncher.app.domain.home.HomeBlock
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeItem
+import com.ailauncher.app.ui.gestures.rememberGridScroll
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,7 +38,7 @@ class HomeGridHeightTest {
                 items = listOf(item),
                 columns = 5,
                 rows = rows,
-                scrollState = rememberScrollState(),
+                scrollState = rememberGridScroll(),
                 modifier = Modifier.size(width = 368.dp, height = height),
             ) { Box(Modifier.fillMaxSize().testTag("cell")) }
         }
