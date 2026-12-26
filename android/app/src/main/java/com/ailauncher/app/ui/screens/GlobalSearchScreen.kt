@@ -119,6 +119,7 @@ private val SEARCHABLE_SETTINGS_PAGES =
         SettingsPage.ICON_SHAPES to R.string.settings_icon_shapes,
         SettingsPage.CLOCK to R.string.settings_clock,
         SettingsPage.PAGES to R.string.settings_pages,
+        SettingsPage.MOMENTS to R.string.moments_title,
         SettingsPage.BACKUP to R.string.settings_backup,
         SettingsPage.SECURITY to R.string.settings_security,
         SettingsPage.NEWS_SOURCES to R.string.settings_news_sources,

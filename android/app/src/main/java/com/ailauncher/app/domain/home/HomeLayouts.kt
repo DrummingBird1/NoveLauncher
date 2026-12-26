@@ -17,11 +17,22 @@ data class NamedLayout(
     val layout: HomeLayout,
 )
 
+/**
+ * v20: a layout that is open because of the time of day (see domain/moments), and [usualId], the one
+ * that comes back when that moment is over.
+ */
+@Serializable data class ShownByMoment(
+    val momentId: String,
+    val layoutId: String,
+    val usualId: String,
+)
+
 /** Every home layout on this phone. The main one has no name of its own and can't be deleted. */
 data class HomeLayouts(
     val main: HomeLayout,
     val saved: List<NamedLayout> = emptyList(),
     val activeId: String = MAIN,
+    val byMoment: ShownByMoment? = null,
 ) {
     /** The layout on screen, which is also the one being edited. */
     val active: HomeLayout get() = layout(activeId) ?: main
@@ -73,7 +84,11 @@ fun List<HomeLayout>.widgetIds(): Set<Int> =
     flatMap { layout -> layout.zones.flatMap { layout.items(it) } }
         .mapNotNullTo(mutableSetOf()) { (it.content as? HomeContent.Widget)?.widgetId }
 
-fun HomeLayouts.switchTo(id: String): HomeLayouts? = if (layout(id) == null) null else copy(activeId = id)
+/** Opened by hand. During a moment with a layout of its own, this is also the one that comes back after it. */
+fun HomeLayouts.switchTo(id: String): HomeLayouts? {
+    if (layout(id) == null) return null
+    return copy(activeId = id, byMoment = byMoment?.let { if (id == it.layoutId) it else it.copy(usualId = id) })
+}
 
 /**
  * The pages belong to the launcher, not to a layout, so one can be deleted while another layout
@@ -96,6 +111,7 @@ fun PagesSettings.withPagesOf(layout: HomeLayout): PagesSettings {
 @Serializable data class StoredLayouts(
     val activeId: String = HomeLayouts.MAIN,
     val layouts: List<StoredLayout> = emptyList(),
+    val byMoment: ShownByMoment? = null,
 )
 
 @Serializable data class StoredLayout(

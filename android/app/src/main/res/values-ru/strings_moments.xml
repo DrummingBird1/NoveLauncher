@@ -2,6 +2,7 @@
 <resources>
     <!-- v20: the home screen by time of day -->
     <string name="moments_title">Главный экран по времени суток</string>
+    <string name="settings_sub_moments">Свой экран для утра, работы и вечера</string>
     <string name="moments_note">Главный экран и рекомендации меняются по часам и дням. Смена происходит только при возврате на главный экран, и всё рассчитывается на телефоне.</string>
     <string name="moments_show_now">Показывать</string>
     <string name="moments_automatic">Автоматически</string>
@@ -13,9 +14,9 @@
     <string name="moments_all_day">Весь день</string>
     <string name="moments_every_day">Каждый день</string>
     <string name="moments_no_day">Без дней</string>
-    <string name="moments_layout">Макет главного экрана</string>
-    <string name="moments_layout_same">Основной макет</string>
-    <string name="moments_layout_hint">Сохраните ещё один макет на главном экране, чтобы выбрать его здесь.</string>
+    <string name="moments_layout">Раскладка главного экрана</string>
+    <string name="moments_layout_same">Обычная раскладка</string>
+    <string name="moments_layout_hint">Сохраните ещё одну раскладку на главном экране, чтобы выбрать её здесь.</string>
     <string name="moments_suggest">Предлагать сначала</string>
     <string name="moments_delete">Удалить режим</string>
     <string name="moments_shabbat_when">По времени Шаббата и праздников</string>

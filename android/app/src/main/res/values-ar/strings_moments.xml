@@ -2,6 +2,7 @@
 <resources>
     <!-- v20: the home screen by time of day -->
     <string name="moments_title">الشاشة الرئيسية حسب الوقت</string>
+    <string name="settings_sub_moments">شاشة مختلفة للصباح والعمل والمساء</string>
     <string name="moments_note">تتبع الشاشة الرئيسية واقتراحاتها الساعة واليوم. لا تتغير إلا عند العودة إلى الشاشة الرئيسية، وكل شيء يُحسب على الهاتف.</string>
     <string name="moments_show_now">العرض</string>
     <string name="moments_automatic">تلقائي</string>
@@ -14,7 +15,7 @@
     <string name="moments_every_day">كل يوم</string>
     <string name="moments_no_day">بلا أيام</string>
     <string name="moments_layout">تخطيط الشاشة الرئيسية</string>
-    <string name="moments_layout_same">التخطيط الرئيسي</string>
+    <string name="moments_layout_same">التخطيط المعتاد</string>
     <string name="moments_layout_hint">بعد حفظ تخطيط آخر في الشاشة الرئيسية يمكن اختياره هنا.</string>
     <string name="moments_suggest">الاقتراح أولًا</string>
     <string name="moments_delete">حذف هذا الوقت</string>

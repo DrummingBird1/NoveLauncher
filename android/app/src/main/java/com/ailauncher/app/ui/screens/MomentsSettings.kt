@@ -78,7 +78,7 @@ class LayoutChoice(
 )
 
 /**
- * v20: the home screen by time of day. [layouts] are the saved ones, without the main one.
+ * v20: the home screen by time of day. [layouts] are the ones a moment can open; empty when only the main one exists.
  * [weekend] fills in the working days the first time. [shabbatMode] is null for users who have
  * nothing of the Jewish calendar on: they don't see the Shabbat moment at all.
  */
@@ -91,7 +91,7 @@ fun MomentsSection(
     onOpenShabbatSettings: () -> Unit,
     onUpdate: ((MomentSettings) -> MomentSettings) -> Unit,
 ) {
-    val shown = settings.moments.filter { it.kind != MomentKind.SHABBAT || shabbatMode != null }
+    val shown = settings.shown(shabbatUsed = shabbatMode != null)
     val newName = stringResource(R.string.moment_kind_own)
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -103,22 +103,7 @@ fun MomentsSection(
         if (!settings.enabled) return@LazyColumn
 
         item { SectionLabel(stringResource(R.string.moments_show_now)) }
-        item {
-            ChipRow {
-                FilterChip(
-                    selected = settings.pinnedId == null,
-                    onClick = { onUpdate { it.copy(pinnedId = null) } },
-                    label = { Text(stringResource(R.string.moments_automatic)) },
-                )
-                shown.forEach { moment ->
-                    FilterChip(
-                        selected = settings.pinnedId == moment.id,
-                        onClick = { onUpdate { it.copy(pinnedId = moment.id) } },
-                        label = { Text(moment.displayName()) },
-                    )
-                }
-            }
-        }
+        item { MomentChoice(settings, shabbatUsed = shabbatMode != null) { id -> onUpdate { it.copy(pinnedId = id) } } }
 
         item { SectionLabel(stringResource(R.string.moments_list)) }
         items(shown, key = { it.id }) { moment ->
@@ -139,6 +124,29 @@ fun MomentsSection(
                 Text(stringResource(R.string.moments_add))
             }
         }
+    }
+}
+
+private fun MomentSettings.shown(shabbatUsed: Boolean) = moments.filter { it.kind != MomentKind.SHABBAT || shabbatUsed }
+
+/** Automatic, or one moment that stays until automatic is chosen again. */
+@Composable
+fun MomentChoice(
+    settings: MomentSettings,
+    shabbatUsed: Boolean,
+    onPin: (id: String?) -> Unit,
+) = ChipRow {
+    FilterChip(
+        selected = settings.moments.none { it.id == settings.pinnedId },
+        onClick = { onPin(null) },
+        label = { Text(stringResource(R.string.moments_automatic)) },
+    )
+    settings.shown(shabbatUsed).forEach { moment ->
+        FilterChip(
+            selected = settings.pinnedId == moment.id,
+            onClick = { onPin(moment.id) },
+            label = { Text(moment.displayName()) },
+        )
     }
 }
 
@@ -258,7 +266,8 @@ private fun MomentDetails(
     ChipRow {
         (listOf(null) + layouts).forEach { layout ->
             FilterChip(
-                selected = moment.layoutId == layout?.id,
+                // A layout that was deleted since counts as none.
+                selected = if (layout == null) layouts.none { it.id == moment.layoutId } else moment.layoutId == layout.id,
                 onClick = { onChange { it.copy(layoutId = layout?.id) } },
                 label = { Text(layout?.name ?: stringResource(R.string.moments_layout_same)) },
             )

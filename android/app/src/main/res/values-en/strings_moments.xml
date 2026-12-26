@@ -2,6 +2,7 @@
 <resources>
     <!-- v20: the home screen by time of day -->
     <string name="moments_title">Home screen by time of day</string>
+    <string name="settings_sub_moments">A different home for morning, work and evening</string>
     <string name="moments_note">The home screen and its suggestions follow the hour and the day. It only changes when you come back to the home screen, and everything is worked out on the phone.</string>
     <string name="moments_show_now">Show</string>
     <string name="moments_automatic">Automatic</string>
@@ -14,7 +15,7 @@
     <string name="moments_every_day">Every day</string>
     <string name="moments_no_day">No days</string>
     <string name="moments_layout">Home layout</string>
-    <string name="moments_layout_same">Main layout</string>
+    <string name="moments_layout_same">The usual layout</string>
     <string name="moments_layout_hint">Save another layout on the home screen to choose it here.</string>
     <string name="moments_suggest">Suggest first</string>
     <string name="moments_delete">Delete this moment</string>

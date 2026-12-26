@@ -2,6 +2,7 @@ package com.ailauncher.app.domain.ranking
 
 import android.icu.util.ULocale
 import com.ailauncher.app.domain.models.WeekendDays
+import java.time.DayOfWeek
 import java.util.Calendar
 import java.util.Locale
 
@@ -13,6 +14,12 @@ object Weekend {
         dayOfWeek: Int,
         phoneLocale: Locale,
     ): Boolean = dayOfWeek in (choice.days ?: daysIn(phoneLocale))
+
+    /** The same days for java.time. [Calendar] counts from Sunday = 1. */
+    fun days(
+        choice: WeekendDays,
+        phoneLocale: Locale,
+    ): Set<DayOfWeek> = (choice.days ?: daysIn(phoneLocale)).mapTo(mutableSetOf()) { DayOfWeek.of((it + 5) % 7 + 1) }
 
     /** ICU's weekend for a locale. One without a region ("he") gets that of its language's main region. */
     fun daysIn(locale: Locale): Set<Int> {

@@ -9,6 +9,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.DayOfWeek
 import java.util.Calendar.FRIDAY
 import java.util.Calendar.MONDAY
 import java.util.Calendar.SATURDAY
@@ -54,5 +55,10 @@ class WeekendTest {
         assertFalse(Weekend.isWeekend(WeekendDays.SATURDAY_SUNDAY, FRIDAY, Locale.forLanguageTag("he-IL")))
         assertTrue(Weekend.isWeekend(WeekendDays.AUTOMATIC, FRIDAY, Locale.forLanguageTag("he-IL")))
         assertFalse(Weekend.isWeekend(WeekendDays.AUTOMATIC, MONDAY, Locale.forLanguageTag("he-IL")))
+    }
+
+    @Test fun `the same days for java time`() {
+        assertEquals(setOf(DayOfWeek.FRIDAY, DayOfWeek.SATURDAY), Weekend.days(WeekendDays.FRIDAY_SATURDAY, Locale.ROOT))
+        assertEquals(setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY), Weekend.days(WeekendDays.AUTOMATIC, Locale.FRANCE))
     }
 }

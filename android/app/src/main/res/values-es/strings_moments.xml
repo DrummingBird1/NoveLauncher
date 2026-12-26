@@ -2,6 +2,7 @@
 <resources>
     <!-- v20: the home screen by time of day -->
     <string name="moments_title">Pantalla de inicio según la hora</string>
+    <string name="settings_sub_moments">Un inicio distinto para la mañana, el trabajo y la noche</string>
     <string name="moments_note">La pantalla de inicio y sus sugerencias siguen la hora y el día. Solo cambia al volver a la pantalla de inicio, y todo se calcula en el teléfono.</string>
     <string name="moments_show_now">Mostrar</string>
     <string name="moments_automatic">Automático</string>
@@ -14,7 +15,7 @@
     <string name="moments_every_day">Todos los días</string>
     <string name="moments_no_day">Ningún día</string>
     <string name="moments_layout">Diseño de inicio</string>
-    <string name="moments_layout_same">Diseño principal</string>
+    <string name="moments_layout_same">El diseño habitual</string>
     <string name="moments_layout_hint">Guarda otro diseño en la pantalla de inicio para elegirlo aquí.</string>
     <string name="moments_suggest">Sugerir primero</string>
     <string name="moments_delete">Eliminar este momento</string>

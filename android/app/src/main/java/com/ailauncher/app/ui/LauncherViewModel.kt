@@ -64,9 +64,13 @@ import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.domain.models.SmartControlSettings
 import com.ailauncher.app.domain.models.SmartFolder
 import com.ailauncher.app.domain.models.gridPage
+import com.ailauncher.app.domain.moments.HomeMoment
+import com.ailauncher.app.domain.moments.MomentSettings
+import com.ailauncher.app.domain.moments.suggestingFirst
 import com.ailauncher.app.domain.search.SearchMatcher
 import com.ailauncher.app.domain.usecases.GetRankedAppsUseCase
 import com.ailauncher.app.security.AppLockManager
+import com.ailauncher.app.ui.home.HomeByTime
 import com.ailauncher.app.ui.home.HomeEditor
 import com.ailauncher.app.ui.widgets.WidgetTarget
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -85,6 +89,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -119,6 +124,7 @@ class LauncherViewModel
         private val iconCache: IconCache,
         private val installedApps: InstalledAppsRepository,
         private val home: HomeEditor,
+        private val homeByTime: HomeByTime,
         private val feedback: SuggestionFeedbackRepository,
         private val jewishCalendar: JewishCalendarService,
         private val updateChecker: UpdateChecker,
@@ -176,6 +182,29 @@ class LauncherViewModel
                 .map { it.methodOf(LockScope.LAUNCHER) }
                 .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+        /** v20: turns true once the home screen is the one for this time of day, so a start never shows the other first. */
+        private val followedTime = MutableStateFlow(false)
+
+        /** v20: the moment of the day the home screen shows, if that is on. */
+        val moment: StateFlow<HomeMoment?> = homeByTime.moment
+        val moments: StateFlow<MomentSettings> = settingsRepo.momentsFlow.stateIn(viewModelScope, SharingStarted.Eagerly, MomentSettings())
+
+        /**
+         * v20: the user came back to the launcher. [busy]: from a step of adding a widget, which
+         * belongs on the layout it was started on.
+         */
+        suspend fun followTime(busy: Boolean) {
+            try {
+                if (!busy) homeByTime.update()
+            } finally {
+                followedTime.value = true
+            }
+        }
+
+        fun pinMoment(id: String?) {
+            viewModelScope.launch { homeByTime.pin(id) }
+        }
+
         /**
          * v10: false until the persisted appearance + onboarding state have loaded.
          * The StateFlows above start from defaults, so without this the first frame
@@ -184,7 +213,12 @@ class LauncherViewModel
          * keeps the splash screen up until this turns true.
          */
         val settingsReady: StateFlow<Boolean> =
-            combine(settingsRepo.appearanceFlow, settingsRepo.onboardingFlow, launcherLock.filterNotNull()) { _, _, _ -> true }
+            combine(
+                settingsRepo.appearanceFlow,
+                settingsRepo.onboardingFlow,
+                launcherLock.filterNotNull(),
+                followedTime.filter { it },
+            ) { _, _, _, _ -> true }
                 .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
         private val _currentPage = MutableStateFlow(LauncherPage.HOME)
@@ -216,7 +250,7 @@ class LauncherViewModel
                 .map { it.jewishCalendar }
                 .distinctUntilChanged()
                 .flatMapLatest { s ->
-                    if (!(s.showHebrewDate || s.showHolidays || s.showShabbatTimes || s.shabbatMode)) {
+                    if (!s.isUsed) {
                         flowOf<JewishDayInfo?>(null)
                     } else {
                         flow<JewishDayInfo?> {
@@ -405,13 +439,15 @@ class LauncherViewModel
         /**
          * v10: what "Recommended now" shows. In Shabbat mode, social, entertainment,
          * game and shopping apps step aside (nothing is blocked — they're still in
-         * the Apps page).
+         * the Apps page). v20: [first] are the categories the time of day asks for.
          */
         fun homeSuggestions(
             apps: List<RankedApp>,
             shabbatActive: Boolean,
             count: Int = 8,
-        ): List<RankedApp> = (if (shabbatActive) apps.filter { it.app.category !in SHABBAT_QUIET_CATEGORIES } else apps).take(count)
+            first: Set<AppCategory> = emptySet(),
+        ): List<RankedApp> =
+            (if (shabbatActive) apps.filter { it.app.category !in SHABBAT_QUIET_CATEGORIES } else apps).suggestingFirst(first, count)
 
         fun navigateToPage(p: LauncherPage) {
             _currentPage.value = p

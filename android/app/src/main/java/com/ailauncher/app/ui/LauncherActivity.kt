@@ -165,6 +165,7 @@ class LauncherActivity : FragmentActivity() {
             val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
             LaunchedEffect(vm, lifecycleOwner) {
                 lifecycleOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                    vm.followTime(busy = widgets.isAdding)
                     while (true) vm.periodicRefreshTick()
                 }
             }

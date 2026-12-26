@@ -2,6 +2,7 @@
 <resources>
     <!-- v20: the home screen by time of day -->
     <string name="moments_title">Écran d’accueil selon l’heure</string>
+    <string name="settings_sub_moments">Un accueil différent pour le matin, le travail et le soir</string>
     <string name="moments_note">L’écran d’accueil et ses suggestions suivent l’heure et le jour. Le changement ne se fait qu’au retour sur l’écran d’accueil, et tout est calculé sur le téléphone.</string>
     <string name="moments_show_now">Afficher</string>
     <string name="moments_automatic">Automatique</string>
@@ -14,7 +15,7 @@
     <string name="moments_every_day">Tous les jours</string>
     <string name="moments_no_day">Aucun jour</string>
     <string name="moments_layout">Disposition de l’accueil</string>
-    <string name="moments_layout_same">Disposition principale</string>
+    <string name="moments_layout_same">La disposition habituelle</string>
     <string name="moments_layout_hint">Enregistrez une autre disposition sur l’écran d’accueil pour la choisir ici.</string>
     <string name="moments_suggest">Suggérer d’abord</string>
     <string name="moments_delete">Supprimer ce moment</string>

@@ -1,6 +1,9 @@
 package com.ailauncher.app.domain.moments
 
+import com.ailauncher.app.domain.home.HomeLayouts
+import com.ailauncher.app.domain.home.ShownByMoment
 import com.ailauncher.app.domain.models.AppCategory
+import com.ailauncher.app.domain.models.RankedApp
 import kotlinx.serialization.Serializable
 import java.time.DayOfWeek
 import java.time.LocalDateTime
@@ -26,7 +29,7 @@ import java.time.LocalDateTime
     /** Minutes after midnight. The same [start] and [end] mean the whole day. */
     val start: Int = 0,
     val end: Int = 0,
-    /** Null: the main layout. */
+    /** Null: the layout that is open anyway. */
     val layoutId: String? = null,
     val suggestFirst: Set<AppCategory> = emptySet(),
 )
@@ -44,7 +47,7 @@ val ALL_DAYS: Set<Int> = (1..7).toSet()
 private const val DAY = 24 * 60
 
 /**
- * The moment that is on [now], or null for the main layout. A pinned moment comes first, then
+ * The moment that is on [now], or null. A pinned moment comes first, then
  * Shabbat while it is [resting] time. Of the others that are on, the one that started last
  * wins: a short moment inside working hours shows, and then work comes back.
  */
@@ -110,6 +113,32 @@ fun MomentSettings.with(moment: HomeMoment): MomentSettings =
 fun MomentSettings.without(id: String): MomentSettings =
     copy(moments = moments.filterNot { it.id == id }, pinnedId = pinnedId.takeIf { it != id })
 
-/** Moments that showed a layout that is gone show the main one. */
-fun MomentSettings.keepingLayouts(ids: Set<String>): MomentSettings =
-    copy(moments = moments.map { if (it.layoutId == null || it.layoutId in ids) it else it.copy(layoutId = null) })
+/**
+ * What the coming of [moment] changes: a moment with a layout of its own opens it, and any other
+ * brings back the one that was open before. Null when there is nothing to change, so a layout
+ * opened by hand stays until the next moment.
+ */
+fun HomeLayouts.during(moment: HomeMoment?): HomeLayouts? {
+    val own = moment?.layoutId?.takeIf { layout(it) != null }
+    if (own == null) {
+        val usual = byMoment?.usualId ?: return null
+        return copy(activeId = if (layout(usual) == null) HomeLayouts.MAIN else usual, byMoment = null)
+    }
+    if (byMoment?.momentId == moment.id && byMoment.layoutId == own) return null
+    return copy(activeId = own, byMoment = ShownByMoment(moment.id, own, byMoment?.usualId ?: activeId))
+}
+
+/**
+ * The first [count] apps to suggest, with up to half of the places for the best ones of
+ * [categories]. An app that was never used doesn't push out one that is, unless nothing is known.
+ */
+fun List<RankedApp>.suggestingFirst(
+    categories: Set<AppCategory>,
+    count: Int,
+): List<RankedApp> {
+    if (categories.isEmpty()) return take(count)
+    val usageKnown = any { it.lastUsedTimestamp > 0 }
+    val first = filter { it.app.category in categories && (!usageKnown || it.lastUsedTimestamp > 0) }.take((count + 1) / 2)
+    val keys = first.mapTo(hashSetOf()) { it.app.key }
+    return (first + filter { it.app.key !in keys }).take(count)
+}

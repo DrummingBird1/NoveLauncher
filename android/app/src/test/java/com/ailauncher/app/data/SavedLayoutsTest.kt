@@ -20,6 +20,9 @@ import com.ailauncher.app.domain.home.saveCopy
 import com.ailauncher.app.domain.home.switchTo
 import com.ailauncher.app.domain.models.LauncherPage
 import com.ailauncher.app.domain.models.PagesSettings
+import com.ailauncher.app.domain.moments.HomeMoment
+import com.ailauncher.app.domain.moments.MomentSettings
+import com.ailauncher.app.domain.moments.during
 import com.ailauncher.app.domain.repository.ImportResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +30,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -173,5 +179,40 @@ class SavedLayoutsTest {
             assertEquals(grid.remove(2), repo.homeLayoutFlow.first())
             assertEquals(listOf("w"), layouts().saved.map { it.id })
             assertEquals(grid, layouts().layout("w"))
+        }
+
+    @Test fun `the time of day and the layout it opened travel with a backup`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            val work = HomeMoment("m", name = "Work", start = 9 * 60, end = 17 * 60, layoutId = "w")
+            repo.editMoments { MomentSettings(enabled = true, moments = listOf(work)) }
+            repo.editHomeLayouts { it.saveCopy("w", "Work")!!.during(work) }
+            val moments = repo.momentsFlow.first()
+            val all = layouts()
+            assertEquals(HomeLayouts.MAIN, all.byMoment?.usualId)
+            val backup = repo.exportAllSettings()
+
+            repo.resetAll()
+            assertEquals(ImportResult.OK, repo.importAllSettings(backup))
+            assertEquals(moments, repo.momentsFlow.first())
+            assertEquals(all, layouts())
+            // The end of the moment is still known after the restore.
+            assertEquals(HomeLayouts.MAIN, layouts().during(null)?.activeId)
+        }
+
+    @Test fun `a backup from before the time of day leaves the phone's own alone`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            val old = Json.parseToJsonElement(repo.exportAllSettings()).jsonObject.minus(listOf("moments", "savedLayouts"))
+            repo.editMoments { it.copy(enabled = true, moments = listOf(HomeMoment("m"))) }
+
+            assertEquals(ImportResult.OK, repo.importAllSettings(JsonObject(old).toString()))
+            assertEquals(
+                listOf("m"),
+                repo.momentsFlow
+                    .first()
+                    .moments
+                    .map { it.id },
+            )
         }
 }

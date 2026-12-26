@@ -1,5 +1,13 @@
 package com.ailauncher.app.domain.moments
 
+import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.HomeLayouts
+import com.ailauncher.app.domain.home.NamedLayout
+import com.ailauncher.app.domain.home.delete
+import com.ailauncher.app.domain.home.switchTo
+import com.ailauncher.app.domain.models.AppCategory
+import com.ailauncher.app.domain.models.AppInfo
+import com.ailauncher.app.domain.models.RankedApp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -104,9 +112,83 @@ class HomeMomentsTest {
         assertNull(settings.idAt(skipped.plusMinutes(1).toLocalDateTime()))
     }
 
-    @Test fun `a deleted layout sends its moments back to the main one`() {
-        val settings = usual.with(usual.moments[1].copy(layoutId = "gone")).with(usual.moments[2].copy(layoutId = "kept"))
+    private val grid = HomeLayout()
+    private val layouts = HomeLayouts(grid, listOf("mine", "office", "calm").map { NamedLayout(it, it, grid) })
+    private val work = HomeMoment("work", layoutId = "office")
+    private val evening = HomeMoment("evening", layoutId = "calm")
+    private val plain = HomeMoment("morning")
 
-        assertEquals(listOf(null, null, "kept", null), settings.keepingLayouts(setOf("kept")).moments.map { it.layoutId })
+    @Test fun `a moment with its own layout opens it, and afterwards the one that was open is back`() {
+        val mine = layouts.switchTo("mine")!!
+        val atWork = mine.during(work)!!
+        assertEquals("office", atWork.activeId)
+        assertNull("coming back during it changes nothing", atWork.during(work))
+
+        val inTheEvening = atWork.during(evening)!!
+        assertEquals("calm", inTheEvening.activeId)
+        assertEquals(mine, inTheEvening.during(plain))
+        assertEquals(mine, inTheEvening.during(null))
+    }
+
+    @Test fun `moments without a layout of their own never touch the open one`() {
+        assertNull(layouts.during(plain))
+        assertNull(layouts.during(null))
+        assertNull(layouts.during(HomeMoment("x", layoutId = "deleted since")))
+    }
+
+    @Test fun `a layout opened by hand stays for the rest of the moment and after it`() {
+        val atWork = layouts.during(work)!!
+        val byHand = atWork.switchTo("mine")!!
+        assertNull(byHand.during(work))
+        assertEquals("mine", byHand.during(null)!!.activeId)
+
+        // Back to the moment's own layout: that is no choice of what comes after it.
+        assertEquals("mine", byHand.switchTo("office")!!.during(null)!!.activeId)
+    }
+
+    @Test fun `a moment that is given another layout shows it on the next return`() =
+        assertEquals("calm", layouts.during(work)!!.during(work.copy(layoutId = "calm"))!!.activeId)
+
+    @Test fun `when the usual layout was deleted meanwhile, the main one is back`() {
+        val atWork = layouts.switchTo("mine")!!.during(work)!!
+        assertEquals(HomeLayouts.MAIN, atWork.delete("mine")!!.during(null)!!.activeId)
+    }
+
+    private fun app(
+        name: String,
+        category: AppCategory,
+        lastUsed: Long = 1,
+    ) = RankedApp(
+        AppInfo(name, name, null, category, isSystemApp = false, installTime = 0, lastUpdateTime = 0),
+        weightScore = 0f,
+        usageMinutesToday = 0,
+        launchCountToday = 0,
+        lastUsedTimestamp = lastUsed,
+        smartFolder = category,
+    )
+
+    @Test fun `a moment's categories take up to half of the suggestions`() {
+        val ranked =
+            listOf(app("chat", AppCategory.SOCIAL), app("phone", AppCategory.UTILITIES), app("game", AppCategory.GAMES)) +
+                listOf("mail", "docs", "sheets").map { app(it, AppCategory.WORK) }
+
+        fun first(
+            count: Int,
+            vararg categories: AppCategory,
+        ) = ranked.suggestingFirst(categories.toSet(), count).map { it.app.label }
+
+        assertEquals(listOf("chat", "phone", "game", "mail"), first(4))
+        assertEquals(listOf("mail", "docs", "chat", "phone"), first(4, AppCategory.WORK))
+        assertEquals("nothing is lost", 6, first(9, AppCategory.WORK).distinct().size)
+    }
+
+    @Test fun `an app that was never used isn't put first, unless nothing is known about any`() {
+        val used = app("chat", AppCategory.SOCIAL)
+        val never = app("docs", AppCategory.WORK, lastUsed = 0)
+        val work = setOf(AppCategory.WORK)
+
+        assertEquals(listOf("chat", "docs"), listOf(used, never).suggestingFirst(work, 2).map { it.app.label })
+        val unknown = used.copy(lastUsedTimestamp = 0)
+        assertEquals(listOf("docs", "chat"), listOf(unknown, never).suggestingFirst(work, 2).map { it.app.label })
     }
 }

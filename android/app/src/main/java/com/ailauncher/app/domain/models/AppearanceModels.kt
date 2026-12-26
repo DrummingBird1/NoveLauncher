@@ -387,4 +387,6 @@ data class WallpaperSettings(
     val candleLightingMinutes: Int = 18,
     // Two-day Yom Tov schedule outside Israel.
     val diaspora: Boolean = false,
-)
+) {
+    val isUsed: Boolean get() = showHebrewDate || showHolidays || showShabbatTimes || shabbatMode
+}
