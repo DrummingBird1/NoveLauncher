@@ -31,6 +31,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddToHomeScreen
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Search
@@ -110,6 +111,7 @@ import com.ailauncher.app.ui.home.HomeApps
 import com.ailauncher.app.ui.home.HomeDrag
 import com.ailauncher.app.ui.home.HomeGrid
 import com.ailauncher.app.ui.home.HomeWidget
+import com.ailauncher.app.ui.home.LayoutsDialog
 import com.ailauncher.app.ui.home.MIN_CELL_HEIGHT
 import com.ailauncher.app.ui.home.MissingItem
 import com.ailauncher.app.ui.home.SearchBlock
@@ -171,6 +173,7 @@ fun HomeScreen(
     var addingToFolder by remember { mutableStateOf<Long?>(null) }
     var suggestingFolders by remember { mutableStateOf(false) }
     var sizingGrid by remember { mutableStateOf(false) }
+    var choosingLayout by remember { mutableStateOf(false) }
     var pickingWidget by rememberSaveable { mutableStateOf(false) }
     val editRequested by viewModel.homeEditing.collectAsState()
     val canUndo by viewModel.canUndoHomeEdit.collectAsState()
@@ -204,6 +207,7 @@ fun HomeScreen(
         addingToFolder = null
         suggestingFolders = false
         sizingGrid = false
+        choosingLayout = false
         pickingWidget = false
         longPressTarget = null
     }
@@ -588,6 +592,7 @@ fun HomeScreen(
                 },
                 onAddBlock = { viewModel.addBlock(it, pageId) },
                 onGridSize = { sizingGrid = true },
+                onLayouts = { choosingLayout = true },
                 onDone = { viewModel.setHomeEditing(false) },
             )
         }
@@ -685,6 +690,20 @@ fun HomeScreen(
         }
     }
 
+    if (choosingLayout) {
+        val layouts by viewModel.homeLayouts.collectAsState()
+        layouts?.let { all ->
+            LayoutsDialog(
+                layouts = all,
+                onDismiss = { choosingLayout = false },
+                onSwitch = viewModel::openHomeLayout,
+                onSaveCopy = viewModel::saveHomeLayoutCopy,
+                onRename = viewModel::renameHomeLayout,
+                onDelete = viewModel::deleteHomeLayout,
+            )
+        }
+    }
+
     val folderItem = openFolder?.let { layout?.find(it)?.second }
     // A folder down to one app is an icon again; it must not reopen when it grows back.
     LaunchedEffect(layout != null && folderItem?.content !is HomeContent.Folder) {
@@ -723,6 +742,7 @@ fun HomeScreen(
                 viewModel.widgetToReplace = null
                 pickingWidget = true
             },
+            onLayouts = { choosingLayout = true },
             onSettings = { context.startActivity(Intent(context, SettingsActivity::class.java)) },
         )
     }
@@ -774,6 +794,7 @@ private fun HomeMenu(
     onEdit: () -> Unit,
     onAddApps: () -> Unit,
     onAddWidget: () -> Unit,
+    onLayouts: () -> Unit,
     onSettings: () -> Unit,
 ) {
     @Composable
@@ -804,6 +825,7 @@ private fun HomeMenu(
                     Entry(Icons.Rounded.Edit, R.string.edit_home, onEdit)
                     Entry(Icons.Rounded.AddToHomeScreen, R.string.add_apps, onAddApps)
                     Entry(Icons.Rounded.Widgets, R.string.action_widgets, onAddWidget)
+                    Entry(Icons.Rounded.Dashboard, R.string.layouts_title, onLayouts)
                 }
                 Entry(Icons.Rounded.Settings, R.string.action_settings, onSettings)
             }

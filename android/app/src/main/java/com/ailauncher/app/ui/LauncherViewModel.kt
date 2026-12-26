@@ -19,11 +19,13 @@ import com.ailauncher.app.domain.home.HomeBlock
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.HomeLayouts
 import com.ailauncher.app.domain.home.add
 import com.ailauncher.app.domain.home.addApps
 import com.ailauncher.app.domain.home.addFolders
 import com.ailauncher.app.domain.home.addToFolder
 import com.ailauncher.app.domain.home.defaultRows
+import com.ailauncher.app.domain.home.delete
 import com.ailauncher.app.domain.home.drop
 import com.ailauncher.app.domain.home.holds
 import com.ailauncher.app.domain.home.migrateHome
@@ -32,12 +34,15 @@ import com.ailauncher.app.domain.home.ref
 import com.ailauncher.app.domain.home.regrid
 import com.ailauncher.app.domain.home.remove
 import com.ailauncher.app.domain.home.removeFromFolder
+import com.ailauncher.app.domain.home.rename
 import com.ailauncher.app.domain.home.renameFolder
 import com.ailauncher.app.domain.home.reorderInFolder
 import com.ailauncher.app.domain.home.replaceContent
 import com.ailauncher.app.domain.home.resize
 import com.ailauncher.app.domain.home.resolve
+import com.ailauncher.app.domain.home.saveCopy
 import com.ailauncher.app.domain.home.sizesUpTo
+import com.ailauncher.app.domain.home.switchTo
 import com.ailauncher.app.domain.models.AdaptiveDisplaySettings
 import com.ailauncher.app.domain.models.AppCategory
 import com.ailauncher.app.domain.models.AppInfo
@@ -89,6 +94,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
+import java.util.UUID
 import javax.inject.Inject
 
 /**
@@ -494,6 +500,24 @@ class LauncherViewModel
             change: (HomeLayout) -> HomeLayout?,
         ) {
             viewModelScope.launch { if (!home.edit(gesture, change)) onRefused() }
+        }
+
+        /** v20: the open layout and the ones saved beside it. */
+        val homeLayouts: StateFlow<HomeLayouts?> = settingsRepo.homeLayoutsFlow.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+        fun saveHomeLayoutCopy(name: String) = editHomeLayouts { it.saveCopy(UUID.randomUUID().toString(), name) }
+
+        fun renameHomeLayout(
+            id: String,
+            name: String,
+        ) = editHomeLayouts { it.rename(id, name) }
+
+        fun deleteHomeLayout(id: String) = editHomeLayouts { it.delete(id) }
+
+        fun openHomeLayout(id: String) = editHomeLayouts { it.switchTo(id) }
+
+        private fun editHomeLayouts(change: (HomeLayouts) -> HomeLayouts?) {
+            viewModelScope.launch { home.editAll(change) }
         }
 
         /** v20: whether there is an edit of this editing session to take back. */

@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -41,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ailauncher.app.R
 import com.ailauncher.app.domain.home.AppRef
@@ -65,9 +65,26 @@ fun EditBar(
     onAddWidget: () -> Unit,
     onAddBlock: (HomeBlock) -> Unit,
     onGridSize: () -> Unit,
+    onLayouts: () -> Unit,
     onDone: () -> Unit,
 ) {
     var adding by remember { mutableStateOf(false) }
+    var showMore by remember { mutableStateOf(false) }
+
+    @Composable
+    fun Entry(
+        label: Int,
+        action: () -> Unit,
+    ) {
+        DropdownMenuItem(
+            text = { Text(stringResource(label)) },
+            onClick = {
+                adding = false
+                showMore = false
+                action()
+            },
+        )
+    }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -79,31 +96,22 @@ fun EditBar(
                 Text(stringResource(R.string.quick_add))
             }
             DropdownMenu(expanded = adding, onDismissRequest = { adding = false }) {
-                @Composable
-                fun Entry(
-                    label: Int,
-                    action: () -> Unit,
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(label)) },
-                        onClick = {
-                            adding = false
-                            action()
-                        },
-                    )
-                }
                 Entry(R.string.add_apps, onAddApps)
                 Entry(R.string.suggest_folders, onSuggestFolders)
                 Entry(R.string.action_widgets, onAddWidget)
                 missingBlocks.forEach { block -> Entry(block.label) { onAddBlock(block) } }
             }
         }
-        TextButton(onClick = onGridSize, modifier = Modifier.weight(1f, fill = false)) {
-            Text(stringResource(R.string.grid_size), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
         Spacer(Modifier.weight(1f))
         IconButton(onClick = onUndo, enabled = canUndo) {
             Icon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.edit_undo))
+        }
+        Box {
+            IconButton(onClick = { showMore = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.edit_more)) }
+            DropdownMenu(expanded = showMore, onDismissRequest = { showMore = false }) {
+                Entry(R.string.grid_size, onGridSize)
+                Entry(R.string.layouts_title, onLayouts)
+            }
         }
         Button(onClick = onDone) { Text(stringResource(R.string.edit_done)) }
     }

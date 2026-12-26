@@ -193,7 +193,13 @@ class HomeEditorTest {
             editor.edit { it.remove(3) }
             assertFalse(editor.canUndo.value)
             editor.undo()
-            assertEquals(2, repo.homeLayoutFlow.first()!!.items("home").size)
+            assertEquals(
+                2,
+                repo.homeLayoutFlow
+                    .first()!!
+                    .items("home")
+                    .size,
+            )
         }
 
     @Test fun `undo doesn't cross into another layout`() =
@@ -228,7 +234,13 @@ class HomeEditorTest {
             editor.edit { it.remove(1) }
             editor.forgetApp("a", 0)
             editor.undo()
-            assertEquals(listOf(1L, 2L), repo.homeLayoutFlow.first()!!.items("home").map { it.id })
+            assertEquals(
+                listOf(1L, 2L),
+                repo.homeLayoutFlow
+                    .first()!!
+                    .items("home")
+                    .map { it.id },
+            )
             assertFalse(editor.canUndo.value)
         }
 

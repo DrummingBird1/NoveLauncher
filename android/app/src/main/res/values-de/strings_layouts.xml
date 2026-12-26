@@ -2,4 +2,16 @@
 <resources>
     <!-- v20: undo and saved layouts -->
     <string name="edit_undo">Letzte Änderung rückgängig machen</string>
+    <string name="edit_more">Weitere Optionen</string>
+    <string name="layouts_title">Gespeicherte Layouts</string>
+    <string name="layouts_hint">Jede Änderung am Startbildschirm wird im geöffneten Layout gespeichert.</string>
+    <string name="layout_main">Hauptlayout</string>
+    <string name="layout_save">Kopie des geöffneten Layouts speichern</string>
+    <string name="layout_name">Name des Layouts</string>
+    <string name="layout_new_name">Layout %1$d</string>
+    <string name="layout_rename">%1$s umbenennen</string>
+    <string name="layout_delete">%1$s löschen</string>
+    <string name="layout_delete_title">%1$s löschen?</string>
+    <string name="layout_delete_message">Die Anordnung in diesem Layout wird gelöscht. Die Apps selbst bleiben auf dem Handy.</string>
+    <string name="layout_delete_confirm">Löschen</string>
 </resources>

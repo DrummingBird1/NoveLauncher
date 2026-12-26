@@ -2,4 +2,16 @@
 <resources>
     <!-- v20: undo and saved layouts -->
     <string name="edit_undo">Отменить последнее изменение</string>
+    <string name="edit_more">Другие параметры</string>
+    <string name="layouts_title">Сохранённые раскладки</string>
+    <string name="layouts_hint">Все изменения главного экрана сохраняются в открытой раскладке.</string>
+    <string name="layout_main">Основная раскладка</string>
+    <string name="layout_save">Сохранить копию открытой раскладки</string>
+    <string name="layout_name">Название раскладки</string>
+    <string name="layout_new_name">Раскладка %1$d</string>
+    <string name="layout_rename">Переименовать «%1$s»</string>
+    <string name="layout_delete">Удалить «%1$s»</string>
+    <string name="layout_delete_title">Удалить «%1$s»?</string>
+    <string name="layout_delete_message">Расположение, сохранённое в этой раскладке, будет удалено. Сами приложения останутся на телефоне.</string>
+    <string name="layout_delete_confirm">Удалить</string>
 </resources>

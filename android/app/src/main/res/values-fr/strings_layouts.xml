@@ -2,4 +2,16 @@
 <resources>
     <!-- v20: undo and saved layouts -->
     <string name="edit_undo">Annuler la dernière modification</string>
+    <string name="edit_more">Plus d’options</string>
+    <string name="layouts_title">Dispositions enregistrées</string>
+    <string name="layouts_hint">Chaque modification de l’écran d’accueil est enregistrée dans la disposition ouverte.</string>
+    <string name="layout_main">Disposition principale</string>
+    <string name="layout_save">Enregistrer une copie de la disposition ouverte</string>
+    <string name="layout_name">Nom de la disposition</string>
+    <string name="layout_new_name">Disposition %1$d</string>
+    <string name="layout_rename">Renommer %1$s</string>
+    <string name="layout_delete">Supprimer %1$s</string>
+    <string name="layout_delete_title">Supprimer %1$s ?</string>
+    <string name="layout_delete_message">L’agencement enregistré dans cette disposition sera supprimé. Les applis restent sur le téléphone.</string>
+    <string name="layout_delete_confirm">Supprimer</string>
 </resources>
