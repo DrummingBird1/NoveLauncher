@@ -127,11 +127,12 @@ class AppCategoryProvider(
         isSystemApp: Boolean = false,
         currentTimeMillis: Long = System.currentTimeMillis(),
         contextBoost: Float = 0f,
+        isWeekend: Boolean = false,
     ): Float {
         val recency = computeRecencyScore(snapshot.lastTimeUsed, currentTimeMillis)
         val frequency = computeFrequencyScore(snapshot.launchCount, snapshot.totalTimeInForeground)
         val timeOfDay = computeTimeOfDayScore(snapshot.hourlyDistribution, category)
-        val categoryBoost = computeCategoryBoost(category)
+        val categoryBoost = computeCategoryBoost(category, isWeekend)
 
         val raw =
             (WEIGHT_RECENCY * recency) +
@@ -171,7 +172,15 @@ class AppCategoryProvider(
                         launchCount = 0,
                         hourlyDistribution = emptyMap(),
                     )
-                val base = computeWeightScore(snapshot, app.category, app.isSystemApp, now, deviceContext.boostFor(app.category))
+                val base =
+                    computeWeightScore(
+                        snapshot,
+                        app.category,
+                        app.isSystemApp,
+                        now,
+                        deviceContext.boostFor(app.category),
+                        deviceContext.isWeekend,
+                    )
                 val score = feedback[app.packageName]?.let { FeedbackScoring.adjust(base, it.taps, it.impressions) } ?: base
                 RankedApp(
                     app = app,
@@ -266,12 +275,11 @@ class AppCategoryProvider(
      * Small static boost for contextually relevant categories.
      * Work apps get boosted on weekdays; entertainment on weekends.
      */
-    private fun computeCategoryBoost(category: AppCategory): Float {
-        val cal = Calendar.getInstance()
-        val dayOfWeek = cal.get(Calendar.DAY_OF_WEEK)
-        val isWeekend = dayOfWeek == Calendar.SATURDAY || dayOfWeek == Calendar.FRIDAY // Israel weekend
-
-        return when {
+    private fun computeCategoryBoost(
+        category: AppCategory,
+        isWeekend: Boolean,
+    ): Float =
+        when {
             !isWeekend && category == AppCategory.WORK -> 0.8f
 
             isWeekend && category in setOf(AppCategory.ENTERTAINMENT, AppCategory.GAMES) -> 0.7f
@@ -284,7 +292,6 @@ class AppCategoryProvider(
             // deprioritize
             else -> 0.3f
         }
-    }
 
     /**
      * Map Android ApplicationInfo.category int to our enum.

@@ -16,10 +16,13 @@ import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.domain.models.AppProfile
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.RankedApp
+import com.ailauncher.app.domain.models.SmartControlSettings
+import com.ailauncher.app.domain.models.WeekendDays
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -87,9 +90,24 @@ class GetRankedAppsUseCaseTest {
         every { categoryProvider.rankApps(any(), any(), any(), any()) } returns listOf(rankedApp)
         every { categoryProvider.autoGroup(any()) } answers { emptyList() }
         coEvery { feedbackRepo.counts(any()) } returns emptyMap()
-        every { contextSignals.current() } returns DeviceContext()
+        every { contextSignals.current(any()) } returns DeviceContext()
+        every { settingsRepo.smartControlFlow } returns flowOf(SmartControlSettings())
         every { jewishCalendar.isShabbatModeActive(any(), any()) } returns false
     }
+
+    @Test
+    fun `the ranking gets the weekend the user chose`() =
+        runTest {
+            val weekend = DeviceContext(isWeekend = true)
+            every { settingsRepo.appearanceFlow } returns flowOf(AppearanceSettings())
+            coEvery { notificationDao.getAppsWithUnread() } returns emptyList()
+            every { settingsRepo.smartControlFlow } returns flowOf(SmartControlSettings(weekend = WeekendDays.SUNDAY))
+            every { contextSignals.current(WeekendDays.SUNDAY) } returns weekend
+
+            useCase.execute()
+
+            verify { categoryProvider.rankApps(any(), any(), weekend, any()) }
+        }
 
     @Test
     fun `notification counts are zero when badges are turned off`() =

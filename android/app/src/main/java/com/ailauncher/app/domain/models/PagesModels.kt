@@ -61,6 +61,9 @@ import kotlinx.serialization.Serializable
     val pageLayouts: Map<String, PageLayoutSettings> = emptyMap(),
 )
 
+/** v20: [id] if it is a grid page that is still there, else Home, so nothing is added where it can't be seen. */
+fun PagesSettings.gridPage(id: String): String = enabledPages.firstOrNull { it.id == id && !it.isBuiltIn }?.id ?: LauncherPage.HOME.id
+
 /** The home dock's packages in order, keeping only those in [present] (installed, personal profile, not hidden). */
 fun PagesSettings.dockPackages(present: Set<String>): List<String> =
     pageLayouts[LauncherPage.HOME.id]

@@ -52,6 +52,8 @@ import com.ailauncher.app.domain.models.ScreenType
 import com.ailauncher.app.domain.models.WallpaperMode
 import com.ailauncher.app.ui.gestures.GestureActions
 import com.ailauncher.app.ui.gestures.LockScreenAccessibilityService
+import com.ailauncher.app.ui.home.DraggedItem
+import com.ailauncher.app.ui.home.rememberHomeDrag
 import com.ailauncher.app.ui.screens.AppsScreen
 import com.ailauncher.app.ui.screens.GlobalSearchScreen
 import com.ailauncher.app.ui.screens.HomeScreen
@@ -82,6 +84,7 @@ fun LauncherRoot(
     val enabledPages = pages.enabledPages.ifEmpty { listOf(LauncherPage.HOME) }
     val defaultIndex = enabledPages.indexOfFirst { it.id == pages.defaultPageId }.coerceAtLeast(0)
     val pagerState = rememberPagerState(initialPage = defaultIndex, pageCount = { enabledPages.size })
+    val drag = rememberHomeDrag(pagerState, enabledPages.map { it.id })
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var showNavBar by remember { mutableStateOf(false) }
@@ -145,16 +148,21 @@ fun LauncherRoot(
         if (homeRequest == null) return@LaunchedEffect
         showGlobalSearch = false
         viewModel.setHomeEditing(false)
-        if (homeRequest.animate && !reduceMotion) {
-            pagerState.animateScrollToPage(defaultIndex)
-        } else {
-            pagerState.scrollToPage(defaultIndex)
+        try {
+            if (homeRequest.animate && !reduceMotion) {
+                pagerState.animateScrollToPage(defaultIndex)
+            } else {
+                pagerState.scrollToPage(defaultIndex)
+            }
+        } finally {
+            // Done with it, or opening the launcher lock would go to the default page once more.
+            if (activity.homeRequest.value === homeRequest) activity.homeRequest.value = null
         }
     }
 
-    LaunchedEffect(pagerState.currentPage) {
-        if (pagerState.currentPage < enabledPages.size) viewModel.navigateToPage(enabledPages[pagerState.currentPage])
-    }
+    // v20: by page, not by number: when a page is deleted, another one takes its number.
+    val currentPage = enabledPages.getOrNull(pagerState.currentPage)
+    LaunchedEffect(currentPage) { currentPage?.let(viewModel::navigateToPage) }
     LaunchedEffect(showNavBar) {
         if (showNavBar) {
             kotlinx.coroutines.delay(3000)
@@ -163,7 +171,7 @@ fun LauncherRoot(
     }
 
     val gestures = smartControl.gesturesEnabled
-    val currentPageId = enabledPages.getOrNull(pagerState.currentPage)?.id ?: "home"
+    val currentPageId = currentPage?.id ?: "home"
 
     Box(Modifier.fillMaxSize().background(if (showSystemWallpaper) Color.Transparent else MaterialTheme.colorScheme.background)) {
         WallpaperLayer(appearance.wallpaper, pageId = currentPageId, dimmed = currentPageId in LIST_PAGE_IDS)
@@ -198,6 +206,7 @@ fun LauncherRoot(
                         HomeScreen(
                             viewModel = viewModel,
                             pageId = page?.id ?: "home",
+                            drag = drag,
                             bottomInset = !showNavBar,
                             onSwipeUp =
                                 if (gestures && smartControl.swipeUpAppDrawer) {
@@ -265,6 +274,8 @@ fun LauncherRoot(
                 }
             }
         }
+
+        DraggedItem(drag, pagerState, enabledPages.map { it.id !in LIST_PAGE_IDS })
 
         if (showGlobalSearch) {
             GlobalSearchScreen(viewModel = viewModel, onDismiss = { showGlobalSearch = false })

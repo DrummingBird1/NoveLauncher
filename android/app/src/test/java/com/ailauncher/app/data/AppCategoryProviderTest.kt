@@ -51,6 +51,19 @@ class AppCategoryProviderTest {
         assertTrue("$recentScore should be > $oldScore", recentScore > oldScore)
     }
 
+    @Test fun `work apps give way to games on the weekend only`() {
+        val now = System.currentTimeMillis()
+        val used = UsageSnapshot("a", 60_000, now, 5, emptyMap())
+
+        fun score(
+            category: AppCategory,
+            isWeekend: Boolean,
+        ) = provider.computeWeightScore(used, category, false, now, isWeekend = isWeekend)
+
+        assertTrue(score(AppCategory.WORK, isWeekend = false) > score(AppCategory.WORK, isWeekend = true))
+        assertTrue(score(AppCategory.GAMES, isWeekend = true) > score(AppCategory.GAMES, isWeekend = false))
+    }
+
     @Test fun `frequency increases score but does not saturate immediately`() {
         val now = System.currentTimeMillis()
         val sparse = UsageSnapshot("a", 60_000, now, 1, emptyMap())

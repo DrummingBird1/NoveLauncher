@@ -120,6 +120,10 @@ fun AppearanceSection(
             }
         }
 
+        item {
+            WeekendSetting(smartControl.weekend) { onUpdateSmartControl(smartControl.copy(weekend = it)) }
+        }
+
         item { SectionLabel(stringResource(R.string.section_accessibility)) }
         item {
             SwitchSetting(stringResource(R.string.appearance_reduce_motion), smartControl.reduceMotion) {
@@ -216,6 +220,23 @@ fun AppearanceSection(
                 "${appearance.folderFontSizeSp}sp",
             ) {
                 onUpdate(appearance.copy(folderFontSizeSp = it.toInt()))
+            }
+        }
+
+        item { SectionLabel(stringResource(R.string.labels_section)) }
+        item {
+            SwitchSetting(stringResource(R.string.labels_hide_home), appearance.hideHomeLabels) {
+                onUpdate(appearance.copy(hideHomeLabels = it))
+            }
+        }
+        item {
+            SwitchSetting(stringResource(R.string.labels_hide_dock), appearance.hideDockLabels) {
+                onUpdate(appearance.copy(hideDockLabels = it))
+            }
+        }
+        item {
+            SwitchSetting(stringResource(R.string.labels_hide_folders), appearance.hideFolderLabels) {
+                onUpdate(appearance.copy(hideFolderLabels = it))
             }
         }
 

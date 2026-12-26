@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_notes_left_out">لم تُضمَّن ملاحظات ومهام المنطقة الشخصية في النسخة لأنها محمية برمز PIN. النسخة التي لها كلمة مرور تتضمنها أيضًا.</string>
+    <string name="backup_auto_notes_left_out">إذا كان للمنطقة الشخصية رمز PIN، فلن تتضمن النسخة ملاحظاتها ومهامها أيضًا.</string>
+    <string name="restore_notes_left_out">ملاحظات ومهام المنطقة الشخصية غير موجودة في هذه النسخة، لأنها كانت محمية برمز PIN عند إنشائها.</string>
+    <string name="backup_confirm_apps">تحتوي النسخة الاحتياطية على رمز قفل التطبيقات. أدخله للمتابعة.</string>
+    <string name="backup_confirm_launcher">تحتوي النسخة الاحتياطية على رمز قفل المشغّل. أدخله للمتابعة.</string>
+    <string name="backup_confirm_zone">تحتوي النسخة الاحتياطية على رمز المنطقة الشخصية مع ملاحظاتها ومهامها. أدخله للمتابعة.</string>
+    <string name="backup_error_password_again">اكتب كلمة مرور النسخة الاحتياطية من جديد واحفظ مرة أخرى. الملف الذي أُنشئ الآن فارغ.</string>
+    <string name="restore_auto_backup_off">النسخ الاحتياطي التلقائي متوقف. يمكنك تشغيله من هذه الصفحة بعد التحقق من مكان الحفظ.</string>
+    <string name="locks_unreadable_now">لا يمكن قراءة الأقفال المحفوظة الآن، لذلك لم يُحفظ التغيير. حاول مرة أخرى بعد لحظة. إذا تكرر ذلك، فاختر طريقة القفل من جديد في صفحة الأمان.</string>
+    <string name="restore_locks_unreadable">✓ تمت الاستعادة. لا يمكن قراءة رموز الأقفال في هذا الهاتف، لذلك يفتحها قفل الهاتف نفسه. يمكنك اختيار رموز جديدة في صفحة الأمان.</string>
+    <string name="personal_zone_pin_lost">لا يمكن قراءة رمز PIN المحفوظ، لذلك يفتح قفل الهاتف هذه المنطقة. يمكنك اختيار رمز PIN جديد من الإعدادات، في صفحة الأمان.</string>
+</resources>

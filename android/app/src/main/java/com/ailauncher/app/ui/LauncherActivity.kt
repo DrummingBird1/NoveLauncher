@@ -14,6 +14,7 @@ import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -43,6 +44,7 @@ import com.ailauncher.app.ui.screens.WhatsNewDialog
 import com.ailauncher.app.ui.theme.AILauncherTheme
 import com.ailauncher.app.ui.widgets.WidgetHostController
 import com.ailauncher.app.ui.widgets.WidgetOption
+import com.ailauncher.app.ui.widgets.WidgetTarget
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -76,9 +78,9 @@ class LauncherActivity : FragmentActivity() {
     val homeRequest = mutableStateOf<HomeRequest?>(null)
 
     private val widgets =
-        WidgetHostController(this, { widgetHost }) { id, spanX, spanY, provider ->
+        WidgetHostController(this, { widgetHost }) { id, spanX, spanY, provider, target ->
             // Not the field: after process death the result arrives before the UI is composed.
-            ViewModelProvider(this)[LauncherViewModel::class.java].addWidget(id, spanX, spanY, provider)
+            ViewModelProvider(this)[LauncherViewModel::class.java].addWidget(id, spanX, spanY, provider, target)
         }
 
     // v9.3: without this, POST_NOTIFICATIONS (API 33+) is never granted, so
@@ -179,11 +181,7 @@ class LauncherActivity : FragmentActivity() {
         if (AppLocales.onResume(this)) return
         if (!hasUsageStatsPermission() && !usagePermissionRequested) {
             usagePermissionRequested = true
-            try {
-                startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
-            } catch (e: Exception) {
-                Timber.w(e, "Could not open UsageStats settings")
-            }
+            tryOpenOutside(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
         }
         // Re-lock if we were paused for a while (likely user pressed Recents).
         if (pausedAt > 0 && System.currentTimeMillis() - pausedAt > RESUME_RELOCK_THRESHOLD_MS) {
@@ -195,7 +193,6 @@ class LauncherActivity : FragmentActivity() {
             Timber.w(e, "widgetHost.startListening failed")
         }
         viewModel?.refresh()
-        viewModel?.recordHomeImpressions()
     }
 
     override fun onPause() {
@@ -206,6 +203,12 @@ class LauncherActivity : FragmentActivity() {
         } catch (e: Exception) {
             Timber.w(e, "widgetHost.stopListening failed")
         }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // The next change of a lock from the long-press menu asks again.
+        if (!isChangingConfigurations) appLockManager.forgetChangePermission()
     }
 
     /**
@@ -238,20 +241,23 @@ class LauncherActivity : FragmentActivity() {
         if (!widgets.onActivityResult(requestCode, resultCode)) super.onActivityResult(requestCode, resultCode, data)
     }
 
-    fun addWidget(option: WidgetOption) = widgets.add(option)
+    fun addWidget(
+        option: WidgetOption,
+        target: WidgetTarget,
+    ) = widgets.add(option, target)
 
     // ── Lock-checked entry points ──────────────────────────────────────
 
     /** v10: every app launch from the launcher UI goes through here. */
     fun launchAppWithLockCheck(app: AppInfo) =
         withAppUnlocked(app.packageName) {
-            if (!appLauncher.launch(app)) Toast.makeText(this, getString(R.string.toast_app_not_found), Toast.LENGTH_SHORT).show()
+            if (!appLauncher.launch(app)) sayCouldNotOpen(R.string.toast_app_not_found)
         }
 
     /** Personal-profile launch when only a package name is known (Personal Zone, news app). */
     fun launchPackageWithLockCheck(packageName: String) =
         withAppUnlocked(packageName) {
-            appLauncher.launchPackage(packageName)
+            if (!appLauncher.launchPackage(packageName)) sayCouldNotOpen(R.string.toast_app_not_found)
         }
 
     /** v10: app shortcuts honour the app's lock, same as the app itself. */
@@ -259,7 +265,7 @@ class LauncherActivity : FragmentActivity() {
         app: AppInfo,
         shortcut: ShortcutInfo,
     ) = withAppUnlocked(app.packageName) {
-        appLauncher.startShortcut(shortcut)
+        if (!appLauncher.startShortcut(shortcut)) sayCouldNotOpen(R.string.shortcut_unavailable)
     }
 
     /** v11: a shortcut on the home screen, behind its app's lock. */
@@ -267,9 +273,13 @@ class LauncherActivity : FragmentActivity() {
         withAppUnlocked(pin.packageName) {
             val info = appLauncher.homeShortcut(pin.packageName, pin.shortcutId, pin.userSerial)
             if (info == null || !info.isEnabled || !appLauncher.startShortcut(info)) {
-                Toast.makeText(this, getString(R.string.shortcut_unavailable), Toast.LENGTH_SHORT).show()
+                sayCouldNotOpen(R.string.shortcut_unavailable)
             }
         }
+
+    private fun sayCouldNotOpen(
+        @StringRes message: Int,
+    ) = Toast.makeText(this, getString(message), Toast.LENGTH_SHORT).show()
 
     private fun withAppUnlocked(
         packageName: String,
