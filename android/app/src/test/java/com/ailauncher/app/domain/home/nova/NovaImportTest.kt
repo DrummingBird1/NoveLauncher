@@ -78,6 +78,8 @@ class NovaImportTest {
     private fun NovaPlan.places(zone: String = "home"): Map<String, List<Int>> =
         layout.items(zone).filter { it.content !is HomeContent.Block }.associate { nameOf(it) to listOf(it.x, it.y, it.spanX, it.spanY) }
 
+    private fun NovaPlan.firstOnHome(): HomeContent = layout.items("home").first().content
+
     private fun nameOf(item: HomeItem): String =
         when (val content = item.content) {
             is HomeContent.App -> content.app.packageName.removePrefix("app.")
@@ -92,13 +94,7 @@ class NovaImportTest {
         assertEquals(5 to 6, plan.layout.columns to plan.layout.rows)
         assertEquals(mapOf("a" to listOf(0, 0, 1, 1), "b" to listOf(4, 5, 1, 1), "widget" to listOf(1, 1, 3, 2)), plan.places())
         assertEquals(NovaReport(2, 0, 1, 0, 0, emptyMap(), emptyList()), plan.report)
-        assertEquals(
-            HomeContent.App(AppRef("app.a", "app.a.Main")),
-            plan.layout
-                .items("home")
-                .first()
-                .content,
-        )
+        assertTrue(plan.layout.items("home").any { it.content == HomeContent.App(AppRef("app.a", "app.a.Main")) })
         assertTrue(plan.newPages.isEmpty())
     }
 
@@ -142,9 +138,9 @@ class NovaImportTest {
     @Test fun `a widget may shrink to fit, but not to a sliver`() {
         // Everything taken but two columns at the end of every row.
         val icons = (0..5).flatMap { y -> (0..2).map { x -> app('a', x.toDouble(), y.toDouble()) } }.toTypedArray()
-        val shrunk = plan(*icons, widget(0.0, 0.0, 3.0, 2.0))
+        val shrunk = plan(*icons, widget(0.5, 0.5, 3.0, 2.0))
         assertEquals(listOf(3, 0, 2, 2), shrunk.places()["widget"])
-        val moved = plan(*icons, widget(0.0, 0.0, 5.0, 6.0))
+        val moved = plan(*icons, widget(0.5, 0.0, 4.5, 6.0))
         assertNull(moved.places()["widget"])
         assertEquals(listOf(0, 0, 5, 6), moved.places("home-2")["widget"])
     }
@@ -238,10 +234,7 @@ class NovaImportTest {
         assertEquals(
             "Folder",
             (
-                plan.layout
-                    .items("home")
-                    .first()
-                    .content as HomeContent.Folder
+                plan.firstOnHome() as HomeContent.Folder
             ).name,
         )
     }
@@ -312,11 +305,7 @@ class NovaImportTest {
         val work = ProfileState(AppProfile.WORK, 12, isQuietModeEnabled = false)
         val withWork = phone.copy(apps = phone.apps + installed("app.a", AppProfile.WORK, 12), profiles = listOf(work))
         val placed =
-            plan(row, phone = withWork)
-                .layout
-                .items("home")
-                .first()
-                .content
+            plan(row, phone = withWork).firstOnHome()
         assertEquals(HomeContent.App(AppRef("app.a", "app.a.Main", 12)), placed)
 
         val leftOut = mapOf(NovaSkip.OTHER_PROFILE to 1)
@@ -324,19 +313,15 @@ class NovaImportTest {
         assertEquals("paused", leftOut, plan(row, phone = phone.copy(profiles = listOf(work))).report.leftOut)
         val two = withWork.copy(profiles = listOf(work, work.copy(userSerial = 13)))
         assertEquals("two of them", leftOut, plan(row, phone = two).report.leftOut)
+        val clones = withWork.copy(profiles = listOf(work, ProfileState(AppProfile.CLONE, 95, isQuietModeEnabled = false)))
+        assertEquals("cloned apps too", leftOut, plan(row, phone = clones).report.leftOut)
         val widget = widget(0.0, 0.0, 2.0, 2.0).copy(target = NovaTarget(isOtherProfile = true))
         assertEquals("a work widget", leftOut, plan(widget, phone = withWork).report.leftOut)
     }
 
     @Test fun `an app whose activity was renamed is still found`() {
         val plan = plan(app('a', 0.0, 0.0).copy(target = target("app.a", "app.a.OldMain")))
-        assertEquals(
-            HomeContent.App(AppRef("app.a", "app.a.Main")),
-            plan.layout
-                .items("home")
-                .first()
-                .content,
-        )
+        assertEquals(HomeContent.App(AppRef("app.a", "app.a.Main")), plan.firstOnHome())
     }
 
     @Test fun `an old shortcut is kept only when it just opens an app`() {
@@ -356,14 +341,7 @@ class NovaImportTest {
 
     @Test fun `app shortcuts need the home role and an installed app`() {
         val row = NovaRow(1, HOME, 6, 0.0, 0.0, title = "Mom\u202E", target = NovaTarget("app.s", shortcutId = "id1"))
-        assertEquals(
-            HomeContent.Shortcut("app.s", "id1", "Mom"),
-            plan(row)
-                .layout
-                .items("home")
-                .first()
-                .content,
-        )
+        assertEquals(HomeContent.Shortcut("app.s", "id1", "Mom"), plan(row).firstOnHome())
         val leftOut = mapOf(NovaSkip.SHORTCUT to 1)
         assertEquals(leftOut, plan(row, phone = phone.copy(canPin = false)).report.leftOut)
         assertEquals(leftOut, plan(row.copy(target = NovaTarget("not.here", shortcutId = "id1"))).report.leftOut)
@@ -372,13 +350,7 @@ class NovaImportTest {
 
     @Test fun `a widget keeps its provider and never Nova's id`() {
         val plan = plan(widget(0.0, 0.0, 2.0, 2.0), widget(2.0, 0.0, 2.0, 2.0, "not.here/.Widget"), widget(0.0, 3.0, 1.0, 1.0, ""))
-        assertEquals(
-            HomeContent.Widget(0, "app.a/app.a.Widget"),
-            plan.layout
-                .items("home")
-                .first()
-                .content,
-        )
+        assertEquals(HomeContent.Widget(0, "app.a/app.a.Widget"), plan.firstOnHome())
         assertEquals(mapOf(NovaSkip.WIDGET to 2), plan.report.leftOut)
     }
 

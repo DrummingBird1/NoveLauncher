@@ -223,7 +223,12 @@ private class NovaPlanner(
     private val columns = novaColumns.coerceIn(HomeLayout.MIN_COLUMNS, HomeLayout.MAX_COLUMNS)
     private val rows = novaRows.coerceIn(HomeLayout.MIN_ROWS, HomeLayout.MAX_ROWS)
 
-    private val workSerial = phone.profiles.singleOrNull { it.profile == AppProfile.WORK }?.userSerial
+    // With cloned apps around there is no telling which of the two a row means.
+    private val workSerial =
+        phone.profiles
+            .singleOrNull { it.profile == AppProfile.WORK || it.profile == AppProfile.CLONE }
+            ?.takeIf { it.profile == AppProfile.WORK }
+            ?.userSerial
     private val privateSpaceLocked = phone.profiles.any { it.profile == AppProfile.PRIVATE && it.isQuietModeEnabled }
 
     private val pages = mutableListOf<Grid>()
@@ -248,14 +253,11 @@ private class NovaPlanner(
 
     private fun placeScreen(rowsOfScreen: List<NovaRow>) {
         val pieces = rowsOfScreen.mapNotNull { row -> contentOf(row)?.let { piece(row, it, novaColumns, row.y) } }
-        val all = pieces + takeBesideFolder()
-        if (all.isEmpty()) return
-        val own = mutableListOf<Grid>()
-        val first = newPage()
-        if (first == null) return all.forEach(::noRoom)
-        own += first
-        val left = settle(pieces, first) + all.drop(pieces.size)
-        left.forEach { placeOn(own, it) }
+        val beside = takeBesideFolder()
+        if (pieces.isEmpty() && beside.isEmpty()) return
+        val page = newPage() ?: return (pieces + beside).forEach(::noRoom)
+        val own = mutableListOf(page)
+        (settle(pieces, page) + beside).forEach { placeOn(own, it) }
     }
 
     /** Returns what doesn't fit in the dock. */
