@@ -352,7 +352,13 @@ class ImportExportTest {
 
             repo.editAppLooks { AppLooks(listOf(secret, maps.copy(name = "Changed since"))) }
             assertEquals(ImportResult.OK, repo.importAllSettings(file))
-            assertEquals(setOf(secret, maps), repo.appLooksFlow.first().looks.toSet())
+            assertEquals(
+                setOf(secret, maps),
+                repo.appLooksFlow
+                    .first()
+                    .looks
+                    .toSet(),
+            )
             assertTrue(IconPictures(context).load(secret.picture) != null)
         }
 

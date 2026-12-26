@@ -96,8 +96,7 @@ data class AppLooks(
                     // 0 is the phone's main user, whose looks may be restored where the launcher runs as another one.
                     ?.takeIf { it.userSerial == look.app.userSerial || look.app.userSerial == 0L }
                     ?.let { it to look }
-            }
-            .sortedBy { (app, look) -> app.activityName == look.app.activityName && app.userSerial == look.app.userSerial }
+            }.sortedBy { (app, look) -> app.activityName == look.app.activityName && app.userSerial == look.app.userSerial }
             .associate { (app, look) -> app.key to look }
 }
 

@@ -25,7 +25,10 @@ class PersonalZoneAppsTest {
         composeRule.mainClock.autoAdvance = false // the progress circle never comes to rest
         var apps by mutableStateOf<List<AppInfo>?>(null)
         composeRule.setContent { Column { ZoneApps(apps) } }
-        val empty = composeRule.onNodeWithText(ApplicationProvider.getApplicationContext<Application>().getString(R.string.personal_zone_empty))
+        val empty =
+            composeRule.onNodeWithText(
+                ApplicationProvider.getApplicationContext<Application>().getString(R.string.personal_zone_empty),
+            )
         empty.assertDoesNotExist()
 
         apps = emptyList()
