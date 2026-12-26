@@ -35,12 +35,18 @@ All notable changes to NoveLauncher. Versions follow the app's
 - **Its own widget list** with previews and sizes; widgets resize in both
   directions.
 - **Pin requests**: other apps can add shortcuts and widgets to the home screen.
-- Screen readers can move, resize and remove items without dragging.
+- Screen readers can move items, also to the next or previous page, and resize and remove them, without dragging.
 - **A launcher lock that locks.** Off by default: a PIN, a password or a
   fingerprint is asked for after the screen was off. The phone's own lock opens
   it if you forget the code. Until now the setting was there but did nothing.
 - **A PIN for the Personal Zone** can be set, and the zone closes again when the
   screen goes off.
+- **Several home layouts**, saved by name. Switch between them from the home menu;
+  they are part of backups.
+- **Undo** in the home screen's edit mode, up to 30 steps back.
+- **Hide the names** under icons, separately for the home screen, the dock and
+  folders.
+- **Drag between pages**: hold an item at the side of the screen and the page turns.
 - **Backups to and from any file you choose**, also on Android 8 and 9.
 - **Automatic backup**: daily, weekly or monthly, to Downloads or a NAS.
 - **Notes and tasks are in the backup.** If the Personal Zone has a PIN, only a
@@ -88,6 +94,11 @@ All notable changes to NoveLauncher. Versions follow the app's
   and hiding a work copy no longer hides the personal app.
 - "Uninstall" in an app's menu and "Set as default" in the introduction work:
   Android dropped both requests without a word.
+- Adding to a home page that was deleted, dropping on a dock with one row in
+  landscape, and a new widget losing its page when the launcher was closed during
+  its setup. A dropped item no longer jumps back for a moment.
+- The button that removes an item is easier to hit, and the home menu opens with a
+  screen reader.
 - Badges count what is new since the app was last opened, once per notification.
   Suggestions count only when they stay on screen, and the analog clock rests in
   the background.

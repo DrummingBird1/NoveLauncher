@@ -129,9 +129,9 @@ class GestureTableTest {
                 .withGesture(HomeGesture.ROTATE, GestureAction.OpenShortcut(friend.copy(shortcutId = "group")))
                 .withGesture(HomeGesture.PINCH_IN, GestureAction.OpenShortcut(friend.copy(userSerial = 10, shortcutId = "work")))
                 .withIconSwipe(chatApp, GestureAction.OpenShortcut(friend), on(chatApp))
-        assertEquals(listOf("friend", "group"), shortcutIdsInUse(layout, settings, "com.chat", 0))
-        assertEquals(listOf("group", "friend"), shortcutIdsInUse(null, settings, "com.chat", 0))
-        assertEquals(emptyList<String>(), shortcutIdsInUse(layout, settings, "com.other", 0))
+        assertEquals(listOf("friend", "group"), shortcutIdsInUse(listOf(layout), settings, "com.chat", 0))
+        assertEquals(listOf("group", "friend"), shortcutIdsInUse(emptyList(), settings, "com.chat", 0))
+        assertEquals(emptyList<String>(), shortcutIdsInUse(listOf(layout), settings, "com.other", 0))
     }
 
     @Test fun `an action whose app or page is gone is missing`() {

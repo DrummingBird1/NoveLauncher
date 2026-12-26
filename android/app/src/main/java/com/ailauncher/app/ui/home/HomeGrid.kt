@@ -16,6 +16,11 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -46,7 +51,6 @@ fun HomeGrid(
     scrollState: ScrollState,
     modifier: Modifier = Modifier,
     minCellHeight: Dp = MIN_CELL_HEIGHT,
-    itemModifier: (HomeItem) -> Modifier = { Modifier },
     onPlaced: (LayoutCoordinates) -> Unit = {},
     content: @Composable (HomeItem) -> Unit,
 ) {
@@ -65,7 +69,7 @@ fun HomeGrid(
             content = {
                 items.forEach { item ->
                     key(item.id) {
-                        Box(itemModifier(item).fillMaxSize(), contentAlignment = Alignment.Center) { content(item) }
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { content(item) }
                     }
                 }
             },
@@ -106,5 +110,22 @@ fun Modifier.scaleDownToFit(): Modifier =
                 scaleX = scale
                 scaleY = scale
             }
+        }
+    }
+
+/**
+ * v20: a long press on empty space opens the home menu, which a screen reader can't do. To it
+ * the page itself, behind the icons, is a button for the menu.
+ */
+fun Modifier.menuForScreenReader(
+    label: String,
+    open: () -> Unit,
+): Modifier =
+    semantics {
+        contentDescription = label
+        role = Role.Button
+        onClick {
+            open()
+            true
         }
     }

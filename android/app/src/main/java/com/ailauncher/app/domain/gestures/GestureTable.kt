@@ -139,17 +139,18 @@ fun SmartControlSettings.gestureShortcuts(): List<HomeContent.Shortcut> =
     (gestureTable.values + iconSwipes.map { it.action }).mapNotNull { (it as? GestureAction.OpenShortcut)?.shortcut }
 
 /**
- * Every shortcut of [packageName] the launcher still uses, on the home screen or in a gesture.
+ * Every shortcut of [packageName] the launcher still uses, in one of [layouts] or in a gesture.
+ * [layouts] are all there are: the open one, the saved ones and those that undo can bring back.
  * The system replaces an app's whole pinned list at once, so leaving one out would unpin it.
  */
 fun shortcutIdsInUse(
-    layout: HomeLayout?,
+    layouts: List<HomeLayout>,
     settings: SmartControlSettings,
     packageName: String,
     userSerial: Long,
 ): List<String> =
     (
-        layout?.shortcutIds(packageName, userSerial).orEmpty() +
+        layouts.flatMap { it.shortcutIds(packageName, userSerial) } +
             settings.gestureShortcuts().filter { it.packageName == packageName && it.userSerial == userSerial }.map { it.shortcutId }
     ).distinct()
 

@@ -38,6 +38,7 @@ import com.ailauncher.app.ui.screens.WhatsNewDialog
 import com.ailauncher.app.ui.theme.AILauncherTheme
 import com.ailauncher.app.ui.widgets.WidgetHostController
 import com.ailauncher.app.ui.widgets.WidgetOption
+import com.ailauncher.app.ui.widgets.WidgetTarget
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -71,9 +72,9 @@ class LauncherActivity : FragmentActivity() {
     val homeRequest = mutableStateOf<HomeRequest?>(null)
 
     private val widgets =
-        WidgetHostController(this, { widgetHost }) { id, spanX, spanY, provider ->
+        WidgetHostController(this, { widgetHost }) { id, spanX, spanY, provider, target ->
             // Not the field: after process death the result arrives before the UI is composed.
-            ViewModelProvider(this)[LauncherViewModel::class.java].addWidget(id, spanX, spanY, provider)
+            ViewModelProvider(this)[LauncherViewModel::class.java].addWidget(id, spanX, spanY, provider, target)
         }
 
     private var viewModel: LauncherViewModel? = null
@@ -223,7 +224,10 @@ class LauncherActivity : FragmentActivity() {
         if (!widgets.onActivityResult(requestCode, resultCode)) super.onActivityResult(requestCode, resultCode, data)
     }
 
-    fun addWidget(option: WidgetOption) = widgets.add(option)
+    fun addWidget(
+        option: WidgetOption,
+        target: WidgetTarget,
+    ) = widgets.add(option, target)
 
     // ── Lock-checked entry points ──────────────────────────────────────
 

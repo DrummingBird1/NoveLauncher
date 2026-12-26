@@ -363,6 +363,10 @@ data class WallpaperSettings(
     val iconPackPackage: String = "",
     // v10: Hebrew date, holidays, Shabbat times and Shabbat mode on the home screen.
     val jewishCalendar: JewishCalendarSettings = JewishCalendarSettings(),
+    // v20: names under the icons on the grid pages, in the dock and inside an open folder.
+    val hideHomeLabels: Boolean = false,
+    val hideDockLabels: Boolean = false,
+    val hideFolderLabels: Boolean = false,
     // v20: a calendar's icon shows today's date, where the app or the icon pack has such icons.
     val calendarDateIcons: Boolean = false,
     // v20: monochrome icons in the system's colours (Android 13+).

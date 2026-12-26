@@ -9,7 +9,14 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import com.ailauncher.app.domain.models.LauncherPage
 import timber.log.Timber
+
+/** v20: where a new widget goes: the page it was picked on, or in place of the unavailable widget [replaces]. */
+data class WidgetTarget(
+    val pageId: String,
+    val replaces: Long? = null,
+)
 
 /**
  * v10: the full "add a widget" flow. v11: the widget comes from the launcher's own list.
@@ -33,11 +40,12 @@ import timber.log.Timber
 class WidgetHostController(
     private val activity: ComponentActivity,
     private val host: () -> AppWidgetHost,
-    private val onWidgetReady: (widgetId: Int, spanX: Int, spanY: Int, provider: String) -> Unit,
+    private val onWidgetReady: (widgetId: Int, spanX: Int, spanY: Int, provider: String, target: WidgetTarget) -> Unit,
 ) {
     private var pendingId = AppWidgetManager.INVALID_APPWIDGET_ID
     private var pendingSpanX = 1
     private var pendingSpanY = 1
+    private var pendingTarget = WidgetTarget(LauncherPage.HOME.id)
 
     private val binder =
         activity.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -48,12 +56,16 @@ class WidgetHostController(
             }
         }
 
-    fun add(option: WidgetOption) {
+    fun add(
+        option: WidgetOption,
+        target: WidgetTarget,
+    ) {
         release(pendingId)
         val id = host().allocateAppWidgetId()
         pendingId = id
         pendingSpanX = option.spanX
         pendingSpanY = option.spanY
+        pendingTarget = target
         val info = option.info
         try {
             if (AppWidgetManager.getInstance(activity).bindAppWidgetIdIfAllowed(id, info.profile, info.provider, null)) {
@@ -110,14 +122,22 @@ class WidgetHostController(
     fun onSaveInstanceState(out: Bundle) {
         out.putInt(STATE_PENDING_ID, pendingId)
         out.putIntArray(STATE_PENDING_SPAN, intArrayOf(pendingSpanX, pendingSpanY))
+        // The launcher can be killed while a widget's own setup screen is open.
+        out.putString(STATE_PENDING_PAGE, pendingTarget.pageId)
+        pendingTarget.replaces?.let { out.putLong(STATE_PENDING_REPLACES, it) }
     }
 
     fun onRestoreInstanceState(state: Bundle?) {
         pendingId = state?.getInt(STATE_PENDING_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
             ?: AppWidgetManager.INVALID_APPWIDGET_ID
+        if (pendingId != AppWidgetManager.INVALID_APPWIDGET_ID) (host() as? LauncherWidgetHost)?.keep(pendingId)
         state?.getIntArray(STATE_PENDING_SPAN)?.takeIf { it.size == 2 }?.let {
             pendingSpanX = it[0]
             pendingSpanY = it[1]
+        }
+        state?.getString(STATE_PENDING_PAGE)?.let { pageId ->
+            val replaces = if (state.containsKey(STATE_PENDING_REPLACES)) state.getLong(STATE_PENDING_REPLACES) else null
+            pendingTarget = WidgetTarget(pageId, replaces)
         }
     }
 
@@ -126,7 +146,7 @@ class WidgetHostController(
         info: AppWidgetProviderInfo,
     ) {
         pendingId = AppWidgetManager.INVALID_APPWIDGET_ID
-        onWidgetReady(id, pendingSpanX, pendingSpanY, info.provider.flattenToString())
+        onWidgetReady(id, pendingSpanX, pendingSpanY, info.provider.flattenToString(), pendingTarget)
     }
 
     private fun release(id: Int) {
@@ -141,8 +161,10 @@ class WidgetHostController(
     }
 
     companion object {
-        private const val REQUEST_CONFIGURE = 0x4E01
+        internal const val REQUEST_CONFIGURE = 0x4E01
         private const val STATE_PENDING_ID = "widget_pending_id"
         private const val STATE_PENDING_SPAN = "widget_pending_span"
+        private const val STATE_PENDING_PAGE = "widget_pending_page"
+        private const val STATE_PENDING_REPLACES = "widget_pending_replaces"
     }
 }

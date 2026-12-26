@@ -10,6 +10,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -44,6 +46,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -63,6 +67,49 @@ import com.ailauncher.app.ui.widgets.LongPressWidgetView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+// A home label is one tight line, so that a short cell still has room for a real icon.
+internal const val HOME_LABEL_LINE = 1.25f
+
+// The padding above and below a home icon and its label, and the gap between them.
+private val HOME_CELL_PADDING = 8.dp
+
+/**
+ * The size of an icon in a cell: as big as [chosen] if there is room. v20: without its [label]
+ * it grows into the room that leaves.
+ */
+fun homeIconSize(
+    cellWidth: Dp,
+    cellHeight: Dp,
+    chosen: Dp,
+    label: Dp,
+    hideLabel: Boolean,
+): Dp {
+    val room = minOf(cellWidth - 12.dp, cellHeight - HOME_CELL_PADDING - if (hideLabel) 0.dp else label)
+    return minOf(if (hideLabel) chosen + label else chosen, room.coerceAtLeast(24.dp))
+}
+
+/**
+ * v20: the suggested apps in rows of [columns], over a block [width] wide. [icon] gets the width
+ * of its own cell, so that many columns make small icons and not ones over each other.
+ */
+@Composable
+fun ColumnScope.SuggestionRows(
+    apps: List<RankedApp>,
+    columns: Int,
+    width: Dp,
+    icon: @Composable (app: RankedApp, cellWidth: Dp) -> Unit,
+) = apps.chunked(columns).forEach { row ->
+    Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
+        row.forEach { app -> Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { icon(app, width / columns) } }
+        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+    }
+}
+
+/** For an icon whose label is hidden: a screen reader still says it, and it is as wide to tap as with one. */
+internal fun Modifier.unlabelled(label: String): Modifier = widthIn(min = LABEL_WIDTH).semantics { contentDescription = label }
+
+internal val LABEL_WIDTH = 72.dp
+
 /** v11: a folder on the grid or in the dock: up to four of its icons and its name. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -74,10 +121,15 @@ fun FolderTile(
     font: LauncherFont,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
+    showLabel: Boolean = true,
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(horizontal = 4.dp, vertical = 2.dp),
+        modifier =
+            Modifier
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                .padding(horizontal = 4.dp, vertical = 2.dp)
+                .then(if (showLabel) Modifier else Modifier.unlabelled(name)),
     ) {
         val mini = (iconSize - 12.dp) / 2
         Box(
@@ -96,17 +148,18 @@ fun FolderTile(
                 }
             }
         }
+        if (!showLabel) return@Column
         Spacer(Modifier.height(2.dp))
         Text(
             name,
             fontSize = fontSizeSp.sp,
-            lineHeight = (fontSizeSp * 1.25f).sp,
+            lineHeight = (fontSizeSp * HOME_LABEL_LINE).sp,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
             fontFamily = launcherFontFamily(font),
-            modifier = Modifier.width(72.dp),
+            modifier = Modifier.width(LABEL_WIDTH),
         )
     }
 }
@@ -134,6 +187,7 @@ fun ShortcutTile(
     font: LauncherFont,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    showLabel: Boolean = true,
 ) {
     val launcher = LocalAppLauncher.current
     val icon by produceState<ImageBitmap?>(null, pin) {
@@ -147,7 +201,11 @@ fun ShortcutTile(
     }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(horizontal = 4.dp, vertical = 2.dp),
+        modifier =
+            Modifier
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                .padding(horizontal = 4.dp, vertical = 2.dp)
+                .then(if (showLabel) Modifier else Modifier.unlabelled(pin.label)),
     ) {
         Box(Modifier.size(iconSize), contentAlignment = Alignment.Center) {
             val bitmap = icon
@@ -157,17 +215,18 @@ fun ShortcutTile(
                 Box(Modifier.fillMaxSize().clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant))
             }
         }
+        if (!showLabel) return@Column
         Spacer(Modifier.height(2.dp))
         Text(
             pin.label,
             fontSize = fontSizeSp.sp,
-            lineHeight = (fontSizeSp * 1.25f).sp,
+            lineHeight = (fontSizeSp * HOME_LABEL_LINE).sp,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
             fontFamily = launcherFontFamily(font),
-            modifier = Modifier.width(72.dp),
+            modifier = Modifier.width(LABEL_WIDTH),
         )
     }
 }

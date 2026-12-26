@@ -48,8 +48,10 @@ import com.ailauncher.app.domain.home.addPinned
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.LauncherPage
 import com.ailauncher.app.domain.repository.SettingsRepository
+import com.ailauncher.app.ui.home.HomeEditor
 import com.ailauncher.app.ui.screens.HOME_ROW_HEIGHT_DP
 import com.ailauncher.app.ui.theme.AILauncherTheme
+import com.ailauncher.app.ui.widgets.LauncherWidgetHost
 import com.ailauncher.app.ui.widgets.gridSpan
 import com.ailauncher.app.ui.widgets.homeCellWidthDp
 import dagger.hilt.android.AndroidEntryPoint
@@ -72,6 +74,8 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class PinRequestActivity : ComponentActivity() {
     @Inject lateinit var settingsRepo: SettingsRepository
+
+    @Inject lateinit var home: HomeEditor
 
     @Inject lateinit var appLauncher: AppLauncher
 
@@ -107,6 +111,7 @@ class PinRequestActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         widgetId = savedInstanceState?.getInt(STATE_WIDGET_ID, widgetId) ?: widgetId
         adding = widgetId != AppWidgetManager.INVALID_APPWIDGET_ID
+        if (adding) (widgetHost as? LauncherWidgetHost)?.keep(widgetId)
         val pinRequest = readRequest()
         val preview =
             pinRequest?.let {
@@ -371,8 +376,7 @@ class PinRequestActivity : ComponentActivity() {
         spanY: Int = 1,
     ): Boolean {
         val pages = gridPages()
-        var saved = false
-        settingsRepo.editHomeLayout { layout -> layout.addPinned(pages, content, spanX, spanY).also { saved = it != null } }
+        val saved = home.edit { it.addPinned(pages, content, spanX, spanY) }
         done(if (saved) R.string.added_to_home else R.string.home_no_room)
         return saved
     }

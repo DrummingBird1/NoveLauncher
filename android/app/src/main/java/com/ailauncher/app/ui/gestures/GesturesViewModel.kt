@@ -5,8 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.ailauncher.app.data.IconCache
 import com.ailauncher.app.data.launcher.AppLauncher
 import com.ailauncher.app.domain.gestures.GestureTargets
-import com.ailauncher.app.domain.gestures.gestureShortcuts
-import com.ailauncher.app.domain.gestures.shortcutIdsInUse
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.domain.models.AppProfile
@@ -17,13 +15,13 @@ import com.ailauncher.app.domain.models.SmartControlSettings
 import com.ailauncher.app.domain.models.appStyle
 import com.ailauncher.app.domain.repository.InstalledAppsRepository
 import com.ailauncher.app.domain.repository.SettingsRepository
+import com.ailauncher.app.ui.home.HomeEditor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -39,6 +37,7 @@ class GesturesViewModel
         private val settingsRepo: SettingsRepository,
         private val installedApps: InstalledAppsRepository,
         private val appLauncher: AppLauncher,
+        private val home: HomeEditor,
         val iconCache: IconCache,
     ) : ViewModel() {
         /** Null until read. */
@@ -76,31 +75,7 @@ class GesturesViewModel
             }
 
         fun edit(change: (SmartControlSettings) -> SmartControlSettings) {
-            viewModelScope.launch {
-                var before = SmartControlSettings()
-                var after = before
-                settingsRepo.editSmartControl {
-                    before = it
-                    after = change(it)
-                    after
-                }
-                keepShortcuts(before, after)
-            }
-        }
-
-        /** An app can drop a shortcut that isn't pinned, so the ones in use are, like those on the home screen. */
-        private suspend fun keepShortcuts(
-            before: SmartControlSettings,
-            after: SmartControlSettings,
-        ) {
-            val old = before.gestureShortcuts().toSet()
-            val new = after.gestureShortcuts().toSet()
-            val changed = (old - new) + (new - old)
-            if (changed.isEmpty()) return
-            val layout = settingsRepo.homeLayoutFlow.first()
-            changed.map { it.packageName to it.userSerial }.distinct().forEach { (packageName, serial) ->
-                appLauncher.keepPinned(packageName, serial, shortcutIdsInUse(layout, after, packageName, serial))
-            }
+            viewModelScope.launch { home.editGestures(change) }
         }
 
         private companion object {

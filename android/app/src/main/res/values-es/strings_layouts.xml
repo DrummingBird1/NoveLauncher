@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- v20: undo and saved layouts -->
+    <string name="edit_undo">Deshacer el último cambio</string>
+    <string name="edit_more">Más opciones</string>
+    <string name="layouts_title">Diseños guardados</string>
+    <string name="layouts_hint">Cada cambio en la pantalla de inicio se guarda en el diseño abierto.</string>
+    <string name="layout_main">Diseño principal</string>
+    <string name="layout_save">Guardar una copia del diseño abierto</string>
+    <string name="layout_name">Nombre del diseño</string>
+    <string name="layout_new_name">Diseño %1$d</string>
+    <string name="layout_rename">Cambiar el nombre de %1$s</string>
+    <string name="layout_delete">Eliminar %1$s</string>
+    <string name="layout_delete_title">¿Eliminar %1$s?</string>
+    <string name="layout_delete_message">Se eliminará lo que hayas organizado en este diseño. Las apps seguirán en el teléfono.</string>
+    <string name="layout_delete_confirm">Eliminar</string>
+    <string name="labels_section">Nombres bajo los iconos</string>
+    <string name="labels_hide_home">Ocultar los nombres en la pantalla de inicio</string>
+    <string name="labels_hide_dock">Ocultar los nombres en el dock</string>
+    <string name="labels_hide_folders">Ocultar los nombres dentro de las carpetas</string>
+    <string name="action_remove_item">Eliminar %1$s</string>
+    <string name="action_previous_page">Mover a la página anterior</string>
+    <string name="action_next_page">Mover a la página siguiente</string>
+</resources>

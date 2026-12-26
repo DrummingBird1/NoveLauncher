@@ -2,6 +2,7 @@ package com.ailauncher.app.domain.repository
 
 import com.ailauncher.app.domain.drawer.DrawerSettings
 import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.HomeLayouts
 import com.ailauncher.app.domain.models.AdaptiveDisplaySettings
 import com.ailauncher.app.domain.models.AppLooks
 import com.ailauncher.app.domain.models.AppearanceSettings
@@ -48,16 +49,29 @@ interface SettingsRepository {
     val repairFlow: Flow<RepairSettings>
     val onboardingFlow: Flow<OnboardingState>
 
-    /** v11: the home grid; null until one has been saved. */
+    /** v20: the main home grid and the saved ones; null until one has been saved. */
+    val homeLayoutsFlow: Flow<HomeLayouts?>
+
+    /** v11: the home grid; null until one has been saved. v20: the active one. */
     val homeLayoutFlow: Flow<HomeLayout?>
 
     /** v20: the names and icons the user gave apps. */
     val appLooksFlow: Flow<AppLooks>
 
+    /** Replaces the main layout. */
     suspend fun saveHomeLayout(layout: HomeLayout)
 
-    /** v11: reads and writes the grid in one step. Null from [change], or no grid yet, writes nothing. */
+    /** v11: reads and writes the active grid in one step. Null from [change], or no grid yet, writes nothing. */
     suspend fun editHomeLayout(change: (HomeLayout) -> HomeLayout?)
+
+    /** v20: the same for all layouts. Opening one brings back the pages it has things on. */
+    suspend fun editHomeLayouts(change: (HomeLayouts) -> HomeLayouts?)
+
+    /** v20: every widget id a stored layout has, also one that can't be read; null before the first layout. */
+    suspend fun storedWidgetIds(): Set<Int>?
+
+    /** v20: whether a stored layout can't be read, so that what it has on it isn't known. */
+    suspend fun hasUnreadableLayouts(): Boolean
 
     /** v20: the order and the folders of the Apps page. */
     val drawerFlow: Flow<DrawerSettings>

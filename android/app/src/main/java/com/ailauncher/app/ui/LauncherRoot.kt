@@ -56,6 +56,8 @@ import com.ailauncher.app.ui.gestures.GestureActions
 import com.ailauncher.app.ui.gestures.LockScreenAccessibilityService
 import com.ailauncher.app.ui.gestures.goToPage
 import com.ailauncher.app.ui.gestures.runGesture
+import com.ailauncher.app.ui.home.DraggedItem
+import com.ailauncher.app.ui.home.rememberHomeDrag
 import com.ailauncher.app.ui.screens.AppsScreen
 import com.ailauncher.app.ui.screens.GlobalSearchScreen
 import com.ailauncher.app.ui.screens.HomeScreen
@@ -86,6 +88,7 @@ fun LauncherRoot(
     val enabledPages = pages.enabledPages.ifEmpty { listOf(LauncherPage.HOME) }
     val defaultIndex = enabledPages.indexOfFirst { it.id == pages.defaultPageId }.coerceAtLeast(0)
     val pagerState = rememberPagerState(initialPage = defaultIndex, pageCount = { enabledPages.size })
+    val drag = rememberHomeDrag(pagerState, enabledPages.map { it.id })
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var showNavBar by remember { mutableStateOf(false) }
@@ -161,9 +164,9 @@ fun LauncherRoot(
         }
     }
 
-    LaunchedEffect(pagerState.currentPage) {
-        if (pagerState.currentPage < enabledPages.size) viewModel.navigateToPage(enabledPages[pagerState.currentPage])
-    }
+    // v20: by page, not by number: when a page is deleted, another one takes its number.
+    val currentPage = enabledPages.getOrNull(pagerState.currentPage)
+    LaunchedEffect(currentPage) { currentPage?.let(viewModel::navigateToPage) }
     LaunchedEffect(showNavBar) {
         if (showNavBar) {
             kotlinx.coroutines.delay(3000)
@@ -171,7 +174,7 @@ fun LauncherRoot(
         }
     }
 
-    val currentPageId = enabledPages.getOrNull(pagerState.currentPage)?.id ?: "home"
+    val currentPageId = currentPage?.id ?: "home"
 
     Box(Modifier.fillMaxSize().background(if (showSystemWallpaper) Color.Transparent else MaterialTheme.colorScheme.background)) {
         WallpaperLayer(
@@ -211,6 +214,7 @@ fun LauncherRoot(
                         HomeScreen(
                             viewModel = viewModel,
                             pageId = page?.id ?: "home",
+                            drag = drag,
                             bottomInset = !showNavBar,
                             onGesture = { gesture, icon ->
                                 val apps =
@@ -228,6 +232,10 @@ fun LauncherRoot(
                                 )
                             },
                             onOpenSearch = { showGlobalSearch = true },
+                            onOpenPage = { id ->
+                                val to = enabledPages.indexOfFirst { it.id == id }
+                                if (to >= 0) scope.launch { pagerState.goToPage(to, animate = !reduceMotion) }
+                            },
                         )
                     }
                 }
@@ -271,6 +279,8 @@ fun LauncherRoot(
                 }
             }
         }
+
+        DraggedItem(drag, pagerState, enabledPages.map { it.id !in LIST_PAGE_IDS })
 
         if (showGlobalSearch) {
             GlobalSearchScreen(viewModel = viewModel, onDismiss = { showGlobalSearch = false })

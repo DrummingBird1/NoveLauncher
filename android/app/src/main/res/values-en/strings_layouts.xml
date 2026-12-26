@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- v20: undo and saved layouts -->
+    <string name="edit_undo">Undo the last change</string>
+    <string name="edit_more">More options</string>
+    <string name="layouts_title">Saved layouts</string>
+    <string name="layouts_hint">Every change to the home screen is kept in the open layout.</string>
+    <string name="layout_main">Main layout</string>
+    <string name="layout_save">Save a copy of the open layout</string>
+    <string name="layout_name">Layout name</string>
+    <string name="layout_new_name">Layout %1$d</string>
+    <string name="layout_rename">Rename %1$s</string>
+    <string name="layout_delete">Delete %1$s</string>
+    <string name="layout_delete_title">Delete %1$s?</string>
+    <string name="layout_delete_message">What was arranged in this layout will be deleted. The apps themselves stay on the phone.</string>
+    <string name="layout_delete_confirm">Delete</string>
+    <string name="labels_section">Names under icons</string>
+    <string name="labels_hide_home">Hide names on the home screen</string>
+    <string name="labels_hide_dock">Hide names in the dock</string>
+    <string name="labels_hide_folders">Hide names inside folders</string>
+    <string name="action_remove_item">Remove %1$s</string>
+    <string name="action_previous_page">Move to the previous page</string>
+    <string name="action_next_page">Move to the next page</string>
+</resources>

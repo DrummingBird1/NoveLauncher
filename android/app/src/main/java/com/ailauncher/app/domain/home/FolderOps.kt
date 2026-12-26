@@ -93,3 +93,10 @@ fun HomeLayout.removeFromFolder(
         } ?: return null
     return if (placeOn == null) shrunk else shrunk.add(placeOn, HomeContent.App(app))
 }
+
+/** Takes [app] out and onto the first of [pageIds] with room. With no room anywhere it just leaves the folder. */
+fun HomeLayout.takeOutOfFolder(
+    folderId: Long,
+    app: AppRef,
+    pageIds: List<String>,
+): HomeLayout? = pageIds.firstNotNullOfOrNull { removeFromFolder(folderId, app, placeOn = it) } ?: removeFromFolder(folderId, app)

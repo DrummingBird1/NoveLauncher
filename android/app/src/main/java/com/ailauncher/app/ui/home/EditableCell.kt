@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
@@ -20,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,10 +30,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.LocalPinnableContainer
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -47,33 +53,9 @@ import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.spanAfterDrag
 
-/** v11: the item being dragged in edit mode and how far it is from its cell. */
-class HomeDrag {
-    var id by mutableStateOf<Long?>(null)
-        private set
-    var offset by mutableStateOf(Offset.Zero)
-        private set
-
-    /** One drag at a time: a second finger on another item is ignored. */
-    fun start(itemId: Long) {
-        if (id != null) return
-        id = itemId
-        offset = Offset.Zero
-    }
-
-    fun move(
-        itemId: Long,
-        amount: Offset,
-    ) {
-        if (id == itemId) offset += amount
-    }
-
-    fun end(itemId: Long) {
-        if (id != itemId) return
-        id = null
-        offset = Offset.Zero
-    }
-}
+private val REMOVE_CIRCLE = 26.dp
+private val REMOVE_MAX = 48.dp
+private const val REMOVE_SHARE = 0.45f
 
 /**
  * An item in edit mode: it can be dragged and removed, and widgets and blocks have a resize
@@ -89,52 +71,52 @@ fun EditableCell(
     drag: HomeDrag,
     columns: Int,
     rows: Int,
-    onDrop: () -> Unit,
     onRemove: () -> Unit,
-    onResize: (spanX: Int, spanY: Int) -> Unit,
+    // The gesture is the same for every size on the way of one drag.
+    onResize: (spanX: Int, spanY: Int, gesture: Any?) -> Unit,
     label: String,
     onNudge: (dx: Int, dy: Int) -> Unit,
+    // To the grid pages beside this one, null where there is none.
+    onPreviousPage: (() -> Unit)? = null,
+    onNextPage: (() -> Unit)? = null,
     folderTarget: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val latestItem by rememberUpdatedState(item)
-    val latestDrop by rememberUpdatedState(onDrop)
     val latestResize by rememberUpdatedState(onResize)
     var size by remember { mutableStateOf(IntSize.Zero) }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val resizable = item.content is HomeContent.Widget || item.content is HomeContent.Block
     // Leaving mid-drag (edit mode closed, app uninstalled) cancels nothing by itself.
-    DisposableEffect(item.id, editing) { onDispose { drag.end(item.id) } }
+    val cell = remember { Any() }
+    DisposableEffect(item.id, editing) { onDispose { drag.cancel(cell) } }
+    val dragged by remember(drag, item.id) { derivedStateOf { drag.id == item.id } }
+    if (dragged && drag.isHeldBy(cell)) KeepPage()
+    val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
     Box(
         Modifier
             .fillMaxSize()
             .onSizeChanged { size = it }
-            // Before the layer, so the finger is read in coordinates that don't move with it.
+            .onPlaced { place[0] = it }
             .then(
                 if (editing) {
                     Modifier.pointerInput(item.id) {
                         detectDragGestures(
-                            onDragStart = { drag.start(item.id) },
+                            onDragStart = { place[0]?.let { drag.start(item.id, cell, it.positionInRoot(), it.size) } },
                             onDrag = { change, amount ->
                                 change.consume()
-                                drag.move(item.id, amount)
+                                place[0]?.let { drag.move(cell, amount, finger = it.localToRoot(change.position)) }
                             },
-                            onDragEnd = {
-                                if (drag.id == item.id) latestDrop()
-                                drag.end(item.id)
-                            },
-                            onDragCancel = { drag.end(item.id) },
+                            onDragEnd = { drag.drop(cell) },
+                            onDragCancel = { drag.cancel(cell) },
                         )
                     }
                 } else {
                     Modifier
                 },
-            ).graphicsLayer {
-                if (drag.id == item.id) {
-                    translationX = drag.offset.x
-                    translationY = drag.offset.y
-                    alpha = 0.85f
-                }
+            ).drawWithContent {
+                // While it is dragged, DraggedItem draws it, over all the pages.
+                if (dragged) drag.picture.record { this@drawWithContent.drawContent() } else drawContent()
             },
         contentAlignment = Alignment.Center,
     ) {
@@ -146,7 +128,16 @@ fun EditableCell(
             content = content,
         )
         if (!editing) return@Box
-        val actions = editActions(item, resizable, rtl, onRemove, onNudge, onResize)
+        val actions =
+            editActions(
+                item,
+                resizable,
+                rtl,
+                onRemove,
+                onNudge,
+                onPreviousPage,
+                onNextPage,
+            ) { spanX, spanY -> onResize(spanX, spanY, null) }
         Box(
             Modifier
                 .matchParentSize()
@@ -170,18 +161,24 @@ fun EditableCell(
                     }
                 },
         )
-        val remove = stringResource(R.string.action_remove)
+        val remove = if (label.isEmpty()) stringResource(R.string.action_remove) else stringResource(R.string.action_remove_item, label)
+        // v20: the circle is small so the item stays in view, with room around it to hit it. That room
+        // ends before the middle of the item, which is where people touch it to drag it.
         Box(
             Modifier
                 .align(Alignment.TopStart)
-                .size(26.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.errorContainer)
+                .sizeIn(REMOVE_CIRCLE, REMOVE_CIRCLE, REMOVE_MAX / REMOVE_SHARE, REMOVE_MAX / REMOVE_SHARE)
+                .fillMaxSize(REMOVE_SHARE)
+                .clip(RoundedCornerShape(13.dp))
                 .clickable(onClick = onRemove)
                 .semantics { contentDescription = remove },
-            contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.Close, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onErrorContainer)
+            Box(
+                Modifier.size(REMOVE_CIRCLE).clip(CircleShape).background(MaterialTheme.colorScheme.errorContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.Close, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onErrorContainer)
+            }
         }
         if (resizable) {
             val resize = stringResource(R.string.action_resize)
@@ -200,6 +197,7 @@ fun EditableCell(
                         var cellWidth = 1f
                         var cellHeight = 1f
                         var asked = 1 to 1
+                        var gesture = Any()
                         detectDragGestures(
                             onDragStart = {
                                 total = Offset.Zero
@@ -208,6 +206,7 @@ fun EditableCell(
                                 cellWidth = size.width / startX.toFloat()
                                 cellHeight = size.height / startY.toFloat()
                                 asked = startX to startY
+                                gesture = Any()
                             },
                             onDrag = { change, amount ->
                                 change.consume()
@@ -218,7 +217,7 @@ fun EditableCell(
                                         spanAfterDrag(startY, total.y, cellHeight, rows)
                                 if (next != asked) {
                                     asked = next
-                                    latestResize(next.first, next.second)
+                                    latestResize(next.first, next.second, gesture)
                                 }
                             },
                         )
@@ -231,6 +230,16 @@ fun EditableCell(
     }
 }
 
+/** Keeps the pager's page this is on while its item is dragged to another one: the cell has the gesture. */
+@Composable
+private fun KeepPage() {
+    val page = LocalPinnableContainer.current
+    DisposableEffect(page) {
+        val pin = page?.pin()
+        onDispose { pin?.release() }
+    }
+}
+
 /** What a screen reader offers instead of dragging. Left and right are the screen's. */
 @Composable
 private fun editActions(
@@ -239,6 +248,8 @@ private fun editActions(
     rtl: Boolean,
     onRemove: () -> Unit,
     onNudge: (dx: Int, dy: Int) -> Unit,
+    onPreviousPage: (() -> Unit)?,
+    onNextPage: (() -> Unit)?,
     onResize: (spanX: Int, spanY: Int) -> Unit,
 ): List<CustomAccessibilityAction> {
     fun action(
@@ -250,11 +261,13 @@ private fun editActions(
     }
     val toStart = if (rtl) 1 else -1
     val moves =
-        listOf(
+        listOfNotNull(
             action(stringResource(R.string.action_nudge_up)) { onNudge(0, -1) },
             action(stringResource(R.string.action_nudge_down)) { onNudge(0, 1) },
             action(stringResource(R.string.action_nudge_left)) { onNudge(toStart, 0) },
             action(stringResource(R.string.action_nudge_right)) { onNudge(-toStart, 0) },
+            onPreviousPage?.let { action(stringResource(R.string.action_previous_page), it) },
+            onNextPage?.let { action(stringResource(R.string.action_next_page), it) },
             action(stringResource(R.string.action_remove), onRemove),
         )
     if (!resizable) return moves

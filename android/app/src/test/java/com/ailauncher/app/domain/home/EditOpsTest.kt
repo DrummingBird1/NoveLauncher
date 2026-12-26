@@ -1,6 +1,8 @@
 package com.ailauncher.app.domain.home
 
 import com.ailauncher.app.domain.models.AppCategory
+import com.ailauncher.app.domain.models.LauncherPage
+import com.ailauncher.app.domain.models.PagesSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -65,11 +67,9 @@ class EditOpsTest {
         assertEquals(2, layout.withoutApp("a", 0).items(page).size)
     }
 
-    @Test fun `deleted pages report their widgets`() {
+    @Test fun `deleted pages go with what was on them`() {
         val layout = two.add("custom_1", HomeContent.Widget(5), 2, 2)!!
-        val (kept, widgets) = layout.withoutPagesExcept(setOf(page))
-        assertEquals(setOf(page), kept.pages.keys)
-        assertEquals(listOf(5), widgets)
+        assertEquals(setOf(page), layout.withoutPagesExcept(setOf(page)).pages.keys)
     }
 
     @Test fun `adding apps skips the ones already there and stops when full`() {
@@ -154,8 +154,43 @@ class EditOpsTest {
         assertEquals(true, sizes.indexOf(4 to 1) < sizes.indexOf(1 to 2))
     }
 
+    @Test fun `a search block on another page is no way to this page's menu`() {
+        val layout = two.add("custom_1", HomeContent.Block(HomeBlock.SEARCH), 5, 1)!!
+        assertEquals(true, layout.hasSearchBlock("custom_1"))
+        assertEquals(false, layout.hasSearchBlock("home"))
+    }
+
     @Test fun `missing blocks are the ones on no page`() {
         val layout = two.add("custom_1", HomeContent.Block(HomeBlock.SEARCH), 5, 1)!!
         assertEquals(listOf(HomeBlock.CLOCK, HomeBlock.SUGGESTIONS), layout.missingBlocks())
+    }
+
+    @Test fun `an item moves to the first free spot of another page, or stays`() {
+        val layout =
+            two
+                .add("second", app("c"))!!
+                .add(page, HomeContent.Widget(7), 2, 2)!!
+        assertEquals(Triple("second", 1, 0), layout.moveToPage(1, "second")!!.at(1))
+        assertEquals(Triple("second", 1, 0), layout.moveToPage(4, "second")!!.at(4))
+        val full = layout.add("second", HomeContent.Widget(8), layout.columns, layout.rows - 1, at = 0 to 1)!!
+        assertNull("too big for what is left", full.moveToPage(4, "second"))
+        assertNull(layout.moveToPage(99, "second"))
+    }
+
+    @Test fun `out of a folder an app goes only to a page that is there`() {
+        val folder = HomeContent.Folder("f", listOf(AppRef("a"), AppRef("b"), AppRef("c")))
+        val layout =
+            HomeLayout(columns = 3, rows = 4)
+                .add(page, folder)!!
+                .add(page, HomeContent.Widget(5), 3, 3, at = 0 to 1)!!
+                .add(page, HomeContent.Widget(6), 2, 1)!!
+                // A page that was deleted while another layout was open.
+                .withItems("gone", emptyList())
+        val pages = PagesSettings(enabledPages = listOf(LauncherPage.HOME, LauncherPage("there", "2", "tab", isBuiltIn = false)))
+        val out = layout.takeOutOfFolder(1, AppRef("a"), pages.gridPages)!!
+        assertEquals(listOf(app("a")), out.items("there").map { it.content })
+        val nowhere = layout.takeOutOfFolder(1, AppRef("a"), listOf(page))!!
+        assertEquals(emptyList<HomeItem>(), nowhere.items("gone"))
+        assertEquals(folder.copy(apps = folder.apps.drop(1)), nowhere.find(1)!!.second.content)
     }
 }
