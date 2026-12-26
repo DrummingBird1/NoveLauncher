@@ -14,12 +14,19 @@ import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
+import com.ailauncher.app.domain.home.HomeTemplate
+import com.ailauncher.app.domain.home.TemplateApps
 import com.ailauncher.app.domain.home.add
+import com.ailauncher.app.domain.home.delete
+import com.ailauncher.app.domain.home.editActive
+import com.ailauncher.app.domain.home.editActiveKeepingCopy
 import com.ailauncher.app.domain.home.nova.NovaPlan
 import com.ailauncher.app.domain.home.nova.NovaReport
+import com.ailauncher.app.domain.home.rename
 import com.ailauncher.app.domain.home.saveCopy
 import com.ailauncher.app.domain.home.shortcuts
 import com.ailauncher.app.domain.home.switchTo
+import com.ailauncher.app.domain.home.withTemplate
 import com.ailauncher.app.domain.models.AppCategory
 import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.domain.models.AppLook
@@ -162,6 +169,43 @@ class NovaImporterTest {
             assertEquals(mine, repo.drawerFlow.first())
             importer.undo(added)
             assertEquals(mine, repo.drawerFlow.first())
+        }
+
+    /** Undo has to refuse and leave everything, also the pages and the names. */
+    private fun undoAfter(work: (HomeLayouts) -> HomeLayouts?) =
+        runBlocking {
+            repo.saveHomeLayout(present)
+            val added = importer.add(plan)!!
+            assertEquals(false, importer.isChanged(added))
+            repo.editHomeLayouts(work)
+            val before = layouts()
+            assertEquals(true, importer.isChanged(added))
+            assertEquals(false, importer.undo(added))
+            assertEquals(before, layouts())
+            assertEquals(listOf("home", "home-2", "apps", "news"), pageIds())
+        }
+
+    @Test fun `undo leaves an imported layout that was edited since`() =
+        undoAfter { all -> all.editActive { it.add("home", HomeContent.App(AppRef("mine"))) } }
+
+    @Test fun `undo leaves a ready-made home that was put on the imported layout`() =
+        undoAfter { all ->
+            all.editActiveKeepingCopy("before", "Before Calm") {
+                it.withTemplate(HomeTemplate.CALM, TemplateApps(emptyList(), emptyMap())) { "" }
+            }
+        }
+
+    @Test fun `undo leaves an imported layout that has another name now, also when it isn't open`() =
+        undoAfter { all -> all.rename(all.activeId, "Mine")!!.switchTo(HomeLayouts.MAIN) }
+
+    @Test fun `undo still takes the pages away when the layout was deleted by hand`() =
+        runBlocking {
+            repo.saveHomeLayout(present)
+            val added = importer.add(plan)!!
+            repo.editHomeLayouts { it.delete(added.id) }
+            assertEquals(true, importer.undo(added))
+            assertEquals(HomeLayouts(present), layouts())
+            assertEquals(listOf("home", "apps", "news"), pageIds())
         }
 
     @Test fun `undo keeps a new page that is in use by now`() =

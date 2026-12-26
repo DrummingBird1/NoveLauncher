@@ -50,5 +50,6 @@
     <string name="nova_done_shortcuts">Raccourcis que leurs applis ne proposent plus, donc non ajoutés : %1$d</string>
     <string name="nova_finish">Terminé</string>
     <string name="nova_undo">Annuler l\'importation</string>
+    <string name="nova_undo_over">La disposition a changé depuis l\'importation, qui ne peut donc plus être annulée. Vous pouvez toujours supprimer la disposition dans « %1$s ».</string>
     <string name="nova_widget_waiting">%1$s : touchez pour ajouter</string>
 </resources>

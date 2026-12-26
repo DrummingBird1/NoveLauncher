@@ -123,7 +123,11 @@ fun NovaImportPage(
                 if (shown.added.lostShortcuts > 0) {
                     item { Text(stringResource(R.string.nova_done_shortcuts, shown.added.lostShortcuts)) }
                 }
-                if (shown.isLocked) item { Locked() }
+                if (shown.isChanged) {
+                    item { Text(stringResource(R.string.nova_undo_over, stringResource(R.string.layouts_title)), Spoken) }
+                } else if (shown.isLocked) {
+                    item { Locked() }
+                }
                 item {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
@@ -132,7 +136,9 @@ fun NovaImportPage(
                                 onDone()
                             },
                         ) { Text(stringResource(R.string.nova_finish)) }
-                        TextButton(viewModel::undo, enabled = !shown.isLocked) { Text(stringResource(R.string.nova_undo)) }
+                        if (!shown.isChanged) {
+                            TextButton(viewModel::undo, enabled = !shown.isLocked) { Text(stringResource(R.string.nova_undo)) }
+                        }
                     }
                 }
             }

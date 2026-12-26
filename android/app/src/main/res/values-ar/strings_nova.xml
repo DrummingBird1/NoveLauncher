@@ -50,5 +50,6 @@
     <string name="nova_done_shortcuts">اختصارات لم تعد تطبيقاتها توفرها، لذلك لم تُضف: %1$d</string>
     <string name="nova_finish">تم</string>
     <string name="nova_undo">التراجع عن الاستيراد</string>
+    <string name="nova_undo_over">تغيّر التخطيط منذ الاستيراد، لذلك لم يعد التراجع عنه ممكنًا. ما زال حذف التخطيط ممكنًا من \"%1$s\".</string>
     <string name="nova_widget_waiting">%1$s: اضغط للإضافة</string>
 </resources>

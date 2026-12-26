@@ -50,5 +50,6 @@
     <string name="nova_done_shortcuts">Shortcuts their apps no longer offer, so they weren\'t added: %1$d</string>
     <string name="nova_finish">Done</string>
     <string name="nova_undo">Undo the import</string>
+    <string name="nova_undo_over">The layout has changed since the import, so it can\'t be undone any more. You can still delete the layout under \"%1$s\".</string>
     <string name="nova_widget_waiting">%1$s: tap to add</string>
 </resources>

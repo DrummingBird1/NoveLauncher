@@ -50,5 +50,6 @@
     <string name="nova_done_shortcuts">קיצורי דרך שהאפליקציות שלהם כבר לא מציעות, ולכן לא נוספו: %1$d</string>
     <string name="nova_finish">סיום</string>
     <string name="nova_undo">ביטול הייבוא</string>
+    <string name="nova_undo_over">הפריסה השתנתה מאז הייבוא, ולכן כבר אי אפשר לבטל אותו. אפשר למחוק אותה דרך \"%1$s\".</string>
     <string name="nova_widget_waiting">%1$s: הקשה להוספה</string>
 </resources>

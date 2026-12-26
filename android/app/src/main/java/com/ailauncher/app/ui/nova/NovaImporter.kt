@@ -10,7 +10,9 @@ import com.ailauncher.app.data.SettingsRepository
 import com.ailauncher.app.data.launcher.AppLauncher
 import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeItem
+import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
+import com.ailauncher.app.domain.home.NamedLayout
 import com.ailauncher.app.domain.home.addAndOpen
 import com.ailauncher.app.domain.home.delete
 import com.ailauncher.app.domain.home.freeName
@@ -38,13 +40,17 @@ import javax.inject.Inject
 data class AddedLayout(
     val id: String,
     val name: String,
+    val layout: HomeLayout,
     val previousId: String,
     val newPages: List<String>,
     /** Shortcuts their apps no longer offer, so they aren't in the layout after all. */
     val lostShortcuts: Int,
     /** The names from Nova that apps have now and didn't before. */
     val names: Map<AppRef, String> = emptyMap(),
-)
+) {
+    /** Whether the user renamed or changed the layout since. Not so when they deleted it: then nothing of it can be lost. */
+    fun isChangedIn(all: HomeLayouts): Boolean = all.saved.any { it.id == id && it != NamedLayout(id, name, layout) }
+}
 
 /** v20: what the Nova import needs from the phone, and how its layout gets onto the home screen. */
 class NovaImporter
@@ -59,6 +65,8 @@ class NovaImporter
         fun canPin(): Boolean = appLauncher.hasShortcutAccess()
 
         suspend fun isLocked(): Boolean = settings.securityFlow.first().isLayoutLocked
+
+        suspend fun isChanged(added: AddedLayout): Boolean = settings.homeLayoutsFlow.first()?.let(added::isChangedIn) == true
 
         private suspend fun style() = settings.appearanceFlow.first().appStyle(settings.appLooksFlow.first())
 
@@ -106,6 +114,7 @@ class NovaImporter
                 val baseName = AppLocales.wrap(context).getString(R.string.nova_layout_name)
                 var name = baseName
                 var previousId = HomeLayouts.MAIN
+                var layout = plan.layout
                 var lost = emptyList<HomeItem>()
                 val added =
                     try {
@@ -116,27 +125,33 @@ class NovaImporter
                                 plan.layout.zones
                                     .flatMap { plan.layout.items(it) }
                                     .filter { it.content in missing }
-                            all.addAndOpen(id, name, lost.fold(plan.layout) { layout, item -> layout.remove(item.id) ?: layout })
+                            layout = lost.fold(plan.layout) { left, item -> left.remove(item.id) ?: left }
+                            all.addAndOpen(id, name, layout)
                         }
                     } catch (e: IOException) {
                         Timber.w(e, "The imported layout could not be saved")
                         false
                     }
-                if (added) AddedLayout(id, name, previousId, plan.newPages, lost.size, addNames(plan.names)) else null
+                if (added) AddedLayout(id, name, layout, previousId, plan.newPages, lost.size, addNames(plan.names)) else null
             }
 
         /**
          * Back to how it was before [add]: the layout goes, and so do the pages that were made for
-         * it and the names that came with it. False if the home layout is locked or that couldn't be saved.
+         * it and the names that came with it. False if the home layout is locked, if the layout was changed
+         * since, as that work would go with it, or if this couldn't be saved.
          */
         suspend fun undo(added: AddedLayout): Boolean =
             withContext(NonCancellable + Dispatchers.Default) {
                 if (isLocked()) return@withContext false
                 try {
+                    var isChanged = false
                     editor.editAll { all ->
+                        isChanged = added.isChangedIn(all)
+                        if (isChanged) return@editAll null
                         val without = all.delete(added.id)
                         if (all.activeId == added.id) without?.switchTo(added.previousId) ?: without else without
                     }
+                    if (isChanged) return@withContext false
                     removeUnused(added.newPages)
                     if (added.names.isNotEmpty()) settings.editAppLooks { it.withoutNames(added.names) }
                     true

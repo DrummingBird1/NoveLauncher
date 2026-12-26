@@ -50,5 +50,6 @@
     <string name="nova_done_shortcuts">Verknüpfungen, die ihre Apps nicht mehr anbieten und die deshalb fehlen: %1$d</string>
     <string name="nova_finish">Fertig</string>
     <string name="nova_undo">Import rückgängig machen</string>
+    <string name="nova_undo_over">Das Layout wurde seit dem Import geändert, deshalb lässt er sich nicht mehr rückgängig machen. Unter „%1$s“ kannst du das Layout weiterhin löschen.</string>
     <string name="nova_widget_waiting">%1$s: zum Hinzufügen tippen</string>
 </resources>

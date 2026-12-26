@@ -50,5 +50,6 @@
     <string name="nova_done_shortcuts">Ярлыки, которых больше нет в их приложениях, поэтому они не добавлены: %1$d</string>
     <string name="nova_finish">Готово</string>
     <string name="nova_undo">Отменить импорт</string>
+    <string name="nova_undo_over">Раскладка изменилась после импорта, поэтому отменить его уже нельзя. Удалить раскладку можно в разделе «%1$s».</string>
     <string name="nova_widget_waiting">%1$s: нажмите, чтобы добавить</string>
 </resources>

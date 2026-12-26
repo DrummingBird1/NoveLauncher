@@ -50,5 +50,6 @@
     <string name="nova_done_shortcuts">Accesos directos que sus apps ya no ofrecen y no se han añadido: %1$d</string>
     <string name="nova_finish">Listo</string>
     <string name="nova_undo">Deshacer la importación</string>
+    <string name="nova_undo_over">El diseño ha cambiado desde la importación, así que ya no se puede deshacer. Todavía puedes eliminar el diseño en «%1$s».</string>
     <string name="nova_widget_waiting">%1$s: toca para añadir</string>
 </resources>

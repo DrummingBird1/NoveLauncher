@@ -134,7 +134,7 @@ enum class ResultType(
     WEB(R.string.search_type_web),
 }
 
-private val SEARCHABLE_SETTINGS_PAGES =
+internal val SEARCHABLE_SETTINGS_PAGES =
     listOf(
         SettingsPage.APPEARANCE to R.string.settings_appearance,
         SettingsPage.THEMES to R.string.settings_themes,
@@ -142,6 +142,7 @@ private val SEARCHABLE_SETTINGS_PAGES =
         SettingsPage.ICON_SHAPES to R.string.settings_icon_shapes,
         SettingsPage.CLOCK to R.string.settings_clock,
         SettingsPage.PAGES to R.string.settings_pages,
+        SettingsPage.HOME_TEMPLATES to R.string.settings_home_templates,
         SettingsPage.BACKUP to R.string.settings_backup,
         SettingsPage.SECURITY to R.string.settings_security,
         SettingsPage.NEWS_SOURCES to R.string.settings_news_sources,

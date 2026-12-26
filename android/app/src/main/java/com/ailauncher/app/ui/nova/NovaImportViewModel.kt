@@ -48,6 +48,8 @@ sealed interface NovaImportState {
         val added: AddedLayout,
         val hasWidgets: Boolean,
         val isLocked: Boolean = false,
+        /** The layout isn't what was imported any more, so there is no undo. */
+        val isChanged: Boolean = false,
     ) : NovaImportState
 }
 
@@ -130,7 +132,7 @@ class NovaImportViewModel
                         }
 
                         is NovaImportState.Done -> {
-                            _state.compareAndSet(shown, shown.copy(isLocked = importer.isLocked()))
+                            _state.compareAndSet(shown, refreshed(shown))
                         }
 
                         else -> {}
@@ -138,6 +140,9 @@ class NovaImportViewModel
                 }
             }
         }
+
+        private suspend fun refreshed(shown: NovaImportState.Done) =
+            shown.copy(isLocked = importer.isLocked(), isChanged = importer.isChanged(shown.added))
 
         private suspend fun refreshed(shown: NovaImportState.Preview): NovaImportState {
             val phone = importer.phone()
@@ -168,7 +173,7 @@ class NovaImportViewModel
         fun undo() {
             val done = _state.value as? NovaImportState.Done ?: return
             viewModelScope.launch {
-                val next = if (importer.undo(done.added)) NovaImportState.Start() else done.copy(isLocked = importer.isLocked())
+                val next = if (importer.undo(done.added)) NovaImportState.Start() else refreshed(done)
                 _state.compareAndSet(done, next)
             }
         }

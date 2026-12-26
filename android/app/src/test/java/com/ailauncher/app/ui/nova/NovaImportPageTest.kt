@@ -42,9 +42,11 @@ import com.ailauncher.app.data.nova.NovaBackupReader
 import com.ailauncher.app.data.nova.databaseOf
 import com.ailauncher.app.data.nova.homeRow
 import com.ailauncher.app.data.nova.zipOf
+import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
+import com.ailauncher.app.domain.home.add
 import com.ailauncher.app.domain.models.AppCategory
 import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.domain.models.HiddenAppsSettings
@@ -236,6 +238,18 @@ class NovaImportPageTest {
         waitFor(text(R.string.pin_locked))
         compose.onNodeWithText(text(R.string.nova_undo)).assertIsNotEnabled()
         assertEquals(setOf("a"), layouts().active.places().keys)
+    }
+
+    @Test fun `undo is offered until the imported layout is changed`() {
+        pick(homeRow(1, "a", 0, 0))
+        waitFor(text(R.string.nova_swap))
+        scrollTo(text(R.string.nova_add))
+        compose.onNodeWithText(text(R.string.nova_add)).performClick()
+        waitFor(text(R.string.nova_undo))
+        away { repo.editHomeLayout { it.add("home", HomeContent.App(AppRef("b"))) } }
+        waitFor(text(R.string.nova_undo_over, text(R.string.layouts_title)))
+        compose.onNodeWithText(text(R.string.nova_undo)).assertDoesNotExist()
+        assertEquals(setOf("a", "b"), layouts().active.places().keys)
     }
 
     @Test fun `the number of names is shown, and a hidden app's name is not`() {
