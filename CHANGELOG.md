@@ -39,6 +39,10 @@ All notable changes to NoveLauncher. Versions follow the app's
 - **Four ready-made home screens** (Calm, Work, Family, Everything), in the
   introduction and in the settings. In the settings, the layout you had is saved
   under a name first, and "Saved layouts" takes you back to it.
+- **Several widgets in one place.** Drop a widget on the middle of another, or
+  use "Widget stack" in edit mode: up to five widgets or built-in blocks share the
+  place, and a swipe up or down turns to the next one. It can also show the next
+  one when you come back to the home screen; that is off until you turn it on.
 - **Its own widget list** with previews and sizes; widgets resize in both
   directions.
 - **Pin requests**: other apps can add shortcuts and widgets to the home screen.
