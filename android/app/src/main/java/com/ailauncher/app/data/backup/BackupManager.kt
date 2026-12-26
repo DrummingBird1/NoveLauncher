@@ -13,8 +13,12 @@ import androidx.annotation.StringRes
 import com.ailauncher.app.AppLocales
 import com.ailauncher.app.R
 import com.ailauncher.app.data.SettingsRepository
+import com.ailauncher.app.data.db.QuickItemsDao
 import com.ailauncher.app.domain.models.BackupDestination
 import com.ailauncher.app.domain.models.BackupSettings
+import com.ailauncher.app.domain.models.LockMethod
+import com.ailauncher.app.domain.models.LockScope
+import com.ailauncher.app.domain.notes.QuickItems
 import com.ailauncher.app.domain.repository.ImportResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -34,18 +38,31 @@ import java.util.Locale
 class BackupManager(
     private val context: Context,
     private val settingsRepo: SettingsRepository,
+    private val quickItems: QuickItemsDao,
     private val drive: DriveClient = DriveClient(),
     private val connect: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection },
 ) {
     sealed class BackupResult {
+        /** [notesLeftOut]: there are notes or tasks behind the Personal Zone's PIN, and the file doesn't hold them. */
         data class Success(
             val path: String,
+            val notesLeftOut: Boolean = false,
         ) : BackupResult()
 
         data class Error(
             val message: String,
         ) : BackupResult()
     }
+
+    /**
+     * [notesLeftOut]: the backup says that it was made without the notes and tasks, see [BackupResult.Success].
+     * [autoBackupOff]: it has a schedule, but the user has to turn automatic backup on here.
+     */
+    data class RestoreResult(
+        val settings: ImportResult,
+        val notesLeftOut: Boolean = false,
+        val autoBackupOff: Boolean = false,
+    )
 
     /** One of the app's own files in Downloads. A file saved anywhere else is picked by the user. */
     data class BackupFile(
@@ -64,8 +81,9 @@ class BackupManager(
 
     fun newFileName(): String = "novelauncher_backup_${dateFormat.format(Date())}.json"
 
-    /** [password] blank = plain-JSON export (default), which leaves the lock codes out; non-blank =
-     *  AES-256-GCM envelope only that password can open (see PortableBackupCrypto). */
+    /** [password] blank = plain-JSON export (default), which leaves out the lock codes, and the notes
+     *  and tasks if they are behind a PIN; non-blank = AES-256-GCM envelope with everything, which
+     *  only that password can open (see PortableBackupCrypto). */
     suspend fun backup(
         destination: BackupDestination,
         password: String = "",
@@ -127,7 +145,15 @@ class BackupManager(
         withContext(Dispatchers.IO + NonCancellable) {
             val result =
                 try {
-                    store(if (password.isEmpty()) settingsRepo.exportAllSettings() else settingsRepo.exportAllSettingsEncrypted(password))
+                    val items = quickItemsFor(password)
+                    val data =
+                        if (password.isEmpty()) {
+                            settingsRepo.exportAllSettings(items)
+                        } else {
+                            settingsRepo.exportAllSettingsEncrypted(password, items)
+                        }
+                    val stored = store(data)
+                    if (stored is BackupResult.Success) stored.copy(notesLeftOut = items.leftOut) else stored
                 } catch (e: Exception) {
                     Timber.w(e, "Backup failed")
                     BackupResult.Error(text(R.string.backup_error_save))
@@ -141,6 +167,13 @@ class BackupManager(
             }
             result
         }
+
+    /** A file that anyone can read may not hold what the Personal Zone asks a PIN for. */
+    private suspend fun quickItemsFor(password: String): QuickItems {
+        val all = quickItems.forBackup()
+        val behindPin = settingsRepo.securityFlow.first().methodOf(LockScope.PERSONAL_ZONE) != LockMethod.NONE
+        return if (password.isEmpty() && behindPin) all.withoutContent() else all
+    }
 
     private fun nameOf(file: Uri): String =
         try {
@@ -193,7 +226,18 @@ class BackupManager(
     suspend fun restoreFromJson(
         content: String,
         password: String = "",
-    ): ImportResult = withContext(Dispatchers.IO + NonCancellable) { settingsRepo.importAllSettingsEncrypted(content, password) }
+    ): RestoreResult =
+        withContext(Dispatchers.IO + NonCancellable) {
+            var notesLeftOut = false
+            val settings =
+                settingsRepo.importAllSettingsEncrypted(content, password) { items ->
+                    quickItems.restore(items)
+                    notesLeftOut = items.leftOut
+                }
+            val restored = settings == ImportResult.OK || settings == ImportResult.OK_SET_LOCKS_AGAIN
+            val backup = settingsRepo.backupFlow.first()
+            RestoreResult(settings, notesLeftOut, autoBackupOff = restored && backup.schedule != backup.activeSchedule)
+        }
 
     private fun backupToDownloads(
         fileName: String,

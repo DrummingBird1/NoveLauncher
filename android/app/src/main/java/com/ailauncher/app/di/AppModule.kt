@@ -14,6 +14,7 @@ import com.ailauncher.app.data.db.MIGRATION_1_2
 import com.ailauncher.app.data.db.MIGRATION_2_3
 import com.ailauncher.app.data.db.MIGRATION_3_4
 import com.ailauncher.app.data.db.NotificationDao
+import com.ailauncher.app.data.db.QuickItemsDao
 import com.ailauncher.app.data.db.UsageDao
 import com.ailauncher.app.data.ml.AppPredictionEngine
 import com.ailauncher.app.domain.usecases.GetRankedAppsUseCase
@@ -44,13 +45,13 @@ object AppModule {
             .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             // Allow data loss only on downgrade; future upgrades MUST add a Migration.
             // Mostly derived caches (usage, notifications, predictions), plus the user's quick
-            // notes/tasks (v11) — those are not in any backup, so a downgrade wipes them.
-            .fallbackToDestructiveMigrationOnDowngrade()
+            // notes/tasks (v11) — a downgrade wipes those too, and only a backup brings them back.
+            .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = false)
             .build()
 
     @Provides fun provideUsageDao(db: LauncherDatabase): UsageDao = db.usageDao()
 
-    @Provides fun provideQuickItemsDao(db: LauncherDatabase): com.ailauncher.app.data.db.QuickItemsDao = db.quickItemsDao()
+    @Provides fun provideQuickItemsDao(db: LauncherDatabase): QuickItemsDao = db.quickItemsDao()
 
     @Provides fun provideNotificationDao(db: LauncherDatabase): NotificationDao = db.notificationDao()
 
@@ -96,7 +97,8 @@ object AppModule {
     fun provideBackupManager(
         @ApplicationContext context: Context,
         settingsRepo: SettingsRepository,
-    ): BackupManager = BackupManager(context, settingsRepo)
+        quickItems: QuickItemsDao,
+    ): BackupManager = BackupManager(context, settingsRepo, quickItems)
 
     // FIX v7: Use case now correctly injects new dependencies
     @Provides @Singleton

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_notes_left_out">Die Notizen und Aufgaben im persönlichen Bereich wurden ausgelassen, weil sie durch eine PIN geschützt sind. Eine Sicherung mit Passwort enthält auch sie.</string>
+    <string name="backup_auto_notes_left_out">Hat der persönliche Bereich eine PIN, fehlen auch seine Notizen und Aufgaben.</string>
+    <string name="restore_notes_left_out">Die Notizen und Aufgaben aus dem persönlichen Bereich fehlen in dieser Sicherung, weil sie bei deren Erstellung durch eine PIN geschützt waren.</string>
+    <string name="backup_confirm_apps">Die Sicherung enthält den Code der App-Sperre. Gib ihn ein, um fortzufahren.</string>
+    <string name="backup_confirm_launcher">Die Sicherung enthält den Code der Launcher-Sperre. Gib ihn ein, um fortzufahren.</string>
+    <string name="backup_confirm_zone">Die Sicherung enthält den Code des persönlichen Bereichs mit seinen Notizen und Aufgaben. Gib ihn ein, um fortzufahren.</string>
+    <string name="backup_error_password_again">Gib das Passwort der Sicherung erneut ein und speichere noch einmal. Die gerade erstellte Datei ist leer.</string>
+    <string name="restore_auto_backup_off">Die automatische Sicherung ist aus. Du kannst sie auf dieser Seite einschalten, nachdem du das Ziel geprüft hast.</string>
+</resources>

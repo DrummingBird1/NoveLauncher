@@ -153,4 +153,6 @@ private val NO_LOCKS = SecuritySettings()
     // v10: opt-in. Asks GitHub's public API for the latest release at most once a
     // day; the only data sent is the request itself (IP + User-Agent).
     val checkForUpdates: Boolean = false,
+    // v20: which days the suggestions treat as the weekend. Settings → Appearance.
+    val weekend: WeekendDays = WeekendDays.AUTOMATIC,
 )

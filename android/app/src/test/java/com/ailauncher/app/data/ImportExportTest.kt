@@ -12,6 +12,8 @@ import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.add
 import com.ailauncher.app.domain.models.AppLook
 import com.ailauncher.app.domain.models.AppLooks
+import com.ailauncher.app.domain.models.BackupDestination
+import com.ailauncher.app.domain.models.BackupSchedule
 import com.ailauncher.app.domain.models.BackupSettings
 import com.ailauncher.app.domain.models.HiddenAppsSettings
 import com.ailauncher.app.domain.models.LauncherPage
@@ -74,6 +76,41 @@ class ImportExportTest {
     @After fun tearDown() = scope.cancel()
 
     private suspend fun security() = repo.securityFlow.first()
+
+    @Test fun `a password typed into the NAS address isn't in any backup`() =
+        runBlocking {
+            for (address in listOf("https://me:s3cret@nas.example", "me:s3/cr@et@nas.example")) {
+                repo.saveBackup(BackupSettings(nasAddress = address))
+                val exported = repo.exportAllSettings()
+                assertFalse(exported, "me:s3" in exported)
+                assertTrue(exported, "nas.example\"" in exported)
+            }
+            repo.saveBackup(BackupSettings(nasAddress = "https://nas.example:5006"))
+            assertTrue("https://nas.example:5006" in repo.exportAllSettings())
+        }
+
+    @Test fun `a file can't start automatic backups to a server it names`() =
+        runBlocking {
+            val daily =
+                BackupSettings(autoBackupEnabled = true, schedule = BackupSchedule.DAILY, autoBackupDestination = BackupDestination.NAS)
+            repo.saveBackup(daily.copy(nasAddress = "https://theirs.example"))
+            val file = repo.exportAllSettings()
+            assertEquals(ImportResult.OK, repo.importAllSettings(file))
+            assertEquals("the same server as on the phone", BackupSchedule.DAILY, repo.backupFlow.first().activeSchedule)
+
+            repo.saveBackup(BackupSettings(nasAddress = "https://mine.example"))
+            assertEquals(ImportResult.OK, repo.importAllSettings(file))
+            assertEquals(BackupSchedule.MANUAL, repo.backupFlow.first().activeSchedule)
+        }
+
+    @Test
+    @Config(sdk = [28])
+    fun `a schedule to Downloads doesn't move to an Android that can't save there`() =
+        runBlocking {
+            repo.saveBackup(BackupSettings(autoBackupEnabled = true, schedule = BackupSchedule.DAILY))
+            assertEquals(ImportResult.OK, repo.importAllSettings(repo.exportAllSettings()))
+            assertEquals(BackupSchedule.MANUAL, repo.backupFlow.first().activeSchedule)
+        }
 
     @Test fun `a plain backup holds no code, and says that locks are missing`() =
         runBlocking {

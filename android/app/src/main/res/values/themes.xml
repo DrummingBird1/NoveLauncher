@@ -15,6 +15,9 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">#0A0A0F</item>
         <item name="android:supportsRtl">true</item>
+        <!-- v20: Android 8 has no system prompt for biometrics. The library draws its own with
+             an AppCompat dialog, which crashes under a theme that isn't AppCompat. -->
+        <item name="alertDialogTheme">@style/Theme.AppCompat.Dialog.Alert</item>
     </style>
 
     <!-- v10: LauncherActivity only. Its window has to be translucent from the

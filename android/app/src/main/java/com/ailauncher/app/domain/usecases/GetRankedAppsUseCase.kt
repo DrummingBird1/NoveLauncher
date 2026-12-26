@@ -79,9 +79,10 @@ class GetRankedAppsUseCase
                     }
                 }
 
+            val signals = contextSignals.current(settingsRepo.smartControlFlow.first().weekend)
             val ranked =
                 categoryProvider
-                    .rankApps(apps, snapshots, contextSignals.current(), feedbackRepo.counts())
+                    .rankApps(apps, snapshots, signals, feedbackRepo.counts())
                     .map { it.copy(notificationCount = notificationCounts[it.app.packageName] ?: 0) }
             val (privateApps, shared) = ranked.partition { it.app.profile == AppProfile.PRIVATE }
 

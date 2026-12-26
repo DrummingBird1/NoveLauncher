@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -56,6 +57,7 @@ import com.ailauncher.app.domain.models.PagesSettings
 import com.ailauncher.app.domain.models.WallpaperEntry
 import com.ailauncher.app.domain.models.WallpaperMode
 import com.ailauncher.app.domain.models.WallpaperSettings
+import com.ailauncher.app.ui.openOutside
 import kotlinx.coroutines.launch
 
 // v10: split out of MiscSettings.kt.
@@ -151,16 +153,10 @@ fun WallpaperSection(
             }
             item {
                 Button(onClick = {
-                    try {
-                        context.startActivity(Intent(android.app.WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER))
-                    } catch (_: Exception) {
-                        try {
-                            context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), null))
-                        } catch (
-                            _: Exception,
-                        ) {
-                        }
-                    }
+                    context.openOutside(
+                        Intent(android.app.WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER),
+                        Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), null),
+                    )
                 }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.wallpaper_live_choose)) }
             }
         } else {
@@ -185,7 +181,12 @@ fun WallpaperSection(
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
-                        onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                        onClick = {
+                            context.openOutside(
+                                picker,
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                            )
+                        },
                         enabled = !importing,
                         modifier = Modifier.weight(1f),
                     ) {
@@ -307,7 +308,7 @@ private fun WallpaperEntryCard(
 
                 WallpaperMode.DAILY -> {
                     Text(stringResource(R.string.wallpaper_on_day), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    val locale = LocalContext.current.resources.configuration.locales[0]
+                    val locale = LocalConfiguration.current.locales[0]
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         // java.util.Calendar numbering: SUNDAY = 1 … SATURDAY = 7.
                         (1..7).forEach { calDay ->

@@ -1,0 +1,93 @@
+package com.ailauncher.app.data
+
+import android.app.Application
+import android.app.Notification
+import android.os.Process
+import android.service.notification.StatusBarNotification
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.ailauncher.app.data.db.LauncherDatabase
+import com.ailauncher.app.data.db.NotificationEntity
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33], application = Application::class)
+class LauncherNotificationListenerTest {
+    private val app = ApplicationProvider.getApplicationContext<Application>()
+    private val db = Room.inMemoryDatabaseBuilder(app, LauncherDatabase::class.java).build()
+    private val dao = db.notificationDao()
+    private val listener = LauncherNotificationListener().apply { notificationDao = dao }
+
+    @After fun close() = db.close()
+
+    @Suppress("DEPRECATION")
+    private fun notification(
+        id: Int,
+        pkg: String = "com.chat",
+        ongoing: Boolean = false,
+    ): StatusBarNotification {
+        val n = Notification().apply { if (ongoing) flags = Notification.FLAG_ONGOING_EVENT }
+        return StatusBarNotification(pkg, pkg, id, null, 10_001, 0, 0, n, Process.myUserHandle(), 0L)
+    }
+
+    /** What the system does: the notification is in the shade (once, however often it is posted), then the listener hears of it. */
+    private fun post(sbn: StatusBarNotification): Unit =
+        runBlocking {
+            val shade = listener.activeNotifications.orEmpty().map { it.key }
+            if (sbn.key !in shade) shadowOf(listener).addActiveNotification(sbn)
+            delay(2) // so that this write can be told from the one before it
+            val before = System.currentTimeMillis()
+            listener.onNotificationPosted(sbn)
+            withTimeout(10_000) { while ((dao.get(sbn.packageName)?.lastNotificationTime ?: 0L) < before) delay(5) }
+        }
+
+    private fun unread(pkg: String = "com.chat") = runBlocking { dao.get(pkg)?.unreadCount }
+
+    @Test fun `an updated notification counts once`() {
+        repeat(3) { post(notification(id = 1)) }
+
+        assertEquals(1, unread())
+    }
+
+    @Test fun `each notification of an app counts`() {
+        post(notification(id = 1))
+        post(notification(id = 2))
+        post(notification(id = 2))
+
+        assertEquals(2, unread())
+    }
+
+    @Test fun `ongoing notifications don't count`() {
+        shadowOf(listener).addActiveNotification(notification(id = 7, ongoing = true))
+        post(notification(id = 1))
+
+        assertEquals(1, unread())
+    }
+
+    @Test fun `a badge cleared by opening its app stays away when another app notifies`() {
+        post(notification(id = 1))
+        runBlocking { LauncherNotificationListener.markAppOpened(dao, "com.chat") }
+
+        post(notification(id = 1, pkg = "com.mail"))
+
+        assertEquals(0, unread("com.chat"))
+        assertEquals(1, unread("com.mail"))
+    }
+
+    @Test fun `when the app was opened is kept`() {
+        runBlocking { dao.upsert(NotificationEntity("com.chat", unreadCount = 0, lastOpenedTime = 1234L)) }
+
+        post(notification(id = 1))
+
+        assertEquals(1234L, runBlocking { dao.get("com.chat")?.lastOpenedTime })
+    }
+}

@@ -15,7 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AddToHomeScreen
+import androidx.compose.material.icons.automirrored.rounded.AddToHomeScreen
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Info
@@ -53,10 +53,12 @@ import com.ailauncher.app.domain.home.ref
 import com.ailauncher.app.domain.models.AppProfile
 import com.ailauncher.app.domain.models.LockScope
 import com.ailauncher.app.domain.models.RankedApp
+import com.ailauncher.app.domain.models.canBeHidden
 import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.LocalAppLauncher
 import com.ailauncher.app.ui.apps.EditAppDialog
 import com.ailauncher.app.ui.findLauncherActivity
+import com.ailauncher.app.ui.sayNothingOpens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -79,6 +81,8 @@ fun AppActionsSheet(
     val appLauncher = LocalAppLauncher.current
     val app = target.app
     val security by viewModel.security.collectAsState()
+    val appState by viewModel.appState.collectAsState()
+    val canBeHidden = remember(app, appState.rankedApps) { app.canBeHidden(appState.rankedApps.map { it.app }) }
     val homeLayout by viewModel.homeLayout.collectAsState()
     val pinned = viewModel.dockItemFor(homeLayout, app) != null
     val dockFull = homeLayout?.freeSpot(HomeLayout.DOCK) == null
@@ -144,7 +148,7 @@ fun AppActionsSheet(
             // or icon: it would stay in the settings, and in backups, while the space is locked.
             if (app.profile != AppProfile.PRIVATE && !security.isLayoutLocked) {
                 ActionRow(Icons.Rounded.Edit, stringResource(R.string.app_look_title)) { editing = true }
-                ActionRow(Icons.Rounded.AddToHomeScreen, stringResource(R.string.add_to_home)) {
+                ActionRow(Icons.AutoMirrored.Rounded.AddToHomeScreen, stringResource(R.string.add_to_home)) {
                     viewModel.addAppsToHome(listOf(app.ref))
                     onDismiss()
                 }
@@ -172,11 +176,14 @@ fun AppActionsSheet(
                     }
                 }
             }
-            ActionRow(Icons.Rounded.VisibilityOff, stringResource(R.string.action_hide_app)) {
-                viewModel.hideApp(app.packageName)
-                onDismiss()
+            if (canBeHidden) {
+                ActionRow(Icons.Rounded.VisibilityOff, stringResource(R.string.action_hide_app)) {
+                    viewModel.hideApp(app.packageName)
+                    onDismiss()
+                }
             }
-            if (app.profile != AppProfile.PRIVATE) {
+            // v20: the Personal Zone shows and opens personal copies only.
+            if (app.profile == AppProfile.PERSONAL) {
                 ActionRow(Icons.Rounded.Shield, stringResource(R.string.action_move_private)) {
                     viewModel.moveToPrivateFolder(app.packageName)
                     onDismiss()
@@ -194,12 +201,12 @@ fun AppActionsSheet(
                 onDismiss()
             }
             ActionRow(Icons.Rounded.Info, stringResource(R.string.action_app_info)) {
-                appLauncher.openAppInfo(app)
+                if (!appLauncher.openAppInfo(app)) context.sayNothingOpens()
                 onDismiss()
             }
             if (!app.isSystemApp && app.profile == AppProfile.PERSONAL) {
                 ActionRow(Icons.Rounded.Delete, stringResource(R.string.action_uninstall)) {
-                    appLauncher.requestUninstall(app)
+                    if (!appLauncher.requestUninstall(app)) context.sayNothingOpens()
                     onDismiss()
                 }
             }

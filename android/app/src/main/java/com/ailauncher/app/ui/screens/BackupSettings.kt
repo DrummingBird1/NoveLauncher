@@ -77,6 +77,9 @@ import kotlinx.coroutines.launch
 fun BackupSection(
     backup: BackupSettings,
     backupManager: BackupManager,
+    // A backup with a password holds every lock code and the notes behind the Personal Zone's PIN, so
+    // whoever makes one has to know them.
+    beforeFullBackup: (action: () -> Unit) -> Unit = { it() },
     onUpdate: ((BackupSettings) -> BackupSettings) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -87,6 +90,9 @@ fun BackupSection(
     val restoredText = stringResource(R.string.restore_success)
     val setLocksAgainText = stringResource(R.string.restore_set_locks_again)
     val badFileText = stringResource(R.string.restore_error_file)
+    val notesLeftOutText = stringResource(R.string.backup_notes_left_out)
+    val notesNotInBackupText = stringResource(R.string.restore_notes_left_out)
+    val autoBackupOffText = stringResource(R.string.restore_auto_backup_off)
 
     // Not persisted (not part of BackupSettings) — entered fresh per action, same
     // as any password prompt. Blank = today's plain-JSON behavior, unchanged.
@@ -151,23 +157,40 @@ fun BackupSection(
         scope.launch {
             status =
                 when (val result = save()) {
-                    is BackupManager.BackupResult.Success -> resources.getString(R.string.backup_status_success, result.path)
-                    is BackupManager.BackupResult.Error -> resources.getString(R.string.backup_status_error, result.message)
+                    is BackupManager.BackupResult.Success -> {
+                        val saved = resources.getString(R.string.backup_status_success, result.path)
+                        if (result.notesLeftOut) "$saved\n$notesLeftOutText" else saved
+                    }
+
+                    is BackupManager.BackupResult.Error -> {
+                        resources.getString(R.string.backup_status_error, result.message)
+                    }
                 }
             working = false
         }
     }
 
+    fun whenAllowed(action: () -> Unit) = if (backupPassword.isEmpty()) action() else beforeFullBackup(action)
+
     // The file picker can outlive this screen (rotation, the launcher lock), and the password is
     // never written to the saved state. Then the file must not quietly come out unencrypted.
     var fileNeedsPassword by rememberSaveable { mutableStateOf(false) }
     val saveError = stringResource(R.string.backup_error_save)
+    val passwordAgainText = stringResource(R.string.backup_error_password_again)
     val saveToFile =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { file ->
             when {
-                file == null -> Unit
-                fileNeedsPassword && backupPassword.isEmpty() -> status = resources.getString(R.string.backup_status_error, saveError)
-                else -> runBackup { backupManager.backupTo(file, backupPassword) }
+                file == null -> {
+                    Unit
+                }
+
+                fileNeedsPassword && backupPassword.isEmpty() -> {
+                    status = resources.getString(R.string.backup_status_error, passwordAgainText)
+                }
+
+                else -> {
+                    runBackup { backupManager.backupTo(file, backupPassword) }
+                }
             }
         }
 
@@ -208,14 +231,22 @@ fun BackupSection(
                 return@launch
             }
             val result = backupManager.restoreFromJson(content, password)
-            encryptedWrongPassword = result == ImportResult.WRONG_PASSWORD
+            encryptedWrongPassword = result.settings == ImportResult.WRONG_PASSWORD
             encryptedPending = content.takeIf { encryptedWrongPassword }
-            restoreResult =
-                when (result) {
+            val message =
+                when (result.settings) {
                     ImportResult.OK -> restoredText
                     ImportResult.OK_SET_LOCKS_AGAIN -> setLocksAgainText
                     ImportResult.WRONG_PASSWORD -> null
                     ImportResult.INVALID -> resources.getString(R.string.backup_status_error, badFileText)
+                }
+            restoreResult =
+                message?.let {
+                    listOfNotNull(
+                        it,
+                        notesNotInBackupText.takeIf { result.notesLeftOut },
+                        autoBackupOffText.takeIf { result.autoBackupOff },
+                    ).joinToString("\n\n")
                 }
         }
     }
@@ -285,21 +316,25 @@ fun BackupSection(
                 },
                 stringResource(dest.displayNameRes),
             ) {
-                runBackup {
-                    backupManager.backup(dest, backupPassword).also {
-                        // A fetched Drive list no longer has the newest backup.
-                        if (dest == BackupDestination.GOOGLE_DRIVE) driveBackups = null
+                whenAllowed {
+                    runBackup {
+                        backupManager.backup(dest, backupPassword).also {
+                            // A fetched Drive list no longer has the newest backup.
+                            if (dest == BackupDestination.GOOGLE_DRIVE) driveBackups = null
+                        }
                     }
                 }
             }
         }
         item {
             BackupCard(Icons.Rounded.Save, stringResource(R.string.backup_to_file)) {
-                fileNeedsPassword = backupPassword.isNotEmpty()
-                try {
-                    saveToFile.launch(backupManager.newFileName())
-                } catch (_: ActivityNotFoundException) {
-                    status = resources.getString(R.string.backup_status_error, saveError)
+                whenAllowed {
+                    fileNeedsPassword = backupPassword.isNotEmpty()
+                    try {
+                        saveToFile.launch(backupManager.newFileName())
+                    } catch (_: ActivityNotFoundException) {
+                        status = resources.getString(R.string.backup_status_error, saveError)
+                    }
                 }
             }
         }
@@ -529,6 +564,11 @@ private fun AutomaticBackup(
                 }
             }
             Text(stringResource(R.string.backup_auto_note), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(R.string.backup_auto_notes_left_out),
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

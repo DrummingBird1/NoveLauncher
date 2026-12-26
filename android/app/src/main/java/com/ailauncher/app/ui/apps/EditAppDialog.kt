@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -41,6 +42,7 @@ import com.ailauncher.app.R
 import com.ailauncher.app.domain.home.ref
 import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.domain.models.AppLook
+import com.ailauncher.app.ui.openOutside
 
 /** v20: another name and icon for one app, everywhere in the launcher. The system keeps calling it by its own. */
 @Composable
@@ -57,6 +59,7 @@ fun EditAppDialog(
     var unreadable by remember { mutableStateOf(false) }
 
     val preview by produceState<ImageBitmap?>(null, look) { value = viewModel.preview(app, look) }
+    val context = LocalContext.current
     val pickPicture = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { picked = it }
     LaunchedEffect(picked) {
         val uri = picked ?: return@LaunchedEffect
@@ -97,7 +100,9 @@ fun EditAppDialog(
                 TextButton(onClick = { choosing = true }) { Text(stringResource(R.string.app_look_from_pack)) }
                 TextButton(
                     enabled = picked == null,
-                    onClick = { pickPicture.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    onClick = {
+                        context.openOutside(pickPicture, PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    },
                 ) { Text(stringResource(R.string.app_look_from_picture)) }
                 if (look.hasIcon) {
                     TextButton(onClick = { look = look.withOriginalIcon() }) { Text(stringResource(R.string.app_look_original_icon)) }

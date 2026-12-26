@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nothing_opens_this">Keine App auf diesem Telefon kann das öffnen</string>
+    <string name="news_no_sources">Es sind keine Nachrichtenquellen aktiviert. Sie lassen sich in den Einstellungen auswählen.</string>
+    <string name="section_weekend">Wochenende</string>
+    <string name="weekend_description">Legt fest, an welchen Tagen weniger Arbeits-Apps und mehr Unterhaltung und Spiele vorgeschlagen werden. Automatisch richtet sich nach der im Telefon eingestellten Region.</string>
+    <string name="weekend_automatic">Automatisch</string>
+    <string name="weekend_friday_saturday">Freitag und Samstag</string>
+    <string name="weekend_saturday_sunday">Samstag und Sonntag</string>
+    <string name="weekend_friday">Nur Freitag</string>
+    <string name="weekend_sunday">Nur Sonntag</string>
+</resources>

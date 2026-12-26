@@ -1,0 +1,127 @@
+package com.ailauncher.app.data.launcher
+
+import android.app.Application
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.content.pm.LauncherApps
+import android.os.Process
+import android.os.UserHandle
+import android.os.UserManager
+import androidx.test.core.app.ApplicationProvider
+import com.ailauncher.app.domain.models.AppCategory
+import com.ailauncher.app.domain.models.AppInfo
+import com.ailauncher.app.domain.models.AppProfile
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+/** An app in the work profile or the Private Space must never open as its personal copy. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33], application = Application::class)
+class AppLauncherTest {
+    private val launcherApps = mockk<LauncherApps>(relaxed = true)
+    private val userManager = mockk<UserManager>(relaxed = true)
+    private val workUser = UserHandle.getUserHandleForUid(1_000_000)
+
+    /** The intents that start a personal copy, by package name. */
+    private val started = mutableListOf<Intent>()
+
+    private val context =
+        object : ContextWrapper(ApplicationProvider.getApplicationContext()) {
+            override fun getSystemService(name: String): Any? =
+                when (name) {
+                    Context.LAUNCHER_APPS_SERVICE -> launcherApps
+                    Context.USER_SERVICE -> userManager
+                    else -> super.getSystemService(name)
+                }
+
+            override fun startActivity(intent: Intent) {
+                started += intent
+            }
+        }
+
+    private val launcher = AppLauncher(context)
+
+    private fun app(profile: AppProfile) =
+        AppInfo(
+            packageName = "com.example.mail",
+            label = "Mail",
+            icon = null,
+            category = AppCategory.WORK,
+            isSystemApp = false,
+            installTime = 0L,
+            lastUpdateTime = 0L,
+            activityName = "com.example.mail.Main",
+            profile = profile,
+            userSerial = if (profile == AppProfile.PERSONAL) 0L else 10L,
+        )
+
+    private fun installPersonalCopy() {
+        val main = android.content.ComponentName("com.example.mail", "com.example.mail.Main")
+        shadowOf(context.packageManager).addActivityIfNotPresent(main)
+        shadowOf(context.packageManager).addIntentFilterForActivity(
+            main,
+            android.content.IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) },
+        )
+    }
+
+    private fun launcherAppsRefuses() {
+        every { launcherApps.startMainActivity(any(), any(), any(), any()) } throws SecurityException("profile locked")
+        every { launcherApps.startAppDetailsActivity(any(), any(), any(), any()) } throws SecurityException("profile locked")
+    }
+
+    @Test fun `a work app that can't open doesn't open the personal copy`() {
+        installPersonalCopy()
+        launcherAppsRefuses()
+        every { userManager.getUserForSerialNumber(10L) } returns workUser
+
+        assertFalse(launcher.launch(app(AppProfile.WORK)))
+        assertFalse(launcher.launch(app(AppProfile.PRIVATE)))
+        assertEquals(emptyList<Intent>(), started)
+    }
+
+    @Test fun `an app whose profile is gone doesn't open in the personal one`() {
+        installPersonalCopy()
+        every { userManager.getUserForSerialNumber(10L) } returns null
+
+        assertFalse(launcher.launch(app(AppProfile.WORK)))
+        verify(exactly = 0) { launcherApps.startMainActivity(any(), any(), any(), any()) }
+        assertEquals(emptyList<Intent>(), started)
+    }
+
+    @Test fun `a work app opens in the work profile`() {
+        every { userManager.getUserForSerialNumber(10L) } returns workUser
+
+        assertTrue(launcher.launch(app(AppProfile.WORK)))
+        verify { launcherApps.startMainActivity(any(), workUser, any(), any()) }
+    }
+
+    @Test fun `a personal app is still tried by its package name`() {
+        installPersonalCopy()
+        launcherAppsRefuses()
+
+        assertTrue(launcher.launch(app(AppProfile.PERSONAL)))
+        verify { launcherApps.startMainActivity(any(), Process.myUserHandle(), any(), any()) }
+        assertEquals("com.example.mail", started.single().component?.packageName)
+    }
+
+    @Test fun `App info of a work app never shows the personal copy's page`() {
+        launcherAppsRefuses()
+        every { userManager.getUserForSerialNumber(10L) } returns workUser
+
+        assertFalse(launcher.openAppInfo(app(AppProfile.WORK)))
+        assertEquals(emptyList<Intent>(), started)
+
+        assertTrue(launcher.openAppInfo(app(AppProfile.PERSONAL)))
+        assertEquals("package:com.example.mail", started.single().dataString)
+    }
+}
