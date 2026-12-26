@@ -86,6 +86,7 @@ class PagesWithDockTest {
             every { currentPage } returns MutableStateFlow(LauncherPage.HOME)
             every { pagesSettings } returns MutableStateFlow(PagesSettings())
             every { smartControl } returns MutableStateFlow(SmartControlSettings())
+            every { moment } returns MutableStateFlow(null)
             every { stackFronts } returns StackFronts()
             every { profileSerials() } returns emptySet()
         }
