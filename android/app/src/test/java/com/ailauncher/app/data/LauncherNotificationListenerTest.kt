@@ -36,21 +36,38 @@ class LauncherNotificationListenerTest {
         ongoing: Boolean = false,
     ): StatusBarNotification {
         val n = Notification().apply { if (ongoing) flags = Notification.FLAG_ONGOING_EVENT }
-        return StatusBarNotification(pkg, pkg, id, null, 10_001, 0, 0, n, Process.myUserHandle(), 0L)
+        return StatusBarNotification(pkg, pkg, id, null, 10_001, 0, 0, n, Process.myUserHandle(), System.currentTimeMillis())
     }
 
     /** What the system does: the notification is in the shade (once, however often it is posted), then the listener hears of it. */
     private fun post(sbn: StatusBarNotification): Unit =
         runBlocking {
-            val shade = listener.activeNotifications.orEmpty().map { it.key }
-            if (sbn.key !in shade) shadowOf(listener).addActiveNotification(sbn)
+            listener.cancelNotification(sbn.key)
+            shadowOf(listener).addActiveNotification(sbn)
             delay(2) // so that this write can be told from the one before it
             val before = System.currentTimeMillis()
             listener.onNotificationPosted(sbn)
             withTimeout(10_000) { while ((dao.get(sbn.packageName)?.lastNotificationTime ?: 0L) < before) delay(5) }
         }
 
-    private fun unread(pkg: String = "com.chat") = runBlocking { dao.get(pkg)?.unreadCount }
+    /** The user swipes it away, or its app takes it back. */
+    private fun remove(sbn: StatusBarNotification): Unit =
+        runBlocking {
+            listener.cancelNotification(sbn.key)
+            listener.onNotificationRemoved(sbn)
+            withTimeout(10_000) { while (unreadOf(sbn.packageName) != 0) delay(5) }
+        }
+
+    private fun open(pkg: String = "com.chat") =
+        runBlocking {
+            delay(2)
+            LauncherNotificationListener.markAppOpened(dao, pkg)
+            delay(2)
+        }
+
+    private suspend fun unreadOf(pkg: String) = dao.get(pkg)?.unreadCount
+
+    private fun unread(pkg: String = "com.chat") = runBlocking { unreadOf(pkg) }
 
     @Test fun `an updated notification counts once`() {
         repeat(3) { post(notification(id = 1)) }
@@ -75,12 +92,43 @@ class LauncherNotificationListenerTest {
 
     @Test fun `a badge cleared by opening its app stays away when another app notifies`() {
         post(notification(id = 1))
-        runBlocking { LauncherNotificationListener.markAppOpened(dao, "com.chat") }
+        open()
 
         post(notification(id = 1, pkg = "com.mail"))
 
         assertEquals(0, unread("com.chat"))
         assertEquals(1, unread("com.mail"))
+    }
+
+    @Test fun `and it stays away when the notification of another app goes`() {
+        val mail = notification(id = 1, pkg = "com.mail")
+        post(notification(id = 1))
+        post(mail)
+        open()
+
+        remove(mail)
+
+        assertEquals(0, unread("com.chat"))
+    }
+
+    @Test fun `after opening an app only what is newer counts`() {
+        post(notification(id = 1))
+        post(notification(id = 2))
+        open()
+
+        post(notification(id = 3))
+        assertEquals(1, unread())
+
+        post(notification(id = 1)) // an old conversation with a new message
+        assertEquals(2, unread())
+    }
+
+    @Test fun `a badge that went with its notifications doesn't count as an opened app`() {
+        val only = notification(id = 1)
+        post(only)
+        remove(only)
+
+        assertEquals(0L, runBlocking { dao.get("com.chat")?.lastOpenedTime })
     }
 
     @Test fun `when the app was opened is kept`() {

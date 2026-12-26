@@ -3,7 +3,6 @@ package com.ailauncher.app.data
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import com.ailauncher.app.data.db.NotificationDao
-import com.ailauncher.app.data.db.NotificationEntity
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -31,7 +30,7 @@ class LauncherNotificationListener : NotificationListenerService() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    // One at a time, so that an older count never lands on top of a newer one.
+    // One at a time: each count reads the shade when its turn comes, so the last one is right.
     private val writes = Mutex()
 
     override fun onListenerConnected() {
@@ -51,9 +50,8 @@ class LauncherNotificationListener : NotificationListenerService() {
         if (sbn.isOngoing) return // skip persistent notifications
         val pkg = sbn.packageName ?: return
         // v20: counted, not added up: this is also called for every update of a notification
-        // that is already there. Only this app, so that a badge that went away when its app
-        // was opened doesn't come back with some other app's notification.
-        withActive { active -> store(pkg, count = (active.keysOf(pkg) + sbn.key).size, notifiedAt = System.currentTimeMillis()) }
+        // that is already there. This one is in the shade by now, unless it is gone again.
+        withActive { active -> notificationDao.recount(pkg, active.postTimesOf(pkg), notifiedAt = System.currentTimeMillis()) }
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
@@ -77,9 +75,9 @@ class LauncherNotificationListener : NotificationListenerService() {
             notificationDao
                 .getAppsWithUnread()
                 .filter { it !in packages }
-                .forEach { notificationDao.markOpened(it, System.currentTimeMillis()) }
+                .forEach { notificationDao.clearUnread(it) }
             // Update counts for currently active.
-            packages.forEach { store(it, count = active.keysOf(it).size) }
+            packages.forEach { notificationDao.recount(it, active.postTimesOf(it)) }
         }
 
     /** Runs [write] with what is in the shade now; not at all when the system isn't connected to the listener. */
@@ -97,24 +95,8 @@ class LauncherNotificationListener : NotificationListenerService() {
         }
     }
 
-    private fun List<StatusBarNotification>.keysOf(packageName: String): Set<String> =
-        filter { it.packageName == packageName && !it.isOngoing }.map { it.key }.toSet()
-
-    private suspend fun store(
-        packageName: String,
-        count: Int,
-        notifiedAt: Long? = null,
-    ) {
-        val existing = notificationDao.get(packageName)
-        notificationDao.upsert(
-            NotificationEntity(
-                packageName = packageName,
-                unreadCount = count,
-                lastNotificationTime = notifiedAt ?: existing?.lastNotificationTime ?: System.currentTimeMillis(),
-                lastOpenedTime = existing?.lastOpenedTime ?: 0L,
-            ),
-        )
-    }
+    private fun List<StatusBarNotification>.postTimesOf(packageName: String): List<Long> =
+        filter { it.packageName == packageName && !it.isOngoing }.distinctBy { it.key }.map { it.postTime }
 
     /**
      * Called by LauncherActivity when the user launches an app.

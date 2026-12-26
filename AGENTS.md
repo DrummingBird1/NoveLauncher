@@ -120,7 +120,7 @@ AILauncherApp.kt               ← @HiltAndroidApp + WorkManager Configuration.P
 
 ### Permissions (in [AndroidManifest.xml](android/app/src/main/AndroidManifest.xml))
 
-Sensitive ones: `PACKAGE_USAGE_STATS`, `QUERY_ALL_PACKAGES`, `BIND_NOTIFICATION_LISTENER_SERVICE`, `READ_CONTACTS`, `ACCESS_COARSE_LOCATION` (asked for only in context — the optional onboarding step, switching on Shabbat times/mode, or a "Use my location" button — via `ui/location/LocationPermission.kt`; see agent-notes Pitfall #45), `POST_NOTIFICATIONS` (API 33+, requested at runtime from `LauncherActivity.onCreate`). `READ_EXTERNAL_STORAGE` only up to API 32. `CALL_PHONE`, `CAMERA`, and `ACCESS_FINE_LOCATION` were all removed years ago — don't re-add a dangerous permission without a real consumer.
+Sensitive ones: `PACKAGE_USAGE_STATS`, `QUERY_ALL_PACKAGES`, `BIND_NOTIFICATION_LISTENER_SERVICE`, `READ_CONTACTS`, `ACCESS_COARSE_LOCATION` (asked for only in context — the optional onboarding step, switching on Shabbat times/mode, or a "Use my location" button — via `ui/location/LocationPermission.kt`; see agent-notes Pitfall #45), `POST_NOTIFICATIONS` (API 33+, requested at runtime from `LauncherActivity.onCreate`). `READ_EXTERNAL_STORAGE` only up to API 32. `REQUEST_DELETE_PACKAGES` (normal, no prompt) is what lets "Uninstall" in an app's menu work. `CALL_PHONE`, `CAMERA`, and `ACCESS_FINE_LOCATION` were all removed years ago — don't re-add a dangerous permission without a real consumer.
 
 ## Pitfalls / non-obvious (short list)
 

@@ -32,12 +32,18 @@ class SeenEffectTest {
         composeRule.setContent {
             CompositionLocalProvider(LocalLifecycleOwner provides owner) { SeenEffect(packages, onThisPage) { seen += it } }
         }
+        settle()
+    }
+
+    private fun settle() {
+        composeRule.waitForIdle()
+        composeRule.mainClock.advanceTimeBy(SETTLE_MS + 100)
         composeRule.waitForIdle()
     }
 
     private fun change(block: () -> Unit) {
         composeRule.runOnUiThread(block)
-        composeRule.waitForIdle()
+        settle()
     }
 
     @Test fun `what is on screen counts once per visit`() {
@@ -45,6 +51,28 @@ class SeenEffectTest {
         change { packages = listOf("a", "c") }
 
         assertEquals(listOf(listOf("a", "b")), seen)
+    }
+
+    @Test fun `the list that stays is counted, not the one that flashed by`() {
+        owner.moveTo(Lifecycle.State.STARTED)
+        show()
+
+        composeRule.runOnUiThread { owner.moveTo(Lifecycle.State.RESUMED) }
+        composeRule.waitForIdle()
+        change { packages = listOf("c", "d") }
+
+        assertEquals(listOf(listOf("c", "d")), seen)
+    }
+
+    @Test fun `a glance on the way to another app counts nothing`() {
+        owner.moveTo(Lifecycle.State.STARTED)
+        show()
+
+        composeRule.runOnUiThread { owner.moveTo(Lifecycle.State.RESUMED) }
+        composeRule.waitForIdle()
+        change { owner.moveTo(Lifecycle.State.STARTED) }
+
+        assertEquals(emptyList<List<String>>(), seen)
     }
 
     @Test fun `another page in front counts nothing until the user comes back`() {

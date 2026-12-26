@@ -85,10 +85,24 @@ class OpenOutsideTest {
         installBrowser()
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
 
-        assertTrue(activity.tryOpenOutside(viewIntent("https://example.com")))
+        fun page() = Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com"))
+
+        assertTrue(activity.tryOpenOutside(page()))
         assertEquals(0, shadowOf(app).nextStartedActivity.flags and Intent.FLAG_ACTIVITY_NEW_TASK)
 
-        assertTrue(app.tryOpenOutside(viewIntent("https://example.com")))
+        assertTrue(app.tryOpenOutside(page()))
+        assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK, shadowOf(app).nextStartedActivity.flags and Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
+    @Test fun `a link never opens inside the home app's own task`() {
+        installBrowser()
+
+        Robolectric
+            .buildActivity(Activity::class.java)
+            .setup()
+            .get()
+            .openLink("https://example.com")
+
         assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK, shadowOf(app).nextStartedActivity.flags and Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 

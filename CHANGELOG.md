@@ -52,8 +52,13 @@ All notable changes to NoveLauncher. Versions follow the app's
 - A damaged settings file no longer crashes the launcher at every start.
 - A work or private app that can't open no longer opens the personal copy instead,
   and hiding a work copy no longer hides the personal app.
-- Badges no longer rise when a notification is only updated, suggestions count
-  only when they are on screen, and the analog clock rests in the background.
+- "Uninstall" in an app's menu and "Set as default" in the introduction work:
+  Android dropped both requests without a word.
+- Badges count what is new since the app was last opened, once per notification.
+  Suggestions count only when they stay on screen, and the analog clock rests in
+  the background.
+- Removing a shortcut of a work profile that is gone no longer breaks the
+  shortcuts of the personal app.
 - Lock codes work after restoring an encrypted backup on another phone. Codes
   from 10.x can't: after such a restore the app asks to set them again.
 - Restoring a backup from an older version keeps the pages you arranged.
