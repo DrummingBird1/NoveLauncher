@@ -23,7 +23,7 @@ import com.ailauncher.app.domain.home.add
 import com.ailauncher.app.domain.home.addToStack
 import com.ailauncher.app.domain.home.delete
 import com.ailauncher.app.domain.home.dockZone
-import com.ailauncher.app.domain.home.editActiveKeepingCopy
+import com.ailauncher.app.domain.home.editKeepingCopy
 import com.ailauncher.app.domain.home.remove
 import com.ailauncher.app.domain.home.removeFromStack
 import com.ailauncher.app.domain.home.replaceContent
@@ -353,7 +353,8 @@ class HomeEditorTest {
 
     private suspend fun applyReadyMadeHome() =
         editor.addMade { all, _ ->
-            all.editActiveKeepingCopy(
+            all.editKeepingCopy(
+                HomeLayouts.MAIN,
                 "before",
                 "Before Calm",
             ) { it.withTemplate(HomeTemplate.CALM, TemplateApps(emptyList(), emptyMap())) { "" } }

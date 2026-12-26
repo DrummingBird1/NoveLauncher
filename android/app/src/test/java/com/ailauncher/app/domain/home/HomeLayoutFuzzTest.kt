@@ -140,6 +140,46 @@ class HomeLayoutFuzzTest {
         }
     }
 
+    @Test fun `a copy for any screen has everything and is sound`() {
+        repeat(3_000) { seed ->
+            val random = Random(seed)
+            var layout = HomeLayout(columns = random.nextInt(3, 9), rows = random.nextInt(4, 13))
+            repeat(random.nextInt(60)) { n ->
+                val sized =
+                    layout.add(
+                        zones.random(random),
+                        content(random, n),
+                        random.nextInt(1, layout.columns + 1),
+                        random.nextInt(1, 4),
+                    )
+                layout = sized ?: layout.add(zones.random(random), content(random, n)) ?: layout
+                val item = layout.all().randomOrNull(random)
+                if (item != null && n % 3 == 0) layout = layout.stackEdit(0, item, random, HomeContent.Widget(100_000 + n)) ?: layout
+            }
+            val fit = random.nextInt(4, 13)
+            val copy = layout.copyForScreen(fit)
+            val trace = "seed $seed, $fit rows fit\n$layout\n$copy"
+            assertSound(copy, trace)
+            assertEquals(trace, HomeLayout.MAX_COLUMNS, copy.columns)
+            assertTrue(trace, copy.rows <= layout.rows)
+            assertEquals(trace, layout.nextId, copy.nextId)
+            assertEquals(trace, layout.zones, copy.zones)
+            for (zone in layout.zones) {
+                val before = layout.items(zone).associateBy { it.id }
+                val after = copy.items(zone).associateBy { it.id }
+                assertEquals("$trace\n$zone", before.keys, after.keys)
+                after.forEach { (id, item) ->
+                    val old = before.getValue(id)
+                    assertEquals(trace, old.entries, item.entries)
+                    if (item.spanX to item.spanY != old.spanX to old.spanY) {
+                        assertTrue("$trace\nchanged size: $item", item.entries.all { it is HomeContent.Block } && !isDock(zone))
+                        assertTrue("$trace\ntoo small: $item", item.spanX * item.spanY * 2 >= old.spanX * old.spanY)
+                    }
+                }
+            }
+        }
+    }
+
     @Test fun `random work with several layouts never touches one that isn't open`() {
         repeat(200) { seed ->
             val random = Random(seed)
@@ -147,16 +187,43 @@ class HomeLayoutFuzzTest {
             // What each layout should be, kept separately from the code under test.
             val expected = mutableMapOf(HomeLayouts.MAIN to layouts.main)
             var active = HomeLayouts.MAIN
+            val screens = mutableMapOf<ScreenShape, String>()
 
             repeat(200) { n ->
+                val shape = ScreenShape.entries.random(random)
                 val id = (expected.keys + "gone").random(random)
                 val next =
-                    when (random.nextInt(9)) {
+                    when (random.nextInt(13)) {
                         8 -> {
                             val added = HomeLayout(columns = 4).add("home", content(random, 1_000 + n))!!
                             layouts.addAndOpen("a$n", "Added $n", added)?.also {
                                 expected["a$n"] = added
                                 active = "a$n"
+                            }
+                        }
+
+                        9 -> {
+                            layouts.useFor(shape, id)?.also { screens[shape] = id }
+                        }
+
+                        10 -> {
+                            layouts.open(id, shape)?.also { if (shape in screens) screens[shape] = id else active = id }
+                        }
+
+                        11 -> {
+                            layouts.addCopyFor(shape, "s$n", "Screen $n", 5)?.also {
+                                expected["s$n"] = expected.getValue(active).copyForScreen(5)
+                                screens[shape] = "s$n"
+                            }
+                        }
+
+                        12 -> {
+                            val content = HomeContent.Shortcut("pin.$n", "id", "Pin")
+                            val pin = { layout: HomeLayout -> layout.addPinned(listOf("home"), content) }
+                            layouts.addPinned(listOf("home"), content)?.also {
+                                (screens.values + active).toSet().forEach { used ->
+                                    pin(expected.getValue(used))?.let { expected[used] = it }
+                                }
                             }
                         }
 
@@ -167,6 +234,7 @@ class HomeLayoutFuzzTest {
                         1 -> {
                             layouts.delete(id)?.also {
                                 expected -= id
+                                screens.values.removeAll { it == id }
                                 if (active == id) active = HomeLayouts.MAIN
                             }
                         }
@@ -215,6 +283,9 @@ class HomeLayoutFuzzTest {
                 assertEquals("seed $seed step $n", expected.keys, layouts.saved.mapTo(mutableSetOf(HomeLayouts.MAIN)) { it.id })
                 assertEquals("seed $seed step $n", expected.size, layouts.all.size)
                 assertEquals("seed $seed step $n", expected.getValue(active), layouts.active)
+                ScreenShape.entries.forEach {
+                    assertEquals("seed $seed step $n: $it", expected.getValue(screens[it] ?: active), layouts.shown(it))
+                }
                 expected.forEach { (key, layout) -> assertEquals("seed $seed step $n: $key", layout, layouts.layout(key)) }
                 layouts.all.forEach { assertSound(it, "seed $seed step $n") }
                 val widgets =

@@ -14,7 +14,7 @@ import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
 import com.ailauncher.app.domain.home.HomeTemplate
 import com.ailauncher.app.domain.home.TemplateApps
-import com.ailauncher.app.domain.home.editActiveKeepingCopy
+import com.ailauncher.app.domain.home.editKeepingCopy
 import com.ailauncher.app.domain.home.templateApps
 import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.domain.repository.SettingsRepository
@@ -102,7 +102,7 @@ class HomeTemplatesViewModel
             viewModelScope.launch {
                 withContext(NonCancellable) {
                     homeByTime.updateForPin()
-                    home.addMade { all, _ -> all.editActiveKeepingCopy(UUID.randomUUID().toString(), name, change) }
+                    home.addMade { all, _ -> all.editKeepingCopy(all.activeId, UUID.randomUUID().toString(), name, change) }
                 }
             }
 

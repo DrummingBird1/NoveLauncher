@@ -12,13 +12,16 @@ import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
+import com.ailauncher.app.domain.home.ScreenShape
 import com.ailauncher.app.domain.home.add
 import com.ailauncher.app.domain.home.delete
 import com.ailauncher.app.domain.home.editActive
 import com.ailauncher.app.domain.home.remove
 import com.ailauncher.app.domain.home.rename
 import com.ailauncher.app.domain.home.saveCopy
+import com.ailauncher.app.domain.home.shownId
 import com.ailauncher.app.domain.home.switchTo
+import com.ailauncher.app.domain.home.useFor
 import com.ailauncher.app.domain.models.LauncherPage
 import com.ailauncher.app.domain.models.PagesSettings
 import com.ailauncher.app.domain.models.withoutPage
@@ -211,6 +214,69 @@ class SavedLayoutsTest {
             assertEquals(all, layouts())
             // The end of the moment is still known after the restore.
             assertEquals(HomeLayouts.MAIN, layouts().during(null)?.activeId)
+        }
+
+    @Test fun `the screens' layouts are stored and travel with a backup`() =
+        runBlocking {
+            saveWork()
+            repo.editHomeLayouts { it.useFor(ScreenShape.LANDSCAPE, "w") }
+            repo.editHomeLayouts { it.useFor(ScreenShape.LARGE, HomeLayouts.MAIN) }
+            assertEquals(mapOf("landscape" to "w", "large" to HomeLayouts.MAIN), layouts().screens)
+            val all = layouts()
+            val backup = repo.exportAllSettings()
+            repo.resetAll()
+            assertEquals(ImportResult.OK, repo.importAllSettings(backup))
+            assertEquals(all, layouts())
+        }
+
+    @Test fun `a group from before screens has none, and an unknown screen is kept and ignored`() =
+        runBlocking {
+            saveWork()
+            val group = store.data.first()[savedKey]!!
+            val screens = Regex(",\\s*\"screens\": \\{[^}]*\\}")
+            assertTrue(screens.containsMatchIn(group))
+            store.edit { it[savedKey] = group.replace(screens, "") }
+            assertEquals(emptyMap<String, String>(), layouts().screens)
+            assertEquals("w", layouts().activeId)
+
+            store.edit { it[savedKey] = group.replace(screens, ",\"screens\":{\"watch\":\"w\",\"large\":\"unreadable\"}") }
+            assertEquals(listOf("w"), ScreenShape.entries.map(layouts()::shownId).distinct())
+            repo.editHomeLayouts { it.rename("w", "Office") }
+            assertEquals(mapOf("watch" to "w", "large" to "unreadable"), layouts().screens)
+        }
+
+    @Test fun `a backup from before saved layouts keeps this phone's screens`() =
+        runBlocking {
+            repo.saveHomeLayout(grid.remove(2)!!)
+            val old = repo.exportAllSettings().replace(Regex(",\\s*\"savedLayouts\": null"), "")
+            saveWork()
+            repo.editHomeLayouts { it.useFor(ScreenShape.LANDSCAPE, "w") }
+            assertEquals(ImportResult.OK, repo.importAllSettings(old))
+            assertEquals(HomeLayouts.MAIN to "w", layouts().let { it.shownId(ScreenShape.NORMAL) to it.shownId(ScreenShape.LANDSCAPE) })
+        }
+
+    @Test fun `a page that a screen's layout uses comes back with it and outlives a moment`() =
+        runBlocking {
+            suspend fun pages() =
+                repo.pagesFlow
+                    .first()
+                    .enabledPages
+                    .map { it.id }
+            repo.saveHomeLayout(HomeLayout().add("custom_1", HomeContent.App(AppRef("a")))!!)
+            repo.editHomeLayouts { all -> all.saveCopy("w", "Wide")!!.editActive { it.remove(1) } }
+            repo.savePages(PagesSettings(enabledPages = listOf(LauncherPage.HOME)))
+
+            val evening = HomeMoment("e", layoutId = "w")
+            repo.editHomeLayouts { it.during(evening) }
+            assertEquals(listOf("home", "custom_1"), pages())
+            repo.editHomeLayouts { it.useFor(ScreenShape.LARGE, "w") }
+            repo.editHomeLayouts { it.during(null) }
+            assertEquals("the large screen still shows it", listOf("home", "custom_1"), pages())
+
+            repo.editHomeLayouts { it.useFor(ScreenShape.LARGE, null) }
+            repo.savePages(PagesSettings(enabledPages = listOf(LauncherPage.HOME)))
+            repo.editHomeLayouts { it.useFor(ScreenShape.LANDSCAPE, "w") }
+            assertEquals(listOf("home", "custom_1"), pages())
         }
 
     @Test fun `the moments and the folders of the Apps page come back from the same backup`() =

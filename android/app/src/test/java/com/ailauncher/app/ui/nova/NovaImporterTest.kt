@@ -20,7 +20,7 @@ import com.ailauncher.app.domain.home.add
 import com.ailauncher.app.domain.home.addToStack
 import com.ailauncher.app.domain.home.delete
 import com.ailauncher.app.domain.home.editActive
-import com.ailauncher.app.domain.home.editActiveKeepingCopy
+import com.ailauncher.app.domain.home.editKeepingCopy
 import com.ailauncher.app.domain.home.nova.NovaPlan
 import com.ailauncher.app.domain.home.nova.NovaReport
 import com.ailauncher.app.domain.home.rename
@@ -200,7 +200,7 @@ class NovaImporterTest {
 
     @Test fun `undo leaves a ready-made home that was put on the imported layout`() =
         undoAfter { all ->
-            all.editActiveKeepingCopy("before", "Before Calm") {
+            all.editKeepingCopy(all.activeId, "before", "Before Calm") {
                 it.withTemplate(HomeTemplate.CALM, TemplateApps(emptyList(), emptyMap())) { "" }
             }
         }
