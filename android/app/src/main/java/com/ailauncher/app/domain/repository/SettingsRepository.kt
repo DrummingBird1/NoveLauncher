@@ -61,6 +61,9 @@ interface SettingsRepository {
     /** v20: the same for all layouts. Opening one brings back the pages it has things on. */
     suspend fun editHomeLayouts(change: (HomeLayouts) -> HomeLayouts?)
 
+    /** v20: every widget id a stored layout has, also one that can't be read; null before the first layout. */
+    suspend fun storedWidgetIds(): Set<Int>?
+
     suspend fun saveAppearance(s: AppearanceSettings)
 
     suspend fun savePages(s: PagesSettings)

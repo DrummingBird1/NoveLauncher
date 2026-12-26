@@ -161,12 +161,8 @@ fun HomeLayout.withoutApp(
     return copy(pages = pages.mapValues { clean(it.value) }, dock = clean(dock)).sanitized()
 }
 
-/** Forgets every page not in [keep]; also returns the widget ids that went with them. */
-fun HomeLayout.withoutPagesExcept(keep: Set<String>): Pair<HomeLayout, List<Int>> {
-    val (kept, dropped) = pages.entries.partition { it.key in keep }
-    val widgetIds = dropped.flatMap { it.value }.mapNotNull { (it.content as? HomeContent.Widget)?.widgetId }
-    return copy(pages = kept.associate { it.key to it.value }) to widgetIds
-}
+/** Forgets every page not in [keep]. */
+fun HomeLayout.withoutPagesExcept(keep: Set<String>): HomeLayout = copy(pages = pages.filterKeys { it in keep })
 
 /** Puts each app not already on [zone] into the next free cell, as many as fit. */
 fun HomeLayout.addApps(

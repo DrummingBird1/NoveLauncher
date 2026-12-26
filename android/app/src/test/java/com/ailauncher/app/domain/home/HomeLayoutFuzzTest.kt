@@ -148,6 +148,12 @@ class HomeLayoutFuzzTest {
                 assertEquals("seed $seed step $n", expected.getValue(active), layouts.active)
                 expected.forEach { (key, layout) -> assertEquals("seed $seed step $n: $key", layout, layouts.layout(key)) }
                 layouts.all.forEach { assertSound(it, "seed $seed step $n") }
+                val widgets =
+                    expected.values
+                        .flatMap { it.all() }
+                        .flatMap { things(it.content) }
+                        .filter { it.startsWith("widget.") }
+                assertEquals("seed $seed step $n", widgets.toSet(), layouts.all.widgetIds().mapTo(mutableSetOf()) { "widget.$it" })
             }
         }
     }

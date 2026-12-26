@@ -20,6 +20,18 @@ class LauncherWidgetHost(
     context: Context,
     hostId: Int,
 ) : AppWidgetHost(context, hostId) {
+    private val handedOut = mutableSetOf<Int>()
+
+    /** v20: the ids given out since the launcher started. One may still be on its way to the home screen. */
+    val beingAdded: Set<Int> get() = handedOut
+
+    override fun allocateAppWidgetId(): Int = super.allocateAppWidgetId().also(::keep)
+
+    /** The same for an id that an add was waiting on when the process died. */
+    fun keep(widgetId: Int) {
+        handedOut += widgetId
+    }
+
     override fun onCreateView(
         context: Context,
         appWidgetId: Int,

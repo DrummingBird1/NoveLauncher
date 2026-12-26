@@ -50,6 +50,7 @@ import com.ailauncher.app.domain.models.LauncherPage
 import com.ailauncher.app.domain.repository.SettingsRepository
 import com.ailauncher.app.ui.screens.HOME_ROW_HEIGHT_DP
 import com.ailauncher.app.ui.theme.AILauncherTheme
+import com.ailauncher.app.ui.widgets.LauncherWidgetHost
 import com.ailauncher.app.ui.widgets.gridSpan
 import com.ailauncher.app.ui.widgets.homeCellWidthDp
 import dagger.hilt.android.AndroidEntryPoint
@@ -107,6 +108,7 @@ class PinRequestActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         widgetId = savedInstanceState?.getInt(STATE_WIDGET_ID, widgetId) ?: widgetId
         adding = widgetId != AppWidgetManager.INVALID_APPWIDGET_ID
+        if (adding) (widgetHost as? LauncherWidgetHost)?.keep(widgetId)
         val pinRequest = readRequest()
         val preview =
             pinRequest?.let {

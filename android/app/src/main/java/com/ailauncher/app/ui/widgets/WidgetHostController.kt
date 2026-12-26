@@ -115,6 +115,7 @@ class WidgetHostController(
     fun onRestoreInstanceState(state: Bundle?) {
         pendingId = state?.getInt(STATE_PENDING_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
             ?: AppWidgetManager.INVALID_APPWIDGET_ID
+        if (pendingId != AppWidgetManager.INVALID_APPWIDGET_ID) (host() as? LauncherWidgetHost)?.keep(pendingId)
         state?.getIntArray(STATE_PENDING_SPAN)?.takeIf { it.size == 2 }?.let {
             pendingSpanX = it[0]
             pendingSpanY = it[1]

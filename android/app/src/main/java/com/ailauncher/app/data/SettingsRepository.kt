@@ -94,6 +94,7 @@ class SettingsRepository(
         private val K_HOME_PREVIOUS = stringPreferencesKey("home_layout_previous")
         private val K_HOME_UNREADABLE = stringPreferencesKey("home_layout_unreadable")
         private val HOME_KEYS = listOf(K_HOME, K_HOME_PREVIOUS, SavedLayoutsStore.KEY)
+        private val WIDGET_ID = Regex("\"widgetId\"\\s*:\\s*(\\d+)")
 
         /** In every backup any version has written. */
         private val EVERY_BACKUP_HAS = listOf("appearance", "pages")
@@ -220,6 +221,16 @@ class SettingsRepository(
             if (next.saved != current.saved || next.activeId != current.activeId) savedLayouts.save(prefs, next)
             if (next.activeId != current.activeId) prefs.bringBackPages()
         }
+    }
+
+    override suspend fun storedWidgetIds(): Set<Int>? {
+        val prefs = dataStore.data.first()
+        val home = prefs[K_HOME] ?: return null
+        // The previous main layout counts only while it stands in for one that can't be read.
+        val previous = if (decodeHome(home) == null) prefs[K_HOME_PREVIOUS] else null
+        val stored = listOf(home, previous, prefs[K_HOME_UNREADABLE], prefs[SavedLayoutsStore.KEY], prefs[SavedLayoutsStore.UNREADABLE])
+        // Read from the text, so that a layout from a newer version keeps its widgets too.
+        return stored.filterNotNull().flatMap { text -> WIDGET_ID.findAll(text).mapNotNull { it.groupValues[1].toIntOrNull() } }.toSet()
     }
 
     /** The active layout may have things on a page that was deleted while another one was open. */

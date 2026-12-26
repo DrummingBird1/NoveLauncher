@@ -1,6 +1,5 @@
 package com.ailauncher.app.ui
 
-import android.appwidget.AppWidgetHost
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ailauncher.app.data.IconCache
@@ -11,7 +10,6 @@ import com.ailauncher.app.data.api.WeatherData
 import com.ailauncher.app.data.api.WeatherService
 import com.ailauncher.app.data.backup.BackupManager
 import com.ailauncher.app.data.db.NotificationDao
-import com.ailauncher.app.data.launcher.AppLauncher
 import com.ailauncher.app.data.ml.AppPredictionEngine
 import com.ailauncher.app.data.ml.SuggestionFeedbackRepository
 import com.ailauncher.app.data.update.UpdateChecker
@@ -39,11 +37,7 @@ import com.ailauncher.app.domain.home.reorderInFolder
 import com.ailauncher.app.domain.home.replaceContent
 import com.ailauncher.app.domain.home.resize
 import com.ailauncher.app.domain.home.resolve
-import com.ailauncher.app.domain.home.shortcutIds
-import com.ailauncher.app.domain.home.shortcuts
 import com.ailauncher.app.domain.home.sizesUpTo
-import com.ailauncher.app.domain.home.withoutApp
-import com.ailauncher.app.domain.home.withoutPagesExcept
 import com.ailauncher.app.domain.models.AdaptiveDisplaySettings
 import com.ailauncher.app.domain.models.AppCategory
 import com.ailauncher.app.domain.models.AppInfo
@@ -66,6 +60,7 @@ import com.ailauncher.app.domain.models.SmartFolder
 import com.ailauncher.app.domain.search.SearchMatcher
 import com.ailauncher.app.domain.usecases.GetRankedAppsUseCase
 import com.ailauncher.app.security.AppLockManager
+import com.ailauncher.app.ui.home.HomeEditor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -113,11 +108,10 @@ class LauncherViewModel
         private val weatherService: WeatherService,
         private val iconCache: IconCache,
         private val installedApps: InstalledAppsRepository,
-        private val widgetHost: AppWidgetHost,
+        private val home: HomeEditor,
         private val feedback: SuggestionFeedbackRepository,
         private val jewishCalendar: JewishCalendarService,
         private val updateChecker: UpdateChecker,
-        private val appLauncher: AppLauncher,
     ) : ViewModel() {
         data class AppListState(
             val isLoading: Boolean = true,
@@ -267,9 +261,10 @@ class LauncherViewModel
             viewModelScope.launch { installedApps.changes.collect { refreshInternal() } }
             // v11: the home grid forgets uninstalled apps and deleted pages.
             viewModelScope.launch {
-                installedApps.removed.collect { (packageName, serial) -> editHome { it.withoutApp(packageName, serial) } }
+                installedApps.removed.collect { (packageName, serial) -> home.forgetApp(packageName, serial) }
             }
-            viewModelScope.launch { settingsRepo.storedPagesFlow.distinctUntilChanged().collect { dropDeletedPages() } }
+            viewModelScope.launch { settingsRepo.storedPagesFlow.distinctUntilChanged().collect { home.forgetDeletedPages() } }
+            viewModelScope.launch { home.reclaimWidgets() }
             // Shabbat mode starting/ending changes which badges should show.
             viewModelScope.launch { shabbatModeActive.drop(1).collect { refreshInternal() } }
             // Icon-pack switch → rebuild the list with the new icons. Reads the
@@ -497,13 +492,7 @@ class LauncherViewModel
             onRefused: suspend () -> Unit = { _toastRes.emit(com.ailauncher.app.R.string.home_no_room) },
             change: (HomeLayout) -> HomeLayout?,
         ) {
-            viewModelScope.launch {
-                homeMutex.withLock {
-                    var refused = false
-                    settingsRepo.editHomeLayout { current -> change(current).also { refused = it == null } }
-                    if (refused) onRefused()
-                }
-            }
+            viewModelScope.launch { if (!home.edit(change)) onRefused() }
         }
 
         private val _homeEditing = MutableStateFlow(false)
@@ -614,30 +603,6 @@ class LauncherViewModel
         private fun gridPageId(): String =
             currentPage.value.takeIf { it.id == LauncherPage.HOME.id || !it.isBuiltIn }?.id ?: LauncherPage.HOME.id
 
-        private suspend fun dropDeletedPages() {
-            homeMutex.withLock {
-                val layout = settingsRepo.homeLayoutFlow.first() ?: return@withLock
-                // Never from defaults: that would read as "every custom page was deleted".
-                val pages = settingsRepo.storedPagesFlow.first() ?: return@withLock
-                val keep = (pages.enabledPages + pages.customPages).mapTo(hashSetOf(LauncherPage.HOME.id)) { it.id }
-                if (layout.withoutPagesExcept(keep).first == layout) return@withLock
-                var widgetIds = emptyList<Int>()
-                var unpinned = emptyList<HomeContent.Shortcut>()
-                var left = layout
-                settingsRepo.editHomeLayout { current ->
-                    val (next, gone) = current.withoutPagesExcept(keep)
-                    widgetIds = gone
-                    unpinned = current.shortcuts() - next.shortcuts().toSet()
-                    left = next
-                    next
-                }
-                widgetIds.filterNot { left.holdsWidget(it) }.forEach(::releaseWidget)
-                unpinned.distinctBy { it.packageName to it.userSerial }.forEach {
-                    appLauncher.keepPinned(it.packageName, it.userSerial, left.shortcutIds(it.packageName, it.userSerial))
-                }
-            }
-        }
-
         /** Every profile serial on this device, paused profiles included (see AppRef.resolve). */
         fun profileSerials(): Set<Long> {
             val state = appState.value
@@ -650,11 +615,6 @@ class LauncherViewModel
         /** The unavailable widget the next added one takes the place of. */
         var widgetToReplace: Long? = null
 
-        private fun HomeLayout.holdsWidget(
-            widgetId: Int,
-            except: Long? = null,
-        ): Boolean = zones.any { zone -> items(zone).any { it.id != except && (it.content as? HomeContent.Widget)?.widgetId == widgetId } }
-
         fun addWidget(
             widgetId: Int,
             spanX: Int,
@@ -665,60 +625,24 @@ class LauncherViewModel
             val content = HomeContent.Widget(widgetId, provider)
             val replaced = widgetToReplace
             widgetToReplace = null
-            val old =
-                replaced?.let {
-                    homeLayout.value
-                        ?.find(it)
-                        ?.second
-                        ?.content as? HomeContent.Widget
-                }
-            if (replaced != null && old != null) {
-                // Takes over the unavailable one's place and size.
-                editHome { it.replaceContent(replaced, content) }
-                if (homeLayout.value?.holdsWidget(old.widgetId, except = replaced) != true) releaseWidget(old.widgetId)
-                return
-            }
             editHome(
                 onRefused = {
-                    releaseWidget(widgetId)
+                    home.releaseWidget(widgetId)
                     _toastRes.emit(com.ailauncher.app.R.string.home_no_room)
                 },
             ) { layout ->
-                // The size the list showed, else whatever smaller size still fits.
-                sizesUpTo(spanX.coerceIn(1, layout.columns), spanY.coerceIn(1, layout.rows))
-                    .firstNotNullOfOrNull { (w, h) -> layout.add(pageId, content, w, h) }
-            }
-        }
-
-        /** Takes an item off the home screen; a widget's id or a shortcut's pin goes with it. */
-        fun removeHomeItem(id: Long) {
-            val layout = homeLayout.value
-            val content = layout?.find(id)?.second?.content
-            editHome { it.remove(id) }
-            when (content) {
-                is HomeContent.Widget -> {
-                    // Two items can carry one id after a restore; the other one keeps it.
-                    if (!layout.holdsWidget(content.widgetId, except = id)) releaseWidget(content.widgetId)
-                }
-
-                is HomeContent.Shortcut -> {
-                    val kept = layout.remove(id)?.shortcutIds(content.packageName, content.userSerial).orEmpty()
-                    appLauncher.keepPinned(content.packageName, content.userSerial, kept)
-                }
-
-                else -> {
-                    Unit
+                if (replaced != null && layout.find(replaced)?.second?.content is HomeContent.Widget) {
+                    // Takes over the unavailable one's place and size.
+                    layout.replaceContent(replaced, content)
+                } else {
+                    // The size the list showed, else whatever smaller size still fits.
+                    sizesUpTo(spanX.coerceIn(1, layout.columns), spanY.coerceIn(1, layout.rows))
+                        .firstNotNullOfOrNull { (w, h) -> layout.add(pageId, content, w, h) }
                 }
             }
         }
 
-        private fun releaseWidget(widgetId: Int) {
-            try {
-                widgetHost.deleteAppWidgetId(widgetId)
-            } catch (e: Exception) {
-                Timber.w(e, "deleteAppWidgetId failed")
-            }
-        }
+        fun removeHomeItem(id: Long) = editHome(onRefused = {}) { it.remove(id) }
 
         fun hideApp(p: String) {
             viewModelScope.launch {

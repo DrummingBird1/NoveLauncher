@@ -65,11 +65,9 @@ class EditOpsTest {
         assertEquals(2, layout.withoutApp("a", 0).items(page).size)
     }
 
-    @Test fun `deleted pages report their widgets`() {
+    @Test fun `deleted pages go with what was on them`() {
         val layout = two.add("custom_1", HomeContent.Widget(5), 2, 2)!!
-        val (kept, widgets) = layout.withoutPagesExcept(setOf(page))
-        assertEquals(setOf(page), kept.pages.keys)
-        assertEquals(listOf(5), widgets)
+        assertEquals(setOf(page), layout.withoutPagesExcept(setOf(page)).pages.keys)
     }
 
     @Test fun `adding apps skips the ones already there and stops when full`() {
