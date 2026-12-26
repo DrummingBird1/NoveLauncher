@@ -1,7 +1,9 @@
 package com.ailauncher.app.ui.gestures
 
 import android.app.Application
+import android.content.res.Configuration
 import android.widget.Toast
+import androidx.test.core.app.ApplicationProvider
 import com.ailauncher.app.R
 import com.ailauncher.app.domain.gestures.GestureAction
 import com.ailauncher.app.domain.home.AppRef
@@ -28,6 +30,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.Locale
 
 /**
  * What a gesture runs, and that it says so instead when its app or page is gone.
@@ -68,6 +71,15 @@ class GestureRunnerTest {
         action: GestureAction,
         pages: List<LauncherPage> = listOf(LauncherPage.HOME, LauncherPage.APPS),
     ) = runGesture(action, activity, viewModel, pages, goToPage = { went += it }, openSearch = {}, askForLockHelper = {})
+
+    @Test fun `the message about a locked layout fits in a toast in every language`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        listOf("he", "en", "ar", "fr", "ru", "es", "de").forEach { language ->
+            val config = Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(language)) }
+            val text = context.createConfigurationContext(config).getString(R.string.gesture_layout_locked)
+            assertTrue("$language: $text", text.length <= TWO_TOAST_LINES)
+        }
+    }
 
     @Test fun `apps and shortcuts open through the app lock`() {
         assertTrue(run(GestureAction.OpenApp(AppRef("com.chat"))))
@@ -111,5 +123,10 @@ class GestureRunnerTest {
 
     @Test fun `nothing does nothing`() {
         assertFalse(run(GestureAction.None))
+    }
+
+    private companion object {
+        /** Android cuts a toast off after two lines. */
+        const val TWO_TOAST_LINES = 60
     }
 }

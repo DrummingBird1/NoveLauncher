@@ -26,6 +26,6 @@
     <string name="gesture_choose_page">Seite auswählen</string>
     <string name="gesture_app_missing">Die App ist nicht verfügbar</string>
     <string name="gesture_page_missing">Die Seite ist ausgeschaltet</string>
-    <string name="gesture_layout_locked">Das Layout des Startbildschirms ist gesperrt. Es lässt sich in den Sicherheitseinstellungen entsperren.</string>
+    <string name="gesture_layout_locked">Layout gesperrt. Entsperren unter „Sicherheit“.</string>
     <string name="gesture_no_shortcuts">Hier gibt es keine Verknüpfungen. Nur manche Apps bieten sie an, und nur solange dieser Launcher die Start-App des Telefons ist.</string>
 </resources>

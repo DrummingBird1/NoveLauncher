@@ -26,6 +26,6 @@
     <string name="gesture_choose_page">Elegir una página</string>
     <string name="gesture_app_missing">La aplicación no está disponible</string>
     <string name="gesture_page_missing">La página está desactivada</string>
-    <string name="gesture_layout_locked">El diseño de la pantalla de inicio está bloqueado. Puedes desbloquearlo en los ajustes de seguridad.</string>
+    <string name="gesture_layout_locked">Diseño bloqueado. Se desbloquea en Seguridad.</string>
     <string name="gesture_no_shortcuts">Aquí no hay accesos directos. Solo algunas aplicaciones los ofrecen, y solo mientras este launcher sea la aplicación de inicio del teléfono.</string>
 </resources>

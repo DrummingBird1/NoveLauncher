@@ -26,6 +26,6 @@
     <string name="gesture_choose_page">בחירת עמוד</string>
     <string name="gesture_app_missing">האפליקציה אינה זמינה</string>
     <string name="gesture_page_missing">העמוד כבוי</string>
-    <string name="gesture_layout_locked">סידור מסך הבית נעול. אפשר לבטל את הנעילה בהגדרות האבטחה.</string>
+    <string name="gesture_layout_locked">סידור המסך נעול. לביטול הנעילה: הגדרות האבטחה.</string>
     <string name="gesture_no_shortcuts">אין כאן קיצורי דרך. רק חלק מהאפליקציות מציעות אותם, והם זמינים רק כשהלאנצ\'ר הוא אפליקציית הבית של הטלפון.</string>
 </resources>

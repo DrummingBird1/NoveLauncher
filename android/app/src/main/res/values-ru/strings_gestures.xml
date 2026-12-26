@@ -26,6 +26,6 @@
     <string name="gesture_choose_page">Выбор страницы</string>
     <string name="gesture_app_missing">Приложение недоступно</string>
     <string name="gesture_page_missing">Страница отключена</string>
-    <string name="gesture_layout_locked">Раскладка главного экрана заблокирована. Снять блокировку можно в настройках безопасности.</string>
+    <string name="gesture_layout_locked">Раскладка заблокирована (см. настройки безопасности).</string>
     <string name="gesture_no_shortcuts">Здесь нет ярлыков. Их предлагают не все приложения, и доступны они, только когда этот лаунчер выбран главным экраном телефона.</string>
 </resources>

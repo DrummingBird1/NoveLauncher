@@ -26,6 +26,6 @@
     <string name="gesture_choose_page">Choose a page</string>
     <string name="gesture_app_missing">The app isn\'t available</string>
     <string name="gesture_page_missing">The page is turned off</string>
-    <string name="gesture_layout_locked">The home screen layout is locked. You can unlock it in the security settings.</string>
+    <string name="gesture_layout_locked">Layout locked. Unlock it in Security settings.</string>
     <string name="gesture_no_shortcuts">No shortcuts here. Only some apps offer them, and only while this launcher is the phone\'s home app.</string>
 </resources>

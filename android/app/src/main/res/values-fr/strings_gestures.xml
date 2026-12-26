@@ -26,6 +26,6 @@
     <string name="gesture_choose_page">Choisir une page</string>
     <string name="gesture_app_missing">L\'application n\'est pas disponible</string>
     <string name="gesture_page_missing">La page est désactivée</string>
-    <string name="gesture_layout_locked">La disposition de l\'écran d\'accueil est verrouillée. Vous pouvez la déverrouiller dans les paramètres de sécurité.</string>
+    <string name="gesture_layout_locked">Disposition verrouillée (voir les paramètres de sécurité).</string>
     <string name="gesture_no_shortcuts">Aucun raccourci ici. Seules certaines applications en proposent, et uniquement lorsque ce lanceur est l\'application d\'accueil du téléphone.</string>
 </resources>

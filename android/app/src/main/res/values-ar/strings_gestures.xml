@@ -26,6 +26,6 @@
     <string name="gesture_choose_page">اختيار صفحة</string>
     <string name="gesture_app_missing">التطبيق غير متاح</string>
     <string name="gesture_page_missing">الصفحة غير مفعّلة</string>
-    <string name="gesture_layout_locked">ترتيب الشاشة الرئيسية مقفل. يمكن إلغاء القفل من إعدادات الأمان.</string>
+    <string name="gesture_layout_locked">الترتيب مقفل. يمكن فتحه من إعدادات الأمان.</string>
     <string name="gesture_no_shortcuts">لا توجد اختصارات هنا. بعض التطبيقات فقط توفّرها، ولا تتاح إلا عندما يكون هذا المشغّل هو تطبيق الشاشة الرئيسية للهاتف.</string>
 </resources>
