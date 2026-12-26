@@ -103,7 +103,7 @@ fun Modifier.homeGestures(
                     if (isBlocked() || event.isCancel()) {
                         touch.cancel()
                     } else if (gesture != null && perform(gesture, touch.icon)) {
-                        consumeRest = touch.twoFingers
+                        consumeRest = touch.recognizer.hadTwoFingers
                     }
                     if (consumeRest) event.changes.forEach { it.consume() }
                 }
@@ -126,6 +126,15 @@ private fun HomeTouch.fingerOf(change: PointerInputChange): Finger {
 
 /** The system took the touch away. Compose reports that as fingers lifting, already consumed. */
 private fun PointerEvent.isCancel() = changes.any { !it.pressed && it.previousPressed && it.isConsumed }
+
+/** For the dock: it stays put while the grid above it scrolls, so a swipe that starts on it is never that scroll. */
+fun Modifier.gestureDock(touch: HomeTouch): Modifier =
+    pointerInput(touch) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            if (!touch.twoFingers) touch.recognizer.onFixedPart()
+        }
+    }
 
 /** Tells [touch] that the first finger is on the icon of [app], which may have its own swipe up. */
 fun Modifier.gestureIcon(

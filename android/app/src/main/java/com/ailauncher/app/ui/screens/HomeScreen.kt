@@ -95,6 +95,7 @@ import com.ailauncher.app.domain.models.LauncherFont
 import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.findLauncherActivity
+import com.ailauncher.app.ui.gestures.gestureDock
 import com.ailauncher.app.ui.gestures.gestureIcon
 import com.ailauncher.app.ui.gestures.homeGestures
 import com.ailauncher.app.ui.gestures.rememberHomeTouch
@@ -595,6 +596,7 @@ fun HomeScreen(
                                 Modifier
                                     .fillMaxWidth()
                                     .height(rowHeight * dockRows)
+                                    .gestureDock(touch)
                                     .padding(horizontal = 8.dp)
                                     .then(if (editing) Modifier.border(1.dp, dockOutline, RoundedCornerShape(16.dp)) else Modifier),
                             itemModifier = raised,

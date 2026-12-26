@@ -73,8 +73,11 @@ class HomeGestureRecognizer(
     private var previousTap: Tap? = null
     private var lastTap: Tap? = null
 
-    /** Whether a second finger has joined the current touch, or the last one if none is down. */
-    val twoFingers: Boolean get() = second != null
+    /** Whether a touch that a second finger has joined is still going on. */
+    val twoFingers: Boolean get() = hadTwoFingers && phase != Phase.IDLE
+
+    /** The same, and also true after that touch until the next one: its last event can be the one that gives the gesture. */
+    val hadTwoFingers: Boolean get() = second != null
 
     /**
      * Feeds one event with every finger in it. [atTop] and [atBottom] say whether the grid can
@@ -104,6 +107,12 @@ class HomeGestureRecognizer(
         if (gesture != null || (phase == Phase.TWO_FINGERS && down.size != 2)) phase = Phase.DONE
         if (down.isEmpty()) phase = Phase.IDLE
         return gesture?.takeIf(::startedAtItsEdge)
+    }
+
+    /** The first finger landed on something that doesn't scroll with the grid, so no edge has to be reached first. */
+    fun onFixedPart() {
+        atTop = true
+        atBottom = true
     }
 
     /** The first finger landed where there is no icon, widget or block. Only there does a tap count. */

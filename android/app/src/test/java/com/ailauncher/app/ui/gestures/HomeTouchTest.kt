@@ -16,12 +16,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
@@ -51,7 +53,10 @@ class HomeTouchTest {
     private var handles = true
     private lateinit var pager: PagerState
 
-    /** An icon at the top left, and empty space below it. [gridHeight] is taller than the screen when the grid scrolls. */
+    /**
+     * An icon at the top left, empty space below it and a dock at the bottom. [gridHeight] is
+     * taller than the screen when the grid scrolls.
+     */
     private fun show(gridHeight: Int = 100) =
         composeRule.setContent {
             pager = rememberPagerState { 2 }
@@ -73,7 +78,7 @@ class HomeTouchTest {
                             onLongPress = { touched += "page held" },
                         ),
                 ) {
-                    Column(Modifier.fillMaxWidth().verticalScroll(scroll)) {
+                    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll)) {
                         Box(
                             Modifier
                                 .size(80.dp)
@@ -86,6 +91,7 @@ class HomeTouchTest {
                         )
                         Box(Modifier.fillMaxWidth().height(gridHeight.dp))
                     }
+                    Box(Modifier.fillMaxWidth().height(60.dp).gestureDock(touch))
                 }
             }
         }
@@ -96,6 +102,7 @@ class HomeTouchTest {
     }
 
     private val TouchInjectionScope.onIcon get() = Offset(40.dp.toPx(), 40.dp.toPx())
+    private val TouchInjectionScope.onDock get() = Offset(centerX, height - 30.dp.toPx())
     private val TouchInjectionScope.empty get() = Offset(centerX, height * 0.7f)
 
     /** Both fingers move by the same number of steps, then lift. */
@@ -184,6 +191,27 @@ class HomeTouchTest {
         assertEquals("scrolling back up is not a swipe down", emptyList<Any>(), seen)
     }
 
+    @Test fun `a swipe from the dock counts wherever the grid is scrolled to`() {
+        show(gridHeight = 1_500)
+        page { swipe(onDock, onDock + by(0, -100), 200) }
+        assertEquals(listOf(HomeGesture.SWIPE_UP), seen.map { it.first })
+        seen.clear()
+        page { swipe(empty, empty + by(0, -200), 200) }
+        page { swipe(onDock - by(0, 10), onDock + by(0, 60), 200) }
+        assertEquals("the grid is away from its top now", listOf(HomeGesture.SWIPE_DOWN), seen.map { it.first })
+        seen.clear()
+        page { swipe(empty - by(0, 200), empty - by(0, 100), 200) }
+        assertEquals("the next touch on the grid scrolls it again", emptyList<Any>(), seen)
+    }
+
+    @Test fun `a long press without a touch works after a gesture with two fingers`() {
+        show()
+        page { twoFingers(onIcon to onIcon + by(4, 4), onIcon + by(180, 180) to onIcon + by(40, 40)) }
+        // What a screen reader sends.
+        composeRule.onNodeWithTag("icon0").performSemanticsAction(SemanticsActions.OnLongClick)
+        assertEquals(listOf("held"), touched)
+    }
+
     @Test fun `nothing is recognised while blocked`() {
         blocked = true
         show()
@@ -197,13 +225,20 @@ class HomeTouchTest {
 
     @Test fun `a touch the system takes away does nothing`() {
         show()
+        // Far enough for a swipe, which would only count once the finger lifts.
         page {
             down(empty)
-            moveBy(by(0, 20))
+            moveBy(by(0, 100))
             cancel()
         }
-        page { click(empty) }
-        assertEquals(emptyList<Any>(), seen)
+        assertEquals("a swipe", emptyList<Any>(), seen)
+        page {
+            down(empty)
+            cancel()
+            advanceEventTime(100)
+            click(empty)
+        }
+        assertEquals("the first half of a double tap", emptyList<Any>(), seen)
     }
 
     private companion object {
