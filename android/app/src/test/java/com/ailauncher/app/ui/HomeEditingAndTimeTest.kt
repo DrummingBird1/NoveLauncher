@@ -137,4 +137,17 @@ class HomeEditingAndTimeTest {
             assertEquals("office", open())
             assertFalse(next.homeEditing.value || editor.canUndo.value)
         }
+
+    @Test fun `the first screen waits for the time of day only when that is on`() =
+        runBlocking {
+            val waiting = viewModel()
+            kotlinx.coroutines.delay(300)
+            assertFalse(waiting.settingsReady.value)
+            waiting.followTime(busy = false)
+            withTimeout(5_000) { waiting.settingsReady.first { it } }
+
+            repo.editMoments { it.copy(enabled = false) }
+            val ready = viewModel()
+            withTimeout(5_000) { ready.settingsReady.first { it } }
+        }
 }

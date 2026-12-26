@@ -233,7 +233,7 @@ jobs:
   instrumented-tests:
     name: Instrumented tests (API ${{ matrix.api-level }}, advisory)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     # continue-on-error so a flaky/slow emulator boot never blocks a PR. API 33
     # can be promoted to blocking once it's proven stable; API 36 (v20, the
     # targetSdk) has no history on this project's CI yet.
