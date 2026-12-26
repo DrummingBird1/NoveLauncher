@@ -11,10 +11,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AddToHomeScreen
+import androidx.compose.material.icons.automirrored.rounded.AddToHomeScreen
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PushPin
@@ -30,7 +33,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,6 +47,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.ailauncher.app.R
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.freeSpot
@@ -48,10 +55,14 @@ import com.ailauncher.app.domain.home.ref
 import com.ailauncher.app.domain.models.AppProfile
 import com.ailauncher.app.domain.models.LockScope
 import com.ailauncher.app.domain.models.RankedApp
+import com.ailauncher.app.domain.models.canBeHidden
 import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.LocalAppLauncher
+import com.ailauncher.app.ui.apps.EditAppDialog
 import com.ailauncher.app.ui.findLauncherActivity
+import com.ailauncher.app.ui.gestures.GesturesViewModel
 import com.ailauncher.app.ui.gestures.IconSwipeRow
+import com.ailauncher.app.ui.sayNothingOpens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -68,15 +79,24 @@ import kotlinx.coroutines.withContext
 fun AppActionsSheet(
     target: RankedApp,
     viewModel: LauncherViewModel,
+    gestures: GesturesViewModel = hiltViewModel(),
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
     val appLauncher = LocalAppLauncher.current
     val app = target.app
     val security by viewModel.security.collectAsState()
+    val appState by viewModel.appState.collectAsState()
+    val canBeHidden = remember(app, appState.rankedApps) { app.canBeHidden(appState.rankedApps.map { it.app }) }
     val homeLayout by viewModel.homeLayout.collectAsState()
     val pinned = viewModel.dockItemFor(homeLayout, app) != null
     val dockFull = homeLayout?.freeSpot(HomeLayout.DOCK) == null
+    var editing by remember { mutableStateOf(false) }
+
+    if (editing) {
+        EditAppDialog(app, onDismiss)
+        return
+    }
 
     val shortcuts by produceState(emptyList<Pair<ShortcutInfo, ImageBitmap?>>(), app.key) {
         value =
@@ -88,8 +108,16 @@ fun AppActionsSheet(
     }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.padding(16.dp)) {
+        // v20: scrolls, or a few shortcuts push the last actions off a small screen.
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
             Text(app.label, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            if (app.label != app.originalLabel) {
+                Text(
+                    stringResource(R.string.app_look_original_name, app.originalLabel),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             profileLabel(app.profile)?.let {
                 Text(stringResource(it), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
             }
@@ -121,9 +149,11 @@ fun AppActionsSheet(
                 HorizontalDivider(Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.surfaceVariant)
             }
 
-            // Private Space apps never appear on the home screen or the dock.
+            // Private Space apps never appear on the home screen or the dock. Nor can they be given a name
+            // or icon: it would stay in the settings, and in backups, while the space is locked.
             if (app.profile != AppProfile.PRIVATE && !security.isLayoutLocked) {
-                ActionRow(Icons.Rounded.AddToHomeScreen, stringResource(R.string.add_to_home)) {
+                ActionRow(Icons.Rounded.Edit, stringResource(R.string.app_look_title)) { editing = true }
+                ActionRow(Icons.AutoMirrored.Rounded.AddToHomeScreen, stringResource(R.string.add_to_home)) {
                     viewModel.addAppsToHome(listOf(app.ref))
                     onDismiss()
                 }
@@ -152,13 +182,20 @@ fun AppActionsSheet(
                 }
             }
             if (app.profile != AppProfile.PRIVATE) {
-                IconSwipeRow(app, onDone = onDismiss) { label, choose -> ActionRow(Icons.Rounded.SwipeUp, label, onClick = choose) }
+                IconSwipeRow(
+                    app,
+                    gestures,
+                    onDone = onDismiss,
+                ) { label, choose -> ActionRow(Icons.Rounded.SwipeUp, label, onClick = choose) }
             }
-            ActionRow(Icons.Rounded.VisibilityOff, stringResource(R.string.action_hide_app)) {
-                viewModel.hideApp(app.packageName)
-                onDismiss()
+            if (canBeHidden) {
+                ActionRow(Icons.Rounded.VisibilityOff, stringResource(R.string.action_hide_app)) {
+                    viewModel.hideApp(app.packageName)
+                    onDismiss()
+                }
             }
-            if (app.profile != AppProfile.PRIVATE) {
+            // v20: the Personal Zone shows and opens personal copies only.
+            if (app.profile == AppProfile.PERSONAL) {
                 ActionRow(Icons.Rounded.Shield, stringResource(R.string.action_move_private)) {
                     viewModel.moveToPrivateFolder(app.packageName)
                     onDismiss()
@@ -176,12 +213,12 @@ fun AppActionsSheet(
                 onDismiss()
             }
             ActionRow(Icons.Rounded.Info, stringResource(R.string.action_app_info)) {
-                appLauncher.openAppInfo(app)
+                if (!appLauncher.openAppInfo(app)) context.sayNothingOpens()
                 onDismiss()
             }
             if (!app.isSystemApp && app.profile == AppProfile.PERSONAL) {
                 ActionRow(Icons.Rounded.Delete, stringResource(R.string.action_uninstall)) {
-                    appLauncher.requestUninstall(app)
+                    if (!appLauncher.requestUninstall(app)) context.sayNothingOpens()
                     onDismiss()
                 }
             }

@@ -11,15 +11,22 @@ import com.ailauncher.app.data.db.NotificationDao
 import com.ailauncher.app.data.db.NotificationEntity
 import com.ailauncher.app.data.ml.AppPredictionEngine
 import com.ailauncher.app.data.ml.SuggestionFeedbackRepository
+import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.models.AppCategory
 import com.ailauncher.app.domain.models.AppInfo
+import com.ailauncher.app.domain.models.AppLook
+import com.ailauncher.app.domain.models.AppLooks
 import com.ailauncher.app.domain.models.AppProfile
+import com.ailauncher.app.domain.models.AppStyle
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.RankedApp
+import com.ailauncher.app.domain.models.SmartControlSettings
+import com.ailauncher.app.domain.models.WeekendDays
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -83,13 +90,29 @@ class GetRankedAppsUseCaseTest {
         every { usageStatsRepo.hasPermission() } returns true
         coEvery { installedAppsRepo.getInstalledApps(any()) } returns listOf(appInfo)
         every { installedAppsRepo.getProfiles() } returns emptyList()
+        every { settingsRepo.appLooksFlow } returns flowOf(AppLooks())
         coEvery { usageStatsRepo.getUsageSnapshots() } returns emptyMap()
         every { categoryProvider.rankApps(any(), any(), any(), any()) } returns listOf(rankedApp)
         every { categoryProvider.autoGroup(any()) } answers { emptyList() }
         coEvery { feedbackRepo.counts(any()) } returns emptyMap()
-        every { contextSignals.current() } returns DeviceContext()
+        every { contextSignals.current(any()) } returns DeviceContext()
+        every { settingsRepo.smartControlFlow } returns flowOf(SmartControlSettings())
         every { jewishCalendar.isShabbatModeActive(any(), any()) } returns false
     }
+
+    @Test
+    fun `the ranking gets the weekend the user chose`() =
+        runTest {
+            val weekend = DeviceContext(isWeekend = true)
+            every { settingsRepo.appearanceFlow } returns flowOf(AppearanceSettings())
+            coEvery { notificationDao.getAppsWithUnread() } returns emptyList()
+            every { settingsRepo.smartControlFlow } returns flowOf(SmartControlSettings(weekend = WeekendDays.SUNDAY))
+            every { contextSignals.current(WeekendDays.SUNDAY) } returns weekend
+
+            useCase.execute()
+
+            verify { categoryProvider.rankApps(any(), any(), weekend, any()) }
+        }
 
     @Test
     fun `notification counts are zero when badges are turned off`() =
@@ -168,13 +191,15 @@ class GetRankedAppsUseCaseTest {
         }
 
     @Test
-    fun `the selected icon pack is passed to the app query`() =
+    fun `the choices about names and icons are passed to the app query`() =
         runTest {
+            val looks = AppLooks(listOf(AppLook(AppRef("com.example.app"), name = "Mine")))
+            every { settingsRepo.appLooksFlow } returns flowOf(looks)
             every { settingsRepo.appearanceFlow } returns
                 flowOf(AppearanceSettings(iconPackPackage = "com.pack", showNotificationBadges = false))
 
             useCase.execute()
 
-            coVerify { installedAppsRepo.getInstalledApps("com.pack") }
+            coVerify { installedAppsRepo.getInstalledApps(AppStyle(iconPack = "com.pack", looks = looks)) }
         }
 }

@@ -63,7 +63,9 @@ import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.domain.models.SmartControlSettings
 import com.ailauncher.app.domain.models.SmartFolder
-import com.ailauncher.app.domain.search.SearchMatcher
+import com.ailauncher.app.domain.models.appStyle
+import com.ailauncher.app.domain.models.sortKey
+import com.ailauncher.app.domain.search.searchScore
 import com.ailauncher.app.domain.usecases.GetRankedAppsUseCase
 import com.ailauncher.app.security.AppLockManager
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -193,6 +195,16 @@ class LauncherViewModel
         private val _toastRes = MutableSharedFlow<Int>()
         val toastRes: SharedFlow<Int> = _toastRes.asSharedFlow()
 
+        /** v20: the apps in the Personal Zone. They are in no other list here, see [refreshInternal]. */
+        private val installed = MutableStateFlow(emptyList<AppInfo>())
+        val personalZoneApps: StateFlow<List<AppInfo>> =
+            combine(installed, settingsRepo.hiddenAppsFlow) { apps, hidden ->
+                apps
+                    .filter { it.profile == AppProfile.PERSONAL && it.packageName in hidden.privateFolderPackages }
+                    .distinctBy { it.packageName }
+                    .sortedBy { it.label.sortKey() }
+            }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
         private var refreshJob: Job? = null
         private var lastRefreshAt = 0L
 
@@ -267,20 +279,31 @@ class LauncherViewModel
             viewModelScope.launch { installedApps.changes.collect { refreshInternal() } }
             // v11: the home grid forgets uninstalled apps and deleted pages.
             viewModelScope.launch {
-                installedApps.removed.collect { (packageName, serial) -> editHome { it.withoutApp(packageName, serial) } }
+                installedApps.removed.collect { (packageName, serial) ->
+                    editHome { it.withoutApp(packageName, serial) }
+                    settingsRepo.editAppLooks { it.without(packageName, serial) }
+                }
             }
             viewModelScope.launch { settingsRepo.storedPagesFlow.distinctUntilChanged().collect { dropDeletedPages() } }
             // Shabbat mode starting/ending changes which badges should show.
             viewModelScope.launch { shabbatModeActive.drop(1).collect { refreshInternal() } }
-            // Icon-pack switch → rebuild the list with the new icons. Reads the
-            // repository flow, not the `appearance` StateFlow: that one starts from a
-            // default value, which would look like a switch on every cold start and
-            // wipe the disk icon cache the cold start depends on.
+            // Another icon pack, name or icon → rebuild the list with it. Reads the
+            // repository flows, not the `appearance` StateFlow: that one starts from a
+            // default value, which would look like a switch on every cold start.
             viewModelScope.launch {
-                settingsRepo.appearanceFlow.map { it.iconPackPackage }.distinctUntilChanged().drop(1).collect {
-                    iconCache.invalidateAll()
-                    refreshInternal()
-                }
+                combine(settingsRepo.appearanceFlow, settingsRepo.appLooksFlow) { appearance, looks -> appearance.appStyle(looks) }
+                    .distinctUntilChanged()
+                    .drop(1)
+                    .collect { refreshInternal() }
+            }
+            // v20: other weekend days change today's suggestions right away. The repository
+            // flow, for the same reason as above.
+            viewModelScope.launch {
+                settingsRepo.smartControlFlow
+                    .map { it.weekend }
+                    .distinctUntilChanged()
+                    .drop(1)
+                    .collect { refreshInternal() }
             }
             viewModelScope.launch {
                 smartControl.map { it.checkForUpdates }.distinctUntilChanged().collect { enabled ->
@@ -329,7 +352,9 @@ class LauncherViewModel
                         // reaches composition, so a cold-started process doesn't re-decode
                         // every icon from PackageManager on the very first render. No-op
                         // for anything already resident (same-session refreshes).
-                        iconCache.preloadFromDisk((visible + result.privateSpaceApps).map { it.app.key })
+                        iconCache.preloadFromDisk((visible + result.privateSpaceApps).map { it.app.iconKey })
+                        iconCache.trimDisk((result.rankedApps + result.privateSpaceApps).map { it.app.iconKey })
+                        installed.value = result.rankedApps.map { it.app }
 
                         _appState.value =
                             _appState.value.copy(
@@ -381,7 +406,7 @@ class LauncherViewModel
             if (query.isBlank()) return emptyList()
             val s = _appState.value
             return (s.rankedApps + s.privateSpaceApps)
-                .map { it to SearchMatcher.score(query, it.app.label, it.app.packageName) }
+                .map { it to it.app.searchScore(query) }
                 .filter { it.second > 0 }
                 .sortedWith(compareByDescending<Pair<RankedApp, Int>> { it.second }.thenByDescending { it.first.weightScore })
                 .take(limit)
@@ -412,15 +437,18 @@ class LauncherViewModel
             locked: Boolean,
         ) {
             viewModelScope.launch {
-                appLockManager.setAppLocked(packageName, locked)
-                if (locked && appLockManager.methodOf(LockScope.APPS) == LockMethod.NONE) {
+                if (!appLockManager.setAppLocked(packageName, locked)) {
+                    _toastRes.emit(com.ailauncher.app.R.string.locks_unreadable_now)
+                } else if (locked && appLockManager.methodOf(LockScope.APPS) == LockMethod.NONE) {
                     _toastRes.emit(com.ailauncher.app.R.string.lock_choose_method_first)
                 }
             }
         }
 
         fun setLayoutLocked(l: Boolean) {
-            viewModelScope.launch { appLockManager.setLayoutLocked(l) }
+            viewModelScope.launch {
+                if (!appLockManager.setLayoutLocked(l)) _toastRes.emit(com.ailauncher.app.R.string.locks_unreadable_now)
+            }
         }
 
         /** v10: pause/resume work apps, lock/unlock Private Space. */
@@ -708,9 +736,7 @@ class LauncherViewModel
                     appLauncher.keepPinned(content.packageName, content.userSerial, kept)
                 }
 
-                else -> {
-                    Unit
-                }
+                else -> {}
             }
         }
 
@@ -809,25 +835,15 @@ class LauncherViewModel
         private var lastImpressionAt = 0L
 
         /**
-         * Called when the home screen comes into view. Counts one impression per
-         * suggestion per visit (at most every 5 minutes, so bouncing in and out of
-         * an app doesn't count as ignoring everything on screen).
+         * Called when the suggestions come into view, with the packages on screen. Counts one
+         * impression per suggestion per visit (at most every 5 minutes, so bouncing in and out
+         * of an app doesn't count as ignoring everything on screen).
          */
-        fun recordHomeImpressions() {
+        fun recordImpressions(packages: List<String>) {
             val now = System.currentTimeMillis()
             if (now - lastImpressionAt < IMPRESSION_INTERVAL_MS) return
-            // As many as the grid's suggestion blocks have cells; none when there is no block.
-            val cells =
-                homeLayout.value
-                    ?.pages
-                    ?.values
-                    ?.flatten()
-                    ?.filter { it.content == HomeContent.Block(HomeBlock.SUGGESTIONS) }
-                    ?.maxOfOrNull { it.spanX * it.spanY } ?: 0
-            val shown = homeSuggestions(_appState.value.rankedApps, shabbatModeActive.value, cells)
-            if (shown.isEmpty()) return
             lastImpressionAt = now
-            viewModelScope.launch { feedback.recordImpressions(shown.map { it.app.packageName }, now) }
+            viewModelScope.launch { feedback.recordImpressions(packages, now) }
         }
 
         fun recordSuggestionTap(packageName: String) {

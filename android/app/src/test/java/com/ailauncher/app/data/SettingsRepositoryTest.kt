@@ -21,6 +21,7 @@ import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.BackupSettings
 import com.ailauncher.app.domain.models.ClockStyle
 import com.ailauncher.app.domain.models.LauncherFont
+import com.ailauncher.app.domain.models.WeekendDays
 import com.ailauncher.app.domain.repository.ImportResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -178,6 +179,7 @@ class SettingsRepositoryTest {
             mapOf(HomeGesture.SWIPE_UP to GestureAction.AppDrawer, HomeGesture.SWIPE_DOWN to GestureAction.Notifications),
             smart.gestureTable,
         )
+        assertEquals("upgrading follows the phone's region", WeekendDays.AUTOMATIC, smart.weekend)
         assertEquals(7, repo.adaptiveDisplayFlow.first().tabletColumns)
         assertEquals(setOf("p.x"), repo.hiddenAppsFlow.first().privateFolderPackages)
         assertEquals(13, repo.onboardingFlow.first().lastSeenVersionCode)
@@ -277,6 +279,16 @@ class SettingsRepositoryTest {
             assertEquals(grid, repo.homeLayoutFlow.first())
 
             repo.saveHomeLayout(grid)
+            assertEquals("not json", ds.data.first()[stringPreferencesKey("home_layout_unreadable")])
+        }
+
+    @Test fun `restoring a pre-11 backup keeps an unreadable grid aside`() =
+        runBlocking {
+            val old = repo.exportAllSettings().replace(Regex(",\\s*\"homeLayout\": null"), "")
+            ds.edit { it[stringPreferencesKey("home_layout")] = "not json" }
+
+            assertEquals(ImportResult.OK, repo.importAllSettings(old))
+
             assertEquals("not json", ds.data.first()[stringPreferencesKey("home_layout_unreadable")])
         }
 

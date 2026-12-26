@@ -44,7 +44,7 @@ import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.ref
 import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.domain.models.sortKey
-import com.ailauncher.app.domain.search.SearchMatcher
+import com.ailauncher.app.domain.search.searchScore
 import com.ailauncher.app.ui.lock.CredentialPrompter
 
 /** The kinds of action, in the order the picker lists them. */
@@ -293,7 +293,7 @@ private fun AppList(
                 apps
             } else {
                 apps
-                    .map { it to SearchMatcher.score(query, it.label, it.packageName) }
+                    .map { it to it.searchScore(query) }
                     .filter { it.second > 0 }
                     .sortedByDescending { it.second }
                     .map { it.first }
@@ -313,7 +313,7 @@ private fun AppList(
         LaunchedEffect(query) { list.scrollToItem(0) }
         LazyColumn(Modifier.heightIn(max = LIST_HEIGHT), list) {
             items(shown, key = { it.key }) { app ->
-                val icon = app.icon?.let { drawable -> icons?.getOrLoad(app.key) { drawable } }
+                val icon = app.icon?.let { drawable -> icons?.getOrLoad(app.iconKey) { drawable } }
                 ListRow(app.label, icon = { if (icon != null) Image(icon, null, Modifier.size(32.dp)) }) { onPick(app) }
             }
         }

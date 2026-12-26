@@ -8,7 +8,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.ailauncher.app.R
 import com.ailauncher.app.domain.gestures.iconSwipe
 import com.ailauncher.app.domain.gestures.withIconSwipe
@@ -23,8 +22,8 @@ import com.ailauncher.app.ui.findLauncherActivity
 @Composable
 fun IconSwipeRow(
     app: AppInfo,
+    viewModel: GesturesViewModel,
     onDone: () -> Unit,
-    viewModel: GesturesViewModel = hiltViewModel(),
     row: @Composable (label: String, onClick: () -> Unit) -> Unit,
 ) {
     val settings by viewModel.settings.collectAsState()

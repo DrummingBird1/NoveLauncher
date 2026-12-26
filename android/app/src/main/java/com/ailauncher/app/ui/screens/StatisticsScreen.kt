@@ -21,9 +21,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import com.ailauncher.app.R
 import com.ailauncher.app.data.UsageStatsRepository
+import com.ailauncher.app.ui.openOutside
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Calendar
@@ -95,12 +96,7 @@ fun StatisticsScreen(
                 Column(Modifier.padding(16.dp)) {
                     Text(stringResource(R.string.stats_permission_needed), color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
                     TextButton(onClick = {
-                        try {
-                            context.startActivity(android.content.Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS))
-                        } catch (
-                            _: Exception,
-                        ) {
-                        }
+                        context.openOutside(android.content.Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS))
                     }) { Text(stringResource(R.string.stats_grant)) }
                 }
             }
@@ -138,7 +134,7 @@ fun StatisticsScreen(
                     formatDuration(context, totalScreenTimeMs),
                     Icons.Rounded.AccessTime,
                 )
-                SummaryItem(stringResource(R.string.stats_launches), "$totalLaunches", Icons.Rounded.OpenInNew)
+                SummaryItem(stringResource(R.string.stats_launches), "$totalLaunches", Icons.AutoMirrored.Rounded.OpenInNew)
                 SummaryItem(stringResource(R.string.stats_apps), "${topApps.size}", Icons.Rounded.Apps)
             }
         }

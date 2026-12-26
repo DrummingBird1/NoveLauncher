@@ -469,7 +469,7 @@ fun FolderCard(
                     val bitmap =
                         icon?.let { drw ->
                             com.ailauncher.app.ui.LocalIconCache.current
-                                .getOrLoad(app.app.key) { drw }
+                                .getOrLoad(app.app.iconKey) { drw }
                         }
                     if (bitmap != null) {
                         Image(
@@ -501,7 +501,7 @@ fun FolderCard(
                                 val bitmap =
                                     icon?.let { drw ->
                                         com.ailauncher.app.ui.LocalIconCache.current
-                                            .getOrLoad(rankedApp.app.key) { drw }
+                                            .getOrLoad(rankedApp.app.iconKey) { drw }
                                     }
                                 if (bitmap != null) {
                                     Image(

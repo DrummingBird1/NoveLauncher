@@ -17,7 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -46,13 +46,12 @@ fun JewishCalendarSection(
     val s = appearance.jewishCalendar
 
     fun update(n: JewishCalendarSettings) = onUpdate(appearance.copy(jewishCalendar = n))
-    val context = LocalContext.current
     // Shabbat times and Shabbat mode follow the location; switching either on asks for it once.
     val location = rememberLocationPermission()
     val preview by produceState<JewishDayInfo?>(null, s, location.granted) {
         value = withContext(Dispatchers.Default) { service.dayInfo(s) }
     }
-    val timeFormat = calendarTimeFormat(appearance.clock.use24Hour, context.resources.configuration.locales[0])
+    val timeFormat = calendarTimeFormat(appearance.clock.use24Hour, LocalConfiguration.current.locales[0])
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -67,13 +66,13 @@ fun JewishCalendarSection(
                         Text(day.hebrewDate, fontSize = 18.sp, color = MaterialTheme.colorScheme.onSurface)
                         if (day.holidaysToday.isNotEmpty()) {
                             Text(
-                                day.holidaysToday.joinToString(" · ") { context.getString(it.nameRes) },
+                                day.holidaysToday.map { stringResource(it.nameRes) }.joinToString(" · "),
                                 fontSize = 14.sp,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                         }
                         day.nextHoliday?.let { (h, days) ->
-                            val name = context.getString(h.nameRes)
+                            val name = stringResource(h.nameRes)
                             Text(
                                 if (days == 1) {
                                     stringResource(R.string.jc_holiday_tomorrow, name)

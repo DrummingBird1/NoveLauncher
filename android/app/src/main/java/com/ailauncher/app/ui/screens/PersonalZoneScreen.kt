@@ -47,18 +47,18 @@ import androidx.compose.ui.unit.sp
 import com.ailauncher.app.R
 import com.ailauncher.app.domain.models.LockMethod
 import com.ailauncher.app.domain.models.LockScope
-import com.ailauncher.app.domain.models.sortKey
 import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.findLauncherActivity
 import com.ailauncher.app.ui.launchApp
 import com.ailauncher.app.ui.lock.CodeCheck
 import com.ailauncher.app.ui.lock.CodeField
+import com.ailauncher.app.ui.lock.NoPhoneLockWarning
 import com.ailauncher.app.ui.lock.rememberCodeEntry
 
 @Composable
 fun PersonalZoneScreen(viewModel: LauncherViewModel) {
     val security by viewModel.security.collectAsState()
-    val hidden by viewModel.hiddenApps.collectAsState()
+    val privateApps by viewModel.personalZoneApps.collectAsState()
     val context = LocalContext.current
     val locks = viewModel.appLockManager
     val prompter = context.findLauncherActivity()?.prompter
@@ -67,25 +67,17 @@ fun PersonalZoneScreen(viewModel: LauncherViewModel) {
     val relocks by locks.relocks.collectAsState()
     var isUnlocked by remember(relocks) { mutableStateOf(false) }
     var choosingPin by remember { mutableStateOf(false) }
-
-    val privateApps =
-        remember(hidden) {
-            val pm = context.packageManager
-            hidden.privateFolderPackages
-                .mapNotNull { pkg ->
-                    try {
-                        val info = pm.getApplicationInfo(pkg, 0)
-                        val label = pm.getApplicationLabel(info).toString()
-                        val icon = pm.getApplicationIcon(pkg)
-                        Triple(pkg, label, icon)
-                    } catch (_: Exception) {
-                        null
-                    }
-                }.sortedBy { it.second.sortKey() }
-        }
+    var warnNoPhoneLock by remember { mutableStateOf(false) }
 
     val hasPin = security.methodOf(LockScope.PERSONAL_ZONE) != LockMethod.NONE
+    val pinLost = security.isCodeLost(LockScope.PERSONAL_ZONE)
 
+    if (warnNoPhoneLock) {
+        NoPhoneLockWarning(onDismiss = { warnNoPhoneLock = false }) {
+            warnNoPhoneLock = false
+            choosingPin = true
+        }
+    }
     if (choosingPin) {
         PinDialog(onDismiss = { choosingPin = false }) { pin ->
             prompter?.beforeChange(LockScope.PERSONAL_ZONE) {
@@ -97,7 +89,10 @@ fun PersonalZoneScreen(viewModel: LauncherViewModel) {
     }
 
     if (!isUnlocked && hasPin) {
-        val check = remember(locks) { CodeCheck({ locks.verify(LockScope.PERSONAL_ZONE, it) }, locks::lockoutRemainingMs) }
+        val check =
+            remember(locks) {
+                CodeCheck({ locks.verify(LockScope.PERSONAL_ZONE, it) }, { locks.lockoutRemainingMs(LockScope.PERSONAL_ZONE) })
+            }
         val entry = rememberCodeEntry(check) { isUnlocked = true }
         // Lock screen
         Column(
@@ -113,15 +108,24 @@ fun PersonalZoneScreen(viewModel: LauncherViewModel) {
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground,
             )
-            Text(stringResource(R.string.personal_zone_enter_pin), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(if (pinLost) R.string.personal_zone_pin_lost else R.string.personal_zone_enter_pin),
+                fontSize = 14.sp,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Spacer(Modifier.height(24.dp))
-            CodeField(entry, LockMethod.PIN, Modifier.width(240.dp))
-            Spacer(Modifier.height(16.dp))
-            Button(onClick = { entry.submit() }, enabled = entry.canSubmit, shape = RoundedCornerShape(16.dp)) {
-                Text(stringResource(R.string.action_enter))
+            if (!pinLost) {
+                CodeField(entry, LockMethod.PIN, Modifier.width(240.dp))
+                Spacer(Modifier.height(16.dp))
+                Button(onClick = { entry.submit() }, enabled = entry.canSubmit, shape = RoundedCornerShape(16.dp)) {
+                    Text(stringResource(R.string.action_enter))
+                }
             }
-            if (prompter?.hasPhoneLock == true) {
-                TextButton(onClick = { prompter.askPhoneLock(R.string.personal_zone_title) { isUnlocked = true } }) {
+            if (prompter != null && (pinLost || prompter.hasPhoneLock)) {
+                TextButton(
+                    onClick = { prompter.askPhoneLock(LockScope.PERSONAL_ZONE, R.string.personal_zone_title) { isUnlocked = true } },
+                ) {
                     Text(stringResource(R.string.lock_use_phone_lock))
                 }
             }
@@ -143,7 +147,8 @@ fun PersonalZoneScreen(viewModel: LauncherViewModel) {
                         Icon(Icons.Rounded.Lock, stringResource(R.string.action_lock), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 } else {
-                    TextButton(onClick = { choosingPin = true }) { Text(stringResource(R.string.dialog_set_pin)) }
+                    val setPin = { if (prompter?.hasPhoneLock == true) choosingPin = true else warnNoPhoneLock = true }
+                    TextButton(onClick = setPin) { Text(stringResource(R.string.dialog_set_pin)) }
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -176,26 +181,26 @@ fun PersonalZoneScreen(viewModel: LauncherViewModel) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.weight(1f),
                 ) {
-                    items(privateApps) { (pkg, label, icon) ->
+                    items(privateApps) { app ->
                         val bitmap =
                             com.ailauncher.app.ui.LocalIconCache.current
-                                .getOrLoad(pkg) { icon }
+                                .getOrLoad(app.iconKey) { app.icon }
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.clickable { launchApp(context, pkg) }.padding(4.dp),
+                            modifier = Modifier.clickable { launchApp(context, app.packageName) }.padding(4.dp),
                         ) {
                             if (bitmap !=
                                 null
                             ) {
                                 Image(
                                     bitmap = bitmap,
-                                    contentDescription = label,
+                                    contentDescription = app.label,
                                     modifier = Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)),
                                 )
                             }
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                label,
+                                app.label,
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,

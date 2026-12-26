@@ -14,6 +14,7 @@ import com.ailauncher.app.domain.models.LauncherPage
 import com.ailauncher.app.domain.models.LockMethod
 import com.ailauncher.app.domain.models.LockScope
 import com.ailauncher.app.domain.models.SmartControlSettings
+import com.ailauncher.app.domain.models.appStyle
 import com.ailauncher.app.domain.repository.InstalledAppsRepository
 import com.ailauncher.app.domain.repository.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -49,10 +50,11 @@ class GesturesViewModel
             combine(
                 settingsRepo.hiddenAppsFlow,
                 settingsRepo.pagesFlow,
-                settingsRepo.appearanceFlow.map { it.iconPackPackage }.distinctUntilChanged(),
+                combine(settingsRepo.appearanceFlow, settingsRepo.appLooksFlow) { appearance, looks -> appearance.appStyle(looks) }
+                    .distinctUntilChanged(),
                 installedApps.changes.onStart { emit(Unit) },
-            ) { hidden, pages, iconPack, _ ->
-                val apps = installedApps.getInstalledApps(iconPack)
+            ) { hidden, pages, style, _ ->
+                val apps = installedApps.getInstalledApps(style)
                 val secret = hidden.hiddenPackages + hidden.privateFolderPackages
                 GestureTargets(
                     apps = apps.filter { it.profile != AppProfile.PRIVATE && it.packageName !in secret },

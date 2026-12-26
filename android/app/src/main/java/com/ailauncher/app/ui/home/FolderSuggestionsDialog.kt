@@ -20,7 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ailauncher.app.R
@@ -63,7 +63,7 @@ fun FolderSuggestionsDialog(
     onDismiss: () -> Unit,
     onCreate: (List<HomeContent.Folder>) -> Unit,
 ) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val byRef = remember(apps) { apps.filter { it.app.profile != AppProfile.PRIVATE }.associateBy { it.app.ref } }
     // Worked out once, when the dialog opens, so edits aren't lost as the app list reorders.
     val suggestions =
@@ -75,7 +75,7 @@ fun FolderSuggestionsDialog(
                 taken,
             )
         }
-    val names = remember { suggestions.associate { it.group to mutableStateOf(context.getString(it.group.label)) } }
+    val names = remember { suggestions.associate { it.group to mutableStateOf(resources.getString(it.group.label)) } }
     val skippedFolders = remember { mutableStateMapOf<FolderGroup, Boolean>() }
     val skippedApps = remember { mutableStateMapOf<AppRef, Boolean>() }
     val chosen =
@@ -84,7 +84,7 @@ fun FolderSuggestionsDialog(
             .mapNotNull { folder ->
                 val kept = folder.apps.filter { skippedApps[it] != true }
                 val name = names.getValue(folder.group).value.trim()
-                if (kept.size < 2) null else HomeContent.Folder(name.ifEmpty { context.getString(folder.group.label) }, kept)
+                if (kept.size < 2) null else HomeContent.Folder(name.ifEmpty { resources.getString(folder.group.label) }, kept)
             }
 
     AlertDialog(
@@ -123,7 +123,7 @@ fun FolderSuggestionsDialog(
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
                                         Checkbox(checked = kept, onCheckedChange = { skippedApps[ref] = !it })
-                                        val icon = app.app.icon?.let { d -> LocalIconCache.current.getOrLoad(app.app.key) { d } }
+                                        val icon = app.app.icon?.let { d -> LocalIconCache.current.getOrLoad(app.app.iconKey) { d } }
                                         if (icon != null) Image(icon, null, Modifier.size(28.dp))
                                         Text(app.app.label)
                                     }

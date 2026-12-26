@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -21,6 +23,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -111,7 +114,9 @@ fun rememberCodeEntry(
     onRight: () -> Unit,
 ): CodeEntry {
     val scope = rememberCoroutineScope()
-    val entry = remember(check) { CodeEntry(check, scope, onRight) }
+    // The entry outlives recompositions, and the state that onRight changes may be a new one by then.
+    val currentOnRight by rememberUpdatedState(onRight)
+    val entry = remember(check) { CodeEntry(check, scope) { currentOnRight() } }
     LaunchedEffect(entry, entry.attempts) { entry.followWait() }
     return entry
 }
@@ -180,7 +185,7 @@ fun CodeDialog(
         properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
         title = { Text(stringResource(R.string.auth_required_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(message, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(8.dp))
                 CodeField(entry, method)
@@ -193,3 +198,16 @@ fun CodeDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
+
+/** Before a code is chosen on a phone with no lock of its own: a forgotten code can't be replaced. */
+@Composable
+fun NoPhoneLockWarning(
+    onDismiss: () -> Unit,
+    onContinue: () -> Unit,
+) = AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text(stringResource(R.string.lock_no_phone_lock_title)) },
+    text = { Text(stringResource(R.string.lock_no_phone_lock_message)) },
+    confirmButton = { TextButton(onClick = onContinue) { Text(stringResource(R.string.action_continue)) } },
+    dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+)
