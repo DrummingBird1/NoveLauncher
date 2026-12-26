@@ -146,6 +146,39 @@ class HomeMomentsTest {
         assertEquals("mine", byHand.switchTo("office")!!.during(null)!!.activeId)
     }
 
+    @Test fun `picking the moment that is on opens its layout again, and what comes after it stays`() {
+        val byHand = layouts.during(work)!!.switchTo("mine")!!
+        val picked = byHand.during(work, picked = true)!!
+        assertEquals("office", picked.activeId)
+        assertEquals("mine", picked.during(null)!!.activeId)
+        assertNull(picked.during(work, picked = true))
+    }
+
+    @Test fun `a moment whose layout is open already still ends`() {
+        val arranging = layouts.switchTo("office")!!
+        assertEquals(HomeLayouts.MAIN, arranging.during(work)!!.during(null)!!.activeId)
+
+        // The same when another moment was on, and the layout was opened by hand during it.
+        val early = layouts.during(work)!!.switchTo("calm")!!
+        assertEquals(HomeLayouts.MAIN, early.during(evening)!!.during(null)!!.activeId)
+    }
+
+    @Test fun `someone without the Jewish calendar isn't shown the Shabbat moment`() {
+        assertEquals(listOf("morning", "work", "evening"), usual.shown(shabbatUsed = false).map { it.id })
+        assertEquals(usual.moments, usual.shown(shabbatUsed = true))
+    }
+
+    @Test fun `values the settings page can't draw are put right`() {
+        val odd = HomeMoment("work", start = 1500, end = -1, days = setOf(0, 1, 7, 8))
+        val moment =
+            MomentSettings(moments = listOf(odd, odd.copy(name = "again")))
+                .sanitized()
+                .moments
+                .single()
+        assertEquals(HomeMoment("work", start = 1439, end = 0, days = setOf(1, 7)), moment)
+        assertEquals(usual, usual.sanitized())
+    }
+
     @Test fun `a moment that is given another layout shows it on the next return`() =
         assertEquals("calm", layouts.during(work)!!.during(work.copy(layoutId = "calm"))!!.activeId)
 

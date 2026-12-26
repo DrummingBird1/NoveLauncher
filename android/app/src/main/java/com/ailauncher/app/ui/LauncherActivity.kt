@@ -100,6 +100,9 @@ class LauncherActivity : FragmentActivity() {
     // v8: Re-lock after returning from recents — anything resumed after >30s gone gets cleared.
     private var pausedAt: Long = 0L
 
+    // v20: out of sight until this return. onNewIntent comes before onResume.
+    private var wasStopped = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // v8 FIX #11: splash before super.onCreate() — shows the logo while Hilt
         // initializes and the home screen renders its first frame.
@@ -179,6 +182,7 @@ class LauncherActivity : FragmentActivity() {
 
     override fun onResume() {
         super.onResume()
+        wasStopped = false
         if (AppLocales.onResume(this)) return
         if (!hasUsageStatsPermission() && !usagePermissionRequested) {
             usagePermissionRequested = true
@@ -208,6 +212,7 @@ class LauncherActivity : FragmentActivity() {
 
     override fun onStop() {
         super.onStop()
+        wasStopped = true
         // The next change of a lock from the long-press menu asks again.
         if (!isChangingConfigurations) appLockManager.forgetChangePermission()
     }
@@ -223,7 +228,7 @@ class LauncherActivity : FragmentActivity() {
         val alreadyOnHome =
             hasWindowFocus() &&
                 (intent.flags and Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT) == 0
-        homeRequest.value = HomeRequest(animate = alreadyOnHome)
+        homeRequest.value = HomeRequest(animate = alreadyOnHome, cameBack = wasStopped)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -241,6 +246,8 @@ class LauncherActivity : FragmentActivity() {
     ) {
         if (!widgets.onActivityResult(requestCode, resultCode)) super.onActivityResult(requestCode, resultCode, data)
     }
+
+    val isAddingWidget: Boolean get() = widgets.isAdding
 
     fun addWidget(
         option: WidgetOption,
@@ -303,7 +310,8 @@ class LauncherActivity : FragmentActivity() {
     }
 }
 
-/** A Home press; a new instance each time, so pressing Home twice still triggers twice. */
+/** A Home press; a new instance each time, so pressing Home twice still triggers twice. [cameBack]: the launcher wasn't in sight. */
 class HomeRequest(
     val animate: Boolean,
+    val cameBack: Boolean,
 )

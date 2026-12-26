@@ -20,11 +20,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.Work
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,7 +37,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimeInput
 import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerDialog
+import androidx.compose.material3.TimePickerDialogDefaults
+import androidx.compose.material3.TimePickerDisplayMode
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,7 +54,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -60,6 +67,7 @@ import com.ailauncher.app.domain.moments.ALL_DAYS
 import com.ailauncher.app.domain.moments.HomeMoment
 import com.ailauncher.app.domain.moments.MomentKind
 import com.ailauncher.app.domain.moments.MomentSettings
+import com.ailauncher.app.domain.moments.shown
 import com.ailauncher.app.domain.moments.switchedOn
 import com.ailauncher.app.domain.moments.with
 import com.ailauncher.app.domain.moments.without
@@ -89,6 +97,7 @@ fun MomentsSection(
     weekend: Set<DayOfWeek>,
     shabbatMode: Boolean?,
     onOpenShabbatSettings: () -> Unit,
+    onPin: (id: String?) -> Unit,
     onUpdate: ((MomentSettings) -> MomentSettings) -> Unit,
 ) {
     val shown = settings.shown(shabbatUsed = shabbatMode != null)
@@ -103,7 +112,7 @@ fun MomentsSection(
         if (!settings.enabled) return@LazyColumn
 
         item { SectionLabel(stringResource(R.string.moments_show_now)) }
-        item { MomentChoice(settings, shabbatUsed = shabbatMode != null) { id -> onUpdate { it.copy(pinnedId = id) } } }
+        item { MomentChoice(settings, shabbatUsed = shabbatMode != null, onPin = onPin) }
 
         item { SectionLabel(stringResource(R.string.moments_list)) }
         items(shown, key = { it.id }) { moment ->
@@ -127,8 +136,6 @@ fun MomentsSection(
     }
 }
 
-private fun MomentSettings.shown(shabbatUsed: Boolean) = moments.filter { it.kind != MomentKind.SHABBAT || shabbatUsed }
-
 /** Automatic, or one moment that stays until automatic is chosen again. */
 @Composable
 fun MomentChoice(
@@ -136,12 +143,13 @@ fun MomentChoice(
     shabbatUsed: Boolean,
     onPin: (id: String?) -> Unit,
 ) = ChipRow {
+    val shown = settings.shown(shabbatUsed)
     FilterChip(
-        selected = settings.moments.none { it.id == settings.pinnedId },
+        selected = shown.none { it.id == settings.pinnedId },
         onClick = { onPin(null) },
         label = { Text(stringResource(R.string.moments_automatic)) },
     )
-    settings.shown(shabbatUsed).forEach { moment ->
+    shown.forEach { moment ->
         FilterChip(
             selected = settings.pinnedId == moment.id,
             onClick = { onPin(moment.id) },
@@ -191,7 +199,17 @@ private fun MomentCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
     ) {
         Row(
-            Modifier.fillMaxWidth().clickable { open = !open }.padding(16.dp),
+            Modifier
+                .fillMaxWidth()
+                .clickable { open = !open }
+                // How a screen reader knows that the row opens, and whether it is open.
+                .semantics {
+                    val turn = {
+                        open = !open
+                        true
+                    }
+                    if (open) collapse(action = turn) else expand(action = turn)
+                }.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(moment.kind.icon, null, tint = MaterialTheme.colorScheme.primary)
@@ -199,6 +217,12 @@ private fun MomentCard(
                 Text(name, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
                 Note(moment.whenText())
             }
+            Icon(
+                if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                null,
+                Modifier.padding(end = 12.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Switch(
                 checked = moment.enabled,
                 onCheckedChange = { on -> onChange { it.copy(enabled = on) } },
@@ -246,7 +270,7 @@ private fun MomentDetails(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ChipRow {
             TimeButton(R.string.moments_from, moment.start) { minutes -> onChange { it.copy(start = minutes) } }
             TimeButton(R.string.moments_until, moment.end) { minutes -> onChange { it.copy(end = minutes) } }
         }
@@ -319,9 +343,16 @@ private fun TimeButton(
     OutlinedButton(onClick = { picking = true }) { Text(stringResource(label, clockText(minutes))) }
     if (!picking) return
     val state = rememberTimePickerState(minutes / 60, minutes % 60, DateFormat.is24HourFormat(LocalContext.current))
-    AlertDialog(
+    var typing by rememberSaveable { mutableStateOf(false) }
+    val mode = if (typing) TimePickerDisplayMode.Input else TimePickerDisplayMode.Picker
+    // Where there is no height for the clock face, the time is typed.
+    val roomForClock = LocalConfiguration.current.screenHeightDp.dp > TimePickerDialogDefaults.MinHeightForTimePicker
+    TimePickerDialog(
         onDismissRequest = { picking = false },
-        text = { TimePicker(state) },
+        title = { TimePickerDialogDefaults.Title(mode) },
+        modeToggleButton = {
+            if (roomForClock) TimePickerDialogDefaults.DisplayModeToggle(onDisplayModeChange = { typing = !typing }, displayMode = mode)
+        },
         confirmButton = {
             TextButton(onClick = {
                 onPick(state.hour * 60 + state.minute)
@@ -329,7 +360,9 @@ private fun TimeButton(
             }) { Text(stringResource(R.string.action_ok)) }
         },
         dismissButton = { TextButton(onClick = { picking = false }) { Text(stringResource(R.string.action_cancel)) } },
-    )
+    ) {
+        if (roomForClock && !typing) TimePicker(state) else TimeInput(state)
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

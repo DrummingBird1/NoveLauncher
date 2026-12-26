@@ -584,10 +584,17 @@ class LauncherViewModel
         /** v11: edit mode of the grid pages, where items are dragged, resized and removed. */
         val homeEditing: StateFlow<Boolean> = _homeEditing.asStateFlow()
 
-        fun setHomeEditing(editing: Boolean) {
+        /** [onStored] runs after it, and not at all when nothing changed. */
+        fun setHomeEditing(
+            editing: Boolean,
+            onStored: suspend () -> Unit = {},
+        ) {
             if (_homeEditing.value == editing) return
             _homeEditing.value = editing
-            viewModelScope.launch { home.recordUndo(editing) }
+            viewModelScope.launch {
+                home.recordUndo(editing)
+                onStored()
+            }
         }
 
         /** v20: [onStored] runs once [homeLayout] has the item in its new place, or when it has to stay in the old one. */

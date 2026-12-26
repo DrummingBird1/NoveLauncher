@@ -9,8 +9,8 @@
     <string name="moments_list">Momentos</string>
     <string name="moments_add">Añadir un momento</string>
     <string name="moments_name">Nombre</string>
-    <string name="moments_from">Desde las %1$s</string>
-    <string name="moments_until">Hasta las %1$s</string>
+    <string name="moments_from">Desde: %1$s</string>
+    <string name="moments_until">Hasta: %1$s</string>
     <string name="moments_all_day">Todo el día</string>
     <string name="moments_every_day">Todos los días</string>
     <string name="moments_no_day">Ningún día</string>

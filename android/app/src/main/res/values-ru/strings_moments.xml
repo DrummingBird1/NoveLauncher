@@ -20,7 +20,7 @@
     <string name="moments_suggest">Предлагать сначала</string>
     <string name="moments_delete">Удалить режим</string>
     <string name="moments_shabbat_when">По времени Шаббата и праздников</string>
-    <string name="moments_shabbat_off">Этот режим работает, только когда включён режим Шаббата.</string>
+    <string name="moments_shabbat_off">Этот режим работает, только когда включён «Субботний режим».</string>
     <string name="moment_kind_morning">Утро</string>
     <string name="moment_kind_work">Работа</string>
     <string name="moment_kind_evening">Вечер</string>

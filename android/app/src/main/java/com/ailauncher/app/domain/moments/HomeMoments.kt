@@ -1,8 +1,10 @@
 package com.ailauncher.app.domain.moments
 
+import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
 import com.ailauncher.app.domain.home.ShownByMoment
 import com.ailauncher.app.domain.models.AppCategory
+import com.ailauncher.app.domain.models.PagesSettings
 import com.ailauncher.app.domain.models.RankedApp
 import kotlinx.serialization.Serializable
 import java.time.DayOfWeek
@@ -45,6 +47,18 @@ import java.time.LocalDateTime
 val ALL_DAYS: Set<Int> = (1..7).toSet()
 
 private const val DAY = 24 * 60
+
+/** The moments the user sees. Someone with nothing of the Jewish calendar on doesn't see the Shabbat one, so it can't hold the home screen. */
+fun MomentSettings.shown(shabbatUsed: Boolean): List<HomeMoment> = moments.filter { it.kind != MomentKind.SHABBAT || shabbatUsed }
+
+/** For a value from outside, like a backup file someone edited: the settings page can't draw a repeated id or an hour that doesn't exist. */
+fun MomentSettings.sanitized(): MomentSettings =
+    copy(
+        moments =
+            moments.distinctBy { it.id }.map {
+                it.copy(start = it.start.coerceIn(0, DAY - 1), end = it.end.coerceIn(0, DAY - 1), days = it.days intersect ALL_DAYS)
+            },
+    )
 
 /**
  * The moment that is on [now], or null. A pinned moment comes first, then
@@ -116,17 +130,41 @@ fun MomentSettings.without(id: String): MomentSettings =
 /**
  * What the coming of [moment] changes: a moment with a layout of its own opens it, and any other
  * brings back the one that was open before. Null when there is nothing to change, so a layout
- * opened by hand stays until the next moment.
+ * opened by hand stays until the next moment, unless the user has just [picked] this one.
  */
-fun HomeLayouts.during(moment: HomeMoment?): HomeLayouts? {
+fun HomeLayouts.during(
+    moment: HomeMoment?,
+    picked: Boolean = false,
+): HomeLayouts? {
     val own = moment?.layoutId?.takeIf { layout(it) != null }
     if (own == null) {
         val usual = byMoment?.usualId ?: return null
         return copy(activeId = if (layout(usual) == null) HomeLayouts.MAIN else usual, byMoment = null)
     }
-    if (byMoment?.momentId == moment.id && byMoment.layoutId == own) return null
-    return copy(activeId = own, byMoment = ShownByMoment(moment.id, own, byMoment?.usualId ?: activeId))
+    if (byMoment?.momentId == moment.id && byMoment.layoutId == own) {
+        return if (picked && activeId != own) copy(activeId = own) else null
+    }
+    // A layout is arranged while it is open, so the moment's own may be open already. It can't be what comes after it.
+    val usual = (byMoment?.usualId ?: activeId).takeIf { it != own } ?: HomeLayouts.MAIN
+    return copy(activeId = own, byMoment = ShownByMoment(moment.id, own, usual))
 }
+
+/**
+ * Puts away the pages that were there only for the layout of the moment that [ended]. One stays if
+ * [open], the layout that comes now, has something on it, or if the user made it the default page.
+ * They stay in customPages, so the next time they have their names.
+ */
+fun PagesSettings.withoutPagesOf(
+    ended: ShownByMoment,
+    open: HomeLayout,
+): PagesSettings =
+    copy(
+        enabledPages =
+            enabledPages.filterNot {
+                it.id in ended.pages && it.id != defaultPageId &&
+                    open.items(it.id).isEmpty()
+            },
+    )
 
 /**
  * The first [count] apps to suggest, with up to half of the places for the best ones of

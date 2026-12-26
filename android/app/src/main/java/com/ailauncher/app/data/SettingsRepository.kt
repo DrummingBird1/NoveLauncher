@@ -12,6 +12,7 @@ import com.ailauncher.app.data.backup.BackupManager
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
+import com.ailauncher.app.domain.home.ShownByMoment
 import com.ailauncher.app.domain.home.editActive
 import com.ailauncher.app.domain.home.sanitized
 import com.ailauncher.app.domain.home.withPagesOf
@@ -32,6 +33,8 @@ import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.domain.models.SmartControlSettings
 import com.ailauncher.app.domain.models.WidgetSlot
 import com.ailauncher.app.domain.moments.MomentSettings
+import com.ailauncher.app.domain.moments.sanitized
+import com.ailauncher.app.domain.moments.withoutPagesOf
 import com.ailauncher.app.domain.notes.QuickItems
 import com.ailauncher.app.domain.repository.ImportResult
 import com.ailauncher.app.security.CredentialHash
@@ -213,7 +216,7 @@ class SettingsRepository(
     override val newsFlow: Flow<NewsSettings> = flow(K_NEWS, NewsSettings())
     override val hiddenAppsFlow: Flow<HiddenAppsSettings> = flow(K_HIDDEN, HiddenAppsSettings())
     override val smartControlFlow: Flow<SmartControlSettings> = flow(K_SMART, SmartControlSettings())
-    override val momentsFlow: Flow<MomentSettings> = flow(K_MOMENTS, MomentSettings())
+    override val momentsFlow: Flow<MomentSettings> = flow(K_MOMENTS, MomentSettings()).map { it.sanitized() }
     override val adaptiveDisplayFlow: Flow<AdaptiveDisplaySettings> = flow(K_ADAPTIVE, AdaptiveDisplaySettings())
     override val repairFlow: Flow<RepairSettings> = flow(K_REPAIR, RepairSettings())
     override val onboardingFlow: Flow<OnboardingState> = flow(K_ONBOARDING, OnboardingState())
@@ -260,8 +263,30 @@ class SettingsRepository(
             val next = change(current) ?: return@edit
             if (next.main != current.main) prefs.putHome(next.main)
             if (next.copy(main = current.main) != current) savedLayouts.save(prefs, next)
-            if (next.activeId != current.activeId) prefs.bringBackPages()
+            if (next.activeId != current.activeId || next.byMoment != current.byMoment) prefs.openPages(current.byMoment, next)
         }
+    }
+
+    /**
+     * v20: the pages for the layout that was opened. Those that come back only for a moment's layout
+     * are noted, and go away when it is over, or a deleted page would return every day and stay.
+     */
+    private fun MutablePreferences.openPages(
+        before: ShownByMoment?,
+        now: HomeLayouts,
+    ) {
+        val moment = now.byMoment
+        if (before != null && (before.momentId != moment?.momentId || before.layoutId != moment.layoutId)) {
+            val pages = storedPages(this)
+            val next = pages.withoutPagesOf(before, now.active)
+            if (next != pages) this[K_PAGES] = json.encodeToString(PagesSettings.serializer(), next)
+        }
+        val here = storedPages(this).enabledPages.mapTo(hashSetOf()) { it.id }
+        bringBackPages()
+        if (moment == null) return
+        val back = if (now.activeId == moment.layoutId) storedPages(this).enabledPages.map { it.id } - here else emptyList()
+        val noted = before?.pages.orEmpty().intersect(here) + back
+        if (noted != moment.pages) savedLayouts.save(this, now.copy(byMoment = moment.copy(pages = noted)))
     }
 
     override suspend fun storedWidgetIds(): Set<Int>? {
@@ -315,7 +340,7 @@ class SettingsRepository(
     override suspend fun editMoments(change: (MomentSettings) -> MomentSettings) {
         dataStore.edit { prefs ->
             val stored = prefs[K_MOMENTS]?.let { runCatching { json.decodeFromString<MomentSettings>(it) }.getOrNull() }
-            prefs[K_MOMENTS] = json.encodeToString(MomentSettings.serializer(), change(stored ?: MomentSettings()))
+            prefs[K_MOMENTS] = json.encodeToString(MomentSettings.serializer(), change(stored?.sanitized() ?: MomentSettings()))
         }
     }
 
@@ -452,7 +477,7 @@ class SettingsRepository(
                 putJson(K_HIDDEN, if (zoneLocked) s.hiddenApps + storedHidden(prefs) else s.hiddenApps, HiddenAppsSettings.serializer())
                 putJson(K_SMART, s.smartControl, SmartControlSettings.serializer())
                 putJson(K_ADAPTIVE, s.adaptiveDisplay, AdaptiveDisplaySettings.serializer())
-                s.moments?.let { putJson(K_MOMENTS, it, MomentSettings.serializer()) }
+                s.moments?.let { putJson(K_MOMENTS, it.sanitized(), MomentSettings.serializer()) }
                 putJson(K_REPAIR, s.repair, RepairSettings.serializer())
                 putJson(K_ONBOARDING, s.onboarding, OnboardingState.serializer())
                 if (home != null) {

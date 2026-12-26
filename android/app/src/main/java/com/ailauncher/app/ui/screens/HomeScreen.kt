@@ -110,6 +110,7 @@ import com.ailauncher.app.ui.home.HomeApps
 import com.ailauncher.app.ui.home.HomeDrag
 import com.ailauncher.app.ui.home.HomeGrid
 import com.ailauncher.app.ui.home.HomeWidget
+import com.ailauncher.app.ui.home.LayoutChangeEffect
 import com.ailauncher.app.ui.home.LayoutsDialog
 import com.ailauncher.app.ui.home.MIN_CELL_HEIGHT
 import com.ailauncher.app.ui.home.MissingItem
@@ -225,6 +226,21 @@ fun HomeScreen(
         choosingLayout = false
         pickingWidget = false
         longPressTarget = null
+    }
+
+    LayoutChangeEffect(
+        viewModel.homeLayouts
+            .collectAsState()
+            .value
+            ?.activeId,
+    ) {
+        openFolder = null
+        addingApps = false
+        addingToFolder = null
+        suggestingFolders = false
+        sizingGrid = false
+        pickingWidget = false
+        widgetToReplace = null
     }
 
     // The first launch of 11 builds the grid for this screen's size.

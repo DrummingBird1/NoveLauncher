@@ -1,13 +1,18 @@
 package com.ailauncher.app.ui.home
 
 import android.app.Application
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import androidx.test.core.app.ApplicationProvider
 import com.ailauncher.app.data.JewishCalendarService
 import com.ailauncher.app.data.SettingsRepository
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
 import com.ailauncher.app.domain.home.saveCopy
+import com.ailauncher.app.domain.home.switchTo
+import com.ailauncher.app.domain.models.AppearanceSettings
+import com.ailauncher.app.domain.models.JewishCalendarSettings
 import com.ailauncher.app.domain.moments.HomeMoment
 import com.ailauncher.app.domain.moments.MomentKind
 import com.ailauncher.app.domain.moments.MomentSettings
@@ -31,7 +36,18 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
+import java.io.IOException
 import java.time.LocalDateTime
+
+/** A store on a disk that can fill up. */
+private class FullDisk(
+    private val store: DataStore<Preferences>,
+) : DataStore<Preferences> by store {
+    var full = false
+
+    override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences =
+        if (full) throw IOException("No space left on device") else store.updateData(transform)
+}
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
@@ -39,6 +55,7 @@ class HomeByTimeTest {
     @get:Rule val tmp = TemporaryFolder()
 
     private lateinit var scope: CoroutineScope
+    private lateinit var disk: FullDisk
     private lateinit var repo: SettingsRepository
     private lateinit var editor: HomeEditor
     private lateinit var byTime: HomeByTime
@@ -61,11 +78,12 @@ class HomeByTimeTest {
     @Before fun setUp() =
         runBlocking {
             scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-            val store = PreferenceDataStoreFactory.create(scope = scope) { File(tmp.root, "s.preferences_pb") }
-            repo = SettingsRepository(ApplicationProvider.getApplicationContext(), store)
+            disk = FullDisk(PreferenceDataStoreFactory.create(scope = scope) { File(tmp.root, "s.preferences_pb") })
+            repo = SettingsRepository(ApplicationProvider.getApplicationContext(), disk)
             editor = HomeEditor(repo, mockk<LauncherWidgetHost>(relaxed = true), mockk(relaxed = true))
             every { calendar.isShabbatModeActive(any(), any()) } answers { shabbat }
             byTime = HomeByTime(repo, calendar, editor).also { it.now = { LocalDateTime.parse("2026-12-21T$clock") } }
+            repo.saveAppearance(AppearanceSettings(jewishCalendar = JewishCalendarSettings(shabbatMode = true)))
             repo.saveHomeLayout(HomeLayout())
             editor.editAll { it.saveCopy("office", "Office")!!.saveCopy("calm", "Calm") }
             repo.editMoments { moments }
@@ -116,6 +134,50 @@ class HomeByTimeTest {
 
             byTime.pin(null)
             assertEquals("office", open())
+        }
+
+    @Test fun `a full disk leaves the home screen as it is, and the next return tries again`() =
+        runBlocking {
+            disk.full = true
+            assertEquals(HomeLayouts.MAIN, comeBackAt("10:00"))
+            byTime.pin("shabbat")
+            assertEquals(HomeLayouts.MAIN, open())
+
+            disk.full = false
+            assertEquals("office", comeBackAt("10:05"))
+        }
+
+    @Test fun `choosing the moment that is on brings its layout back, coming back does not`() =
+        runBlocking {
+            comeBackAt("10:00")
+            editor.editAll { it.switchTo("calm") }
+            assertEquals("calm", comeBackAt("10:05"))
+
+            byTime.pin("work")
+            assertEquals("office", open())
+            editor.editAll { it.switchTo("calm") }
+            assertEquals("the choice counts once", "calm", comeBackAt("10:10"))
+        }
+
+    @Test fun `a moment chosen while the home screen was left in edit mode shows afterwards`() =
+        runBlocking {
+            comeBackAt("10:00")
+            editor.editAll { it.switchTo("calm") }
+            editor.recordUndo(true)
+            byTime.pin("work")
+            assertEquals("calm", open())
+
+            editor.recordUndo(false)
+            assertEquals("office", comeBackAt("10:05"))
+        }
+
+    @Test fun `a pinned Shabbat lets go when nothing of the Jewish calendar is on any more`() =
+        runBlocking {
+            byTime.pin("shabbat")
+            assertEquals("calm", comeBackAt("10:00"))
+
+            repo.saveAppearance(AppearanceSettings())
+            assertEquals("office", comeBackAt("10:05"))
         }
 
     @Test fun `switching it off brings the usual home screen back`() =

@@ -69,11 +69,14 @@ class HomeEditor
             gesture: Any? = null,
         ) = if (recording && old.activeId == new.activeId) undoSteps.after(old.active, new.active, gesture) else UndoSteps()
 
-        /** The layout that goes with [moment]. False, with nothing changed, while the home screen is being edited. */
-        suspend fun follow(moment: HomeMoment?): Boolean =
+        /** The layout that goes with [moment], see [during]. False, with nothing changed, while the home screen is being edited. */
+        suspend fun follow(
+            moment: HomeMoment?,
+            picked: Boolean = false,
+        ): Boolean =
             mutex.withLock {
                 if (recording) return false
-                store({ _, _ -> UndoSteps() }) { it.during(moment) }
+                store({ _, _ -> UndoSteps() }) { it.during(moment, picked) }
                 true
             }
 

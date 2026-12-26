@@ -48,6 +48,7 @@ import com.ailauncher.app.domain.home.addPinned
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.LauncherPage
 import com.ailauncher.app.domain.repository.SettingsRepository
+import com.ailauncher.app.ui.home.HomeByTime
 import com.ailauncher.app.ui.home.HomeEditor
 import com.ailauncher.app.ui.screens.HOME_ROW_HEIGHT_DP
 import com.ailauncher.app.ui.theme.AILauncherTheme
@@ -76,6 +77,8 @@ class PinRequestActivity : ComponentActivity() {
     @Inject lateinit var settingsRepo: SettingsRepository
 
     @Inject lateinit var home: HomeEditor
+
+    @Inject lateinit var homeByTime: HomeByTime
 
     @Inject lateinit var appLauncher: AppLauncher
 
@@ -270,6 +273,8 @@ class PinRequestActivity : ComponentActivity() {
     }
 
     private suspend fun addRequested() {
+        // v20: onto the layout the user will see on Home, not the one of the moment they last looked.
+        homeByTime.update()
         val layout = settingsRepo.homeLayoutFlow.first()
         when {
             settingsRepo.securityFlow.first().isLayoutLocked -> {

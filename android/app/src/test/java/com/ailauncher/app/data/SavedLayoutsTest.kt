@@ -200,6 +200,64 @@ class SavedLayoutsTest {
             assertEquals(HomeLayouts.MAIN, layouts().during(null)?.activeId)
         }
 
+    @Test fun `a page that a moment brings back goes away with it`() =
+        runBlocking {
+            val empty = LauncherPage("custom_2", "Empty", "tab", isBuiltIn = false)
+            val evening = HomeMoment("e", layoutId = "w")
+
+            suspend fun pages() =
+                repo.pagesFlow
+                    .first()
+                    .enabledPages
+                    .map { it.id }
+
+            repo.saveHomeLayout(HomeLayout().add("custom_1", HomeContent.App(AppRef("a")))!!)
+            repo.editHomeLayouts { all -> all.saveCopy("w", "Evening")!!.editActive { it.remove(1) } }
+            // Deleted in the main layout; the saved one still has an app on it.
+            repo.savePages(PagesSettings(enabledPages = listOf(LauncherPage.HOME, empty), customPages = listOf(empty)))
+
+            repeat(2) {
+                repo.editHomeLayouts { it.during(evening) }
+                assertEquals(listOf("home", "custom_2", "custom_1"), pages())
+                assertEquals(1, layouts().active.items("custom_1").size)
+                repo.editHomeLayouts { it.during(null) }
+                assertEquals("the user's own empty page stays", listOf("home", "custom_2"), pages())
+            }
+
+            // Once the usual layout has something on it too, the page is there to stay.
+            repo.editHomeLayouts { it.during(evening) }
+            repo.editHomeLayouts { all -> all.switchTo(HomeLayouts.MAIN)!!.editActive { it.add("custom_1", HomeContent.App(AppRef("b"))) } }
+            repo.editHomeLayouts { it.during(null) }
+            assertEquals(listOf("home", "custom_2", "custom_1"), pages())
+            assertEquals(1, layouts().main.items("custom_1").size)
+        }
+
+    @Test fun `what an earlier build stored about a moment can still be read`() =
+        runBlocking {
+            saveWork()
+            store.edit {
+                it[savedKey] =
+                    it[savedKey]!!.replaceFirst(
+                        Regex("\"byMoment\": null"),
+                        "\"byMoment\": {\"momentId\":\"m\",\"layoutId\":\"w\",\"usualId\":\"main\"}",
+                    )
+            }
+            assertEquals(HomeLayouts.MAIN, layouts().during(null)?.activeId)
+            assertEquals("w", layouts().activeId)
+        }
+
+    @Test fun `moments from an edited backup file are put right before they are stored`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            repo.editMoments { MomentSettings(enabled = true, moments = listOf(HomeMoment("m", start = 540), HomeMoment("n"))) }
+            val edited = repo.exportAllSettings().replace("\"start\": 540", "\"start\": 1500").replace("\"id\": \"n\"", "\"id\": \"m\"")
+
+            assertEquals(ImportResult.OK, repo.importAllSettings(edited))
+            assertEquals(listOf(HomeMoment("m", start = 1439)), repo.momentsFlow.first().moments)
+            val stored = store.data.first()[stringPreferencesKey("home_moments")]!!
+            assertTrue("1500" !in stored)
+        }
+
     @Test fun `a backup from before the time of day leaves the phone's own alone`() =
         runBlocking {
             repo.saveHomeLayout(grid)

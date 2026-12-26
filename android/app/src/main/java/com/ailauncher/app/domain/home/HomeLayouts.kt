@@ -19,12 +19,14 @@ data class NamedLayout(
 
 /**
  * v20: a layout that is open because of the time of day (see domain/moments), and [usualId], the one
- * that comes back when that moment is over.
+ * that comes back when that moment is over. [pages]: the pages that are there only for this layout,
+ * since they were deleted while another one was open; they go away again with the moment.
  */
 @Serializable data class ShownByMoment(
     val momentId: String,
     val layoutId: String,
     val usualId: String,
+    val pages: Set<String> = emptySet(),
 )
 
 /** Every home layout on this phone. The main one has no name of its own and can't be deleted. */

@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +52,8 @@ import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.domain.ranking.Weekend
 import com.ailauncher.app.security.AppLockManager
 import com.ailauncher.app.security.BiometricHelper
+import com.ailauncher.app.ui.LocalReduceMotion
+import com.ailauncher.app.ui.home.HomeByTime
 import com.ailauncher.app.ui.lock.AfterUnlock
 import com.ailauncher.app.ui.lock.CredentialPrompter
 import com.ailauncher.app.ui.lock.LauncherLockGate
@@ -100,6 +103,8 @@ class SettingsActivity : FragmentActivity() {
 
     @Inject lateinit var installedAppsRepo: InstalledAppsRepository
 
+    @Inject lateinit var homeByTime: HomeByTime
+
     // Below Android 13 the in-app language is applied here, per Activity (Pitfall #12).
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLocales.attach(this, newBase))
@@ -146,6 +151,7 @@ class SettingsActivity : FragmentActivity() {
                             updateChecker,
                             feedbackRepo,
                             installedAppsRepo,
+                            homeByTime,
                         ),
                         initialPage = initialPage,
                         onBack = { finish() },
@@ -195,13 +201,26 @@ class SettingsDeps(
     val updateChecker: UpdateChecker,
     val feedbackRepo: SuggestionFeedbackRepository,
     val installedAppsRepo: InstalledAppsRepository,
+    val homeByTime: HomeByTime,
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsRoot(
     deps: SettingsDeps,
     initialPage: SettingsPage = SettingsPage.MAIN,
+    onBack: () -> Unit,
+) {
+    val smartControl by deps.settingsRepo.smartControlFlow.collectAsState(initial = null)
+    CompositionLocalProvider(LocalReduceMotion provides (smartControl?.reduceMotion == true)) {
+        SettingsPages(deps, initialPage, onBack)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsPages(
+    deps: SettingsDeps,
+    initialPage: SettingsPage,
     onBack: () -> Unit,
 ) {
     val settingsRepo = deps.settingsRepo
@@ -404,6 +423,7 @@ fun SettingsRoot(
                             weekend = Weekend.days(smartControl.weekend, AppLocales.phoneLocale(LocalContext.current)),
                             shabbatMode = appearance.jewishCalendar.let { if (it.isUsed) it.shabbatMode else null },
                             onOpenShabbatSettings = { currentPage = SettingsPage.JEWISH_CALENDAR },
+                            onPin = { id -> scope.launch { deps.homeByTime.pin(id) } },
                         ) { change -> scope.launch { settingsRepo.editMoments(change) } }
                     }
                 }
