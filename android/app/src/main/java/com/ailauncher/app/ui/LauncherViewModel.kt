@@ -64,7 +64,7 @@ import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.domain.models.SmartControlSettings
 import com.ailauncher.app.domain.models.SmartFolder
 import com.ailauncher.app.domain.models.appStyle
-import com.ailauncher.app.domain.models.sortKey
+import com.ailauncher.app.domain.models.zoneApps
 import com.ailauncher.app.domain.search.searchScore
 import com.ailauncher.app.domain.usecases.GetRankedAppsUseCase
 import com.ailauncher.app.security.AppLockManager
@@ -195,15 +195,11 @@ class LauncherViewModel
         private val _toastRes = MutableSharedFlow<Int>()
         val toastRes: SharedFlow<Int> = _toastRes.asSharedFlow()
 
-        /** v20: the apps in the Personal Zone. They are in no other list here, see [refreshInternal]. */
-        private val installed = MutableStateFlow(emptyList<AppInfo>())
-        val personalZoneApps: StateFlow<List<AppInfo>> =
-            combine(installed, settingsRepo.hiddenAppsFlow) { apps, hidden ->
-                apps
-                    .filter { it.profile == AppProfile.PERSONAL && it.packageName in hidden.privateFolderPackages }
-                    .distinctBy { it.packageName }
-                    .sortedBy { it.label.sortKey() }
-            }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        /** v20: the apps in the Personal Zone, null until they are known. They are in no other list here, see [refreshInternal]. */
+        private val installed = MutableStateFlow<List<AppInfo>?>(null)
+        val personalZoneApps: StateFlow<List<AppInfo>?> =
+            combine(installed, settingsRepo.hiddenAppsFlow) { apps, hidden -> apps?.let(hidden::zoneApps) }
+                .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
         private var refreshJob: Job? = null
         private var lastRefreshAt = 0L

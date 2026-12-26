@@ -12,3 +12,13 @@ fun AppInfo.canBeHidden(installed: List<AppInfo>): Boolean =
         AppProfile.PRIVATE -> false
         AppProfile.WORK, AppProfile.CLONE -> installed.none { it.packageName == packageName && it.userSerial != userSerial }
     }
+
+/**
+ * v20: what the Personal Zone shows of [installed], which holds the hidden apps too: the personal
+ * copy of each app that was moved there, because a tap opens that one.
+ */
+fun HiddenAppsSettings.zoneApps(installed: List<AppInfo>): List<AppInfo> =
+    installed
+        .filter { it.profile == AppProfile.PERSONAL && it.packageName in privateFolderPackages }
+        .distinctBy { it.packageName }
+        .sortedBy { it.label.sortKey() }
