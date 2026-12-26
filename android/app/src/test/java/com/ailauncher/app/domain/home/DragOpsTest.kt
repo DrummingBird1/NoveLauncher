@@ -49,4 +49,13 @@ class DragOpsTest {
         assertNull(nextGridPage(grids, from = 1, step = -1))
         assertNull(nextGridPage(grids, from = 4, step = 1))
     }
+
+    @Test fun `the dock stands still between grid pages and leaves with the last one`() {
+        val grids = listOf(false, true, true, false, false)
+        assertEquals(listOf(0f, 0f, 0f), listOf(1f, 1.5f, 2f).map { dockShift(it, grids) })
+        assertEquals("the list comes from the start", 0.75f, dockShift(0.25f, grids))
+        assertEquals("and from the end", -0.25f, dockShift(2.25f, grids))
+        assertEquals(listOf(null, null, null, null), listOf(0f, 3f, 3.5f, 4f).map { dockShift(it, grids) })
+        assertNull("no pages yet", dockShift(0f, emptyList()))
+    }
 }

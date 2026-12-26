@@ -8,7 +8,7 @@
         <item>תיקיות משלכם, ואפשר לבקש מהאפליקציה להציע אותן</item>
         <item>ווידג\'טים בכל גודל, מרשימה חדשה עם תצוגה מקדימה</item>
         <item>אפליקציות יכולות להצמיד קיצורים וווידג\'טים למסך הבית</item>
-        <item>דוק של עד עשרה פריטים, כולל תיקיות</item>
+        <item>דוק לאפליקציות, לתיקיות ולווידג\'טים</item>
     </string-array>
 
     <!-- Pages -->
@@ -597,7 +597,7 @@
     <string name="clock_analog_accent_color">צבע מחוג השניות</string>
     <string name="action_pin_dock">הצמד ל-Dock</string>
     <string name="action_unpin_dock">הסר מה-Dock</string>
-    <string name="dock_full">ה-Dock מלא (עד %1$d אפליקציות)</string>
+    <string name="dock_full">ה-Dock מלא</string>
     <string name="gesture_haptic_long_press">רטט בלחיצה ארוכה על אפליקציה</string>
     <string name="quick_tab_tasks">משימות</string>
     <string name="quick_tab_notes">הערות</string>

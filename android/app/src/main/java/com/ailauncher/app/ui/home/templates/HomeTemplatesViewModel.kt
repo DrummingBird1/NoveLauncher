@@ -20,10 +20,12 @@ import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.domain.repository.SettingsRepository
 import com.ailauncher.app.domain.usecases.GetRankedAppsUseCase
 import com.ailauncher.app.ui.home.HomeApps
+import com.ailauncher.app.ui.home.HomeByTime
 import com.ailauncher.app.ui.home.HomeEditor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -57,6 +59,7 @@ class HomeTemplatesViewModel
         private val settings: SettingsRepository,
         private val getRankedApps: GetRankedAppsUseCase,
         private val home: HomeEditor,
+        private val homeByTime: HomeByTime,
         val icons: IconCache,
     ) : ViewModel() {
         /** Null while loading. Loaded again on return from another app: usage access, just granted, changes the order. */
@@ -95,11 +98,13 @@ class HomeTemplatesViewModel
         fun replace(
             name: String,
             change: (HomeLayout) -> HomeLayout,
-        ) {
+        ): Job =
             viewModelScope.launch {
-                withContext(NonCancellable) { home.editAll { it.editActiveKeepingCopy(UUID.randomUUID().toString(), name, change) } }
+                withContext(NonCancellable) {
+                    homeByTime.updateForPin()
+                    home.addMade { all, _ -> all.editActiveKeepingCopy(UUID.randomUUID().toString(), name, change) }
+                }
             }
-        }
 
         private suspend fun load(): TemplateSource {
             val hidden = settings.hiddenAppsFlow.first()

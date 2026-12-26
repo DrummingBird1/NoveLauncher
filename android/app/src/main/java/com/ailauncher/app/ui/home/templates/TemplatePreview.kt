@@ -49,6 +49,7 @@ import com.ailauncher.app.domain.home.HomeBlock
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.usedDockRows
 import com.ailauncher.app.domain.models.LauncherPage
 import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.ui.home.label
@@ -92,7 +93,7 @@ internal fun TemplatePreview(
             .padding(horizontal = 6.dp, vertical = 12.dp)
             .clearAndSetSemantics { contentDescription = description },
     ) {
-        val dockRows = layout.dock.maxOfOrNull { it.y + 1 } ?: 0
+        val dockRows = layout.usedDockRows()
         val cellWidth = maxWidth / layout.columns
         val cellHeight = maxHeight / (layout.rows + dockRows)
 

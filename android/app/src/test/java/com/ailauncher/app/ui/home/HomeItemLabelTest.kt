@@ -6,22 +6,29 @@ import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.ailauncher.app.R
 import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeContent
+import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.add
+import com.ailauncher.app.domain.home.addToStack
+import com.ailauncher.app.domain.home.shownDockZones
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.HiddenAppsSettings
+import com.ailauncher.app.ui.gestures.rememberGridScroll
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -69,18 +76,11 @@ class HomeItemLabelTest {
                 .add("home", HomeContent.Shortcut("bank", "s", "Bank transfer"))!!
                 .add(HomeLayout.DOCK, HomeContent.Shortcut("bank", "s", "Bank transfer"))!!
                 .add("home", HomeContent.Widget(6, "maps/maps.W"), 2, 2)!!
+                .let { it.addToStack(it.nextId - 1, HomeContent.Widget(5, "bank/bank.W"))!! }
         compose.setContent {
-            val drag = rememberHomeDrag(rememberPagerState { 1 }, listOf("home"))
-            HomeGrids(
-                layout = layout,
-                pageId = "home",
-                appearance = AppearanceSettings(),
-                editing = true,
-                drag = drag,
-                scrollState = rememberScrollState(),
-                onDrop = { _, _, _ -> },
-                modifier = Modifier.fillMaxSize(),
-            ) { item, _, _ ->
+            val pager = rememberPagerState { 1 }
+            val drag = rememberHomeDrag(pager, listOf("home"))
+            val cell: @Composable (HomeItem, Boolean, Boolean) -> Unit = { item, _, _ ->
                 EditableCell(
                     editing = true,
                     item = item,
@@ -89,11 +89,36 @@ class HomeItemLabelTest {
                     rows = layout.rows,
                     onRemove = {},
                     onResize = { _, _, _ -> },
-                    label = homeItemLabel(item.content, HomeApps(emptyList(), emptySet()), hidden),
+                    label = homeItemLabel(item, HomeApps(emptyList(), emptySet()), hidden),
                     onNudge = { _, _ -> },
                     onPreviousPage = {},
                     onNextPage = {},
                 ) { if (isOfHiddenApp(item.content, hidden)) MissingItem() else Text("shown") }
+            }
+            Column(Modifier.fillMaxSize()) {
+                HomeGrids(
+                    layout = layout,
+                    pageId = "home",
+                    appearance = AppearanceSettings(),
+                    editing = true,
+                    drag = drag,
+                    scrollState = rememberGridScroll(),
+                    onDrop = { _, _, _ -> },
+                    modifier = Modifier.weight(1f),
+                    cell = cell,
+                )
+                HomeDock(
+                    layout,
+                    rememberDockPages(layout.shownDockZones(true)),
+                    2,
+                    AppearanceSettings(),
+                    true,
+                    drag,
+                    pager,
+                    listOf(true),
+                    Modifier.height(160.dp),
+                    cell = cell,
+                )
             }
         }
 
@@ -105,7 +130,8 @@ class HomeItemLabelTest {
     private fun assertNothingOfTheBank(hidden: HiddenAppsSettings) {
         val spoken = spoken(hidden)
         assertFalse(spoken, spoken.contains("bank", ignoreCase = true))
-        assertTrue(spoken, spoken.contains(context.getString(R.string.action_remove_item, "Maps traffic")))
+        val stack = context.getString(R.string.stack_label, "Maps traffic, " + context.getString(R.string.home_item_hidden))
+        assertTrue(spoken, spoken.contains(context.getString(R.string.action_remove_item, stack)))
         assertTrue("the actions are in what was checked", spoken.contains(context.getString(R.string.action_next_page)))
     }
 

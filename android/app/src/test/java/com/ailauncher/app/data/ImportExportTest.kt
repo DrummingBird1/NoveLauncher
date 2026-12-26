@@ -18,9 +18,15 @@ import com.ailauncher.app.domain.gestures.IconSwipe
 import com.ailauncher.app.domain.gestures.actionFor
 import com.ailauncher.app.domain.gestures.withGesture
 import com.ailauncher.app.domain.home.AppRef
+import com.ailauncher.app.domain.home.HomeBlock
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.HomeLayouts
 import com.ailauncher.app.domain.home.add
+import com.ailauncher.app.domain.home.addToStack
+import com.ailauncher.app.domain.home.entries
+import com.ailauncher.app.domain.home.saveCopy
+import com.ailauncher.app.domain.home.setAutoChange
 import com.ailauncher.app.domain.models.AppLook
 import com.ailauncher.app.domain.models.AppLooks
 import com.ailauncher.app.domain.models.BackupDestination
@@ -399,6 +405,40 @@ class ImportExportTest {
                     .first()!!
                     .items("custom_1")
                     .size,
+            )
+        }
+
+    private val stack =
+        HomeLayout()
+            .add("home", HomeContent.Block(HomeBlock.CLOCK), 5, 2)!!
+            .addToStack(1, HomeContent.Widget(5, "p/w"))!!
+            .setAutoChange(1, true)!!
+
+    @Test fun `stacks travel with a backup, in the main layout and in the saved ones`() =
+        runBlocking {
+            repo.saveHomeLayout(stack)
+            repo.editHomeLayouts { it.saveCopy("w", "Work") }
+            assertEquals(setOf(5), repo.storedWidgetIds())
+            val file = repo.exportAllSettings()
+            repo.editHomeLayouts { HomeLayouts(HomeLayout()) }
+            assertEquals(ImportResult.OK, repo.importAllSettings(file))
+            val layouts = repo.homeLayoutsFlow.first()!!
+            assertEquals(listOf(stack, stack), layouts.all)
+        }
+
+    @Test fun `a pre-11 backup leaves a stack of cards alone, since someone made it`() =
+        runBlocking {
+            val file = JsonObject(backup(LauncherSettings()) - "homeLayout").toString()
+            val cards = HomeLayout().add("home", HomeContent.Block(HomeBlock.CLOCK), 5, 2)!!
+            repo.saveHomeLayout(cards.addToStack(1, HomeContent.Block(HomeBlock.WEATHER))!!)
+            repo.importAllSettings(file)
+            assertEquals(
+                2,
+                repo.homeLayoutFlow
+                    .first()!!
+                    .items("home")
+                    .single()
+                    .entries.size,
             )
         }
 

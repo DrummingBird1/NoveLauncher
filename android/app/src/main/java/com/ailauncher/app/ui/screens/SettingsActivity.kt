@@ -60,6 +60,7 @@ import com.ailauncher.app.ui.home.templates.HomeTemplatesSection
 import com.ailauncher.app.ui.lock.AfterUnlock
 import com.ailauncher.app.ui.lock.CredentialPrompter
 import com.ailauncher.app.ui.lock.LauncherLockGate
+import com.ailauncher.app.ui.nova.NovaImportPage
 import com.ailauncher.app.ui.theme.AILauncherTheme
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
@@ -201,6 +202,7 @@ enum class SettingsPage {
     ICON_PACKS,
     GESTURES,
     JEWISH_CALENDAR, // v10
+    NOVA_IMPORT, // v20
     HOME_TEMPLATES, // v20
     MOMENTS, // v20
 }
@@ -220,23 +222,11 @@ class SettingsDeps(
     val homeByTime: HomeByTime,
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsRoot(
     deps: SettingsDeps,
     initialPage: SettingsPage = SettingsPage.MAIN,
-    onBack: () -> Unit,
-) {
-    val smartControl by deps.settingsRepo.smartControlFlow.collectAsState(initial = null)
-    CompositionLocalProvider(LocalReduceMotion provides (smartControl?.reduceMotion == true)) {
-        SettingsPages(deps, initialPage, onBack)
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SettingsPages(
-    deps: SettingsDeps,
-    initialPage: SettingsPage,
     onBack: () -> Unit,
 ) {
     val settingsRepo = deps.settingsRepo
@@ -254,6 +244,10 @@ private fun SettingsPages(
 
                 currentPage in listOf(SettingsPage.THEMES, SettingsPage.FONTS, SettingsPage.ICON_SHAPES, SettingsPage.CLOCK) -> {
                     SettingsPage.APPEARANCE
+                }
+
+                currentPage == SettingsPage.NOVA_IMPORT -> {
+                    SettingsPage.BACKUP
                 }
 
                 currentPage == SettingsPage.APP_LOCK_LIST -> {
@@ -300,6 +294,7 @@ private fun SettingsPages(
                 SettingsPage.ICON_PACKS -> R.string.settings_icon_packs
                 SettingsPage.GESTURES -> R.string.settings_gestures
                 SettingsPage.JEWISH_CALENDAR -> R.string.settings_jewish_calendar
+                SettingsPage.NOVA_IMPORT -> R.string.nova_title
                 SettingsPage.HOME_TEMPLATES -> R.string.settings_home_templates
                 SettingsPage.MOMENTS -> R.string.moments_title
             },
@@ -366,7 +361,12 @@ private fun SettingsPages(
                         backup,
                         deps.backupManager,
                         beforeFullBackup = deps.prompter::beforeTakingCodes,
+                        onNovaImport = { currentPage = SettingsPage.NOVA_IMPORT },
                     ) { change -> scope.launch { settingsRepo.editBackup(evenIfUnreadable = true, change) } }
+                }
+
+                SettingsPage.NOVA_IMPORT -> {
+                    NovaImportPage(onDone = ::goUp)
                 }
 
                 SettingsPage.SECURITY -> {

@@ -50,7 +50,10 @@ class HomeByTime
 
         suspend fun update() = mutex.withLock { orLog { follow() } }
 
-        /** Before another app's item is added: it goes where the user will see it, also if edit mode was left on behind that app. */
+        /**
+         * Before something is added from outside the home screen, by another app or the settings: it goes where the
+         * user will see it, also if edit mode was left on behind that screen.
+         */
         suspend fun updateForPin() = mutex.withLock { orLog { follow(evenEditing = !inUse) } }
 
         private suspend fun follow(evenEditing: Boolean = false) {

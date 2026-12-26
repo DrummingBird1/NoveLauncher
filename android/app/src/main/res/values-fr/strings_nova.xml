@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- v20: import from a Nova Launcher backup -->
+    <string name="nova_title">Importer depuis Nova Launcher</string>
+    <string name="nova_subtitle">Récupérer l\'écran d\'accueil depuis un fichier de sauvegarde Nova</string>
+    <string name="nova_layout_name">Nova</string>
+    <string name="nova_intro_make">Dans Nova Launcher, ouvrez les paramètres Nova, puis la section de sauvegarde et restauration, créez une sauvegarde et enregistrez-la sur le téléphone. Son nom se termine par novabackup. Compatible avec Nova 7 et versions ultérieures. Le fichier d\'exportation de la disposition de l\'écran d\'accueil convient aussi, mais il ne contient ni widgets ni raccourcis.</string>
+    <string name="nova_intro_pick">Choisissez ensuite ce fichier ici. Un aperçu s\'affiche d\'abord, et rien n\'est ajouté sans votre accord. Le fichier est lu uniquement sur ce téléphone, et l\'écran d\'accueil actuel ne change pas.</string>
+    <string name="nova_not_home_app">Cette appli n\'est pas l\'appli d\'accueil du téléphone : les raccourcis d\'applis ne peuvent donc pas suivre. Vous pouvez d\'abord la définir comme appli d\'accueil, puis importer.</string>
+    <string name="nova_pick">Choisir une sauvegarde Nova</string>
+    <string name="nova_reading">Lecture du fichier…</string>
+    <string name="nova_error_file">Impossible de lire ce fichier. Il faut une sauvegarde de Nova 7 ou ultérieur. Rien n\'a changé.</string>
+    <string name="nova_error_version">Ce fichier est une disposition d\'écran d\'accueil d\'une version de Nova encore inconnue ici. Choisissez plutôt une sauvegarde complète, dont le nom se termine par novabackup. Rien n\'a changé.</string>
+    <string name="nova_error_empty">Rien dans cette sauvegarde ne peut être repris sur ce téléphone. Rien n\'a changé.</string>
+    <string name="nova_error_add">Impossible d\'ajouter la disposition pour le moment. Ouvrez une fois l\'écran d\'accueil, puis réessayez. Rien n\'a changé.</string>
+    <string name="nova_error_picker">Aucune appli de ce téléphone ne permet de choisir un fichier.</string>
+    <string name="nova_page">Page %1$d</string>
+    <string name="nova_dock">Dock</string>
+    <string name="nova_picture">%1$s, éléments : %2$d</string>
+    <string name="nova_ready">L\'aperçu est prêt. Rien n\'a encore changé.</string>
+    <string name="nova_sides_turned">Gauche et droite inversées par rapport au fichier</string>
+    <string name="nova_sides_same">Gauche et droite comme dans le fichier</string>
+    <string name="nova_swap">Inverser gauche et droite</string>
+    <string name="nova_swap_hint">Si l\'aperçu ressemble à une image en miroir de votre écran Nova, inversez les côtés.</string>
+    <string name="nova_what_comes">Ce qui est repris</string>
+    <string name="nova_count_apps">Applis : %1$d</string>
+    <string name="nova_count_folders">Dossiers : %1$d</string>
+    <string name="nova_count_widgets">Widgets en attente de votre accord : %1$d</string>
+    <string name="nova_count_shortcuts">Raccourcis : %1$d</string>
+    <string name="nova_count_moved">Éléments dont la place ou la taille change : %1$d</string>
+    <string name="nova_count_names">Noms choisis dans Nova : %1$d. Ils apparaissent dans toutes les dispositions et dans la liste des applications.</string>
+    <string name="nova_count_pages">Nouvelles pages : %1$d. Elles apparaissent aussi, vides, dans vos autres dispositions.</string>
+    <string name="nova_what_stays">Ce qui n\'est pas repris</string>
+    <string name="nova_skip_not_installed">Applis non installées : %1$d</string>
+    <string name="nova_skip_hidden">Éléments non affichés par confidentialité : %1$d</string>
+    <string name="nova_skip_profile">Éléments d\'un autre profil, par exemple professionnel : %1$d</string>
+    <string name="nova_skip_link">Liens et raccourcis de l\'ancien type : %1$d</string>
+    <string name="nova_skip_nova">Actions propres à Nova : %1$d</string>
+    <string name="nova_skip_widget">Widgets non installés : %1$d</string>
+    <string name="nova_skip_shortcut">Raccourcis impossibles à reprendre : %1$d</string>
+    <string name="nova_skip_folder">Dossiers défaits : %1$d</string>
+    <string name="nova_skip_twice">Doublons dans un dossier : %1$d</string>
+    <string name="nova_skip_no_room">Éléments sans place disponible : %1$d</string>
+    <string name="nova_skip_unknown">Éléments d\'un type inconnu : %1$d</string>
+    <string name="nova_present_stays">L\'écran d\'accueil actuel reste tel quel. L\'importation est ajoutée comme nouvelle disposition, qui s\'ouvre aussitôt.</string>
+    <string name="nova_add">Ajouter comme nouvelle disposition</string>
+    <string name="nova_done">La disposition %1$s a été ajoutée et ouverte</string>
+    <string name="nova_done_back">Vous pouvez revenir à la disposition précédente à tout moment : appui long sur un espace vide de l\'écran d\'accueil, puis « %1$s ».</string>
+    <string name="nova_done_widgets">Chaque widget a un emplacement vide. Touchez-le pour ajouter le widget, un à la fois.</string>
+    <string name="nova_done_shortcuts">Raccourcis que leurs applis ne proposent plus, donc non ajoutés : %1$d</string>
+    <string name="nova_finish">Terminé</string>
+    <string name="nova_undo">Annuler l\'importation</string>
+    <string name="nova_undo_over">La disposition a changé depuis l\'importation, qui ne peut donc plus être annulée. Vous pouvez toujours supprimer la disposition dans « %1$s ».</string>
+    <string name="nova_widget_waiting">%1$s : touchez pour ajouter</string>
+</resources>

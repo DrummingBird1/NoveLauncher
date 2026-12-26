@@ -72,6 +72,39 @@ fun HomeLayouts.saveCopy(
     return copy(saved = saved + NamedLayout(id, name.trim(), active))
 }
 
+/** Adds [layout], made elsewhere, under [name] and opens it. The others stay as they are. */
+fun HomeLayouts.addAndOpen(
+    id: String,
+    name: String,
+    layout: HomeLayout,
+): HomeLayouts? {
+    if (name.isBlank() || layout(id) != null) return null
+    return copy(saved = saved + NamedLayout(id, name.trim(), layout)).switchTo(id)
+}
+
+/**
+ * Deletes the layout [id] that [addAndOpen] added, and brings back what it took the place of: [openId]
+ * was open then, and [usualId] is the same, or the one to come after the moment of that time.
+ */
+fun HomeLayouts.takeBack(
+    id: String,
+    openId: String,
+    usualId: String,
+): HomeLayouts? {
+    val left = delete(id) ?: return null
+
+    fun orMain(other: String) = if (left.layout(other) == null) HomeLayouts.MAIN else other
+    val moment = byMoment?.let { if (it.usualId == id) it.copy(usualId = orMain(usualId)) else it }
+    val open =
+        when {
+            activeId != id -> activeId
+            moment?.layoutId == id -> moment.usualId
+            moment?.layoutId == openId -> openId
+            else -> usualId
+        }
+    return left.copy(activeId = orMain(open), byMoment = moment)
+}
+
 /** [wanted], or with the first number that makes it a name no saved layout has. */
 fun HomeLayouts.freeName(wanted: String): String =
     (sequenceOf(wanted) + generateSequence(2) { it + 1 }.map { "$wanted $it" }).first { name -> saved.none { it.name == name } }
@@ -99,8 +132,7 @@ fun HomeLayouts.delete(id: String): HomeLayouts? {
 
 /** Every widget id in these layouts. A copied layout has the same ids as the one it was copied from. */
 fun List<HomeLayout>.widgetIds(): Set<Int> =
-    flatMap { layout -> layout.zones.flatMap { layout.items(it) } }
-        .mapNotNullTo(mutableSetOf()) { (it.content as? HomeContent.Widget)?.widgetId }
+    flatMap { it.allContents() }.mapNotNullTo(mutableSetOf()) { (it as? HomeContent.Widget)?.widgetId }
 
 /** Opened by hand. During a moment with a layout of its own, this is also the one that comes back after it. */
 fun HomeLayouts.switchTo(id: String): HomeLayouts? {
@@ -127,8 +159,11 @@ fun PagesSettings.withPagesOf(layout: HomeLayout): PagesSettings {
         (missing - removed.map { it.page.id }.toSet()).mapIndexed { i, id ->
             customPages.firstOrNull { it.id == id } ?: LauncherPage(id, "${gridPages + i + 1}", "home", isBuiltIn = false)
         }
+    // Beside Home and the user's other pages, not after Apps and News, or a swipe from Home wouldn't lead there.
+    val home = enabled.indexOfFirst { it.id == LauncherPage.HOME.id }
+    val at = if (home < 0) enabled.size else maxOf(home, enabled.indexOfLast { !it.isBuiltIn }) + 1
     return copy(
-        enabledPages = enabled + back,
+        enabledPages = enabled.take(at) + back + enabled.drop(at),
         customPages = (customPages + removed.map { it.page } + back).distinctBy { it.id },
         removedPages = removedPages - removed.toSet(),
     )

@@ -1,16 +1,21 @@
 package com.ailauncher.app.ui
 
 import android.app.Application
+import android.os.SystemClock
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import com.ailauncher.app.data.InstalledAppsRepository
 import com.ailauncher.app.data.SettingsRepository
 import com.ailauncher.app.domain.home.AppRef
+import com.ailauncher.app.domain.home.HomeBlock
 import com.ailauncher.app.domain.home.HomeContent
+import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
 import com.ailauncher.app.domain.home.add
+import com.ailauncher.app.domain.home.addToStack
 import com.ailauncher.app.domain.home.saveCopy
+import com.ailauncher.app.domain.home.setAutoChange
 import com.ailauncher.app.domain.moments.HomeMoment
 import com.ailauncher.app.domain.moments.MomentSettings
 import com.ailauncher.app.ui.home.HomeByTime
@@ -136,6 +141,35 @@ class HomeEditingAndTimeTest {
             next.followTime(busy = false)
             assertEquals("office", open())
             assertFalse(next.homeEditing.value || editor.canUndo.value)
+        }
+
+    @Test fun `coming back follows the time first, and then only the stacks of that layout change`() =
+        runBlocking {
+            val battery = HomeContent.Block(HomeBlock.BATTERY)
+            val music = HomeContent.Block(HomeBlock.MUSIC)
+            // Items 1 and 2: the first stack is on the main layout, the second one in the office.
+            val both = HomeLayout().add("home", battery, 2, 2)!!.add("home", battery, 2, 2)!!
+
+            fun HomeLayout.withStack(id: Long) = addToStack(id, music)!!.setAutoChange(id, true)!!
+            editor.editAll { all ->
+                val office = all.saved.single()
+                all.copy(main = both.withStack(1), saved = listOf(office.copy(layout = both.withStack(2))))
+            }
+            val viewModel = viewModel()
+
+            suspend fun back() = viewModel.onReturn(busy = false) { null }
+
+            fun front(id: Long) =
+                viewModel.stackFronts.front(HomeItem(id, 0, 0, content = battery, stacked = listOf(music)), listOf(battery, music))
+            back()
+            clock = "09:10"
+            SystemClock.setCurrentTimeMillis(SystemClock.uptimeMillis() + 61_000)
+            back()
+            assertEquals("office", open())
+            assertEquals("not the one of the layout that closed", battery, front(1))
+            SystemClock.setCurrentTimeMillis(SystemClock.uptimeMillis() + 61_000)
+            back()
+            assertEquals(music, front(2))
         }
 
     @Test fun `the first screen waits for the time of day only when that is on`() =
