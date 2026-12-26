@@ -12,21 +12,10 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Newspaper
-import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.Tab
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,8 +33,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ailauncher.app.R
 import com.ailauncher.app.domain.models.LauncherPage
 import com.ailauncher.app.domain.models.ScreenType
@@ -236,37 +223,12 @@ fun LauncherRoot(
                 enter = if (reduceMotion) EnterTransition.None else slideInVertically { it },
                 exit = if (reduceMotion) ExitTransition.None else slideOutVertically { it },
             ) {
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 0.dp,
-                    modifier = Modifier.navigationBarsPadding(),
-                ) {
-                    enabledPages.forEachIndexed { index, page ->
-                        val pageName = page.localizedName(context)
-                        NavigationBarItem(
-                            selected = pagerState.currentPage == index,
-                            onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
-                            icon = {
-                                Icon(
-                                    when (page.iconName) {
-                                        "home" -> Icons.Rounded.Home
-                                        "apps" -> Icons.Rounded.Apps
-                                        "newspaper" -> Icons.Rounded.Newspaper
-                                        "shield" -> Icons.Rounded.Shield
-                                        else -> Icons.Rounded.Tab
-                                    },
-                                    pageName,
-                                )
-                            },
-                            label = { Text(pageName, fontSize = 11.sp, fontFamily = launcherFontFamily(appearance.pageFont)) },
-                            colors =
-                                NavigationBarItemDefaults.colors(
-                                    selectedIconColor = MaterialTheme.colorScheme.primary,
-                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                ),
-                        )
-                    }
-                }
+                PageBar(
+                    pages = enabledPages,
+                    selected = pagerState.currentPage,
+                    fontFamily = launcherFontFamily(appearance.pageFont),
+                    onSelect = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
+                )
             }
         }
 
