@@ -66,6 +66,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -91,6 +92,8 @@ import com.ailauncher.app.ui.LocalIconCache
 import com.ailauncher.app.ui.findLauncherActivity
 import com.ailauncher.app.ui.launchApp
 import com.ailauncher.app.ui.listPadding
+import com.ailauncher.app.ui.openLink
+import com.ailauncher.app.ui.openOutside
 import com.ailauncher.app.ui.search.QuickAction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -157,6 +160,7 @@ fun GlobalSearchScreen(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val iconCache = LocalIconCache.current
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<SearchResult>>(emptyList()) }
@@ -198,25 +202,25 @@ fun GlobalSearchScreen(
                     app.label,
                     "",
                     Icons.Rounded.Apps,
-                    bitmap = app.icon?.let { d -> iconCache.getOrLoad(app.key) { d } },
+                    bitmap = app.icon?.let { d -> iconCache.getOrLoad(app.iconKey) { d } },
                 ) { launchApp(context, app) } // routed through the app-lock check
             }
 
         val shortcutMatches = withContext(Dispatchers.IO) { searchShortcuts(context, appLauncher, shortcuts, query) }
         val actionMatches =
             quickActions
-                .map { it to nameScore(query, it.names(context)) }
+                .map { it to nameScore(query, it.names(resources)) }
                 .filter { it.second > 0 }
                 .sortedByDescending { it.second }
                 .map { (action, _) ->
-                    SearchResult(ResultType.ACTION, context.getString(action.label), "", action.icon) { action.run(context) }
+                    SearchResult(ResultType.ACTION, resources.getString(action.label), "", action.icon) { action.run(context) }
                 }
 
         val contacts = withContext(Dispatchers.IO) { searchContacts(context, query) }
 
         val settingsMatches =
             SEARCHABLE_SETTINGS_PAGES.mapNotNull { (page, labelRes) ->
-                val label = context.getString(labelRes)
+                val label = resources.getString(labelRes)
                 if (SearchMatcher.score(query, label) >= 58) {
                     SearchResult(ResultType.SETTING, label, "", Icons.Rounded.Settings) {
                         context.startActivity(
@@ -235,8 +239,8 @@ fun GlobalSearchScreen(
 
         // Web search fallback — always offered, even when nothing local matched.
         results = local +
-            SearchResult(ResultType.WEB, context.getString(R.string.search_google_for, query), "", Icons.Rounded.Search) {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=${Uri.encode(query)}")))
+            SearchResult(ResultType.WEB, resources.getString(R.string.search_google_for, query), "", Icons.Rounded.Search) {
+                context.openLink("https://www.google.com/search?q=${Uri.encode(query)}")
             }
     }
 
@@ -404,7 +408,7 @@ private fun searchContacts(
                     val number = cursor.getString(1) ?: continue
                     out.add(
                         SearchResult(ResultType.CONTACT, name, number, Icons.Rounded.Person) {
-                            context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number")))
+                            context.openOutside(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number")))
                         },
                     )
                 }

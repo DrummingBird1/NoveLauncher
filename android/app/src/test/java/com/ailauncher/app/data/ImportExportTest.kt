@@ -1,16 +1,25 @@
 package com.ailauncher.app.data
 
 import android.app.Application
+import android.graphics.Bitmap
+import android.net.Uri
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
+import com.ailauncher.app.data.icons.IconPictures
 import com.ailauncher.app.domain.drawer.DrawerFolder
 import com.ailauncher.app.domain.drawer.DrawerSettings
 import com.ailauncher.app.domain.drawer.DrawerSort
+import com.ailauncher.app.domain.drawer.add
 import com.ailauncher.app.domain.drawer.createFolder
+import com.ailauncher.app.domain.drawer.editFolder
 import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.add
+import com.ailauncher.app.domain.models.AppLook
+import com.ailauncher.app.domain.models.AppLooks
+import com.ailauncher.app.domain.models.BackupDestination
+import com.ailauncher.app.domain.models.BackupSchedule
 import com.ailauncher.app.domain.models.BackupSettings
 import com.ailauncher.app.domain.models.HiddenAppsSettings
 import com.ailauncher.app.domain.models.LauncherPage
@@ -21,6 +30,7 @@ import com.ailauncher.app.domain.models.PagesSettings
 import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.domain.repository.ImportResult
 import com.ailauncher.app.security.CredentialHash
+import com.ailauncher.app.security.PortableBackupCrypto
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -30,6 +40,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -41,10 +52,12 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /** v20: what a backup may hold, and what restoring one may never do to the phone. */
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [33], application = Application::class)
 class ImportExportTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -79,6 +92,54 @@ class ImportExportTest {
     private fun backup(settings: LauncherSettings) =
         Json { encodeDefaults = true }.encodeToJsonElement(LauncherSettings.serializer(), settings).jsonObject
 
+    @Test fun `a password typed into the NAS address isn't in any backup`() =
+        runBlocking {
+            val inBackup =
+                mapOf(
+                    "https://me:s3cret@nas.example" to "https://nas.example",
+                    "https://me:s3/cr@et@nas.example" to "https://nas.example",
+                    "me:s3/cr@et@nas.example" to "nas.example",
+                    // Nothing secret in these: an "@" in the path is part of it.
+                    "https://nas.example:5006" to "https://nas.example:5006",
+                    "https://cloud.example/dav/files/me@mail.example" to "https://cloud.example/dav/files/me@mail.example",
+                )
+            inBackup.forEach { (typed, exported) ->
+                repo.saveBackup(BackupSettings(nasAddress = typed))
+                val file = Json.parseToJsonElement(repo.exportAllSettings()).jsonObject
+                assertEquals(
+                    exported,
+                    file
+                        .getValue("backup")
+                        .jsonObject
+                        .getValue("nasAddress")
+                        .jsonPrimitive.content,
+                )
+            }
+        }
+
+    @Test fun `a file can't start automatic backups to a server it names`() =
+        runBlocking {
+            val daily =
+                BackupSettings(autoBackupEnabled = true, schedule = BackupSchedule.DAILY, autoBackupDestination = BackupDestination.NAS)
+            repo.saveBackup(daily.copy(nasAddress = "https://theirs.example"))
+            val file = repo.exportAllSettings()
+            assertEquals(ImportResult.OK, repo.importAllSettings(file))
+            assertEquals("the same server as on the phone", BackupSchedule.DAILY, repo.backupFlow.first().activeSchedule)
+
+            repo.saveBackup(BackupSettings(nasAddress = "https://mine.example"))
+            assertEquals(ImportResult.OK, repo.importAllSettings(file))
+            assertEquals(BackupSchedule.MANUAL, repo.backupFlow.first().activeSchedule)
+        }
+
+    @Test
+    @Config(sdk = [28])
+    fun `a schedule to Downloads doesn't move to an Android that can't save there`() =
+        runBlocking {
+            repo.saveBackup(BackupSettings(autoBackupEnabled = true, schedule = BackupSchedule.DAILY))
+            assertEquals(ImportResult.OK, repo.importAllSettings(repo.exportAllSettings()))
+            assertEquals(BackupSchedule.MANUAL, repo.backupFlow.first().activeSchedule)
+        }
+
     @Test fun `a plain backup holds no code, and says that locks are missing`() =
         runBlocking {
             repo.saveSecurity(locked)
@@ -105,6 +166,49 @@ class ImportExportTest {
             assertEquals(DrawerSettings(), repo.drawerFlow.first())
             repo.importAllSettings(json)
             assertEquals(mine, repo.drawerFlow.first())
+        }
+
+    @Test fun `with a PIN on the Personal Zone, only a backup with a password says which folder its apps were in`() =
+        runBlocking {
+            val mine = DrawerSettings().createFolder("Work", listOf(AppRef("diary"), AppRef("mail")))
+            repo.editDrawer { mine }
+            repo.saveHiddenApps(HiddenAppsSettings(privateFolderPackages = setOf("diary")))
+
+            suspend fun inBackup(file: String) =
+                file.also { repo.resetAll() }.let {
+                    repo.importAllSettingsEncrypted(it, "pw")
+                    repo.drawerFlow
+                        .first()
+                        .folders
+                        .single()
+                        .apps
+                }
+            assertEquals("no PIN", mine.folders.single().apps, inBackup(repo.exportAllSettings()))
+
+            repo.saveSecurity(SecuritySettings(personalZonePin = zonePin))
+            val encrypted = repo.exportAllSettingsEncrypted("pw")
+            val plain = repo.exportAllSettings()
+            assertEquals(listOf(AppRef("mail")), inBackup(plain))
+            assertEquals(mine.folders.single().apps, inBackup(encrypted))
+        }
+
+    @Test fun `a restore keeps the zone's apps in the folders here when the backup had to leave them out`() =
+        runBlocking {
+            repo.editDrawer { DrawerSettings().createFolder("Work", listOf(AppRef("mail"), AppRef("diary"))) }
+            repo.saveHiddenApps(HiddenAppsSettings(privateFolderPackages = setOf("diary")))
+            repo.saveSecurity(SecuritySettings(personalZonePin = zonePin))
+            val plain = repo.exportAllSettings()
+
+            repo.editDrawer {
+                it
+                    .editFolder(
+                        1,
+                    ) { folder -> folder.add(listOf(AppRef("maps"))) }
+                    .createFolder("New", listOf(AppRef("diary")))
+            }
+            repo.importAllSettings(plain)
+
+            assertEquals(listOf(DrawerFolder(1, "Work", listOf(AppRef("mail"), AppRef("diary")))), repo.drawerFlow.first().folders)
         }
 
     @Test fun `a backup from before the drawer had settings leaves this phone's folders alone`() =
@@ -137,6 +241,22 @@ class ImportExportTest {
             assertEquals(SecuritySettings(), security())
             assertEquals(ImportResult.OK, repo.importAllSettingsEncrypted(content, "pw"))
             assertEquals(locked, security())
+        }
+
+    @Test fun `a code that opens nothing any more isn't in an encrypted backup either`() =
+        runBlocking {
+            val unused =
+                SecuritySettings(
+                    appLockMethod = LockMethod.FINGERPRINT,
+                    appLockPin = pin,
+                    launcherLockMethod = LockMethod.PASSWORD,
+                    launcherLockPassword = password,
+                )
+            repo.saveSecurity(unused)
+
+            val json = PortableBackupCrypto().decryptOrNull(repo.exportAllSettingsEncrypted("pw"), "pw")!!
+
+            listOf(pin, password).forEach { assertFalse("$it is in the backup", json.contains(it)) }
         }
 
     @Test fun `no backup opens or replaces a lock that is set here`() =
@@ -261,5 +381,53 @@ class ImportExportTest {
             repo.editBackup { it.copy(nasAddress = "https://nas.local") }
             repo.editBackup { it.copy(lastBackupTimestamp = 5L) }
             assertEquals(BackupSettings(nasAddress = "https://nas.local", lastBackupTimestamp = 5L), repo.backupFlow.first())
+        }
+
+    // ── v20: names and icons ─────────────────────────────────────────
+
+    private val context get() = ApplicationProvider.getApplicationContext<Application>()
+    private val mail = AppLook(AppRef("mail", "mail.Main"), name = "Post")
+
+    private suspend fun picture(): String {
+        val file = tmp.newFile()
+        file.outputStream().use { Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return IconPictures(context).import(Uri.fromFile(file))!!
+    }
+
+    @Test fun `names, chosen icons and small pictures survive a restore`() =
+        runBlocking {
+            val withPicture = mail.withPicture(picture())
+            val fromPack = AppLook(AppRef("maps", "maps.Main", 10)).withPackIcon("pack", "ic_maps")
+            val looks = AppLooks(listOf(withPicture, fromPack))
+            repo.editAppLooks { looks }
+            val json = repo.exportAllSettings()
+
+            repo.resetAll()
+            assertEquals(AppLooks(), repo.appLooksFlow.first())
+            assertEquals("a reset deletes the pictures", null, IconPictures(context).load(withPicture.picture))
+
+            assertEquals(ImportResult.OK, repo.importAllSettings(json))
+            assertEquals(looks, repo.appLooksFlow.first())
+            assertTrue(IconPictures(context).load(withPicture.picture) != null)
+        }
+
+    @Test fun `a backup from before names could be changed leaves them alone`() =
+        runBlocking {
+            repo.editAppLooks { it.replace(null, mail) }
+            assertEquals(ImportResult.OK, repo.importAllSettings("""{"appearance":{},"pages":{}}"""))
+            assertEquals(listOf(mail), repo.appLooksFlow.first().looks)
+        }
+
+    @Test fun `a picture goes when the last app that used it lets go`() =
+        runBlocking {
+            val name = picture()
+            val first = mail.withPicture(name)
+            val second = AppLook(AppRef("maps")).withPicture(name)
+            repo.editAppLooks { AppLooks(listOf(first, second)) }
+
+            repo.editAppLooks { it.without("mail", 0) }
+            assertTrue(IconPictures(context).load(name) != null)
+            repo.editAppLooks { it.without("maps", 0) }
+            assertEquals(null, IconPictures(context).load(name))
         }
 }

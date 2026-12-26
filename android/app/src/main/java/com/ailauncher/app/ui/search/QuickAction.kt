@@ -3,6 +3,7 @@ package com.ailauncher.app.ui.search
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Resources
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.os.Build
@@ -21,6 +22,8 @@ import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.ailauncher.app.R
+import com.ailauncher.app.ui.openOutside
+import com.ailauncher.app.ui.sayNothingOpens
 import timber.log.Timber
 
 /**
@@ -40,7 +43,7 @@ enum class QuickAction(
     BATTERY_SAVER(R.string.search_action_battery_saver, R.string.search_action_battery_saver_words, Icons.Rounded.BatterySaver),
     ;
 
-    fun names(context: Context): List<String> = listOf(context.getString(label)) + context.getString(words).split(',')
+    fun names(resources: Resources): List<String> = listOf(resources.getString(label)) + resources.getString(words).split(',')
 
     fun isAvailable(context: Context): Boolean =
         if (this == FLASHLIGHT) {
@@ -50,10 +53,11 @@ enum class QuickAction(
         }
 
     fun run(context: Context) {
+        if (this != FLASHLIGHT) return intent(context)?.let { context.openOutside(it) } ?: context.sayNothingOpens()
         try {
-            if (this == FLASHLIGHT) toggleFlashlight(context) else intent(context)?.let(context::startActivity)
+            toggleFlashlight(context)
         } catch (e: Exception) {
-            Timber.w(e, "Quick action %s failed", name)
+            Timber.w(e, "The flashlight could not be reached")
             sayUnavailable(context)
         }
     }

@@ -73,6 +73,23 @@ fun DrawerSettings.withoutApp(
             },
     )
 
+/** For a backup that anyone can read: without the apps of the Personal Zone, [zone], when that has a lock. */
+fun DrawerSettings.withoutZone(zone: Set<String>): DrawerSettings =
+    copy(folders = folders.map { folder -> folder.copy(apps = folder.apps.filter { it.packageName !in zone }) })
+
+/** Restores folders saved by [withoutZone]: the apps of [zone] stay in those that are still the same in [here]. */
+fun DrawerSettings.withZoneOf(
+    here: DrawerSettings,
+    zone: Set<String>,
+): DrawerSettings =
+    copy(
+        folders =
+            folders.map { folder ->
+                val same = here.folders.firstOrNull { it.id == folder.id && it.name == folder.name }
+                folder.add(same?.apps.orEmpty().filter { it.packageName in zone })
+            },
+    )
+
 private fun <T> List<T>.moved(
     from: Int,
     to: Int,
