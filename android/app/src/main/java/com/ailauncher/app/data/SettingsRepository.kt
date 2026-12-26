@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.ailauncher.app.data.backup.AppsLeftOut
 import com.ailauncher.app.data.backup.BackupManager
 import com.ailauncher.app.data.icons.IconPictures
 import com.ailauncher.app.domain.backup.names
@@ -45,6 +46,7 @@ import com.ailauncher.app.domain.moments.sanitized
 import com.ailauncher.app.domain.moments.withoutPagesOf
 import com.ailauncher.app.domain.notes.QuickItems
 import com.ailauncher.app.domain.repository.ImportResult
+import com.ailauncher.app.domain.repository.LocksUnreadableException
 import com.ailauncher.app.security.CredentialHash
 import com.ailauncher.app.security.SecureCrypto
 import kotlinx.coroutines.Dispatchers
@@ -98,8 +100,6 @@ class SettingsRepository(
         // v20: names of the LockScopes that are locked, in the clear, for the day the group itself can't be read.
         private val K_LOCKED_SCOPES = stringSetPreferencesKey("locked_scopes")
 
-        // v20: the apps that backups without a password didn't name, for the day one is restored. Never leaves the phone.
-        private val K_LEFT_OUT = stringSetPreferencesKey("apps_left_out_of_backups")
         private val K_WIDGETS = stringPreferencesKey("widgets")
         private val K_NEWS = stringPreferencesKey("news")
         private val K_HIDDEN = stringPreferencesKey("hidden_apps")
@@ -130,6 +130,7 @@ class SettingsRepository(
     }
 
     private val iconPictures by lazy { IconPictures(context) }
+    private val appsLeftOut = AppsLeftOut(context)
 
     private inline fun <reified T> flow(
         key: Preferences.Key<String>,
@@ -428,9 +429,7 @@ class SettingsRepository(
         val all = snapshot(prefs)
         val locked = lockedForBackup(prefs)
         val behindPin = if (LockScope.PERSONAL_ZONE in locked) all.hiddenApps.privateFolderPackages else emptySet()
-        if (!prefs[K_LEFT_OUT].orEmpty().containsAll(behindPin)) {
-            dataStore.edit { it[K_LEFT_OUT] = it[K_LEFT_OUT].orEmpty() + behindPin }
-        }
+        withContext(Dispatchers.IO) { appsLeftOut.add(behindPin) }
         val readable =
             all
                 .copy(
@@ -462,7 +461,10 @@ class SettingsRepository(
         password: String,
         quickItems: QuickItems,
     ): String {
-        val all = snapshot(dataStore.data.first())
+        val prefs = dataStore.data.first()
+        // On a phone without a lock of its own they would be missing from the file, without a word.
+        if (!security.answers(prefs)) throw LocksUnreadableException()
+        val all = snapshot(prefs)
         // The user was asked for each code that is in use. Any other would leave without a word.
         val wanted = all.copy(security = all.security.withoutUnusedCodes(), quickItems = quickItems)
         return portableBackupCrypto.encrypt(encodeWithPictures(wanted), password)
@@ -622,12 +624,15 @@ class SettingsRepository(
         prefs: Preferences,
         hiddenHere: HiddenAppsSettings,
     ): LauncherSettings {
-        // An app may have left the zone since. A file made after that names it, and is followed like for any other app.
-        val leftOut = prefs[K_LEFT_OUT].orEmpty().filterNot(::names)
+        val store = this@SettingsRepository.savedLayouts
+        // An app may have left the zone since. A file that names it was made after that, and is followed. One
+        // that doesn't may have left it out or had nothing to say: then what is here stays, so that nothing is lost.
+        val leftOut =
+            withContext(Dispatchers.IO) { appsLeftOut.read() }
+                .filterNot { app -> names(app) || savedLayouts?.let { store.names(it, app) } == true }
         // An older backup still lists the zone, though it left the names and icons of its apps out.
         val zone = hiddenHere.privateFolderPackages + hiddenApps.privateFolderPackages + leftOut
         val here = snapshot(prefs)
-        val store = this@SettingsRepository.savedLayouts
         return withZoneOf(here, zone).copy(savedLayouts = savedLayouts?.let { store.withZoneOf(it, here.savedLayouts, zone) })
     }
 
@@ -726,7 +731,10 @@ class SettingsRepository(
     /** Reset everything to defaults */
     override suspend fun resetAll() {
         dataStore.edit { it.clear() }
-        withContext(Dispatchers.IO) { iconPictures.deleteAll() }
+        withContext(Dispatchers.IO) {
+            iconPictures.deleteAll()
+            appsLeftOut.clear()
+        }
     }
 
     /** Increment crash counter for repair system */

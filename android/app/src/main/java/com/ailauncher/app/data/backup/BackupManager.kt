@@ -19,6 +19,7 @@ import com.ailauncher.app.domain.models.BackupSettings
 import com.ailauncher.app.domain.models.LauncherSettings
 import com.ailauncher.app.domain.notes.QuickItems
 import com.ailauncher.app.domain.repository.ImportResult
+import com.ailauncher.app.domain.repository.LocksUnreadableException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
@@ -156,6 +157,8 @@ class BackupManager(
                         }
                     val stored = store(data)
                     if (stored is BackupResult.Success) stored.copy(notesLeftOut = items.leftOut) else stored
+                } catch (e: LocksUnreadableException) {
+                    BackupResult.Error(text(R.string.backup_error_locks_unreadable))
                 } catch (e: Exception) {
                     Timber.w(e, "Backup failed")
                     BackupResult.Error(text(R.string.backup_error_save))

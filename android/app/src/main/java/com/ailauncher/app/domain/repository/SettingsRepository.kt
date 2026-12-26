@@ -20,6 +20,9 @@ import com.ailauncher.app.domain.moments.MomentSettings
 import com.ailauncher.app.domain.notes.QuickItems
 import kotlinx.coroutines.flow.Flow
 
+/** The keystore gives no answer just now, so the stored locks can't be read. They may be fine a moment later. */
+class LocksUnreadableException : Exception()
+
 /**
  * v9: Domain-layer contract for the launcher's settings store. The single
  * implementation lives in [com.ailauncher.app.data.SettingsRepository] (the
@@ -35,6 +38,7 @@ import kotlinx.coroutines.flow.Flow
  * share a fully-qualified name (`...repository.SettingsRepository` vs.
  * `...data.SettingsRepository`); imports disambiguate.
  */
+
 interface SettingsRepository {
     val appearanceFlow: Flow<AppearanceSettings>
     val pagesFlow: Flow<PagesSettings>
@@ -154,7 +158,10 @@ interface SettingsRepository {
         restoreRest: suspend (LauncherSettings) -> Unit = {},
     ): ImportResult
 
-    /** The same with the lock codes, wrapped in password-derived AES-256-GCM (see PortableBackupCrypto). */
+    /**
+     * The same with the lock codes, wrapped in password-derived AES-256-GCM (see PortableBackupCrypto).
+     * Throws [LocksUnreadableException] while the codes can't be read.
+     */
     suspend fun exportAllSettingsEncrypted(
         password: String,
         quickItems: QuickItems = QuickItems(),

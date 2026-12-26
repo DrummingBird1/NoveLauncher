@@ -89,6 +89,14 @@ internal class SavedLayoutsStore(
         return backup.copy(layouts = merged + unread)
     }
 
+    fun names(
+        stored: StoredLayouts,
+        app: String,
+    ): Boolean {
+        val zone = setOf(app)
+        return stored.layouts.any { entry -> decode(entry)?.let { it.withoutZone(zone) != it } ?: entry.names(zone) }
+    }
+
     private fun StoredLayout.names(zone: Set<String>): Boolean = layout.toString().let { text -> zone.any { it in text } }
 
     fun replace(

@@ -49,7 +49,7 @@ fun LauncherSettings.withoutZone(zone: Set<String>): LauncherSettings {
     )
 }
 
-/** Whether something here is about [app], a package name. */
+/** Whether something here is about [app], a package name; the saved layouts are for SavedLayoutsStore to tell. */
 fun LauncherSettings.names(app: String): Boolean = withoutZone(setOf(app)) != this
 
 /**

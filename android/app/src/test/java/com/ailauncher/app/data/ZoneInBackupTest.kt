@@ -1,12 +1,14 @@
 package com.ailauncher.app.data
 
 import android.app.Application
+import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ApplicationProvider
+import com.ailauncher.app.data.backup.AppsLeftOut
 import com.ailauncher.app.domain.drawer.DrawerSettings
 import com.ailauncher.app.domain.drawer.createFolder
 import com.ailauncher.app.domain.gestures.GestureAction
@@ -61,6 +63,7 @@ import java.io.File
 class ZoneInBackupTest {
     @get:Rule val tmp = TemporaryFolder()
 
+    private val context: Context = ApplicationProvider.getApplicationContext()
     private lateinit var scope: CoroutineScope
     private lateinit var store: DataStore<Preferences>
     private lateinit var repo: SettingsRepository
@@ -74,7 +77,7 @@ class ZoneInBackupTest {
     @Before fun setUp() {
         scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
         store = PreferenceDataStoreFactory.create(scope = scope) { File(tmp.root, "s.preferences_pb") }
-        repo = SettingsRepository(ApplicationProvider.getApplicationContext(), store)
+        repo = SettingsRepository(context, store)
     }
 
     @After fun tearDown() = scope.cancel()
@@ -206,8 +209,62 @@ class ZoneInBackupTest {
             val before = everything()
             assertEquals(ImportResult.OK, repo.importAllSettings(file))
             assertEquals(before, everything())
-            assertFalse("the note of it stays on the phone", repo.exportAllSettings().contains("left_out_of"))
         }
+
+    @Test fun `which apps were left out is in no file that Android copies, and a full reset forgets it`() =
+        runBlocking {
+            diaryEverywhere()
+            val file = repo.exportAllSettings()
+            assertFalse(
+                store.data
+                    .first()
+                    .asMap()
+                    .keys
+                    .any { "left_out" in it.name },
+            )
+            assertEquals(setOf(DIARY), AppsLeftOut(context).read())
+            repo.resetAll()
+            assertEquals(emptySet<String>(), AppsLeftOut(context).read())
+
+            // Nor does a list that can't be read stop a restore.
+            File(context.noBackupFilesDir, "apps_left_out_of_backups").mkdirs()
+            assertEquals(emptySet<String>(), AppsLeftOut(context).read())
+            assertEquals(ImportResult.OK_SET_LOCKS_AGAIN, repo.importAllSettings(file))
+        }
+
+    @Test fun `a later backup that names it only in a saved layout is followed too`() =
+        runBlocking {
+            diaryEverywhere()
+            repo.exportAllSettings()
+            repo.resetAllButTheNote()
+            repo.saveHomeLayout(HomeLayout().with(HomeContent.App(mail)))
+            repo.editHomeLayouts { all ->
+                all
+                    .saveCopy("w", "Work")!!
+                    .switchTo("w")!!
+                    .editActive { it.with(HomeContent.App(diary)) }!!
+                    .switchTo("main")
+            }
+            val file = repo.exportAllSettings()
+            assertTrue(file.contains(DIARY))
+            repo.editHomeLayout { it.with(HomeContent.App(diary)) }
+            repo.importAllSettings(file)
+            assertEquals(
+                listOf(HomeContent.App(mail)),
+                repo.homeLayoutFlow
+                    .first()!!
+                    .items("home")
+                    .map { it.content },
+            )
+        }
+
+    /** A phone where the app has left the zone, which still has its PIN. */
+    private suspend fun SettingsRepository.resetAllButTheNote() {
+        resetAll()
+        AppsLeftOut(context).add(setOf(DIARY))
+        saveSecurity(SecuritySettings(personalZonePin = CredentialHash.create("8642")))
+        saveHiddenApps(HiddenAppsSettings(privateFolderPackages = setOf("other")))
+    }
 
     @Test fun `one that a later backup does name follows that backup`() =
         runBlocking {
