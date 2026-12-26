@@ -183,10 +183,12 @@ fun HomeScreen(
         }
     }
 
-    // Home pressed closes whatever is open over the grid.
+    // Home pressed closes whatever is open over the grid. A press from before the page was made is an
+    // old one, and the app menu that came back with the page stays.
     val homeRequest = context.findLauncherActivity()?.homeRequest?.value
+    val oldRequest = remember { homeRequest }
     LaunchedEffect(homeRequest) {
-        if (homeRequest == null) return@LaunchedEffect
+        if (homeRequest == null || homeRequest === oldRequest) return@LaunchedEffect
         showClockSettings = false
         showMenu = false
         openFolder = null

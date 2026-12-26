@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
@@ -29,10 +31,16 @@ import com.ailauncher.app.R
 import com.ailauncher.app.data.IconCache
 import com.ailauncher.app.data.launcher.AppLauncher
 import com.ailauncher.app.domain.drawer.DrawerSettings
+import com.ailauncher.app.domain.home.AppRef
+import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.add
 import com.ailauncher.app.domain.models.AppCategory
 import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.domain.models.AppearanceSettings
+import com.ailauncher.app.domain.models.HiddenAppsSettings
+import com.ailauncher.app.domain.models.LauncherPage
+import com.ailauncher.app.domain.models.PagesSettings
 import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.domain.models.SmartControlSettings
@@ -44,6 +52,7 @@ import com.ailauncher.app.ui.LocalIconCache
 import com.ailauncher.app.ui.apps.EditAppViewModel
 import com.ailauncher.app.ui.gestures.GesturesViewModel
 import com.ailauncher.app.ui.gestures.fakeGesturesViewModel
+import com.ailauncher.app.ui.home.rememberHomeDrag
 import dagger.hilt.internal.GeneratedComponent
 import dagger.hilt.internal.GeneratedComponentManager
 import io.mockk.coEvery
@@ -78,7 +87,15 @@ class LongPressedAppTest {
             every { debouncedSearchQuery } returns MutableStateFlow("")
             every { smartControl } returns MutableStateFlow(SmartControlSettings())
             every { security } returns MutableStateFlow(SecuritySettings())
-            every { homeLayout } returns MutableStateFlow(HomeLayout())
+            every { homeLayout } returns MutableStateFlow(HomeLayout().add("home", HomeContent.App(AppRef("Mail", "Mail.Main")))!!)
+            every { hiddenApps } returns MutableStateFlow(HiddenAppsSettings())
+            every { shabbatModeActive } returns MutableStateFlow(false)
+            every { jewishDay } returns MutableStateFlow(null)
+            every { update } returns MutableStateFlow(null)
+            every { currentPage } returns MutableStateFlow(LauncherPage.HOME)
+            every { pagesSettings } returns MutableStateFlow(PagesSettings())
+            every { homeEditing } returns MutableStateFlow(false)
+            every { canUndoHomeEdit } returns MutableStateFlow(false)
             every { drawer } returns MutableStateFlow(DrawerSettings())
             every { profileSerials() } returns emptySet()
             every { dockItemFor(any(), any()) } returns null
@@ -105,12 +122,12 @@ class LongPressedAppTest {
     private var appsAfterRestart = emptyList<RankedApp>()
 
     /** Home was pressed at some point before; that must not close what comes back. */
-    private val activityOfLauncher =
-        mockk<LauncherActivity> { every { homeRequest } returns mutableStateOf<HomeRequest?>(HomeRequest(animate = false)) }
+    private val homePress = mutableStateOf<HomeRequest?>(HomeRequest(animate = false))
+    private val activityOfLauncher = mockk<LauncherActivity> { every { homeRequest } returns homePress }
 
     private fun text(id: Int) = composeRule.onNodeWithText(context.getString(id))
 
-    private fun show(): StateRestorationTester {
+    private fun show(page: @Composable () -> Unit = { AppsScreen(viewModel, gridColumns = 4) }): StateRestorationTester {
         val launcher = mockk<AppLauncher>(relaxed = true) { every { shortcutsFor(any(), any()) } returns emptyList() }
         val restoration = StateRestorationTester(composeRule)
         restoration.setContent {
@@ -128,7 +145,7 @@ class LongPressedAppTest {
                 LocalAppLauncher provides launcher,
                 LocalIconCache provides IconCache(context),
                 LocalViewModelStoreOwner provides owner,
-            ) { AppsScreen(viewModel, gridColumns = 4) }
+            ) { page() }
         }
         return restoration
     }
@@ -162,6 +179,19 @@ class LongPressedAppTest {
 
         text(R.string.action_app_info).assertExists()
         composeRule.onNodeWithText("Post").assertDoesNotExist()
+    }
+
+    @Test fun `on the home page too the menu comes back, and only a new press on Home closes it`() {
+        appsAfterRestart = ranked
+        val restoration = show { HomeScreen(viewModel, "home", rememberHomeDrag(rememberPagerState { 1 }, listOf("home"))) }
+        composeRule.onNodeWithText("Mail").performTouchInput { longClick() }
+        text(R.string.action_app_info).assertExists()
+
+        restoration.emulateSavedInstanceStateRestore()
+        text(R.string.action_app_info).assertExists()
+
+        homePress.value = HomeRequest(animate = true)
+        text(R.string.action_app_info).assertDoesNotExist()
     }
 }
 
