@@ -1,229 +1,170 @@
-# Play Console — Permission and API Declarations
+# Play Console: permission and API notes
 
-Ready-to-paste answers for the sensitive permissions and APIs NoveLauncher
-uses, written against the code as of v10. Each section says where the text
-goes, then gives it in a quote block you can copy as-is.
+Why Habayta uses each sensitive permission and API, and text for a reviewer,
+written against version 20.0. The answers to enter in the Console's forms are in
+[PLAY_CONSOLE_ANSWERS.md](PLAY_CONSOLE_ANSWERS.md).
 
-Two of these have dedicated Play Console forms (the **AccessibilityService
-API** and **QUERY_ALL_PACKAGES**). The others have no form of their own at the
-time of writing (October 2026), but reviewers ask about them — keep the text
-ready for review questions, the release notes to the reviewer, or a reply to
-a policy email.
+Two uses have forms of their own, the **AccessibilityService API** and
+**`QUERY_ALL_PACKAGES`**. The others had none at the time of writing (December
+2026), but reviewers ask about them.
 
-If the app ever starts using one of these differently, the declaration has to
-be updated before the release that changes it — Play treats an out-of-date
-declaration as an undeclared use.
+If the app starts using one of these differently, update the declaration before
+the release that changes it: Play treats an outdated declaration as an
+undeclared use.
 
-| What | Code | Play Console |
+| What | Where in the code | Play Console |
 |---|---|---|
-| AccessibilityService | `ui/gestures/LockScreenAccessibilityService.kt`, `res/xml/lock_screen_accessibility.xml` | App content → **Accessibility API** declaration (+ video) |
-| `QUERY_ALL_PACKAGES` | `AndroidManifest.xml` | App content → **Permissions declaration** (package visibility) |
-| `PACKAGE_USAGE_STATS` | `data/UsageStatsRepository.kt` | No form — review notes |
-| Notification listener | `data/LauncherNotificationListener.kt` | No form — review notes |
-| `ACCESS_HIDDEN_PROFILES` | `data/InstalledAppsRepository.kt` | No form — review notes |
-| `EXPAND_STATUS_BAR` | `ui/gestures/GestureActions.kt` | Normal permission, nothing to declare |
+| AccessibilityService | `ui/gestures/LockScreenAccessibilityService.kt`, `res/xml/lock_screen_accessibility.xml` | App content → **Accessibility API** declaration and video. Also described in the store listing |
+| `QUERY_ALL_PACKAGES` | `AndroidManifest.xml` | App content → **Permissions declaration** |
+| `PACKAGE_USAGE_STATS` | `data/UsageStatsRepository.kt` | No form, review notes |
+| Notification listener, with media sessions | `data/LauncherNotificationListener.kt`, `data/media/NowPlayingReader.kt` | No form, review notes |
+| `READ_CALENDAR` | `data/calendar/CalendarRepository.kt` | No form, review notes |
+| `ACCESS_COARSE_LOCATION` | weather and Shabbat times | Data safety |
+| `READ_CONTACTS` | search | No form. The app never asks for it |
+| `ACCESS_HIDDEN_PROFILES` | `data/InstalledAppsRepository.kt` | No form, review notes |
+| `EXPAND_STATUS_BAR`, `SET_ALARM` | gestures, quick actions in search | Normal permissions, nothing to declare |
 
 ---
 
-## 1. AccessibilityService API — `LockScreenAccessibilityService`
+## 1. AccessibilityService API
 
-**Is it an accessibility tool?** **No.** The service is declared with
-`android:isAccessibilityTool="false"`. Play lists launchers among the
-non-tool uses, which means the in-app prominent disclosure, affirmative
-consent and a video are all required.
+The service is **not** an accessibility tool: it is declared with
+`android:isAccessibilityTool="false"`. For such a use Play requires a prominent
+explanation in the app, clear consent, a declaration with a video, and a mention
+in the store listing. The listing is what was missing when the submission of
+2026-11-23 was rejected.
 
-**What it does (for your own reference and for any free-text field):**
+It performs **exactly three** global actions, and only when the user makes a
+gesture that the user set to do that:
 
-> NoveLauncher is a home-screen launcher. Its optional "NoveLauncher gestures"
-> accessibility service performs exactly two global actions, and only when the
-> user makes the matching gesture on the launcher's home screen:
-> double-tap → turn the screen off (`GLOBAL_ACTION_LOCK_SCREEN`), and
-> swipe down → open the notification shade (`GLOBAL_ACTION_NOTIFICATIONS`).
-> The service is declared with `canRetrieveWindowContent="false"`, subscribes
-> only to `typeAnnouncement` events and ignores them, and never reads, stores
-> or transmits any data. It is off by default; the user enables it in Android's
-> Accessibility settings after an in-app explanation, and every other launcher
-> feature works without it.
->
-> No narrower API does this. `DevicePolicyManager.lockNow()` would need
-> device-admin rights — a far broader grant — and forces PIN entry instead of
-> allowing biometric unlock. There is no public API for opening the
-> notification shade; without the service the launcher falls back to the
-> status-bar API under the normal `EXPAND_STATUS_BAR` permission, which some
-> manufacturers block.
+| Action | Constant | Without the service |
+|---|---|---|
+| Turn the screen off (Android 9+) | `GLOBAL_ACTION_LOCK_SCREEN` | Not available |
+| Open the notification shade | `GLOBAL_ACTION_NOTIFICATIONS` | Android's status bar service, which some manufacturers block |
+| Open quick settings | `GLOBAL_ACTION_QUICK_SETTINGS` | The same |
 
-**Why is the API used?** Select **App functionality** only.
+It is declared with `canRetrieveWindowContent="false"`, ignores the events it
+receives, and never reads, stores or sends data. It is off by default.
 
-**Is any user data collected or shared through the API?** **No.**
+**The explanation in the app** is the `gesture_lock_setup_body` string, in all
+seven languages. It has to say this:
 
-**Prominent disclosure (in-app).** The disclosure text is the
-`gesture_lock_setup_body` string. English (`values-en`):
+> To turn the screen off, Habayta uses an optional Android accessibility service.
+> It performs only three actions: turning the screen off, opening the notification
+> shade and opening quick settings, and only when you make a gesture you set to do
+> that. It cannot read what's on your screen or see what you type, and it does not
+> collect any data. You can turn it off any time in Accessibility settings.
 
-> To turn the screen off, NoveLauncher uses an optional Android accessibility
-> service. It performs only two actions — screen off and opening the
-> notification shade — and only when you make the gesture. It cannot read
-> what's on your screen, see what you type, or collect any data. You can turn
-> it off any time in Accessibility settings.
+> כדי לכבות את המסך, Habayta משתמש בשירות נגישות אופציונלי של Android. השירות
+> מבצע שלוש פעולות בלבד: כיבוי המסך, פתיחת מגירת ההתראות ופתיחת ההגדרות המהירות,
+> ורק בעקבות מחווה שהוגדרה לכך. השירות לא יכול לקרוא את מה שמוצג על המסך או לראות
+> מה מוקלד, ולא אוסף מידע כלשהו. אפשר לכבות אותו בכל עת בהגדרות הנגישות.
 
-Hebrew (`values/`, the app's default locale):
+It opens as a dialog of its own with two buttons, **Open accessibility settings**
+and **Cancel**, at two moments, both only while the service is off:
 
-> כדי לכבות את המסך, NoveLauncher משתמש בשירות נגישות אופציונלי של Android.
-> השירות מבצע רק שתי פעולות — כיבוי המסך ופתיחת מגירת ההתראות — ורק כשאתם
-> מבצעים את המחווה. הוא לא יכול לקרוא את מה שמוצג על המסך, לראות מה אתם
-> מקלידים או לאסוף מידע כלשהו. אפשר לכבות אותו בכל עת בהגדרות הנגישות.
+- when the user chooses "screen off" for a gesture in Settings → Gestures;
+- when the user makes such a gesture on the home screen.
 
-The same string exists in all seven locales. It is shown as a dialog,
-`LockGestureSetupDialog` in `ui/LauncherRoot.kt`: title "Double tap to lock",
-the disclosure, and two buttons — **Open accessibility settings** (consent: it
-opens the system screen where the user turns the service on) and **Cancel**
-(no consent: the dialog closes and nothing changes). The dialog appears at
-two moments, both only while the service isn't enabled:
-
-- **When the user turns the feature on** — switching **Double tap → screen
-  off** on in Settings → Gestures opens the dialog before the switch changes.
-  **Open accessibility settings** turns the switch on and opens the system
-  screen; **Cancel** leaves the switch off. This is the user's first contact
-  with the feature, so it is the disclosure to lead with in the video.
-- **On the home screen** — if the switch is on but the service still isn't
-  enabled (the user consented but didn't finish, or turned the service off
-  later), a double-tap opens the same dialog instead of doing nothing.
-
-Settings → Gestures also has a card with the same title and text, the current
-status ("Accessibility helper: on/off") and the same button.
-
-Play's rules for this disclosure, and how the app meets them:
-
-| Requirement | NoveLauncher |
+| Play's requirement | Habayta |
 |---|---|
-| Inside the app, not only in the listing or privacy policy | In-app dialog and Settings card |
-| Shown during normal use | The dialog appears when the user turns the gesture on, and again on the gesture itself |
-| Says what data is accessed and how it is used | Two actions, no screen content, no typing, no data collected |
-| Not bundled with other disclosures | A dedicated dialog for this service only |
-| Affirmative consent | The user taps **Open accessibility settings** and then turns the service on in Android's own settings |
-| Not replaced by the manifest description | The manifest's `a11y_service_description` repeats it, but the dialog is the disclosure |
+| Inside the app, not only in the listing or the policy | A dialog in the app |
+| Shown in normal use | When the action is chosen, and again on the gesture itself |
+| Says what is accessed and how it is used | Three actions, no screen content, no typing, no data collected |
+| Not mixed with other explanations | A dialog for this service only |
+| Clear consent | The user taps **Open accessibility settings**, then turns the service on in Android's own settings |
+| Not replaced by the service description | The description in Android's settings repeats it, but the dialog is the disclosure |
 
-Why the dialog also appears on the switch: the double-tap switch lives in
-Settings → Gestures (off by default), so a user meets the feature there before
-ever double-tapping the home screen. Showing the disclosure at that moment
-ties consent to the user's choice to turn the feature on, and the switch
-can't end up on without the user having seen it and tapped **Open
-accessibility settings**. Every in-app route to Android's Accessibility screen
-shows the disclosure first — the two dialog triggers above, and the Settings
-card, whose button sits directly under the same text.
-
-**Video (required).** Upload an unlisted YouTube video (portrait, ~1 minute)
-showing, in order, slowly enough that every line of the disclosure can be
-read:
-
-1. Opening NoveLauncher on the home screen.
-2. Settings → Gestures: turning on **Double tap → screen off** → the
-   disclosure dialog → **Cancel** (non-consent path: the switch stays off).
-3. Turning the switch on again → **Open accessibility settings** (consent:
-   the switch is now on) → Android's Accessibility screen opens; go back
-   without enabling the service.
-4. Back on the home screen: double-tap → the same dialog, during normal use →
-   **Open accessibility settings** → enabling "NoveLauncher gestures" in
-   Android's settings (show the system confirmation).
-5. Back on the home screen: double-tap turns the screen off; swipe down opens
-   the notifications.
-
-On Android 13+ a sideloaded build shows the service as a *restricted setting*
-until it's allowed from App info; a Play-installed build doesn't, so record
-the video with a build installed from the Play internal testing track.
+On Android 13 and newer a build installed from outside a store shows the service
+as a *restricted setting* until it is allowed from App info. Record the video with
+a build installed from the internal testing track.
 
 ---
 
 ## 2. `QUERY_ALL_PACKAGES`
 
-Play allows this permission when the app's core purpose needs to see any or
-all installed apps; its listed examples include device search. Choose the
-category closest to **device search / launcher** that the form offers, and
-paste:
+The text to paste is in
+[PLAY_CONSOLE_ANSWERS.md](PLAY_CONSOLE_ANSWERS.md#4-query_all_packages-declaration).
 
-> NoveLauncher is a home-screen launcher (it declares the HOME intent category
-> and is meant to be set as the default home app). Its core purpose is to
-> display, search, organise and launch the apps installed on the device, so it
-> must see every installed app:
->
-> - the app grid, smart folders and on-device ranking cover every launchable
->   app, across the personal, work and Private Space profiles;
-> - global search finds any installed app by name;
-> - the Usage Statistics page shows screen time for every app the user used,
->   including apps without a launcher icon, so it needs their labels and
->   icons;
-> - app lock and hidden apps let the user pick any installed app;
-> - icon-pack support discovers installed icon packs from several launcher
->   conventions (Nova, ADW, Lawnchair).
->
-> The list of installed apps never leaves the device: it isn't uploaded,
-> shared, or used for advertising or analytics.
+If a reviewer asks whether a narrower method would do: the app drawer itself comes
+from `LauncherApps`; the Statistics page, the pickers for locked and hidden apps,
+and finding icon packs are what need full visibility.
 
-Be ready for a reviewer to ask whether a narrower method would do — the app
-grid itself comes from `LauncherApps`; the Statistics page, app pickers and
-icon-pack discovery are what need full visibility.
+Do not write that the list "never leaves the device": the lists of hidden and
+locked apps are part of a backup, which the user may send to their own NAS, and of
+Android's own backup.
 
 ---
 
-## 3. `PACKAGE_USAGE_STATS` (Usage access)
+## 3. `PACKAGE_USAGE_STATS` (usage access)
 
-No separate form — the user grants it in Android's special-access settings.
-Text for the reviewer:
-
-> NoveLauncher uses Usage access (PACKAGE_USAGE_STATS) for its core feature:
-> ordering the home screen by how the user actually uses their apps. It reads
-> which apps were opened, when and for how long, and uses that on the device
-> to rank suggestions ("Recommended now"), to group apps, and to show the
-> Usage Statistics page (screen time by day, week or month). The data is
-> processed only on the device and never transmitted. The onboarding screen
-> explains why it's needed before sending the user to Android's Usage access
-> settings, and the user can decline; the launcher still works without it,
-> just without usage-based ranking or statistics.
+> Habayta uses Usage access for two features the user sees: ordering suggested
+> apps by how the user uses them, and the Statistics page (screen time by day, week
+> or month). It reads which apps were opened, when and for how long. This is
+> processed on the phone and never transmitted. The introduction explains the
+> reason before it opens Android's settings, and the step can be skipped; the
+> launcher then works without usage-based order and statistics.
 
 ---
 
-## 4. Notification listener (`BIND_NOTIFICATION_LISTENER_SERVICE`)
+## 4. Notification access
 
-No separate form. Text for the reviewer:
-
-> NoveLauncher's notification listener exists only to show unread badges on
-> app icons. For each active notification it reads the posting app's package
-> name to count notifications per app; it does not read or store titles, text
-> or any other notification content, and ongoing (persistent) notifications
-> are skipped. The counts (package name, number of unread notifications, time
-> of the latest one) are kept in the launcher's local database and never
-> transmitted.
-> The user enables notification access manually in Android settings; badges
-> can be switched off or snoozed, and the launcher works fully without it.
+> Habayta uses notification access for two things. Unread badges: it reads the
+> package name of the app that posted a notification and counts them. It does not
+> read titles or text, and ongoing notifications are skipped. The counts stay in
+> the app's database on the phone. The Music block, if the user adds it: Android
+> gives media sessions only to apps with this access; the block shows the title,
+> artist and cover of what is playing and its play, next and previous buttons. This
+> is read only while the block is on screen and is not stored. Apps the user hid or
+> locked are not shown. Nothing is transmitted.
 
 ---
 
-## 5. `ACCESS_HIDDEN_PROFILES` (Private Space, Android 15+)
+## 5. `READ_CALENDAR`
 
-No separate form at the time of writing. Android grants this permission only
-to the app that holds the home role (the default launcher). Text for the
-reviewer:
+New in 20.0.
 
-> NoveLauncher declares ACCESS_HIDDEN_PROFILES so that, when the user has set
-> it as their default home app on Android 15 or later, it can show the apps in
-> the user's Private Space — the same thing the system launcher does. Private
-> Space apps are kept in their own section with Lock/Unlock controls; while
-> the space is locked the launcher shows none of its apps, and they are never
-> used for suggestions, smart folders or the main app grid. Nothing about
-> Private Space apps leaves the device. On older Android versions, or while
-> NoveLauncher isn't the default home app, the permission has no effect.
+> Habayta asks for calendar access only when the user adds the Agenda block to the
+> home screen, or taps that block. It shows today's and tomorrow's events, and only
+> reads. Events are not stored, logged or transmitted. After a refusal the block
+> says so and everything else works.
 
 ---
 
-## 6. `EXPAND_STATUS_BAR`
+## 6. `ACCESS_COARSE_LOCATION`
 
-A normal permission, granted at install; nothing to declare. It backs the
-swipe-down-for-notifications gesture when the accessibility service is off.
+> Approximate location is optional. The app asks for it only in context: in the
+> optional step of the introduction, when Shabbat times are switched on, or from a
+> "Use my location" button. It is sent to one place, the Open-Meteo weather service,
+> to get the forecast. Shabbat times are calculated on the phone. Without the
+> permission both use a default city.
+
+---
+
+## 7. `READ_CONTACTS`
+
+> The app never asks for this permission. If the user allows Contacts for Habayta
+> in Android's settings, search also shows matching contacts. They are read on the
+> phone only.
+
+---
+
+## 8. `ACCESS_HIDDEN_PROFILES` (Private Space, Android 15+)
+
+Android gives this permission only to the default home app.
+
+> Habayta declares ACCESS_HIDDEN_PROFILES so that, when the user has set it as the
+> default home app on Android 15 or later, it can show the apps in the user's
+> Private Space, as the system launcher does. They are kept in their own section
+> with a lock button. While the space is locked the launcher shows none of its apps,
+> and they are never used for suggestions, automatic folders or search. On older
+> Android versions, or while Habayta is not the default home app, the permission has
+> no effect.
 
 ---
 
 ## Related
 
-- Data safety answers: [CHECKLIST.md](CHECKLIST.md), section "Data safety form answers"
-- Privacy policy (lists the accessibility service, Private Space and every
-  network connection): <https://drummingbird1.github.io/NoveLauncher/privacy.html>
-- Google Drive OAuth setup: [GOOGLE_DRIVE_SETUP.md](GOOGLE_DRIVE_SETUP.md)
+- Data safety answers: [PLAY_CONSOLE_ANSWERS.md](PLAY_CONSOLE_ANSWERS.md#5-data-safety)
+- Privacy policy: <https://drummingbird1.github.io/Habayta/privacy.html>
+- Google Drive OAuth setup, for later: [GOOGLE_DRIVE_SETUP.md](GOOGLE_DRIVE_SETUP.md)

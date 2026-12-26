@@ -1,120 +1,123 @@
-# Google Play Store — Listing Content
+# Google Play listing: English
 
-English is the primary version. The Hebrew listing is in
-[STORE_LISTING.he.md](STORE_LISTING.he.md); keep the two in agreement.
+Text for version 20.0.0. Play Console language: English (United States), en-US, the default. Paste only what is
+inside the text blocks. The seven files say the same things; change them
+together: [Hebrew](STORE_LISTING.he.md) · [Arabic](STORE_LISTING.ar.md) · [French](STORE_LISTING.fr.md) · [Russian](STORE_LISTING.ru.md) · [Spanish](STORE_LISTING.es.md) · [German](STORE_LISTING.de.md).
 
-## App Title (max 30 chars)
-**NoveLauncher - Smart Launcher**
+Two rules from Google that an earlier version was rejected for: the paragraph
+about the accessibility service must stay in the full description, and it must
+match what the service does (see [PLAY_POLICY_NOTES.md](PLAY_POLICY_NOTES.md)).
 
-29 characters. The previous title, "NoveLauncher - Smart AI Launcher", was 32, over Play's limit of 30, and the Console would have refused it.
+## App title (max 30)
 
-## Short Description (max 80 chars — used in search results)
-**EN:** AI-powered launcher that learns your habits and organizes your phone for you
+```text
+Habayta: Private Launcher
+```
 
----
+## Short description (max 80)
 
-## Full Description (max 4000 chars)
+```text
+A private home screen that learns which apps you use and keeps it on your phone
+```
 
-🚀 **NoveLauncher — The Smart Launcher That Learns You**
+## Full description (max 4000)
 
-NoveLauncher is a private Android launcher that organizes your home screen around how you actually use your phone. It learns your habits on the device and puts the right apps in front of you at the right time — no account, no setup.
+```text
+Habayta (formerly NoveLauncher) is an Android home screen that learns from the way you use your phone, and keeps what it learns on your phone. No account, no ads, no analytics.
 
-✨ **What makes NoveLauncher special?**
+YOUR HOME SCREEN
+Put apps, folders, widgets and shortcuts anywhere on the grid, on as many pages as you need. Drag, resize, remove and undo. Start from a ready-made screen filled with your own apps, or save several layouts of your own. It also imports a home screen from a Nova Launcher backup.
 
-🧠 **On-device AI** — Ranks apps by time of day, frequency, recency and category, and "Recommended now" learns from which suggestions you actually tap. Everything runs on your phone — your usage data is never uploaded.
+A SCREEN THAT FOLLOWS YOUR DAY
+Set suggestions, and a layout if you like, for the morning, for work, for the evening or for Shabbat.
 
-🏠 **Your Home Screen** — Arrange it yourself: apps, folders, widgets and shortcuts anywhere on a grid, up to a two-row dock. Drag, resize and remove anything.
+SUGGESTIONS THAT LEARN
+Apps are ordered by the time of day, by how often and how recently you use them, and by the suggestions you open.
 
-📂 **Folders** — Make your own folders by dragging one app onto another, or let the app suggest a set that you edit. The apps page also sorts itself into categories.
+LIVE BLOCKS
+The clock, the weather for the next hours and days, the battery, the music that is playing, and today's and tomorrow's events from your calendar.
 
-💼 **Work Profile & Private Space** — Work apps keep their badge and can be paused with one tap. Android 15's Private Space gets its own lockable section and never mixes into your suggestions.
+SEARCH
+Every installed app, its shortcuts, settings and quick actions in one box. Hebrew and English spellings, typos and initials all work, and so do calculations and unit conversions.
 
-⚡ **App Shortcuts** — Long-press any app for its shortcuts: a new message, a saved route, a quick action.
+APP DRAWER
+By category, name, use or install date, with a strip of letters and folders you make yourself.
 
-🔍 **Smart Search** — Apps, contacts and settings in one box. Finds apps across Hebrew and English spellings, forgives typos, understands initials — and answers calculations and unit conversions instantly.
+YOUR STYLE
+12 colour themes, Material You, 16 fonts, 12 icon shapes, icon packs, your own name and picture for any app, and wallpapers that change by page, hour or weekday.
 
-🕯️ **Jewish Calendar & Shabbat Mode** — Hebrew date, holidays (Israel or diaspora), candle-lighting and Havdalah times calculated on your phone. Shabbat mode quiets distracting suggestions and badges from candle lighting until nightfall.
+GESTURES
+Choose what a swipe with one or two fingers, a double tap, a pinch or a turn does on the home screen.
 
-🖼️ **Wallpapers** — Your own photos or built-in gradients: one for every screen, per page, by hour, by weekday — or your live wallpaper. Adjust brightness, contrast, saturation, warmth, blur and vignette.
+ACCESSIBILITY SERVICE: OPTIONAL, OFF BY DEFAULT
+Habayta uses Android's AccessibilityService API for one feature, "Habayta gestures". The service performs only three actions: turning the screen off, opening the notification shade and opening quick settings, and only when you make a gesture you set to do that. It cannot read what is on your screen or what you type, and it does not collect, store or share any data. It is not an accessibility tool for people with disabilities. You turn it on yourself in Android's settings, after an explanation in the app, and you can turn it off at any time. The rest of the launcher works without it.
 
-👆 **Gestures** — Swipe up for apps, swipe down for notifications, double-tap to turn the screen off (these two use the optional accessibility service described below).
+LOCKS
+Lock single apps or the launcher itself with a PIN, a password or a fingerprint, apps also with a pattern, and the Personal Zone with a PIN. A lock keeps curious hands away; a locked app can still be opened from recent apps or notifications.
 
-♿ **Accessibility service — optional, off by default** — The "NoveLauncher gestures" feature uses Android's AccessibilityService API for exactly two actions: turning the screen off when you double-tap the home screen, and opening the notification shade when you swipe down. It is not an accessibility tool for people with disabilities. It cannot read what is on your screen or what you type, and it does not collect, store or share any data. You switch it on yourself in Android's Accessibility settings after an explanation inside the app, and you can switch it off at any time. Every other launcher feature works without it.
+JEWISH CALENDAR AND SHABBAT MODE
+Hebrew date, holidays, and candle-lighting and Havdalah times calculated on the phone. Shabbat mode hides distracting suggestions and badges until nightfall.
 
-🎨 **Full Customization** — 12 theme presets, Material You, custom colors, 16 fonts, 12 icon shapes, digital, analog or minimal clock, and a live preview of every change.
+WORK PROFILE AND PRIVATE SPACE
+Work apps keep their badge and can be paused. Android 15's Private Space has its own section.
 
-🧷 **Icon Packs** — Apply any Nova / ADW / Lawnchair-compatible icon pack. Apps it doesn't cover keep their own icon.
+BACKUPS
+To a file you choose, to Downloads or to your own NAS, by hand or every day, week or month. A password encrypts the file.
 
-📰 **News Page** — Built-in RSS reader with 11 Hebrew & English sources (ynet, Walla, BBC, Google News, TechCrunch and more), plus any feed you add. Or embed any news app directly.
+RSS PAGE
+Headlines from 11 Hebrew and English sources and from any feed you add. The page can be turned off.
 
-🔒 **Advanced Security** — App lock with PIN, password, pattern, fingerprint or face authentication. Hidden private folder. Layout lock to prevent accidental moves.
+WHAT HABAYTA CAN ACCESS, AND WHY
+- Installed apps: a launcher has to show, search and open all of them.
+- Usage access (optional): to order the apps and show your usage statistics.
+- Notification access (optional): for unread counts and the music block. It does not read the text of notifications.
+- Approximate location (optional): for the local weather and Shabbat times.
+- Calendar (optional): for the agenda block.
+We receive none of this. Only the approximate location is sent out, to the weather service.
 
-💾 **Backups** — Back up your settings on the phone or to your own NAS. Schedule them, and optionally encrypt them with a password only you hold.
+WHEN IT GOES ONLINE
+For the weather, the feeds and news sites that are turned on, and backups to your NAS.
 
-🧩 **Widgets** — Add any widget from a list with previews, at any size that fits the grid. Apps can also pin shortcuts and widgets to your home screen.
+Hebrew, English, Arabic, French, Russian, Spanish and German, with right-to-left support.
 
-📱 **Custom Pages** — Create new pages, reorder them, enable or disable individual pages.
+Built with the help of AI and reviewed by the developer.
+```
 
-📊 **Usage Statistics** — See how you spend your time, by day, week or month.
+## What's new in 20.0.0 (max 500)
 
-👁️ **Privacy First** — No account, no analytics, no ads, no tracking. The app goes online only for weather, the news feeds you choose, backups you set up, and an optional update check.
+```text
+NoveLauncher is now Habayta. Your settings stay.
+- Arrange the home screen freely, save several layouts, undo
+- A home screen that changes by time of day
+- Weather, music, battery and agenda blocks
+- Choose what every gesture does
+- Your own name and icon for any app
+- App drawer: sorting, letters, folders
+- Launcher lock, and backups to any file or on a schedule
+- Import a home screen from another launcher's backup
+```
 
-⚡ **Battery Friendly** — Refreshes every 15 minutes, and only while the home screen is visible. Efficient Jetpack Compose UI.
+## Lines that wait for their feature
 
-🌍 **Multi-language** — Hebrew, English, Arabic, French, Russian, Spanish and German — with full RTL support.
+Not part of the text above. Add each line to the full description when its
+feature is merged, then delete it here. With all three lines the description
+still fits the limit.
 
-🤖 Built with the help of AI and reviewed by the developer.
+- <!-- 20.0-COND:stacks --> Widget stacks, end of the first section: `Several widgets can share one place; swipe up or down to turn between them.`
+- <!-- 20.0-COND:dock-widgets --> Widgets in the dock, end of the first section: `The dock holds widgets too.`
+- <!-- 20.0-COND:landscape --> Landscape and large screens, end of the first section: `Landscape and large screens can have a layout of their own.`
 
----
+## The same in every language
 
-## Category
-**Personalization**
+| Field | Value |
+|---|---|
+| Category | Personalization |
+| Contains ads | No |
+| Price | Free, no in-app purchases |
+| Support email | solvaris2@gmail.com |
+| Website | https://drummingbird1.github.io/Habayta/ |
+| Privacy policy | https://drummingbird1.github.io/Habayta/privacy.html |
+| Terms of service | https://drummingbird1.github.io/Habayta/terms.html |
 
-## Content Rating
-**Everyone**
-
-## Tags / Keywords
-launcher, home screen, AI, smart launcher, customization, themes, privacy,
-hebrew launcher, RTL, dark mode, app drawer, smart folders, productivity,
-no ads, on-device AI, customizable, work profile, private space, wallpapers,
-gestures, icon packs, jewish calendar, shabbat mode
-
-## What's New (release notes for v11.0.0, max 500 chars)
-
-- A home screen you arrange: drag, resize and remove anything
-- Your own folders, or suggested ones you can edit
-- Widgets at any size, from a new list with previews
-- Apps can pin shortcuts and widgets to the home screen
-- A dock of up to ten items, folders included
-
-## What's New (earlier release: v10.1.0, kept for reference)
-
-- Clock styles: digital, analog or minimal
-- 16 fonts that really change the look, for the whole interface and for folders
-- Pin up to five apps to the dock from the long-press menu
-- Approximate location is asked for only when you turn on weather or Shabbat times
-- Fixed: the language picker on Android 8–12
-
-## What's New (earlier release: v10.0.0, kept for reference)
-
-- Work profile & Private Space support, plus app shortcuts on long-press
-- Wallpapers: your photos or gradients, per page, hour or weekday
-- Gestures: swipe up for apps, down for notifications, double-tap to turn the screen off
-- Smarter search: Hebrew ↔ English names, typos, calculator, unit conversion
-- Jewish calendar with candle-lighting times, and Shabbat mode
-- Fixed: Statistics shows real data, icon packs apply, the language picker works
-
-## Pricing
-**Free** (no in-app purchases planned, no ads)
-
-## Support Email
-solvaris2@gmail.com
-
-## Privacy Policy URL
-https://drummingbird1.github.io/NoveLauncher/privacy.html
-
-## Terms of Service URL
-https://drummingbird1.github.io/NoveLauncher/terms.html
-
-## Website
-https://drummingbird1.github.io/NoveLauncher/
+The answers to the Console's forms are in
+[PLAY_CONSOLE_ANSWERS.md](PLAY_CONSOLE_ANSWERS.md).

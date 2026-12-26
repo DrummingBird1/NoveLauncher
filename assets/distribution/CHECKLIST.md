@@ -1,25 +1,38 @@
 # Google Play Store — Submission Checklist
 
+The app was called NoveLauncher until 20.0; the dated records below keep what was
+true on their date.
+
+## ▶️ Submitting 20.0.0
+
+1. Rename the GitHub repository first, so the site and the policy address work.
+2. Go through [PLAY_CONSOLE_ANSWERS.md](PLAY_CONSOLE_ANSWERS.md) from top to bottom:
+   listing in seven languages, App content, the new accessibility declaration and
+   video, `QUERY_ALL_PACKAGES`, Data safety.
+3. Build the bundle from the `v20.0.0` tag ("Build the AAB" below), upload it to
+   Internal testing, install it from there, and record the video from that build.
+4. Only then send for review.
+
 ## ✅ Required assets (graphics live one level up, docs in this folder)
 
 ### Graphics
 - [x] **Hi-res icon** — `../graphics/playstore-icon-512.png` (512×512, 32-bit PNG with alpha)
 - [x] **Feature graphic** — `../graphics/feature-graphic-1024x500.png` (1024×500 JPG/PNG)
-- [x] **Phone screenshots** — `../screenshots/google-play/01-home.png` to `09-settings.png` (1080×2160 each, captured from v10: Jewish calendar and Shabbat mode, search answers, app shortcuts, work profile and Private Space, wallpapers). APKPure-sized copies are in `../screenshots/apkpure/`, raw captures in `../screenshots/raw/`, and every other store's sizes in [stores/](stores/README.md).
+- [ ] **Phone screenshots** — `../screenshots/google-play/01-home.png` to `09-settings.png` (1080×2160 each). The present set was captured from v10 and has to be replaced for 20.0. APKPure-sized copies are in `../screenshots/apkpure/`, raw captures in `../screenshots/raw/`, and every other store's sizes in [stores/](stores/README.md).
 - [ ] **Tablet screenshots** (optional, recommended) — render at 1600×2560 if you want to target tablets
 - [ ] **Promo video** (optional) — 30-second YouTube link
 
 ### Documents
-- [x] **Privacy Policy** — published at https://drummingbird1.github.io/NoveLauncher/privacy.html (source `../../docs/privacy.html`; copies in `PRIVACY_POLICY.md` / `.html`)
-- [x] **Terms of Service** — published at https://drummingbird1.github.io/NoveLauncher/terms.html (copy in `TERMS_OF_SERVICE.md`)
-- [x] **Store Listing copy** — `STORE_LISTING.md` (English, with the v10.1.0 release notes; Hebrew in `STORE_LISTING.he.md`)
-- [x] **Permission declarations** — `PLAY_POLICY_NOTES.md` (ready-to-paste answers for every sensitive permission)
-- [x] ~~Google Drive OAuth clients~~ — not needed: Drive backup is switched off in 10.x (`DRIVE_BACKUP_ENABLED = false`). If Drive is ever turned on, follow `GOOGLE_DRIVE_SETUP.md` and register the **Play app signing key's** SHA-1 too (Play Console → Test and release → App integrity).
+- [x] **Privacy Policy** — published at https://drummingbird1.github.io/Habayta/privacy.html (source `../../docs/privacy.html`; copy in `PRIVACY_POLICY.md`)
+- [x] **Terms of Service** — published at https://drummingbird1.github.io/Habayta/terms.html (copy in `TERMS_OF_SERVICE.md`)
+- [x] **Store Listing copy** — `STORE_LISTING.md` (English) and `STORE_LISTING.{he,ar,fr,ru,es,de}.md`, with the 20.0.0 release notes
+- [x] **Permission declarations** — `PLAY_CONSOLE_ANSWERS.md` (what to enter in each form) and `PLAY_POLICY_NOTES.md` (the reasons, and text for a reviewer)
+- [x] ~~Google Drive OAuth clients~~ — not needed: Drive backup is switched off (`DRIVE_BACKUP_ENABLED = false`). If Drive is ever turned on, follow `GOOGLE_DRIVE_SETUP.md` and register the **Play app signing key's** SHA-1 too (Play Console → Test and release → App integrity).
 
 ### Build
 - [ ] **Signed AAB** — `release.yml` builds an APK only, so the Play bundle is built on your machine with [`build-play-aab.ps1`](build-play-aab.ps1), from a checkout of the release tag (see "Build the AAB" below). The signing passwords are typed into your own terminal, never into chat or the repo
 - [ ] **Keystore file** — `android/release.keystore` (gitignored). Back it up; you can never replace it once published
-- [x] **App version** — 15 / "10.2.0" in [android/app/build.gradle.kts](../../android/app/build.gradle.kts). Every upload to Play needs a higher `versionCode` than the last
+- [x] **App version** — 16 / "20.0.0" for this release, in [android/app/build.gradle.kts](../../android/app/build.gradle.kts). Every upload to Play needs a higher `versionCode` than the last
 
 ## 📍 Latest Play status (updated 2026-12-13)
 
@@ -36,11 +49,11 @@
 - **Target audience was wrong.** Since 2026-04-25 the Console had *every* age group ticked (5 and under through 18+), which pulls in the Families Policy that a launcher with `QUERY_ALL_PACKAGES`, an accessibility service, usage access and notification access can't meet, and contradicts the privacy policy ("does not target children under 13"). Changed on 2026-10-31 to **13-15, 16-17 and 18+**, saved.
 - Internal testing: testers chosen and a draft release "V1.0.0" exists, but **no bundle has ever been uploaded**. Open testing is a draft (178 countries) and, like closed testing and production, stays locked until the app setup is complete.
 - Managed publishing may be on for this app (it was for PhoneLab, from the same account): if so, after Google approves someone must click **Publish** in the publishing overview ("סיכום השינויים לפרסום"). Check the setting before submitting.
-- Any Billing, ads or tip-jar library would add a payments profile and make Play show the developer's address publicly. NoveLauncher has none; keep it that way.
+- Any Billing, ads or tip-jar library would add a payments profile and make Play show the developer's address publicly. Habayta has none; keep it that way.
 
 **Order of work**
 
-1. App content → **Privacy policy**: paste `https://drummingbird1.github.io/NoveLauncher/privacy.html`.
+1. App content → **Privacy policy**: paste `https://drummingbird1.github.io/Habayta/privacy.html`.
 2. App content → **Data safety**: answers in the section below.
 3. The other App content forms: Ads **No**; App access: everything works without an account; Target audience **13-15, 16-17, 18+** (fixed, see above); Content rating (answers below); **Advertising ID: No** (the bundle declares no `AD_ID` permission, see "Verified on the build"); Government, financial and health apps: **No**; the **Accessibility API** declaration with its video and the **`QUERY_ALL_PACKAGES`** declaration, both in `PLAY_POLICY_NOTES.md`.
 4. Build the signed AAB (done: see the build section) and upload it to **Internal testing**. The app signing key is already fixed (next section).
@@ -59,15 +72,17 @@ Back up `android/release.keystore` (password manager attachment plus one offline
 
 ## 📋 Steps to publish
 
+The first submission, kept as a record. For 20.0.0 use the list at the top.
+
 1. ~~**Create developer account**~~ — done
 2. ~~**Create new app**~~ — done (draft, see above); check the Console already has:
-   - Name: NoveLauncher
+   - Name: Habayta
    - Default language: English (US) — add Hebrew as a translation
    - Category: Personalization
 3. **Upload AAB** — Test and release → Testing → **Internal testing** → the draft release → upload `app-release.aab`. Production comes after the review
 4. **Fill out store listing** (use `STORE_LISTING.md`)
 5. **Add graphics** — upload from `../graphics/` and `../screenshots/`
-6. **Privacy policy URL** — https://drummingbird1.github.io/NoveLauncher/privacy.html
+6. **Privacy policy URL** — https://drummingbird1.github.io/Habayta/privacy.html
 7. **Content rating** — fill out questionnaire (Everyone, no ads, no UGC)
 8. **Target audience** — 13+
 9. **Sensitive permissions** — App content → declare each one below, using the text in `PLAY_POLICY_NOTES.md`
@@ -80,12 +95,13 @@ Back up `android/release.keystore` (password manager attachment plus one offline
 |---|---|---|
 | `QUERY_ALL_PACKAGES` | Permitted use: **launcher** | A home-screen app must list every installed app |
 | `PACKAGE_USAGE_STATS` | Usage access, core functionality | Ranking and the Statistics page; granted by the user in system settings |
-| `BIND_NOTIFICATION_LISTENER_SERVICE` | Notification access | Badge counts only, never notification content; optional |
-| **AccessibilityService** (`LockScreenAccessibilityService`) — *new in v10* | **AccessibilityService API** declaration + video of the disclosure and the feature | Not an accessibility tool (`isAccessibilityTool="false"`), so Play requires the prominent in-app disclosure (the `gesture_lock_setup_body` string) shown before the user is sent to system settings. Optional, off by default |
-| `ACCESS_HIDDEN_PROFILES` — *new in v10* | Private Space; only granted to the default launcher | See `PLAY_POLICY_NOTES.md`. Play may not ask for a form, but the use must be explainable if the reviewer asks |
-| `EXPAND_STATUS_BAR` — *new in v10* | None (normal permission, granted at install) | Swipe down on the home screen opens notifications |
+| `BIND_NOTIFICATION_LISTENER_SERVICE` | Notification access | Badge counts, and the music block (what is playing); never the text of notifications; optional |
+| **AccessibilityService** (`LockScreenAccessibilityService`) | **AccessibilityService API** declaration + video of the disclosure and the feature. Three actions since 20.0, so a new declaration and video | Not an accessibility tool (`isAccessibilityTool="false"`), so Play requires the prominent in-app disclosure (the `gesture_lock_setup_body` string) shown before the user is sent to system settings, and a mention in the store listing. Optional, off by default |
+| `ACCESS_HIDDEN_PROFILES` | Private Space; only granted to the default launcher | See `PLAY_POLICY_NOTES.md`. Play may not ask for a form, but the use must be explainable if the reviewer asks |
+| `EXPAND_STATUS_BAR`, `SET_ALARM` | None (normal permissions, granted at install) | Notifications and quick settings by gesture; alarm and timer from search |
 | `ACCESS_COARSE_LOCATION` | Covered by the Data safety form | Weather and Jewish-calendar times; optional |
-| `READ_CONTACTS` | Covered by the Data safety form | Contacts in search, on the device only; optional |
+| `READ_CONTACTS` | None; on the device only | Contacts in search. The app never asks for it; it works only if allowed in Android's settings |
+| `READ_CALENDAR` — *new in 20.0* | None; on the device only | The agenda block; asked for only when the block is added or tapped |
 
 ## ✅ Verified on the build (unsigned `bundleRelease` of main at 14ac6c0, 2026-10-31)
 
@@ -121,7 +137,7 @@ Google defines "collected" as *transmitted off the device* — to anyone, includ
   - Required or optional: **Optional** (denied → weather uses a default city)
   - Purpose: **App functionality**
 
-Not collected (processed only on the device): app activity and installed apps (ranking, statistics, badges), contacts (search), photos picked for wallpapers. Backups to the user's own NAS are uploads the user sets up to their own storage (Drive backup is switched off in 10.x) — the developer never receives them — so they are not declared as collection. The RSS and update-check requests carry no user data.
+Not collected (processed only on the device): app activity and installed apps (ranking, statistics, badges), calendar events, what is playing, contacts (search), photos picked for wallpapers and icons. Backups to the user's own NAS are uploads the user sets up to their own storage (Drive backup is switched off) — the developer never receives them — so until now they were not declared as collection. Since 20.0 they can carry notes and tasks; whether to declare them is an open question for the owner, see [PLAY_CONSOLE_ANSWERS.md](PLAY_CONSOLE_ANSWERS.md#5-data-safety). The RSS and update-check requests carry no user data.
 
 **Is all of the user data collected by your app encrypted in transit?** **Yes** (the Open-Meteo request is HTTPS; the code has no cleartext URLs)
 
@@ -134,8 +150,8 @@ Not collected (processed only on the device): app activity and installed apps (r
 Build from a checkout of the release tag, so the bundle matches the APK that was released. The script is not part of the tag, so run it from the checkout that has it and point `-RepoRoot` at the tag checkout (which also needs its own `android\local.properties`, the gitignored SDK path). Run it in **your own terminal**: it asks for the keystore and key passwords and sets them for that process only.
 
 ```powershell
-git worktree add --detach ..\play-10.1.0 v10.1.0
-.\assets\distribution\build-play-aab.ps1 -RepoRoot ..\play-10.1.0 -Keystore .\android\release.keystore
+git worktree add --detach ..\play-20.0.0 v20.0.0
+.\assets\distribution\build-play-aab.ps1 -RepoRoot ..\play-20.0.0 -Keystore .\android\release.keystore
 ```
 
 Output: `android/app/build/outputs/bundle/release/app-release.aab`, after the script has checked its signature and printed the certificate fingerprint (it must match the released APK's) and the file hash. Upload it to Play Console → Internal testing; don't attach it to a public GitHub release. (Setting the `RELEASE_KEYSTORE_*` environment variables and running `.\gradlew.bat bundleRelease` from `android/` does the same, and Android Studio → **Build → Generate Signed Bundle / APK** works too; in every case use the existing release keystore, never a new one.)
@@ -162,15 +178,15 @@ assets/
 │   ├── apkpure/               — APKPure-sized copies
 │   └── raw/                   — Raw captures
 └── distribution/
-    ├── STORE_LISTING.md          — App description (English) + release notes; Hebrew in STORE_LISTING.he.md
-    ├── LISTING.md                — Short-form listing + privacy/terms summaries (English); Hebrew in LISTING.he.md
-    ├── PRIVACY_POLICY.md / .html — Copies of the published privacy policy
+    ├── STORE_LISTING.md          — Play listing in English; STORE_LISTING.{he,ar,fr,ru,es,de}.md beside it
+    ├── PLAY_CONSOLE_ANSWERS.md   — What to enter in each Console form
+    ├── PLAY_POLICY_NOTES.md      — Why each permission is used, and text for a reviewer
+    ├── PRIVACY_POLICY.md         — Copy of the published privacy policy
     ├── TERMS_OF_SERVICE.md       — Copy of the published terms
-    ├── PRIVACY_URL_GUIDE.md      — How the privacy policy is hosted
-    ├── PLAY_POLICY_NOTES.md      — Play Console permission declarations
-    ├── GOOGLE_DRIVE_SETUP.md     — OAuth clients for Drive backup (Drive is off in 10.x)
+    ├── GOOGLE_DRIVE_SETUP.md     — OAuth clients for Drive backup (Drive is off)
     ├── build-play-aab.ps1        — Builds and checks the signed AAB for Play
     ├── ALTERNATIVE_STORES.md     — Stores other than Google Play
+    ├── stores/                   — A kit for each of those stores
     └── CHECKLIST.md              — This file
 
 android/                        — Open THIS folder in Android Studio
