@@ -11,9 +11,13 @@ import com.ailauncher.app.data.db.NotificationDao
 import com.ailauncher.app.data.db.NotificationEntity
 import com.ailauncher.app.data.ml.AppPredictionEngine
 import com.ailauncher.app.data.ml.SuggestionFeedbackRepository
+import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.models.AppCategory
 import com.ailauncher.app.domain.models.AppInfo
+import com.ailauncher.app.domain.models.AppLook
+import com.ailauncher.app.domain.models.AppLooks
 import com.ailauncher.app.domain.models.AppProfile
+import com.ailauncher.app.domain.models.AppStyle
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.domain.models.SmartControlSettings
@@ -86,6 +90,7 @@ class GetRankedAppsUseCaseTest {
         every { usageStatsRepo.hasPermission() } returns true
         coEvery { installedAppsRepo.getInstalledApps(any()) } returns listOf(appInfo)
         every { installedAppsRepo.getProfiles() } returns emptyList()
+        every { settingsRepo.appLooksFlow } returns flowOf(AppLooks())
         coEvery { usageStatsRepo.getUsageSnapshots() } returns emptyMap()
         every { categoryProvider.rankApps(any(), any(), any(), any()) } returns listOf(rankedApp)
         every { categoryProvider.autoGroup(any()) } answers { emptyList() }
@@ -186,13 +191,15 @@ class GetRankedAppsUseCaseTest {
         }
 
     @Test
-    fun `the selected icon pack is passed to the app query`() =
+    fun `the choices about names and icons are passed to the app query`() =
         runTest {
+            val looks = AppLooks(listOf(AppLook(AppRef("com.example.app"), name = "Mine")))
+            every { settingsRepo.appLooksFlow } returns flowOf(looks)
             every { settingsRepo.appearanceFlow } returns
                 flowOf(AppearanceSettings(iconPackPackage = "com.pack", showNotificationBadges = false))
 
             useCase.execute()
 
-            coVerify { installedAppsRepo.getInstalledApps("com.pack") }
+            coVerify { installedAppsRepo.getInstalledApps(AppStyle(iconPack = "com.pack", looks = looks)) }
         }
 }

@@ -116,7 +116,7 @@ private fun MiniIcon(
     app: RankedApp,
     size: Dp,
 ) {
-    val bitmap = app.app.icon?.let { icon -> LocalIconCache.current.getOrLoad(app.app.key) { icon } }
+    val bitmap = app.app.icon?.let { icon -> LocalIconCache.current.getOrLoad(app.app.iconKey) { icon } }
     if (bitmap != null) {
         Image(bitmap = bitmap, contentDescription = null, modifier = Modifier.size(size).clip(CircleShape))
     } else {

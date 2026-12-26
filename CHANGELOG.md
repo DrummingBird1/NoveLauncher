@@ -9,6 +9,11 @@ All notable changes to NoveLauncher. Versions follow the app's
 *Not released yet · versionCode 16.*
 
 ### Added
+- Rename any app and change its icon, from an icon pack or your own picture:
+  long-press it and choose "Name and icon". Backups include it, except that one
+  without a password leaves out the apps of a Personal Zone that has a PIN.
+- Today's date on calendar icons, and icons in the system colours on Android 13
+  and up. Both are off until you turn them on in Settings → Appearance.
 - **A free grid home screen.** Apps, folders, widgets, pinned shortcuts and the
   built-in blocks (clock, search, suggestions) go anywhere on it. Drag, resize
   and remove in edit mode; several pages; the grid size can be changed.
@@ -47,6 +52,8 @@ All notable changes to NoveLauncher. Versions follow the app's
   removes a lock that is set on the phone.
 
 ### Fixed
+- The long-press menu of an app scrolls, so its last actions can be reached on a
+  small screen.
 - NoveLauncher no longer offers an empty widget of its own that only showed an
   error.
 - A crash when nothing on the phone could open a link, a number or a settings
