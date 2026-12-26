@@ -18,6 +18,7 @@ import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.BackupSettings
 import com.ailauncher.app.domain.models.ClockStyle
 import com.ailauncher.app.domain.models.LauncherFont
+import com.ailauncher.app.domain.repository.ImportResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -84,7 +85,7 @@ class SettingsRepositoryTest {
             repo.resetAll()
             assertEquals("reset should restore the default icon size", 56, repo.appearanceFlow.first().iconSizeDp)
 
-            assertTrue(repo.importAllSettings(json))
+            assertEquals(ImportResult.OK, repo.importAllSettings(json))
             assertEquals(72, repo.appearanceFlow.first().iconSizeDp)
             assertEquals(5, repo.appearanceFlow.first().gridColumns)
             assertEquals("https://nas.local", repo.backupFlow.first().nasAddress)
@@ -102,7 +103,7 @@ class SettingsRepositoryTest {
     @Test fun `malformed import returns false and leaves state intact`() =
         runBlocking {
             repo.saveAppearance(AppearanceSettings(iconSizeDp = 64))
-            assertFalse(repo.importAllSettings("{ not valid json"))
+            assertEquals(ImportResult.INVALID, repo.importAllSettings("{ not valid json"))
             assertEquals(64, repo.appearanceFlow.first().iconSizeDp)
         }
 
@@ -149,7 +150,7 @@ class SettingsRepositoryTest {
     private val oldOnboarding = """{"completed":true,"currentStep":3,"lastSeenVersionCode":13}"""
     private val oldSecurity = """{"lockedAppPackages":["l.x"],"personalZoneLockMethod":"PIN","personalZonePin":"abc"}"""
 
-    private suspend fun assertOldValuesSurvived() {
+    private suspend fun assertOldValuesSurvived(zonePin: String) {
         val a = repo.appearanceFlow.first()
         assertEquals(64, a.iconSizeDp)
         assertEquals(LauncherFont.HEEBO, a.appFont)
@@ -174,7 +175,7 @@ class SettingsRepositoryTest {
         assertEquals(13, repo.onboardingFlow.first().lastSeenVersionCode)
         val sec = repo.securityFlow.first()
         assertEquals(setOf("l.x"), sec.lockedAppPackages)
-        assertEquals("abc", sec.personalZonePin)
+        assertEquals(zonePin, sec.personalZonePin)
     }
 
     @Test fun `stored settings that still carry removed fields decode`() =
@@ -190,7 +191,7 @@ class SettingsRepositoryTest {
                 it[stringPreferencesKey("onboarding")] = oldOnboarding
                 it[stringPreferencesKey("security")] = oldSecurity
             }
-            assertOldValuesSurvived()
+            assertOldValuesSurvived(zonePin = "abc")
         }
 
     @Test fun `old backups that still carry removed fields import`() =
@@ -201,8 +202,9 @@ class SettingsRepositoryTest {
                  "smartControl":$oldSmartControl,"adaptiveDisplay":$oldAdaptive,
                  "hiddenApps":$oldHidden,"onboarding":$oldOnboarding}
                 """.trimIndent()
-            assertTrue(repo.importAllSettings(backup))
-            assertOldValuesSurvived()
+            // A code in the form of 10.x doesn't come along (see ImportExportTest).
+            assertEquals(ImportResult.OK_SET_LOCKS_AGAIN, repo.importAllSettings(backup))
+            assertOldValuesSurvived(zonePin = "")
         }
 
     private val grid =
@@ -223,11 +225,11 @@ class SettingsRepositoryTest {
 
             repo.resetAll()
             assertNull(repo.homeLayoutFlow.first())
-            assertTrue(repo.importAllSettings(json))
+            assertEquals(ImportResult.OK, repo.importAllSettings(json))
             assertEquals(grid, repo.homeLayoutFlow.first())
 
             repo.resetAll()
-            assertTrue(repo.importAllSettingsEncrypted(encrypted, "pw"))
+            assertEquals(ImportResult.OK, repo.importAllSettingsEncrypted(encrypted, "pw"))
             assertEquals(grid, repo.homeLayoutFlow.first())
         }
 
@@ -236,11 +238,11 @@ class SettingsRepositoryTest {
             val old = repo.exportAllSettings().replace(Regex(",\\s*\"homeLayout\": null"), "")
             assertFalse(old.contains("homeLayout"))
             repo.saveHomeLayout(grid)
-            assertTrue(repo.importAllSettings(old))
+            assertEquals(ImportResult.OK, repo.importAllSettings(old))
             assertEquals(grid, repo.homeLayoutFlow.first())
 
             repo.saveHomeLayout(HomeLayout().add("home", HomeContent.Block(HomeBlock.CLOCK), 5, 2)!!)
-            assertTrue(repo.importAllSettings(old))
+            assertEquals(ImportResult.OK, repo.importAllSettings(old))
             assertNull(repo.homeLayoutFlow.first())
         }
 

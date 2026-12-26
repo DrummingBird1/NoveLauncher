@@ -311,7 +311,7 @@ fun SettingsRoot(
                 }
 
                 SettingsPage.BACKUP -> {
-                    BackupSection(backup, deps.backupManager, settingsRepo) { scope.launch { settingsRepo.saveBackup(it) } }
+                    BackupSection(backup, deps.backupManager) { change -> scope.launch { settingsRepo.editBackup(change) } }
                 }
 
                 SettingsPage.SECURITY -> {

@@ -6,18 +6,26 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import android.provider.OpenableColumns
+import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
 import com.ailauncher.app.AppLocales
 import com.ailauncher.app.R
 import com.ailauncher.app.data.SettingsRepository
 import com.ailauncher.app.domain.models.BackupDestination
+import com.ailauncher.app.domain.models.BackupSettings
+import com.ailauncher.app.domain.repository.ImportResult
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.io.OutputStreamWriter
+import timber.log.Timber
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.InputStream
 import java.net.HttpURLConnection
+import java.net.MalformedURLException
 import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -27,6 +35,7 @@ class BackupManager(
     private val context: Context,
     private val settingsRepo: SettingsRepository,
     private val drive: DriveClient = DriveClient(),
+    private val connect: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection },
 ) {
     sealed class BackupResult {
         data class Success(
@@ -38,15 +47,11 @@ class BackupManager(
         ) : BackupResult()
     }
 
-    /**
-     * v8: Opaque reference to a local backup. Pre-Q backups are File-backed,
-     * Q+ backups are MediaStore Uri-backed. UI only needs [displayName].
-     */
+    /** One of the app's own files in Downloads. A file saved anywhere else is picked by the user. */
     data class BackupFile(
         val displayName: String,
         val timestamp: Long,
-        internal val file: File? = null,
-        internal val uri: Uri? = null,
+        val uri: Uri,
     )
 
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US)
@@ -57,60 +62,94 @@ class BackupManager(
         vararg args: Any,
     ): String = AppLocales.wrap(context).getString(id, *args)
 
-    /** [password] blank = plain-JSON export (default); non-blank = AES-256-GCM
-     *  envelope only that password can open (see PortableBackupCrypto). */
+    fun newFileName(): String = "novelauncher_backup_${dateFormat.format(Date())}.json"
+
+    /** [password] blank = plain-JSON export (default), which leaves the lock codes out; non-blank =
+     *  AES-256-GCM envelope only that password can open (see PortableBackupCrypto). */
     suspend fun backup(
         destination: BackupDestination,
         password: String = "",
     ): BackupResult =
-        withContext(Dispatchers.IO) {
-            try {
-                val jsonData =
-                    if (password.isNotBlank()) {
-                        settingsRepo.exportAllSettingsEncrypted(
-                            password,
-                        )
-                    } else {
-                        settingsRepo.exportAllSettings()
-                    }
-                val fileName = "novelauncher_backup_${dateFormat.format(Date())}.json"
-                val backupSettings = settingsRepo.backupFlow.first()
-                when (destination) {
-                    BackupDestination.LOCAL -> {
-                        backupToLocal(fileName, jsonData).also {
-                            if (it is BackupResult.Success) pruneLocalBackups(backupSettings.maxLocalBackupsToKeep)
-                        }
-                    }
-
-                    BackupDestination.GOOGLE_DRIVE -> {
-                        backupToGoogleDrive(fileName, jsonData)
-                    }
-
-                    // OneDrive: graph.microsoft.com path-upload requires a Microsoft OAuth flow
-                    // we haven't wired up yet. Returns a clear error rather than silently
-                    // failing on whatever happens to be in the legacy oauth_token slot.
-                    BackupDestination.ONEDRIVE -> {
-                        BackupResult.Error(
-                            text(R.string.backup_error_onedrive),
-                        )
-                    }
-
-                    // Box: upload.box.com/api/2.0/files/content requires a multipart upload
-                    // with a parent_id and a Box OAuth flow. Disabled until properly implemented.
-                    BackupDestination.BOX -> {
-                        BackupResult.Error(
-                            text(R.string.backup_error_box),
-                        )
-                    }
-
-                    BackupDestination.NAS -> {
-                        backupToNas(fileName, jsonData, backupSettings)
+        save(password) { data ->
+            val fileName = newFileName()
+            val settings = settingsRepo.backupFlow.first()
+            when (destination) {
+                BackupDestination.LOCAL -> {
+                    backupToDownloads(fileName, data).also {
+                        if (it is BackupResult.Success) pruneLocalBackups(settings.maxLocalBackupsToKeep)
                     }
                 }
-            } catch (e: Exception) {
-                BackupResult.Error(e.message ?: "Unknown error")
+
+                BackupDestination.GOOGLE_DRIVE -> {
+                    backupToGoogleDrive(fileName, data)
+                }
+
+                // OneDrive: graph.microsoft.com path-upload requires a Microsoft OAuth flow
+                // we haven't wired up yet. Returns a clear error rather than silently
+                // failing on whatever happens to be in the legacy oauth_token slot.
+                BackupDestination.ONEDRIVE -> {
+                    BackupResult.Error(text(R.string.backup_error_onedrive))
+                }
+
+                // Box: upload.box.com/api/2.0/files/content requires a multipart upload
+                // with a parent_id and a Box OAuth flow. Disabled until properly implemented.
+                BackupDestination.BOX -> {
+                    BackupResult.Error(text(R.string.backup_error_box))
+                }
+
+                BackupDestination.NAS -> {
+                    backupToNas(fileName, data, settings)
+                }
             }
         }
+
+    /** v20: into a file the user has just created with the system's file picker. */
+    suspend fun backupTo(
+        file: Uri,
+        password: String = "",
+    ): BackupResult =
+        save(password) { data ->
+            // "wt": the user may have picked an existing, longer file.
+            val out = context.contentResolver.openOutputStream(file, "wt")
+            if (out == null) {
+                BackupResult.Error(text(R.string.backup_error_save))
+            } else {
+                out.use { it.write(data.toByteArray()) }
+                BackupResult.Success(nameOf(file))
+            }
+        }
+
+    /** Not cancelled half way: closing Settings must not leave half a file, or a backup nobody recorded. */
+    private suspend fun save(
+        password: String,
+        store: suspend (String) -> BackupResult,
+    ): BackupResult =
+        withContext(Dispatchers.IO + NonCancellable) {
+            val result =
+                try {
+                    store(if (password.isEmpty()) settingsRepo.exportAllSettings() else settingsRepo.exportAllSettingsEncrypted(password))
+                } catch (e: Exception) {
+                    Timber.w(e, "Backup failed")
+                    BackupResult.Error(text(R.string.backup_error_save))
+                }
+            try {
+                settingsRepo.editBackup {
+                    it.copy(lastBackupTimestamp = System.currentTimeMillis(), lastBackupSuccess = result is BackupResult.Success)
+                }
+            } catch (e: Exception) {
+                Timber.w(e, "Could not record the backup")
+            }
+            result
+        }
+
+    private fun nameOf(file: Uri): String =
+        try {
+            context.contentResolver.query(file, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                if (it.moveToFirst()) it.getString(0) else null
+            }
+        } catch (_: Exception) {
+            null
+        } ?: file.lastPathSegment.orEmpty()
 
     /** Deletes the oldest local backups beyond [keep] (0 = unlimited, no-op).
      *  Only LOCAL is pruned — Drive/NAS pruning would need a list+delete API
@@ -121,93 +160,58 @@ class BackupManager(
         if (files.size <= keep) return
         files.drop(keep).forEach { old ->
             try {
-                when {
-                    old.uri != null -> context.contentResolver.delete(old.uri, null, null)
-                    old.file != null -> old.file.delete()
-                }
+                context.contentResolver.delete(old.uri, null, null)
             } catch (_: Exception) {
             }
         }
     }
 
-    /** [password] is only used if the file turns out to be a [PortableBackupCrypto]
-     *  envelope — a plain-JSON backup restores fine with an empty password. */
-    suspend fun restoreFromLocal(
-        backup: BackupFile,
-        password: String = "",
-    ): BackupResult =
+    /** The content of a backup file, to hand to [restoreFromJson]; null if it can't be read or can't be a backup. */
+    suspend fun read(file: Uri): String? =
         withContext(Dispatchers.IO) {
             try {
-                val text =
-                    when {
-                        backup.uri != null -> {
-                            context.contentResolver
-                                .openInputStream(backup.uri)
-                                ?.bufferedReader()
-                                ?.use { it.readText() }
-                                ?: return@withContext BackupResult.Error("Could not open backup")
-                        }
-
-                        backup.file != null -> {
-                            if (!backup.file.exists()) return@withContext BackupResult.Error("File not found")
-                            backup.file.readText()
-                        }
-
-                        else -> {
-                            return@withContext BackupResult.Error("Invalid backup reference")
-                        }
-                    }
-                val success = settingsRepo.importAllSettingsEncrypted(text, password)
-                if (success) BackupResult.Success(backup.displayName) else BackupResult.Error("Invalid format")
+                context.contentResolver.openInputStream(file)?.use { it.readTextUpTo(MAX_BACKUP_BYTES) }
             } catch (e: Exception) {
-                BackupResult.Error(e.message ?: "Restore failed")
+                Timber.w(e, "Could not read the backup")
+                null
             }
         }
 
+    private fun InputStream.readTextUpTo(limit: Int): String? {
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        while (true) {
+            val count = read(buffer)
+            if (count < 0) return out.toString("UTF-8")
+            out.write(buffer, 0, count)
+            if (out.size() > limit) return null
+        }
+    }
+
+    /** [password] is only used if [content] turns out to be a [com.ailauncher.app.security.PortableBackupCrypto]
+     *  envelope — a plain-JSON backup restores fine with an empty password. */
     suspend fun restoreFromJson(
-        json: String,
+        content: String,
         password: String = "",
-    ): BackupResult =
-        withContext(Dispatchers.IO) {
-            if (settingsRepo.importAllSettingsEncrypted(
-                    json,
-                    password,
-                )
-            ) {
-                BackupResult.Success("OK")
-            } else {
-                BackupResult.Error("Invalid format")
-            }
-        }
+    ): ImportResult = withContext(Dispatchers.IO + NonCancellable) { settingsRepo.importAllSettingsEncrypted(content, password) }
 
-    private fun backupToLocal(
+    private fun backupToDownloads(
         fileName: String,
         data: String,
     ): BackupResult =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        if (canUseDownloads) {
             backupToMediaStore(fileName, data)
         } else {
-            backupToLegacyDownloads(fileName, data)
+            // Android 8 and 9 would need a storage permission. Settings offers "Save to a file" there.
+            BackupResult.Error(text(R.string.backup_error_save))
         }
-
-    @Suppress("DEPRECATION")
-    private fun backupToLegacyDownloads(
-        fileName: String,
-        data: String,
-    ): BackupResult {
-        val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "NoveLauncher")
-        if (!dir.exists()) dir.mkdirs()
-        val file = File(dir, fileName)
-        file.writeText(data)
-        return BackupResult.Success(file.absolutePath)
-    }
 
     /**
      * v8 FIX: Write via MediaStore.Downloads on API 29+ so the backup respects
      * scoped storage. The legacy Environment.getExternalStoragePublicDirectory
      * path silently fails on most Android 11+ devices.
      *
-     * v9: @RequiresApi documents the API-29 contract that [backupToLocal] already
+     * v9: @RequiresApi documents the API-29 contract that [backupToDownloads] already
      * enforces with its SDK_INT >= Q guard. Lint's interprocedural analysis
      * doesn't follow that guard across the method boundary, so without this
      * annotation it flags MediaStore.Downloads.EXTERNAL_CONTENT_URI as a NewApi
@@ -228,10 +232,10 @@ class BackupManager(
         val resolver = context.contentResolver
         val uri =
             resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                ?: return BackupResult.Error("Could not create file in Downloads")
+                ?: return BackupResult.Error(text(R.string.backup_error_save))
         return try {
-            resolver.openOutputStream(uri)?.use { it.write(data.toByteArray()) }
-                ?: return BackupResult.Error("Could not open output stream")
+            val out = resolver.openOutputStream(uri) ?: throw IOException("No output stream")
+            out.use { it.write(data.toByteArray()) }
             values.clear()
             values.put(MediaStore.Downloads.IS_PENDING, 0)
             resolver.update(uri, values, null, null)
@@ -241,7 +245,8 @@ class BackupManager(
                 resolver.delete(uri, null, null)
             } catch (_: Exception) {
             }
-            BackupResult.Error("Local backup: ${e.message}")
+            Timber.w(e, "Backup to Downloads failed")
+            BackupResult.Error(text(R.string.backup_error_save))
         }
     }
 
@@ -336,66 +341,34 @@ class BackupManager(
      * called "nas_config" that nothing populated — so NAS backups silently
      * always failed with "NAS not configured".
      *
-     * Also: HTTPS-only. The backup payload contains every PBKDF2 hash and
-     * every locked-app package name; sending that to a plaintext NAS over LAN
-     * is the same as publishing it. Self-signed certs on a private network
-     * still work via the user's trust store (Network Security Config).
+     * Also: HTTPS-only. The backup lists every locked app, and the request carries
+     * the NAS password; sending that to a plaintext NAS over LAN is the same as
+     * publishing it. Self-signed certs on a private network still work via the
+     * user's trust store (Network Security Config).
      */
-    private fun nasAuthHeader(backup: com.ailauncher.app.domain.models.BackupSettings): String? {
+    private fun nasAuthHeader(backup: BackupSettings): String? {
         if (backup.nasUsername.isEmpty()) return null
         val creds = "${backup.nasUsername}:${backup.nasPassword}"
         return "Basic " + android.util.Base64.encodeToString(creds.toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP)
     }
 
     private fun putNasFile(
-        fileUrl: String,
+        file: URL,
         data: String,
-        backup: com.ailauncher.app.domain.models.BackupSettings,
+        backup: BackupSettings,
     ): Int {
-        val conn = URL(fileUrl).openConnection() as HttpURLConnection
+        val conn = connect(file)
         return try {
             conn.requestMethod = "PUT"
+            // A followed redirect repeats a PUT as a GET, whose 200 would pass for a saved backup.
+            conn.instanceFollowRedirects = false
             conn.setRequestProperty("Content-Type", "application/json")
             nasAuthHeader(backup)?.let { conn.setRequestProperty("Authorization", it) }
             conn.doOutput = true
             conn.connectTimeout = 10000
             conn.readTimeout = 10000
-            OutputStreamWriter(conn.outputStream).use { it.write(data) }
+            conn.outputStream.use { it.write(data.toByteArray()) }
             conn.responseCode
-        } finally {
-            conn.disconnect()
-        }
-    }
-
-    /**
-     * WebDAV MKCOL to create the target directory when the PUT above 404s/409s
-     * (Nextcloud/Synology and most WebDAV servers refuse to PUT into a directory
-     * that doesn't exist yet). Best-effort: `HttpURLConnection.setRequestMethod`
-     * only allow-lists standard HTTP verbs and throws on "MKCOL", so this falls
-     * back to setting the private `method` field via reflection — if that's
-     * blocked on a given Android version, we silently no-op and the caller's
-     * retried PUT just fails with the same error as before this existed.
-     */
-    private fun tryCreateNasDirectory(
-        dirUrl: String,
-        backup: com.ailauncher.app.domain.models.BackupSettings,
-    ) {
-        val conn = URL(dirUrl).openConnection() as HttpURLConnection
-        try {
-            try {
-                conn.requestMethod = "MKCOL"
-            } catch (_: java.net.ProtocolException) {
-                val methodField = HttpURLConnection::class.java.getDeclaredField("method")
-                methodField.isAccessible = true
-                methodField.set(conn, "MKCOL")
-            }
-            nasAuthHeader(backup)?.let { conn.setRequestProperty("Authorization", it) }
-            conn.connectTimeout = 10000
-            conn.readTimeout = 10000
-            conn.responseCode // triggers the request; response otherwise unused
-        } catch (_: Exception) {
-            // Nothing more to do — the retried PUT below will surface whatever
-            // the real problem is if this genuinely didn't fix it.
         } finally {
             conn.disconnect()
         }
@@ -404,48 +377,32 @@ class BackupManager(
     private fun backupToNas(
         fileName: String,
         data: String,
-        backup: com.ailauncher.app.domain.models.BackupSettings,
+        backup: BackupSettings,
     ): BackupResult {
-        val addr = backup.nasAddress.trim()
-        if (addr.isEmpty()) return BackupResult.Error(text(R.string.backup_error_nas_not_configured))
-        if (!addr.startsWith("https://", ignoreCase = true)) {
+        val address = backup.nasAddress.trim()
+        if (address.isEmpty()) return BackupResult.Error(text(R.string.backup_error_nas_not_configured))
+        if (!address.startsWith("https://", ignoreCase = true)) {
             return BackupResult.Error(text(R.string.backup_error_nas_http_refused))
         }
-        val path = backup.nasPath.ifBlank { "/backup/novelauncher" }
-        val dirUrl = "$addr$path"
-        val fileUrl = "$dirUrl/$fileName"
+        val folder = backup.nasPath.ifBlank { DEFAULT_NAS_PATH }
+        val file = nasUrl(address, "$folder/$fileName") ?: return BackupResult.Error(text(R.string.backup_error_nas_address))
         return try {
-            var code = putNasFile(fileUrl, data, backup)
-            if (code == 404 || code == 409) {
-                tryCreateNasDirectory(dirUrl, backup)
-                code = putNasFile(fileUrl, data, backup)
-            }
-            if (code in 200..299) {
-                BackupResult.Success("NAS: $addr")
-            } else {
-                BackupResult.Error(text(R.string.backup_error_nas_http_code, code))
+            when (val code = putNasFile(file, data, backup)) {
+                in 200..299 -> BackupResult.Success("NAS: ${file.host}")
+
+                // What WebDAV servers answer to a PUT into a folder that isn't there. Creating it takes
+                // a MKCOL request, which HttpURLConnection can't send.
+                404, 409 -> BackupResult.Error(text(R.string.backup_error_nas_folder, folder))
+
+                else -> BackupResult.Error(text(R.string.backup_error_nas_http_code, code))
             }
         } catch (e: Exception) {
             BackupResult.Error(text(R.string.backup_error_nas_io, e.message ?: ""))
         }
     }
 
-    fun listLocalBackups(): List<BackupFile> =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            listMediaStoreBackups()
-        } else {
-            listLegacyBackups()
-        }
-
-    @Suppress("DEPRECATION")
-    private fun listLegacyBackups(): List<BackupFile> {
-        val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "NoveLauncher")
-        return dir
-            .listFiles { f -> f.extension == "json" }
-            ?.sortedByDescending { it.lastModified() }
-            ?.map { BackupFile(it.name, it.lastModified(), file = it) }
-            ?: emptyList()
-    }
+    /** The app's backups in Downloads, newest first. After a reinstall Android no longer shows them to the app. */
+    fun listLocalBackups(): List<BackupFile> = if (canUseDownloads) listMediaStoreBackups() else emptyList()
 
     @RequiresApi(Build.VERSION_CODES.Q)
     private fun listMediaStoreBackups(): List<BackupFile> {
@@ -479,7 +436,7 @@ class BackupManager(
                                 .buildUpon()
                                 .appendPath(id.toString())
                                 .build()
-                        results.add(BackupFile(name, date, uri = uri))
+                        results.add(BackupFile(name, date, uri))
                     }
                 }
         } catch (_: Exception) {
@@ -497,4 +454,35 @@ class BackupManager(
     fun isGoogleConnected(): Boolean = getConnectedEmail() != null
 
     fun getConnectedEmail(): String? = DriveAuth.connectedEmail(context)
+
+    companion object {
+        /** Writing to Downloads without a storage permission starts with Android 10. */
+        @get:ChecksSdkIntAtLeast(api = Build.VERSION_CODES.Q)
+        val canUseDownloads: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+
+        private const val DEFAULT_NAS_PATH = "/backup/novelauncher"
+        private const val MAX_BACKUP_BYTES = 10 * 1024 * 1024
+
+        /**
+         * [path] below the server [address] the user typed; null if that isn't an https server address.
+         * The parts are joined, never glued: "https://nas.local" + "evil.com" has to stay on nas.local.
+         */
+        internal fun nasUrl(
+            address: String,
+            path: String,
+        ): URL? {
+            val server =
+                try {
+                    URL(address.trim())
+                } catch (_: MalformedURLException) {
+                    return null
+                }
+            val plainAddress = server.userInfo == null && server.query == null && server.ref == null
+            if (!server.protocol.equals("https", ignoreCase = true) || server.host.isNullOrBlank() || !plainAddress) return null
+            val parts = "${server.path}/$path".split('/').map { it.trim() }.filter { it.isNotEmpty() && it != "." }
+            if (".." in parts) return null
+            // "%" stays: whoever typed an encoded path meant it.
+            return URL("https", server.host, server.port, parts.joinToString("/", prefix = "/") { Uri.encode(it, "%") })
+        }
+    }
 }

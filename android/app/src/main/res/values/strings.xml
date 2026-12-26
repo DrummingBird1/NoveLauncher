@@ -433,7 +433,7 @@
     <string name="backup_nas_password_label">סיסמה (אופציונלי)</string>
     <string name="backup_encryption_section">הצפנה</string>
     <string name="backup_password_label">סיסמת גיבוי (אופציונלי)</string>
-    <string name="backup_password_hint">אם תוזן סיסמה, קובץ הגיבוי יוצפן. יש להזין את אותה סיסמה בעת שחזור.</string>
+    <string name="backup_password_hint">אם תוזן סיסמה, קובץ הגיבוי יוצפן. יש להזין את אותה סיסמה בעת שחזור. בלי סיסמה, קודי הנעילה לא נכללים בגיבוי.</string>
     <string name="backup_local_retention_section">שמירת גיבויים מקומיים</string>
     <string name="backup_retention_label">כמות גיבויים לשמירה</string>
     <string name="backup_retention_unlimited">ללא הגבלה</string>
@@ -468,6 +468,16 @@
     <string name="restore_password_title">גיבוי מוצפן</string>
     <string name="restore_password_message">הגיבוי הזה מוגן בסיסמה. הזן את הסיסמה שאיתה הוא נוצר.</string>
     <string name="restore_password_wrong">סיסמה שגויה</string>
+    <string name="backup_to_file">שמירה לקובץ</string>
+    <string name="backup_error_save">לא ניתן לשמור את הקובץ</string>
+    <string name="backup_auto_section">גיבוי אוטומטי</string>
+    <string name="backup_auto_destination">לאן לשמור</string>
+    <string name="backup_auto_note">גיבוי אוטומטי נשמר בלי סיסמה, ולכן קודי הנעילה לא נכללים בו.</string>
+    <string name="backup_error_nas_address">כתובת ה־NAS לא תקינה</string>
+    <string name="backup_error_nas_folder">התיקייה %1$s לא קיימת ב־NAS. צרו אותה שם ונסו שוב.</string>
+    <string name="restore_from_file">בחירת קובץ גיבוי</string>
+    <string name="restore_error_file">לא ניתן לקרוא את הקובץ, או שהוא לא גיבוי של הלאנצ\'ר</string>
+    <string name="restore_set_locks_again">✓ שוחזר. קודי הנעילה לא נמצאים בגיבוי הזה. הגדירו שוב את הנעילות במסך אבטחה.</string>
     <string name="profile_toggle_failed">לא ניתן לשנות את הפרופיל — צריך להגדיר את NoveLauncher כאפליקציית הבית</string>
     <string name="toast_app_not_found">לא ניתן לפתוח את האפליקציה</string>
     <string name="gesture_lock_setup_title">נעילת מסך בהקשה כפולה</string>

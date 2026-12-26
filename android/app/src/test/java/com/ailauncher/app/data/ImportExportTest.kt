@@ -1,0 +1,219 @@
+package com.ailauncher.app.data
+
+import android.app.Application
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.test.core.app.ApplicationProvider
+import com.ailauncher.app.domain.home.AppRef
+import com.ailauncher.app.domain.home.HomeContent
+import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.add
+import com.ailauncher.app.domain.models.BackupSettings
+import com.ailauncher.app.domain.models.HiddenAppsSettings
+import com.ailauncher.app.domain.models.LauncherPage
+import com.ailauncher.app.domain.models.LockMethod
+import com.ailauncher.app.domain.models.LockScope
+import com.ailauncher.app.domain.models.PagesSettings
+import com.ailauncher.app.domain.models.SecuritySettings
+import com.ailauncher.app.domain.repository.ImportResult
+import com.ailauncher.app.security.CredentialHash
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+
+/** v20: what a backup may hold, and what restoring one may never do to the phone. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33], application = Application::class)
+class ImportExportTest {
+    @get:Rule val tmp = TemporaryFolder()
+
+    private lateinit var scope: CoroutineScope
+    private lateinit var repo: SettingsRepository
+
+    private val pin = CredentialHash.create("2468")
+    private val password = CredentialHash.create("open sesame")
+    private val zonePin = CredentialHash.create("8642")
+    private val locked =
+        SecuritySettings(
+            appLockMethod = LockMethod.PIN,
+            appLockPin = pin,
+            lockedAppPackages = setOf("bank"),
+            launcherLockEnabled = true,
+            launcherLockMethod = LockMethod.PASSWORD,
+            launcherLockPassword = password,
+            personalZonePin = zonePin,
+        )
+
+    @Before fun setUp() {
+        scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+        val store = PreferenceDataStoreFactory.create(scope = scope) { File(tmp.root, "s_${System.nanoTime()}.preferences_pb") }
+        repo = SettingsRepository(ApplicationProvider.getApplicationContext(), store)
+    }
+
+    @After fun tearDown() = scope.cancel()
+
+    private suspend fun security() = repo.securityFlow.first()
+
+    @Test fun `a plain backup holds no code, and says that locks are missing`() =
+        runBlocking {
+            repo.saveSecurity(locked)
+            val json = repo.exportAllSettings()
+            listOf(pin, password, zonePin, "pbkdf2").forEach { assertFalse("$it is in the backup", json.contains(it)) }
+            assertTrue("the list of locked apps stays", json.contains("bank"))
+
+            repo.resetAll()
+            assertEquals(ImportResult.OK_SET_LOCKS_AGAIN, repo.importAllSettings(json))
+            assertEquals(SecuritySettings(lockedAppPackages = setOf("bank")), security())
+        }
+
+    @Test fun `an encrypted backup brings every lock to another phone`() =
+        runBlocking {
+            repo.saveSecurity(locked)
+            val content = repo.exportAllSettingsEncrypted("pw")
+            assertFalse(content.contains(pin))
+
+            repo.resetAll()
+            assertEquals(ImportResult.WRONG_PASSWORD, repo.importAllSettingsEncrypted(content, "other"))
+            assertEquals(SecuritySettings(), security())
+            assertEquals(ImportResult.OK, repo.importAllSettingsEncrypted(content, "pw"))
+            assertEquals(locked, security())
+        }
+
+    @Test fun `no backup opens or replaces a lock that is set here`() =
+        runBlocking {
+            val open = repo.exportAllSettings()
+            repo.saveSecurity(
+                locked.copy(
+                    appLockPin = CredentialHash.create("1111"),
+                    launcherLockPassword = CredentialHash.create("mine now"),
+                    personalZonePin = CredentialHash.create("1111"),
+                    lockedAppPackages = setOf("other"),
+                ),
+            )
+            val otherLocks = repo.exportAllSettingsEncrypted("pw")
+
+            repo.saveSecurity(locked)
+            assertEquals(ImportResult.OK, repo.importAllSettings(open))
+            assertEquals(locked, security())
+            assertEquals(ImportResult.OK, repo.importAllSettingsEncrypted(otherLocks, "pw"))
+            assertEquals(locked.copy(lockedAppPackages = setOf("bank", "other")), security())
+        }
+
+    @Test fun `only the scopes that are open here take the backup's lock`() =
+        runBlocking {
+            repo.saveSecurity(locked)
+            val content = repo.exportAllSettingsEncrypted("pw")
+            val mine = CredentialHash.create("1111")
+            repo.saveSecurity(SecuritySettings(personalZonePin = mine))
+            repo.importAllSettingsEncrypted(content, "pw")
+            assertEquals(locked.copy(personalZonePin = mine), security())
+        }
+
+    @Test fun `a code from 10_x or biometrics can't come along, and nothing is left half locked`() =
+        runBlocking {
+            for (old in listOf(
+                SecuritySettings(appLockMethod = LockMethod.PIN, appLockPin = "pbkdf2:abcd", lockedAppPackages = setOf("bank")),
+                SecuritySettings(appLockMethod = LockMethod.PATTERN, appLockPattern = listOf(1, 2, 3), lockedAppPackages = setOf("bank")),
+                SecuritySettings(appLockMethod = LockMethod.FINGERPRINT, lockedAppPackages = setOf("bank")),
+            )) {
+                repo.resetAll()
+                repo.saveSecurity(old)
+                val content = repo.exportAllSettingsEncrypted("pw")
+                repo.resetAll()
+                assertEquals(ImportResult.OK_SET_LOCKS_AGAIN, repo.importAllSettingsEncrypted(content, "pw"))
+                assertEquals(SecuritySettings(lockedAppPackages = setOf("bank")), security())
+                assertEquals(LockMethod.NONE, security().methodOf(LockScope.APPS))
+            }
+        }
+
+    @Test fun `a launcher method that 10_x stored but never asked for is not a lost lock`() =
+        runBlocking {
+            repo.saveSecurity(SecuritySettings(launcherLockMethod = LockMethod.PASSWORD, launcherLockPassword = "typed in clear"))
+            val json = repo.exportAllSettings()
+            assertFalse(json.contains("typed in clear"))
+            repo.resetAll()
+            assertEquals(ImportResult.OK, repo.importAllSettings(json))
+            assertEquals(SecuritySettings(), security())
+        }
+
+    @Test fun `hidden apps stay hidden while the zone has a PIN`() =
+        runBlocking {
+            repo.saveHiddenApps(HiddenAppsSettings(setOf("theirs"), setOf("their zone")))
+            val json = repo.exportAllSettings()
+            val here = HiddenAppsSettings(setOf("mine"), setOf("my zone"))
+
+            repo.saveHiddenApps(here)
+            repo.importAllSettings(json)
+            assertEquals(HiddenAppsSettings(setOf("theirs"), setOf("their zone")), repo.hiddenAppsFlow.first())
+
+            repo.saveHiddenApps(here)
+            repo.saveSecurity(SecuritySettings(personalZonePin = zonePin))
+            repo.importAllSettings(json)
+            assertEquals(HiddenAppsSettings(setOf("theirs", "mine"), setOf("their zone", "my zone")), repo.hiddenAppsFlow.first())
+        }
+
+    @Test fun `any other JSON file is refused and changes nothing`() =
+        runBlocking {
+            repo.saveBackup(BackupSettings(nasAddress = "https://nas.local"))
+            for (file in listOf("{}", "[]", "", "null", """{"name":"x","version":1}""", """{"appearance":{}}""", """{"pages":{}}""")) {
+                assertEquals(file, ImportResult.INVALID, repo.importAllSettings(file))
+            }
+            assertEquals("https://nas.local", repo.backupFlow.first().nasAddress)
+        }
+
+    @Test fun `the NAS password stays for the same server only`() =
+        runBlocking {
+            repo.saveBackup(BackupSettings(nasAddress = "https://nas.local", nasUsername = "u", nasPassword = "secret"))
+            val same = repo.exportAllSettings()
+            val other = same.replace("https://nas.local", "https://nas.example")
+            assertTrue(other != same)
+
+            repo.importAllSettings(same)
+            assertEquals("secret", repo.backupFlow.first().nasPassword)
+            repo.importAllSettings(other)
+            assertEquals("https://nas.example" to "", repo.backupFlow.first().let { it.nasAddress to it.nasPassword })
+        }
+
+    @Test fun `a pre-11 backup keeps the pages that an arranged grid uses`() =
+        runBlocking {
+            val old = repo.exportAllSettings().replace(Regex(",\\s*\"homeLayout\": null"), "")
+            assertFalse(old.contains("homeLayout"))
+            val used = LauncherPage("custom_1", "Work", "star", isBuiltIn = false)
+            val empty = LauncherPage("custom_2", "Empty", "star", isBuiltIn = false)
+            repo.savePages(PagesSettings(enabledPages = listOf(LauncherPage.HOME, used, empty), customPages = listOf(used, empty)))
+            repo.saveHomeLayout(HomeLayout().add("custom_1", HomeContent.App(AppRef("bank")))!!)
+
+            repo.importAllSettings(old)
+            val pages = repo.pagesFlow.first()
+            assertEquals(PagesSettings().enabledPages + used, pages.enabledPages)
+            assertEquals(listOf(used), pages.customPages)
+            assertEquals(
+                1,
+                repo.homeLayoutFlow
+                    .first()!!
+                    .items("custom_1")
+                    .size,
+            )
+        }
+
+    @Test fun `editing the backup settings keeps what another writer changed`() =
+        runBlocking {
+            repo.editBackup { it.copy(nasAddress = "https://nas.local") }
+            repo.editBackup { it.copy(lastBackupTimestamp = 5L) }
+            assertEquals(BackupSettings(nasAddress = "https://nas.local", lastBackupTimestamp = 5L), repo.backupFlow.first())
+        }
+}

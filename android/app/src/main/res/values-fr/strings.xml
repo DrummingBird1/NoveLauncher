@@ -384,7 +384,7 @@
     <string name="backup_nas_password_label">Mot de passe (facultatif)</string>
     <string name="backup_encryption_section">Chiffrement</string>
     <string name="backup_password_label">Mot de passe de sauvegarde (facultatif)</string>
-    <string name="backup_password_hint">Si renseigné, le fichier de sauvegarde sera chiffré. Le même mot de passe sera nécessaire pour le restaurer.</string>
+    <string name="backup_password_hint">Si renseigné, le fichier de sauvegarde sera chiffré. Le même mot de passe sera nécessaire pour le restaurer. Sans mot de passe, les codes de verrouillage ne sont pas inclus.</string>
     <string name="backup_local_retention_section">Conservation des sauvegardes locales</string>
     <string name="backup_retention_label">Nombre de sauvegardes à conserver</string>
     <string name="backup_retention_unlimited">Illimité</string>
@@ -419,6 +419,16 @@
     <string name="restore_password_title">Sauvegarde chiffrée</string>
     <string name="restore_password_message">Cette sauvegarde est protégée par un mot de passe. Saisissez le mot de passe utilisé pour la créer.</string>
     <string name="restore_password_wrong">Mot de passe incorrect</string>
+    <string name="backup_to_file">Enregistrer dans un fichier</string>
+    <string name="backup_error_save">Impossible d\'enregistrer le fichier</string>
+    <string name="backup_auto_section">Sauvegarde automatique</string>
+    <string name="backup_auto_destination">Où enregistrer</string>
+    <string name="backup_auto_note">Une sauvegarde automatique n\'a pas de mot de passe : les codes de verrouillage n\'y figurent donc pas.</string>
+    <string name="backup_error_nas_address">L\'adresse du NAS n\'est pas valide</string>
+    <string name="backup_error_nas_folder">Le dossier %1$s n\'existe pas sur le NAS. Créez-le puis réessayez.</string>
+    <string name="restore_from_file">Choisir un fichier de sauvegarde</string>
+    <string name="restore_error_file">Le fichier est illisible ou n\'est pas une sauvegarde de ce lanceur</string>
+    <string name="restore_set_locks_again">✓ Restauré. Les codes de verrouillage ne sont pas dans cette sauvegarde. Redéfinissez vos verrouillages dans Sécurité.</string>
     <string name="profile_toggle_failed">Impossible de modifier ce profil — NoveLauncher doit être votre application d\'accueil par défaut</string>
     <string name="toast_app_not_found">Impossible d\'ouvrir l\'application</string>
     <string name="gesture_lock_setup_title">Toucher deux fois pour verrouiller</string>

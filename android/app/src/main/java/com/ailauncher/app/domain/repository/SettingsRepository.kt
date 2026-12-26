@@ -61,6 +61,9 @@ interface SettingsRepository {
 
     suspend fun saveBackup(s: BackupSettings)
 
+    /** v20: reads and writes in one step, so a backup that ends while the user types loses nothing. */
+    suspend fun editBackup(change: (BackupSettings) -> BackupSettings)
+
     suspend fun saveWidgets(w: List<WidgetSlot>)
 
     suspend fun saveNews(s: NewsSettings)
@@ -75,22 +78,23 @@ interface SettingsRepository {
 
     suspend fun saveOnboarding(s: OnboardingState)
 
+    /** Readable by anyone who gets the file, so it holds no lock codes. */
     suspend fun exportAllSettings(): String
 
-    suspend fun importAllSettings(jsonStr: String): Boolean
+    /** Never opens, removes or replaces a lock that is set on this phone. */
+    suspend fun importAllSettings(jsonStr: String): ImportResult
 
-    /** Same export, wrapped in password-derived AES-256-GCM (see PortableBackupCrypto). */
+    /** The same with the lock codes, wrapped in password-derived AES-256-GCM (see PortableBackupCrypto). */
     suspend fun exportAllSettingsEncrypted(password: String): String
 
     /**
      * Accepts both a [PortableBackupCrypto]-encrypted export and a legacy plain-JSON
-     * one — [password] is ignored for plain-JSON content. Returns false on a wrong
-     * password, a corrupt file, or any of [importAllSettings]'s existing failure modes.
+     * one — [password] is ignored for plain-JSON content.
      */
     suspend fun importAllSettingsEncrypted(
         content: String,
         password: String,
-    ): Boolean
+    ): ImportResult
 
     suspend fun resetAll()
 
