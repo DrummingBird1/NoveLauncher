@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -94,5 +95,15 @@ class LayoutsDialogTest {
         compose.onNodeWithContentDescription(str(R.string.layout_delete, "Work")).performClick()
         compose.onNodeWithText(str(R.string.layout_delete_confirm)).performClick()
         assertEquals(0, layouts.saved.size)
+    }
+
+    @Test fun `the suggested name is one that no layout has`() {
+        layouts = HomeLayouts(HomeLayout(), listOf(NamedLayout("3", str(R.string.layout_new_name, 3), HomeLayout())))
+        show()
+        compose.onNodeWithText(str(R.string.layout_save)).performClick()
+        compose.onNode(hasSetTextAction()).assertTextContains(str(R.string.layout_new_name, 2))
+        compose.onNodeWithText(str(R.string.action_ok)).performClick()
+        compose.onNodeWithText(str(R.string.layout_save)).performClick()
+        compose.onNode(hasSetTextAction()).assertTextContains(str(R.string.layout_new_name, 4))
     }
 }

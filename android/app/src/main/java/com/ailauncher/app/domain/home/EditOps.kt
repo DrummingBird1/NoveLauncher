@@ -50,6 +50,16 @@ fun HomeLayout.nudge(
         .firstNotNullOfOrNull { (x, y) -> moveOrSwap(id, zone, x, y) }
 }
 
+/** Moves an item to the first free spot of another page, for people who can't drag it there. Null when there is none. */
+fun HomeLayout.moveToPage(
+    id: Long,
+    pageId: String,
+): HomeLayout? {
+    val item = find(id)?.second ?: return null
+    val (x, y) = freeSpot(pageId, item.spanX, item.spanY) ?: return null
+    return move(id, pageId, x, y)
+}
+
 /** The logical cell under a dragged item's top-left corner, kept inside the grid. */
 fun dropCell(
     leftPx: Float,

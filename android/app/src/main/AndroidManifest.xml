@@ -30,7 +30,7 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <!-- v9.1: scheduled-backup failure notifications (ScheduledBackupWorker).
-         Requested at runtime on API 33+ since v9.3 (LauncherActivity.onCreate);
+         Requested when the user turns on automatic backup (BackupSettings.kt);
          if denied, NotificationManagerCompat.notify() is caught and skipped. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- v10: lets the default home app see Android 15's Private Space through
@@ -126,7 +126,7 @@
         <service
             android:name=".ui.components.LockLauncherTileService"
             android:exported="true"
-            android:icon="@drawable/ic_launcher_monochrome"
+            android:icon="@drawable/ic_brand_24"
             android:label="@string/qs_tile_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>

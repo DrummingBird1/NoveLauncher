@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,6 +24,7 @@ import androidx.compose.material.icons.rounded.FolderOff
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -45,9 +47,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ailauncher.app.R
+import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.domain.models.LockMethod
 import com.ailauncher.app.domain.models.LockScope
-import com.ailauncher.app.domain.models.sortKey
 import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.findLauncherActivity
 import com.ailauncher.app.ui.launchApp
@@ -59,7 +61,7 @@ import com.ailauncher.app.ui.lock.rememberCodeEntry
 @Composable
 fun PersonalZoneScreen(viewModel: LauncherViewModel) {
     val security by viewModel.security.collectAsState()
-    val hidden by viewModel.hiddenApps.collectAsState()
+    val privateApps by viewModel.personalZoneApps.collectAsState()
     val context = LocalContext.current
     val locks = viewModel.appLockManager
     val prompter = context.findLauncherActivity()?.prompter
@@ -69,22 +71,6 @@ fun PersonalZoneScreen(viewModel: LauncherViewModel) {
     var isUnlocked by remember(relocks) { mutableStateOf(false) }
     var choosingPin by remember { mutableStateOf(false) }
     var warnNoPhoneLock by remember { mutableStateOf(false) }
-
-    val privateApps =
-        remember(hidden) {
-            val pm = context.packageManager
-            hidden.privateFolderPackages
-                .mapNotNull { pkg ->
-                    try {
-                        val info = pm.getApplicationInfo(pkg, 0)
-                        val label = pm.getApplicationLabel(info).toString()
-                        val icon = pm.getApplicationIcon(pkg)
-                        Triple(pkg, label, icon)
-                    } catch (_: Exception) {
-                        null
-                    }
-                }.sortedBy { it.second.sortKey() }
-        }
 
     val hasPin = security.methodOf(LockScope.PERSONAL_ZONE) != LockMethod.NONE
     val pinLost = security.isCodeLost(LockScope.PERSONAL_ZONE)
@@ -173,60 +159,71 @@ fun PersonalZoneScreen(viewModel: LauncherViewModel) {
             QuickItemsCard(Modifier.fillMaxWidth())
             Spacer(Modifier.height(16.dp))
 
-            if (privateApps.isEmpty()) {
-                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            Icons.Rounded.FolderOff,
-                            null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(48.dp),
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        Text(stringResource(R.string.personal_zone_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(
-                            stringResource(R.string.personal_zone_add_hint),
-                            fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                        )
-                    }
-                }
-            } else {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(4),
-                    verticalArrangement = Arrangement.spacedBy(20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.weight(1f),
+            ZoneApps(privateApps)
+        }
+    }
+}
+
+/** v20: [apps] is null until the first list of the phone's apps is there; "no apps" would not be true before that. */
+@Composable
+internal fun ColumnScope.ZoneApps(apps: List<AppInfo>?) {
+    val context = LocalContext.current
+    if (apps == null) {
+        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+        }
+    } else if (apps.isEmpty()) {
+        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(
+                    Icons.Rounded.FolderOff,
+                    null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(48.dp),
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(stringResource(R.string.personal_zone_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.personal_zone_add_hint),
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                )
+            }
+        }
+    } else {
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(4),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.weight(1f),
+        ) {
+            items(apps) { app ->
+                val bitmap =
+                    com.ailauncher.app.ui.LocalIconCache.current
+                        .getOrLoad(app.iconKey) { app.icon }
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.clickable { launchApp(context, app.packageName) }.padding(4.dp),
                 ) {
-                    items(privateApps) { (pkg, label, icon) ->
-                        val bitmap =
-                            com.ailauncher.app.ui.LocalIconCache.current
-                                .getOrLoad(pkg) { icon }
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.clickable { launchApp(context, pkg) }.padding(4.dp),
-                        ) {
-                            if (bitmap !=
-                                null
-                            ) {
-                                Image(
-                                    bitmap = bitmap,
-                                    contentDescription = label,
-                                    modifier = Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)),
-                                )
-                            }
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                label,
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.width(72.dp),
-                            )
-                        }
+                    if (bitmap !=
+                        null
+                    ) {
+                        Image(
+                            bitmap = bitmap,
+                            contentDescription = app.label,
+                            modifier = Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)),
+                        )
                     }
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        app.label,
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.width(72.dp),
+                    )
                 }
             }
         }

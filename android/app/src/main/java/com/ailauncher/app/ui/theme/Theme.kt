@@ -17,6 +17,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.Font
@@ -141,16 +142,18 @@ fun AILauncherTheme(
     // Material You: pulled from the system wallpaper on API 31+. Only makes sense
     // when the user isn't already asking for a specific custom palette, and only
     // where the platform actually provides it.
-    val canUseDynamicColor =
-        appearance.useDynamicColor && !appearance.useCustomColors &&
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val wantsDynamicColor = appearance.useDynamicColor && !appearance.useCustomColors
 
+    val context = LocalContext.current
+    // The configuration is a key because the system's colours change with the wallpaper.
+    val configuration = LocalConfiguration.current
     val colorScheme =
-        if (canUseDynamicColor) {
-            val context = LocalContext.current
-            if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        } else {
-            buildPresetColorScheme(appearance, isDark)
+        remember(appearance, isDark, context, configuration) {
+            if (wantsDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            } else {
+                buildPresetColorScheme(appearance, isDark)
+            }
         }
 
     // v10: status/navigation bar icons follow the *theme's* background, not the

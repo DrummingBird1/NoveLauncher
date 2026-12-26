@@ -263,7 +263,7 @@ private fun PreviewIcon(
     icons: IconCache,
     size: Dp,
 ) {
-    val bitmap = app.app.icon?.let { icon -> icons.getOrLoad(app.app.key) { icon } }
+    val bitmap = app.app.icon?.let { icon -> icons.getOrLoad(app.app.iconKey) { icon } }
     if (bitmap != null) {
         Image(bitmap, contentDescription = null, modifier = Modifier.size(size))
     } else {

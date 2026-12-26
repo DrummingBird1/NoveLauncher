@@ -18,4 +18,7 @@
     <string name="labels_hide_home">Namen auf dem Startbildschirm ausblenden</string>
     <string name="labels_hide_dock">Namen im Dock ausblenden</string>
     <string name="labels_hide_folders">Namen in Ordnern ausblenden</string>
+    <string name="action_remove_item">%1$s entfernen</string>
+    <string name="action_previous_page">Auf die vorherige Seite verschieben</string>
+    <string name="action_next_page">Auf die nächste Seite verschieben</string>
 </resources>

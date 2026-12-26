@@ -18,4 +18,7 @@
     <string name="labels_hide_home">إخفاء الأسماء في الشاشة الرئيسية</string>
     <string name="labels_hide_dock">إخفاء الأسماء في الشريط السفلي</string>
     <string name="labels_hide_folders">إخفاء الأسماء داخل المجلدات</string>
+    <string name="action_remove_item">إزالة %1$s</string>
+    <string name="action_previous_page">نقل إلى الصفحة السابقة</string>
+    <string name="action_next_page">نقل إلى الصفحة التالية</string>
 </resources>

@@ -168,6 +168,16 @@ android {
     }
 }
 
+// v20: the screenshot tests run on their own (verifyPaparazziDebug, recordPaparazziDebug) and not
+// with the other tests: they need a JVM in which nothing has loaded android.view.View yet, and any
+// Robolectric test can do that first.
+val asked = gradle.startParameter.taskNames
+val screenshots = asked.any { "Paparazzi" in it }
+require(!screenshots || asked.none { "UnitTest" in it }) { "Run the screenshot tests and the unit tests in two separate Gradle calls" }
+tasks.withType<Test>().configureEach {
+    filter { if (screenshots) includeTestsMatching("*SnapshotTest") else excludeTestsMatching("*SnapshotTest") }
+}
+
 // v9.3: schema JSON history for LauncherDatabase, needed by
 // LauncherDatabaseMigrationTest's MigrationTestHelper — see room.schemaLocation
 // below. Regenerate by running `./gradlew kspDebugKotlin` after any entity

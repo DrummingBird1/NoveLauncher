@@ -3,6 +3,7 @@ package com.ailauncher.app.domain.repository
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
 import com.ailauncher.app.domain.models.AdaptiveDisplaySettings
+import com.ailauncher.app.domain.models.AppLooks
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.BackupSettings
 import com.ailauncher.app.domain.models.HiddenAppsSettings
@@ -53,6 +54,9 @@ interface SettingsRepository {
     /** v11: the home grid; null until one has been saved. v20: the active one. */
     val homeLayoutFlow: Flow<HomeLayout?>
 
+    /** v20: the names and icons the user gave apps. */
+    val appLooksFlow: Flow<AppLooks>
+
     /** Replaces the main layout. */
     suspend fun saveHomeLayout(layout: HomeLayout)
 
@@ -64,6 +68,12 @@ interface SettingsRepository {
 
     /** v20: every widget id a stored layout has, also one that can't be read; null before the first layout. */
     suspend fun storedWidgetIds(): Set<Int>?
+
+    /** v20: whether a stored layout can't be read, so that what it has on it isn't known. */
+    suspend fun hasUnreadableLayouts(): Boolean
+
+    /** v20: reads and writes in one step, then deletes the pictures no app uses, except those of the last hour. */
+    suspend fun editAppLooks(change: (AppLooks) -> AppLooks)
 
     suspend fun saveAppearance(s: AppearanceSettings)
 
@@ -105,6 +115,9 @@ interface SettingsRepository {
     suspend fun saveHiddenApps(s: HiddenAppsSettings)
 
     suspend fun saveSmartControl(s: SmartControlSettings)
+
+    /** v20: reads and writes in one step. */
+    suspend fun editSmartControl(change: (SmartControlSettings) -> SmartControlSettings)
 
     suspend fun saveAdaptiveDisplay(s: AdaptiveDisplaySettings)
 

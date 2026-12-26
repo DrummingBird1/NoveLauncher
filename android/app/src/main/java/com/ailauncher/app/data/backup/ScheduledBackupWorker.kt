@@ -61,7 +61,7 @@ class ScheduledBackupWorker
                 val notification =
                     NotificationCompat
                         .Builder(applicationContext, AILauncherApp.BACKUP_CHANNEL_ID)
-                        .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                        .setSmallIcon(R.drawable.ic_brand_24)
                         .setContentTitle(AppLocales.wrap(applicationContext).getString(R.string.notification_backup_failed_title))
                         .setContentText(message)
                         .setStyle(NotificationCompat.BigTextStyle().bigText(message))
@@ -70,8 +70,7 @@ class ScheduledBackupWorker
                         .build()
                 NotificationManagerCompat.from(applicationContext).notify(BACKUP_FAILURE_NOTIFICATION_ID, notification)
             } catch (_: SecurityException) {
-                // POST_NOTIFICATIONS not granted (API 33+, no runtime request flow yet) —
-                // same silent outcome as before this feature existed, not a regression.
+                // The user said no to notifications: the failure shows on the Backup page only.
             }
         }
 

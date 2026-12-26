@@ -15,6 +15,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import com.ailauncher.app.R
 import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeItem
@@ -32,7 +34,9 @@ import org.robolectric.annotation.GraphicsMode
 class EditableCellTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun `the remove button takes a tap anywhere in 48dp`() {
+    private val context = ApplicationProvider.getApplicationContext<Application>()
+
+    @Test fun `the remove button takes a tap anywhere around its circle`() {
         var removed = 0
         compose.setContent {
             Box(Modifier.size(100.dp).testTag("cell")) {
@@ -49,7 +53,7 @@ class EditableCellTest {
                 ) {}
             }
         }
-        compose.onNodeWithTag("cell").performTouchInput { click(Offset(44f, 44f)) }
+        compose.onNodeWithTag("cell").performTouchInput { click(Offset(40f, 40f)) }
         compose.runOnIdle { assertEquals(1, removed) }
         compose.onNodeWithTag("cell").performTouchInput { click(Offset(60f, 60f)) }
         compose.runOnIdle { assertEquals("the rest of the item is not the button", 1, removed) }
@@ -60,5 +64,58 @@ class EditableCellTest {
         compose.setContent { Box(Modifier.size(100.dp).menuForScreenReader("Home menu") { opened++ }) }
         compose.onNodeWithContentDescription("Home menu").performSemanticsAction(SemanticsActions.OnClick)
         compose.runOnIdle { assertEquals(1, opened) }
+    }
+
+    private fun show(
+        width: Int = 69,
+        height: Int = 76,
+        label: String = "Maps",
+        onRemove: () -> Unit = {},
+        onPreviousPage: (() -> Unit)? = null,
+        onNextPage: (() -> Unit)? = null,
+    ) = compose.setContent {
+        Box(Modifier.size(width.dp, height.dp).testTag("cell")) {
+            EditableCell(
+                editing = true,
+                item = HomeItem(id = 1, x = 0, y = 0, content = HomeContent.App(AppRef("a"))),
+                drag = rememberHomeDrag(rememberPagerState { 1 }, listOf("home")),
+                columns = 5,
+                rows = 7,
+                onRemove = onRemove,
+                onResize = { _, _, _ -> },
+                label = label,
+                onNudge = { _, _ -> },
+                onPreviousPage = onPreviousPage,
+                onNextPage = onNextPage,
+            ) {}
+        }
+    }
+
+    @Test fun `on a phone's cell a tap on the middle of the icon doesn't remove it`() {
+        var removed = 0
+        show(onRemove = { removed++ })
+        compose.onNodeWithTag("cell").performTouchInput { click(center) }
+        compose.runOnIdle { assertEquals(0, removed) }
+        compose.onNodeWithTag("cell").performTouchInput { click(Offset(26f, 28f)) }
+        compose.runOnIdle { assertEquals(1, removed) }
+    }
+
+    @Test fun `the remove button says what it removes`() {
+        show()
+        compose.onNodeWithContentDescription(context.getString(R.string.action_remove_item, "Maps")).assertExists()
+    }
+
+    @Test fun `without a name it only says remove`() {
+        show(label = "")
+        compose.onNodeWithContentDescription(context.getString(R.string.action_remove)).assertExists()
+    }
+
+    @Test fun `a screen reader can move an item to a page beside this one, if there is one`() {
+        var moved = 0
+        show(onNextPage = { moved++ })
+        val actions = compose.onNodeWithContentDescription("Maps").fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        compose.runOnIdle { actions.single { it.label == context.getString(R.string.action_next_page) }.action() }
+        assertEquals(1, moved)
+        assertEquals(emptyList<Any>(), actions.filter { it.label == context.getString(R.string.action_previous_page) })
     }
 }

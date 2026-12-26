@@ -47,11 +47,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ailauncher.app.R
+import com.ailauncher.app.domain.gestures.actionFor
+import com.ailauncher.app.domain.home.resolve
 import com.ailauncher.app.domain.models.LauncherPage
 import com.ailauncher.app.domain.models.ScreenType
 import com.ailauncher.app.domain.models.WallpaperMode
 import com.ailauncher.app.ui.gestures.GestureActions
 import com.ailauncher.app.ui.gestures.LockScreenAccessibilityService
+import com.ailauncher.app.ui.gestures.goToPage
+import com.ailauncher.app.ui.gestures.runGesture
 import com.ailauncher.app.ui.home.DraggedItem
 import com.ailauncher.app.ui.home.rememberHomeDrag
 import com.ailauncher.app.ui.screens.AppsScreen
@@ -69,7 +73,7 @@ private val LIST_PAGE_IDS = setOf("apps", "news", "personal")
 /**
  * The launcher's page pager, bottom navigation and overlays. v10: moved out of
  * LauncherActivity.kt, and now also draws the wallpaper and wires the home
- * gestures (swipe up → Apps, swipe down → notifications, double tap → lock).
+ * gestures (what each one does is in SmartControlSettings; see runGesture).
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -170,11 +174,15 @@ fun LauncherRoot(
         }
     }
 
-    val gestures = smartControl.gesturesEnabled
     val currentPageId = currentPage?.id ?: "home"
 
     Box(Modifier.fillMaxSize().background(if (showSystemWallpaper) Color.Transparent else MaterialTheme.colorScheme.background)) {
-        WallpaperLayer(appearance.wallpaper, pageId = currentPageId, dimmed = currentPageId in LIST_PAGE_IDS)
+        WallpaperLayer(
+            appearance.wallpaper,
+            pageId = currentPageId,
+            dimmed = currentPageId in LIST_PAGE_IDS,
+            onLoading = { activity.splash.wallpaperLoading = it },
+        )
 
         Column(
             Modifier
@@ -209,29 +217,26 @@ fun LauncherRoot(
                                 pageId = page?.id ?: "home",
                                 drag = drag,
                                 bottomInset = !showNavBar,
-                                onSwipeUp =
-                                    if (gestures && smartControl.swipeUpAppDrawer) {
-                                        {
-                                            // v8: Swipe-up from Home jumps to the Apps page if enabled.
-                                            val appsIdx = enabledPages.indexOfFirst { it.id == "apps" }
-                                            if (appsIdx >= 0) scope.launch { pagerState.animateScrollToPage(appsIdx) }
-                                        }
-                                    } else {
-                                        null
-                                    },
-                                onSwipeDown =
-                                    if (gestures && smartControl.swipeDownNotifications) {
-                                        { GestureActions.expandNotifications(context) }
-                                    } else {
-                                        null
-                                    },
-                                onDoubleTap =
-                                    if (gestures && smartControl.doubleTapToSleep) {
-                                        { if (!GestureActions.lockScreen()) showLockSetup = true }
-                                    } else {
-                                        null
-                                    },
+                                onGesture = { gesture, icon ->
+                                    val apps =
+                                        viewModel.appState.value.rankedApps
+                                            .map { it.app }
+                                    val serials = viewModel.profileSerials()
+                                    runGesture(
+                                        smartControl.actionFor(gesture, icon) { it.resolve(apps, serials) },
+                                        activity,
+                                        viewModel,
+                                        enabledPages,
+                                        goToPage = { scope.launch { pagerState.goToPage(it, animate = !reduceMotion) } },
+                                        openSearch = { showGlobalSearch = true },
+                                        askForLockHelper = { showLockSetup = true },
+                                    )
+                                },
                                 onOpenSearch = { showGlobalSearch = true },
+                                onOpenPage = { id ->
+                                    val to = enabledPages.indexOfFirst { it.id == id }
+                                    if (to >= 0) scope.launch { pagerState.goToPage(to, animate = !reduceMotion) }
+                                },
                             )
                         }
                     }
@@ -288,8 +293,8 @@ fun LauncherRoot(
 }
 
 /**
- * v10: shown when double-tap-to-lock is on but the accessibility helper isn't
- * enabled, and when the user switches it on in Settings → Gestures. Doubles as
+ * v10: shown when a gesture is set to turn the screen off but the accessibility helper
+ * isn't enabled, and when the user picks that action in Settings → Gestures. Doubles as
  * Google Play's required prominent disclosure: it says what the service does
  * and doesn't do before sending the user to system settings. [onConsent] runs
  * only for "Open accessibility settings"; Cancel and outside taps just dismiss.

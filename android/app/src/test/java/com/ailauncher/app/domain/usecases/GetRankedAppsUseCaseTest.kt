@@ -11,9 +11,13 @@ import com.ailauncher.app.data.db.NotificationDao
 import com.ailauncher.app.data.db.NotificationEntity
 import com.ailauncher.app.data.ml.AppPredictionEngine
 import com.ailauncher.app.data.ml.SuggestionFeedbackRepository
+import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.models.AppCategory
 import com.ailauncher.app.domain.models.AppInfo
+import com.ailauncher.app.domain.models.AppLook
+import com.ailauncher.app.domain.models.AppLooks
 import com.ailauncher.app.domain.models.AppProfile
+import com.ailauncher.app.domain.models.AppStyle
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.domain.models.SmartControlSettings
@@ -24,8 +28,11 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
 import org.junit.Before
 import org.junit.Test
 
@@ -86,6 +93,7 @@ class GetRankedAppsUseCaseTest {
         every { usageStatsRepo.hasPermission() } returns true
         coEvery { installedAppsRepo.getInstalledApps(any()) } returns listOf(appInfo)
         every { installedAppsRepo.getProfiles() } returns emptyList()
+        every { settingsRepo.appLooksFlow } returns flowOf(AppLooks())
         coEvery { usageStatsRepo.getUsageSnapshots() } returns emptyMap()
         every { categoryProvider.rankApps(any(), any(), any(), any()) } returns listOf(rankedApp)
         every { categoryProvider.autoGroup(any()) } answers { emptyList() }
@@ -108,6 +116,21 @@ class GetRankedAppsUseCaseTest {
 
             verify { categoryProvider.rankApps(any(), any(), weekend, any()) }
         }
+
+    @Test
+    fun `apps are ranked off the caller's thread`() {
+        every { settingsRepo.appearanceFlow } returns flowOf(AppearanceSettings(showNotificationBadges = false))
+        var rankedOn: Thread? = null
+        every { categoryProvider.rankApps(any(), any(), any(), any()) } answers {
+            rankedOn = Thread.currentThread()
+            emptyList()
+        }
+
+        runBlocking { useCase.execute() }
+
+        assertNotNull(rankedOn)
+        assertNotSame(Thread.currentThread(), rankedOn)
+    }
 
     @Test
     fun `notification counts are zero when badges are turned off`() =
@@ -186,13 +209,15 @@ class GetRankedAppsUseCaseTest {
         }
 
     @Test
-    fun `the selected icon pack is passed to the app query`() =
+    fun `the choices about names and icons are passed to the app query`() =
         runTest {
+            val looks = AppLooks(listOf(AppLook(AppRef("com.example.app"), name = "Mine")))
+            every { settingsRepo.appLooksFlow } returns flowOf(looks)
             every { settingsRepo.appearanceFlow } returns
                 flowOf(AppearanceSettings(iconPackPackage = "com.pack", showNotificationBadges = false))
 
             useCase.execute()
 
-            coVerify { installedAppsRepo.getInstalledApps("com.pack") }
+            coVerify { installedAppsRepo.getInstalledApps(AppStyle(iconPack = "com.pack", looks = looks)) }
         }
 }

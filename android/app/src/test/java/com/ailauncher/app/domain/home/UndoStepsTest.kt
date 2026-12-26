@@ -75,4 +75,16 @@ class UndoStepsTest {
         assertEquals(1, steps.layouts.size)
         assertEquals(emptyList<String>(), steps.back(now)!!.first.apps())
     }
+
+    @Test fun `a drag that passes its first size and goes on is still a step`() {
+        val widget = HomeLayout().add(page, HomeContent.Widget(5), 1, 1)!!
+        val wide = widget.resize(1, 2, 1)!!
+        val drag = Any()
+
+        fun UndoSteps.outBackOut() = after(widget, wide, drag).after(wide, widget, drag).after(widget, wide, drag)
+        assertEquals(listOf(widget), UndoSteps().outBackOut().layouts)
+
+        val before = HomeLayout().add(page, HomeContent.Widget(5), 1, 2)!!
+        assertEquals(listOf(before, widget), UndoSteps().after(before, widget).outBackOut().layouts)
+    }
 }

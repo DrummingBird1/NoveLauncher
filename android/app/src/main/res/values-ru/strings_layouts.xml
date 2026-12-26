@@ -14,8 +14,11 @@
     <string name="layout_delete_title">Удалить «%1$s»?</string>
     <string name="layout_delete_message">Расположение, сохранённое в этой раскладке, будет удалено. Сами приложения останутся на телефоне.</string>
     <string name="layout_delete_confirm">Удалить</string>
-    <string name="labels_section">Подписи под значками</string>
+    <string name="labels_section">Подписи под иконками</string>
     <string name="labels_hide_home">Скрыть подписи на главном экране</string>
     <string name="labels_hide_dock">Скрыть подписи в доке</string>
     <string name="labels_hide_folders">Скрыть подписи внутри папок</string>
+    <string name="action_remove_item">Удалить %1$s</string>
+    <string name="action_previous_page">Переместить на предыдущую страницу</string>
+    <string name="action_next_page">Переместить на следующую страницу</string>
 </resources>

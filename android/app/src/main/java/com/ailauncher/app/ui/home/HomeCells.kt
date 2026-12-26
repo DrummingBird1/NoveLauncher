@@ -10,6 +10,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -87,6 +88,23 @@ fun homeIconSize(
     return minOf(if (hideLabel) chosen + label else chosen, room.coerceAtLeast(24.dp))
 }
 
+/**
+ * v20: the suggested apps in rows of [columns], over a block [width] wide. [icon] gets the width
+ * of its own cell, so that many columns make small icons and not ones over each other.
+ */
+@Composable
+fun ColumnScope.SuggestionRows(
+    apps: List<RankedApp>,
+    columns: Int,
+    width: Dp,
+    icon: @Composable (app: RankedApp, cellWidth: Dp) -> Unit,
+) = apps.chunked(columns).forEach { row ->
+    Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
+        row.forEach { app -> Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { icon(app, width / columns) } }
+        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+    }
+}
+
 /** For an icon whose label is hidden: a screen reader still says it, and it is as wide to tap as with one. */
 internal fun Modifier.unlabelled(label: String): Modifier = widthIn(min = LABEL_WIDTH).semantics { contentDescription = label }
 
@@ -151,7 +169,7 @@ private fun MiniIcon(
     app: RankedApp,
     size: Dp,
 ) {
-    val bitmap = app.app.icon?.let { icon -> LocalIconCache.current.getOrLoad(app.app.key) { icon } }
+    val bitmap = app.app.icon?.let { icon -> LocalIconCache.current.getOrLoad(app.app.iconKey) { icon } }
     if (bitmap != null) {
         Image(bitmap = bitmap, contentDescription = null, modifier = Modifier.size(size).clip(CircleShape))
     } else {
