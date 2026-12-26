@@ -28,6 +28,7 @@
     <string name="nova_count_widgets">Widgets pendientes de tu permiso: %1$d</string>
     <string name="nova_count_shortcuts">Accesos directos: %1$d</string>
     <string name="nova_count_moved">Elementos con otro lugar o tamaño: %1$d</string>
+    <string name="nova_count_names">Nombres elegidos en Nova: %1$d. Aparecen en todos los diseños y en la lista de aplicaciones.</string>
     <string name="nova_count_pages">Páginas nuevas: %1$d. También aparecen, vacías, en tus otros diseños.</string>
     <string name="nova_what_stays">Lo que no se trae</string>
     <string name="nova_skip_not_installed">Apps que no están instaladas: %1$d</string>

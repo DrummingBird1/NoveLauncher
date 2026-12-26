@@ -10,7 +10,7 @@ import java.util.zip.ZipOutputStream
 const val NOVA_TABLE =
     "CREATE TABLE favorites (_id INTEGER PRIMARY KEY, title TEXT, intent TEXT, container INTEGER, screen INTEGER, " +
         "cellX REAL, cellY REAL, spanX REAL, spanY REAL, itemType INTEGER, " +
-        "appWidgetId INTEGER, appWidgetProvider TEXT, profileId INTEGER, rank INTEGER)"
+        "appWidgetId INTEGER, appWidgetProvider TEXT, profileId INTEGER, rank INTEGER, novaFlags INTEGER)"
 
 const val NOVA_XML =
     "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n<string name=\"desktop_grid\">6x5</string>\n</map>"

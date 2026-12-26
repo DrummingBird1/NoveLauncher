@@ -238,6 +238,18 @@ class NovaImportPageTest {
         assertEquals(setOf("a"), layouts().active.places().keys)
     }
 
+    @Test fun `the number of names is shown, and a hidden app's name is not`() {
+        val renamed = "UPDATE favorites SET novaFlags = 2, title = 'Secret ' || _id"
+        pick(homeRow(1, "a", 0, 0), homeRow(2, "b", 1, 0), renamed)
+        waitFor(text(R.string.nova_swap))
+        scrollTo(text(R.string.nova_count_names, 2))
+        away { repo.saveHiddenApps(HiddenAppsSettings(hiddenPackages = setOf("b"))) }
+        waitUntil { it is NovaImportState.Preview && it.plan.names.size == 1 }
+        scrollTo(text(R.string.nova_count_names, 1))
+        scrollTo(text(R.string.nova_skip_hidden, 1))
+        compose.onNodeWithText("Secret", substring = true).assertDoesNotExist()
+    }
+
     @Test fun `with everything hidden by now there is nothing to add`() {
         pick(homeRow(1, "a", 0, 0))
         waitFor(text(R.string.nova_swap))

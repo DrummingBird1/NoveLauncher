@@ -41,6 +41,8 @@ data class NovaRow(
     val provider: String = "",
     val profile: Long = -1,
     val rank: Long = 0,
+    /** [title] is what the user called it. Otherwise it is only the app's name at some time, in some language. */
+    val isRenamed: Boolean = false,
 )
 
 /** The few things in an intent's text that say what an icon opens. */

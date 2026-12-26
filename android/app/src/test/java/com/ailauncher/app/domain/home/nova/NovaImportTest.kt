@@ -6,9 +6,11 @@ import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.fits
+import com.ailauncher.app.domain.home.ref
 import com.ailauncher.app.domain.home.sanitized
 import com.ailauncher.app.domain.models.AppCategory
 import com.ailauncher.app.domain.models.AppInfo
+import com.ailauncher.app.domain.models.AppLook
 import com.ailauncher.app.domain.models.AppProfile
 import com.ailauncher.app.domain.models.ProfileState
 import org.junit.Assert.assertEquals
@@ -332,6 +334,31 @@ class NovaImportTest {
         assertEquals(setOf(AppRef("app.a", "app.a.Main", 10), AppRef("app.b", "app.b.Main", 11)), apps.toSet())
         assertEquals(1, plan.report.widgets)
         assertEquals(emptyMap<NovaSkip, Int>(), plan.report.leftOut)
+    }
+
+    @Test fun `names chosen in Nova come along, but never over one given here`() {
+        fun renamed(
+            name: Char,
+            x: Double,
+            title: String,
+        ) = app(name, x, 0.0).copy(title = title, isRenamed = true)
+        val c = installed("app.c")
+        val here = phone.copy(apps = phone.apps - c + c.copy(look = AppLook(c.ref, name = "Mine")), hidden = setOf("app.h"))
+        val folder = folder(4.0, 0.0)
+        val plan =
+            plan(
+                renamed('a', 0.0, " My\n\u202Eapp "),
+                renamed('a', 1.0, "Second"),
+                app('b', 2.0, 0.0),
+                renamed('c', 3.0, "Theirs"),
+                renamed('d', 0.0, "Label of app.d").copy(y = 1.0),
+                renamed('h', 1.0, "Hidden").copy(y = 1.0),
+                folder,
+                renamed('e', 0.0, "In a folder").copy(container = folder.id),
+                app('f', 1.0, 0.0, container = folder.id),
+                phone = here,
+            )
+        assertEquals(mapOf(AppRef("app.a", "app.a.Main") to "My app", AppRef("app.e", "app.e.Main") to "In a folder"), plan.names)
     }
 
     @Test fun `the launcher's own icon is not called a missing app`() {

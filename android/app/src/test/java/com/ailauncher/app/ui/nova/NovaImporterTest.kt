@@ -18,6 +18,10 @@ import com.ailauncher.app.domain.home.nova.NovaReport
 import com.ailauncher.app.domain.home.saveCopy
 import com.ailauncher.app.domain.home.shortcuts
 import com.ailauncher.app.domain.home.switchTo
+import com.ailauncher.app.domain.models.AppCategory
+import com.ailauncher.app.domain.models.AppInfo
+import com.ailauncher.app.domain.models.AppLook
+import com.ailauncher.app.domain.models.AppLooks
 import com.ailauncher.app.domain.models.HiddenAppsSettings
 import com.ailauncher.app.domain.models.LauncherPage
 import com.ailauncher.app.domain.models.PagesSettings
@@ -25,6 +29,7 @@ import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.domain.repository.InstalledAppsRepository
 import com.ailauncher.app.ui.home.HomeEditor
 import com.ailauncher.app.ui.widgets.LauncherWidgetHost
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -129,6 +134,21 @@ class NovaImporterTest {
             verify(exactly = 1) { launcher.keepPinned("chat", 0, listOf("old", "mom", "gone", "swipe")) }
             importer.undo(added)
             verify(exactly = 1) { launcher.keepPinned("chat", 0, listOf("old", "swipe")) }
+        }
+
+    @Test fun `the names come and go with the layout, and the ones given here stay`() =
+        runBlocking {
+            val apps = listOf("a", "b").map { AppInfo(it, "App $it", null, AppCategory.UNCATEGORIZED, false, 0, 0, "$it.Main") }
+            coEvery { installed.getInstalledApps(any()) } returns apps
+            repo.saveHomeLayout(present)
+            val mine = AppLook(AppRef("b", "b.Main"), name = "Mine")
+            repo.editAppLooks { AppLooks(listOf(mine)) }
+            // "b" got its name after the preview was made.
+            val names = mapOf(AppRef("a", "a.Main") to "From Nova", AppRef("b", "b.Main") to "Theirs")
+            val added = importer.add(plan.copy(names = names))!!
+            assertEquals(listOf(mine, AppLook(AppRef("a", "a.Main"), name = "From Nova")), repo.appLooksFlow.first().looks)
+            assertEquals(true, importer.undo(added))
+            assertEquals(listOf(mine), repo.appLooksFlow.first().looks)
         }
 
     @Test fun `undo keeps a new page that is in use by now`() =

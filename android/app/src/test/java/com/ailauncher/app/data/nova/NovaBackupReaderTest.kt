@@ -183,6 +183,12 @@ class NovaBackupReaderTest {
         refused("too many", "{\"kind\":\"home\",\"version\":1,\"items\":[${List(5_001) { item }.joinToString()}]}".toByteArray())
     }
 
+    @Test fun `only a flagged title is a name the user chose`() {
+        val rows = (0..3).map { homeRow(it + 1, "a.b", it, 0) }.toTypedArray()
+        val file = zipOf(database(NOVA_TABLE, *rows, "UPDATE favorites SET novaFlags = _id - 1 WHERE _id > 1"))
+        assertEquals(listOf(false, false, true, true), read(file).rows.map { it.isRenamed })
+    }
+
     @Test fun `a generated column never runs, not even one named rowid`() {
         // A value that shows if it was read.
         val trap = "GENERATED ALWAYS AS (abs(-777)) VIRTUAL"

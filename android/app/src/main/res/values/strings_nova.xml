@@ -28,6 +28,7 @@
     <string name="nova_count_widgets">ווידג\'טים שמחכים לאישור: %1$d</string>
     <string name="nova_count_shortcuts">קיצורי דרך: %1$d</string>
     <string name="nova_count_moved">פריטים שהמקום או הגודל שלהם השתנה: %1$d</string>
+    <string name="nova_count_names">שמות שנבחרו ב-Nova: %1$d. הם יופיעו בכל הפריסות וברשימת האפליקציות.</string>
     <string name="nova_count_pages">עמודים חדשים: %1$d. הם יופיעו גם בשאר הפריסות, ריקים.</string>
     <string name="nova_what_stays">מה לא עובר</string>
     <string name="nova_skip_not_installed">אפליקציות שאינן מותקנות: %1$d</string>

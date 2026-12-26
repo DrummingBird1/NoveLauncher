@@ -195,6 +195,7 @@ private fun counts(plan: NovaPlan): List<Pair<Int, Int>> =
             R.string.nova_count_widgets to widgets,
             R.string.nova_count_shortcuts to shortcuts,
             R.string.nova_count_moved to moved,
+            R.string.nova_count_names to plan.names.size,
             R.string.nova_count_pages to plan.newPages.size,
         ).filter { it.second > 0 }
     }

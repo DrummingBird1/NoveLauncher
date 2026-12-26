@@ -28,6 +28,7 @@
     <string name="nova_count_widgets">Виджеты, ожидающие разрешения: %1$d</string>
     <string name="nova_count_shortcuts">Ярлыки: %1$d</string>
     <string name="nova_count_moved">Элементы с новым местом или размером: %1$d</string>
+    <string name="nova_count_names">Названия, выбранные в Nova: %1$d. Они появятся во всех раскладках и в списке приложений.</string>
     <string name="nova_count_pages">Новые страницы: %1$d. В других раскладках они тоже появятся, пустыми.</string>
     <string name="nova_what_stays">Что не переносится</string>
     <string name="nova_skip_not_installed">Приложения, которых нет на телефоне: %1$d</string>

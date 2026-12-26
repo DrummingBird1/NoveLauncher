@@ -254,7 +254,7 @@ class NovaBackupReader
             val wanted =
                 listOf(number("_id"), number("container"), number("itemType"), number("cellX"), number("cellY"), number("screen")) +
                     listOf(number("spanX"), number("spanY"), title, text("intent", MAX_INTENT_BYTES)) +
-                    listOf(text("appWidgetProvider", MAX_PROVIDER_BYTES), number("profileId"), number("rank"))
+                    listOf(text("appWidgetProvider", MAX_PROVIDER_BYTES), number("profileId"), number("rank"), number("novaFlags"))
             val rows = mutableListOf<NovaRow>()
             rawQuery("SELECT ${wanted.joinToString()} FROM $TABLE LIMIT ${MAX_ROWS + 1}", null, stop).use { cursor ->
                 while (cursor.moveToNext()) {
@@ -283,6 +283,7 @@ class NovaBackupReader
                 provider = getString(10).orEmpty(),
                 profile = longAt(11) ?: -1,
                 rank = longAt(12) ?: 0,
+                isRenamed = (longAt(13) ?: 0) and FLAG_RENAMED != 0L,
             )
 
         /** Older versions keep the order of the screens in a table of its own. */
@@ -399,6 +400,9 @@ class NovaBackupReader
             val SETTINGS_NAMES = listOf("nova.xml", "com.teslacoilsw.launcher_preferences.xml")
 
             const val TABLE = "favorites"
+
+            /** In novaFlags. The only bit seen so far, in a file from Nova 9. */
+            const val FLAG_RENAMED = 2L
             const val SCREENS_TABLE = "workspaceScreens"
             val REQUIRED_COLUMNS = setOf("itemtype", "container", "cellx", "celly", "intent")
 

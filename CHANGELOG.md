@@ -43,7 +43,8 @@ All notable changes to NoveLauncher. Versions follow the app's
 - **Backups to and from any file you choose**, also on Android 8 and 9.
 - **Automatic backup**: daily, weekly or monthly, to Downloads or a NAS.
 - **Import a home screen from a Nova Launcher backup** (Nova 7 and later): preview
-  it, then add it as a new layout. The present home screen stays as it was.
+  it, then add it as a new layout. The present home screen stays as it was. Names
+  you gave apps in Nova come along, unless you already named the app here.
   Nova 9's smaller home screen layout file works too, without widgets and shortcuts.
 - The page bar scrolls when there are more pages than fit.
 - **Notes and tasks are in the backup.** If the Personal Zone has a PIN, only a

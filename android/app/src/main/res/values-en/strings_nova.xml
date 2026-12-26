@@ -28,6 +28,7 @@
     <string name="nova_count_widgets">Widgets waiting for your approval: %1$d</string>
     <string name="nova_count_shortcuts">Shortcuts: %1$d</string>
     <string name="nova_count_moved">Items in a new place or size: %1$d</string>
+    <string name="nova_count_names">Names you chose in Nova: %1$d. They show in every layout and in the app list.</string>
     <string name="nova_count_pages">New pages: %1$d. They also show in your other layouts, empty.</string>
     <string name="nova_what_stays">What stays behind</string>
     <string name="nova_skip_not_installed">Apps that aren\'t installed: %1$d</string>

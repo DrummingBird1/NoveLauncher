@@ -8,12 +8,15 @@ import com.ailauncher.app.AppLocales
 import com.ailauncher.app.R
 import com.ailauncher.app.data.SettingsRepository
 import com.ailauncher.app.data.launcher.AppLauncher
+import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayouts
 import com.ailauncher.app.domain.home.addAndOpen
 import com.ailauncher.app.domain.home.delete
 import com.ailauncher.app.domain.home.nova.NovaPhone
 import com.ailauncher.app.domain.home.nova.NovaPlan
+import com.ailauncher.app.domain.home.nova.withNamesFromNova
+import com.ailauncher.app.domain.home.nova.withoutNames
 import com.ailauncher.app.domain.home.remove
 import com.ailauncher.app.domain.home.switchTo
 import com.ailauncher.app.domain.models.LauncherPage
@@ -38,6 +41,8 @@ data class AddedLayout(
     val newPages: List<String>,
     /** Shortcuts their apps no longer offer, so they aren't in the layout after all. */
     val lostShortcuts: Int,
+    /** The names from Nova that apps have now and didn't before. */
+    val names: Map<AppRef, String> = emptyMap(),
 )
 
 /** v20: what the Nova import needs from the phone, and how its layout gets onto the home screen. */
@@ -117,12 +122,12 @@ class NovaImporter
                         Timber.w(e, "The imported layout could not be saved")
                         false
                     }
-                if (added) AddedLayout(id, name, previousId, plan.newPages, lost.size) else null
+                if (added) AddedLayout(id, name, previousId, plan.newPages, lost.size, addNames(plan.names)) else null
             }
 
         /**
          * Back to how it was before [add]: the layout goes, and so do the pages that were made for
-         * it. False if the home layout is locked or that couldn't be saved.
+         * it and the names that came with it. False if the home layout is locked or that couldn't be saved.
          */
         suspend fun undo(added: AddedLayout): Boolean =
             withContext(NonCancellable + Dispatchers.Default) {
@@ -133,12 +138,32 @@ class NovaImporter
                         if (all.activeId == added.id) without?.switchTo(added.previousId) ?: without else without
                     }
                     removeUnused(added.newPages)
+                    if (added.names.isNotEmpty()) settings.editAppLooks { it.withoutNames(added.names) }
                     true
                 } catch (e: IOException) {
                     Timber.w(e, "The import could not be undone")
                     false
                 }
             }
+
+        /** Returns the ones that were added. The layout is there by now, so it stays even if this fails. */
+        private suspend fun addNames(names: Map<AppRef, String>): Map<AppRef, String> {
+            if (names.isEmpty()) return emptyMap()
+            var added = emptyMap<AppRef, String>()
+            try {
+                val apps = installedApps.getInstalledApps(style())
+                val serials = (apps.map { it.userSerial } + installedApps.getProfiles().map { it.userSerial }).toSet()
+                settings.editAppLooks { before ->
+                    before.withNamesFromNova(names, apps, serials).also { after ->
+                        added = (after.looks - before.looks.toSet()).associate { it.app to it.name }
+                    }
+                }
+            } catch (e: IOException) {
+                Timber.w(e, "The names from Nova could not be saved")
+                return emptyMap()
+            }
+            return added
+        }
 
         private suspend fun removeUnused(newPages: List<String>) {
             val pages = settings.storedPagesFlow.first() ?: return

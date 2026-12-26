@@ -28,6 +28,7 @@
     <string name="nova_count_widgets">أدوات تنتظر الموافقة: %1$d</string>
     <string name="nova_count_shortcuts">الاختصارات: %1$d</string>
     <string name="nova_count_moved">عناصر تغيّر مكانها أو حجمها: %1$d</string>
+    <string name="nova_count_names">أسماء مختارة في Nova: %1$d. ستظهر في كل التخطيطات وفي قائمة التطبيقات.</string>
     <string name="nova_count_pages">صفحات جديدة: %1$d. ستظهر أيضًا فارغة في التخطيطات الأخرى.</string>
     <string name="nova_what_stays">ما لن يُنقل</string>
     <string name="nova_skip_not_installed">تطبيقات غير مثبتة: %1$d</string>

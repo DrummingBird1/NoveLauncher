@@ -28,6 +28,7 @@
     <string name="nova_count_widgets">Widgets en attente de votre accord : %1$d</string>
     <string name="nova_count_shortcuts">Raccourcis : %1$d</string>
     <string name="nova_count_moved">Éléments dont la place ou la taille change : %1$d</string>
+    <string name="nova_count_names">Noms choisis dans Nova : %1$d. Ils apparaissent dans toutes les dispositions et dans la liste des applications.</string>
     <string name="nova_count_pages">Nouvelles pages : %1$d. Elles apparaissent aussi, vides, dans vos autres dispositions.</string>
     <string name="nova_what_stays">Ce qui n\'est pas repris</string>
     <string name="nova_skip_not_installed">Applis non installées : %1$d</string>

@@ -9,6 +9,7 @@ import com.ailauncher.app.domain.home.ref
 import com.ailauncher.app.domain.home.sameApp
 import com.ailauncher.app.domain.home.sizesUpTo
 import com.ailauncher.app.domain.models.AppInfo
+import com.ailauncher.app.domain.models.AppLook
 import com.ailauncher.app.domain.models.AppProfile
 import com.ailauncher.app.domain.models.LauncherPage
 import com.ailauncher.app.domain.models.ProfileState
@@ -84,6 +85,8 @@ data class NovaPlan(
     val report: NovaReport,
     /** Pages the launcher doesn't have yet. */
     val newPages: List<String>,
+    /** What the user called apps in Nova, for the apps in [layout] that have no name of the user's here. */
+    val names: Map<AppRef, String> = emptyMap(),
 ) {
     val isEmpty: Boolean get() = with(report) { apps + folders + widgets + shortcuts == 0 }
 }
@@ -240,6 +243,7 @@ private class NovaPlanner(
     private val dockGrid = Grid(columns, HomeLayout.DOCK_ROWS)
     private val leftOut = mutableMapOf<NovaSkip, Int>()
     private val missingApps = mutableListOf<String>()
+    private val names = mutableMapOf<AppRef, String>()
     private var moved = 0
 
     /** From folders, which can only hold apps here. They go next to the folder. */
@@ -253,7 +257,8 @@ private class NovaPlanner(
 
         val pageIds = pageIds(pages.size)
         val layout = layout(pageIds)
-        return NovaPlan(layout, report(layout), pageIds - phone.pages.toSet())
+        val placed = layout.zones.flatMap { layout.items(it) }.flatMapTo(hashSetOf()) { appsIn(it.content) }
+        return NovaPlan(layout, report(layout), pageIds - phone.pages.toSet(), names.filterKeys { it in placed })
     }
 
     private fun placeScreen(rowsOfScreen: List<NovaRow>) {
@@ -376,7 +381,7 @@ private class NovaPlanner(
         val app = copies.firstOrNull { it.activityName == row.target.className } ?: copies.firstOrNull()
         return when {
             app != null -> {
-                HomeContent.App(app.ref)
+                iconOf(app, row)
             }
 
             row.isOtherProfile() -> {
@@ -395,13 +400,25 @@ private class NovaPlanner(
         }
     }
 
+    /** A name belongs to the app here and not to one icon, so of several the first counts. */
+    private fun iconOf(
+        app: AppInfo,
+        row: NovaRow,
+    ): HomeContent {
+        if (row.isRenamed && app.look?.name.isNullOrEmpty()) {
+            val name = AppLook(app.ref).named(novaName(row.title), app.originalLabel).name
+            if (name.isNotEmpty()) names.putIfAbsent(app.ref, name)
+        }
+        return HomeContent.App(app.ref)
+    }
+
     /** Before Android had app shortcuts these could be anything. Only the ones that just open an app are kept. */
     private fun oldShortcut(row: NovaRow): HomeContent? {
         val target = row.target
         if (target.packageName in phone.hidden) return skip(NovaSkip.HIDDEN)
         return appsFor(row)
             .firstOrNull { target.isPlain && it.packageName == target.packageName && it.activityName == target.className }
-            ?.let { HomeContent.App(it.ref) }
+            ?.let { iconOf(it, row) }
             ?: skip(NovaSkip.LINK)
     }
 
@@ -536,6 +553,13 @@ private class NovaPlanner(
         )
     }
 }
+
+private fun appsIn(content: HomeContent): List<AppRef> =
+    when (content) {
+        is HomeContent.App -> listOf(content.app)
+        is HomeContent.Folder -> content.apps
+        else -> emptyList()
+    }
 
 private fun isPlace(at: Double) = at >= -1 && at <= FAR_AWAY
 
