@@ -15,6 +15,7 @@ import com.ailauncher.app.domain.models.RepairSettings
 import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.domain.models.SmartControlSettings
 import com.ailauncher.app.domain.models.WidgetSlot
+import com.ailauncher.app.domain.moments.MomentSettings
 import com.ailauncher.app.domain.notes.QuickItems
 import kotlinx.coroutines.flow.Flow
 
@@ -45,6 +46,9 @@ interface SettingsRepository {
     val newsFlow: Flow<NewsSettings>
     val hiddenAppsFlow: Flow<HiddenAppsSettings>
     val smartControlFlow: Flow<SmartControlSettings>
+
+    /** v20: the home screen by time of day. */
+    val momentsFlow: Flow<MomentSettings>
     val adaptiveDisplayFlow: Flow<AdaptiveDisplaySettings>
     val repairFlow: Flow<RepairSettings>
     val onboardingFlow: Flow<OnboardingState>
@@ -69,6 +73,9 @@ interface SettingsRepository {
 
     /** v20: every widget id a stored layout has, also one that can't be read; null before the first layout. */
     suspend fun storedWidgetIds(): Set<Int>?
+
+    /** v20: reads and writes the moments in one step. */
+    suspend fun editMoments(change: (MomentSettings) -> MomentSettings)
 
     /** v20: whether a stored layout can't be read, so that what it has on it isn't known. */
     suspend fun hasUnreadableLayouts(): Boolean

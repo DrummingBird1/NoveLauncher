@@ -5,6 +5,7 @@ import androidx.compose.runtime.Immutable
 import com.ailauncher.app.domain.drawer.DrawerSettings
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.StoredLayouts
+import com.ailauncher.app.domain.moments.MomentSettings
 import com.ailauncher.app.domain.notes.QuickItems
 import kotlinx.serialization.Serializable
 
@@ -124,6 +125,8 @@ data class UsageSnapshot(
     val locksLeftOut: Set<String> = emptySet(),
     // v20: null in backups made before layouts could be saved.
     val savedLayouts: StoredLayouts? = null,
+    // v20: the home screen by time of day; null in older backups, which leave the phone's own alone.
+    val moments: MomentSettings? = null,
     // v20: null in older backups, which leave the phone's own folders alone.
     val drawer: DrawerSettings? = null,
     // v20: null in backups made before apps could be renamed.

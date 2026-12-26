@@ -17,6 +17,8 @@ import com.ailauncher.app.domain.home.withoutApp
 import com.ailauncher.app.domain.home.withoutPagesExcept
 import com.ailauncher.app.domain.models.LauncherPage
 import com.ailauncher.app.domain.models.SmartControlSettings
+import com.ailauncher.app.domain.moments.HomeMoment
+import com.ailauncher.app.domain.moments.during
 import com.ailauncher.app.ui.widgets.LauncherWidgetHost
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -70,6 +72,22 @@ class HomeEditor
             new: HomeLayouts,
             gesture: Any? = null,
         ) = if (recording && old.activeId == new.activeId) undoSteps.after(old.active, new.active, gesture) else UndoSteps()
+
+        /**
+         * The layout that goes with [moment], see [during]. False, with nothing changed, while the home
+         * screen is being edited, unless [evenEditing]. The session then goes on in the new layout, without
+         * the undo steps of the old one.
+         */
+        suspend fun follow(
+            moment: HomeMoment?,
+            picked: Boolean = false,
+            evenEditing: Boolean = false,
+        ): Boolean =
+            mutex.withLock {
+                if (recording && !evenEditing) return false
+                store({ _, _ -> UndoSteps() }) { it.during(moment, picked) }
+                true
+            }
 
         /** An editing session begins or ends. Its undo steps end with it. */
         suspend fun recordUndo(record: Boolean) {

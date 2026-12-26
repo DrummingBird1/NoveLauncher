@@ -16,6 +16,7 @@ import com.ailauncher.app.domain.drawer.withoutZone
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
+import com.ailauncher.app.domain.home.ShownByMoment
 import com.ailauncher.app.domain.home.editActive
 import com.ailauncher.app.domain.home.rememberingPagesOf
 import com.ailauncher.app.domain.home.sanitized
@@ -38,6 +39,9 @@ import com.ailauncher.app.domain.models.RepairSettings
 import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.domain.models.SmartControlSettings
 import com.ailauncher.app.domain.models.WidgetSlot
+import com.ailauncher.app.domain.moments.MomentSettings
+import com.ailauncher.app.domain.moments.sanitized
+import com.ailauncher.app.domain.moments.withoutPagesOf
 import com.ailauncher.app.domain.notes.QuickItems
 import com.ailauncher.app.domain.repository.ImportResult
 import com.ailauncher.app.security.CredentialHash
@@ -95,6 +99,7 @@ class SettingsRepository(
         private val K_NEWS = stringPreferencesKey("news")
         private val K_HIDDEN = stringPreferencesKey("hidden_apps")
         private val K_SMART = stringPreferencesKey("smart_control")
+        private val K_MOMENTS = stringPreferencesKey("home_moments")
         private val K_ADAPTIVE = stringPreferencesKey("adaptive_display")
         private val K_REPAIR = stringPreferencesKey("repair")
         private val K_ONBOARDING = stringPreferencesKey("onboarding")
@@ -224,6 +229,7 @@ class SettingsRepository(
     override val newsFlow: Flow<NewsSettings> = flow(K_NEWS, NewsSettings())
     override val hiddenAppsFlow: Flow<HiddenAppsSettings> = flow(K_HIDDEN, HiddenAppsSettings())
     override val smartControlFlow: Flow<SmartControlSettings> = flow(K_SMART, SmartControlSettings())
+    override val momentsFlow: Flow<MomentSettings> = flow(K_MOMENTS, MomentSettings()).map { it.sanitized() }
     override val adaptiveDisplayFlow: Flow<AdaptiveDisplaySettings> = flow(K_ADAPTIVE, AdaptiveDisplaySettings())
     override val repairFlow: Flow<RepairSettings> = flow(K_REPAIR, RepairSettings())
     override val onboardingFlow: Flow<OnboardingState> = flow(K_ONBOARDING, OnboardingState())
@@ -269,9 +275,31 @@ class SettingsRepository(
             val current = homeLayouts(prefs) ?: return@edit
             val next = change(current) ?: return@edit
             if (next.main != current.main) prefs.putHome(next.main)
-            if (next.saved != current.saved || next.activeId != current.activeId) savedLayouts.save(prefs, next)
-            if (next.activeId != current.activeId) prefs.bringBackPages()
+            if (next.copy(main = current.main) != current) savedLayouts.save(prefs, next)
+            if (next.activeId != current.activeId || next.byMoment != current.byMoment) prefs.openPages(current.byMoment, next)
         }
+    }
+
+    /**
+     * v20: the pages for the layout that was opened. Those that come back only for a moment's layout
+     * are noted, and go away when it is over, or a deleted page would return every day and stay.
+     */
+    private fun MutablePreferences.openPages(
+        before: ShownByMoment?,
+        now: HomeLayouts,
+    ) {
+        val moment = now.byMoment
+        if (before != null && (before.momentId != moment?.momentId || before.layoutId != moment.layoutId)) {
+            val pages = storedPages(this)
+            val next = pages.withoutPagesOf(before, now.active)
+            if (next != pages) this[K_PAGES] = json.encodeToString(PagesSettings.serializer(), next)
+        }
+        val here = storedPages(this).enabledPages.mapTo(hashSetOf()) { it.id }
+        bringBackPages()
+        if (moment == null) return
+        val back = if (now.activeId == moment.layoutId) storedPages(this).enabledPages.map { it.id } - here else emptyList()
+        val noted = before?.pages.orEmpty().intersect(here) + back
+        if (noted != moment.pages) savedLayouts.save(this, now.copy(byMoment = moment.copy(pages = noted)))
     }
 
     override suspend fun storedWidgetIds(): Set<Int>? {
@@ -372,6 +400,13 @@ class SettingsRepository(
 
     override suspend fun saveSmartControl(s: SmartControlSettings) = save(K_SMART, s)
 
+    override suspend fun editMoments(change: (MomentSettings) -> MomentSettings) {
+        dataStore.edit { prefs ->
+            val stored = prefs[K_MOMENTS]?.let { runCatching { json.decodeFromString<MomentSettings>(it) }.getOrNull() }
+            prefs[K_MOMENTS] = json.encodeToString(MomentSettings.serializer(), change(stored?.sanitized() ?: MomentSettings()))
+        }
+    }
+
     override suspend fun editSmartControl(change: (SmartControlSettings) -> SmartControlSettings) {
         dataStore.edit { prefs ->
             val current = prefs[K_SMART]?.let { runCatching { json.decodeFromString(SmartControlSettings.serializer(), it) }.getOrNull() }
@@ -457,6 +492,7 @@ class SettingsRepository(
                 onboarding = decode(K_ONBOARDING, OnboardingState(), OnboardingState.serializer()),
                 homeLayout = decodeHome(prefs[K_HOME]) ?: decodeHome(prefs[K_HOME_PREVIOUS]),
                 savedLayouts = savedLayouts.stored(prefs),
+                moments = decode(K_MOMENTS, MomentSettings(), MomentSettings.serializer()),
                 drawer = decode(K_DRAWER, DrawerSettings(), DrawerSettings.serializer()),
                 appLooks = decodeLooks(prefs),
             )
@@ -525,6 +561,7 @@ class SettingsRepository(
                 putJson(K_HIDDEN, if (zoneLocked) s.hiddenApps + hiddenHere else s.hiddenApps, HiddenAppsSettings.serializer())
                 putJson(K_SMART, s.smartControl, SmartControlSettings.serializer())
                 putJson(K_ADAPTIVE, s.adaptiveDisplay, AdaptiveDisplaySettings.serializer())
+                s.moments?.let { putJson(K_MOMENTS, it.sanitized(), MomentSettings.serializer()) }
                 putJson(K_REPAIR, s.repair, RepairSettings.serializer())
                 putJson(K_ONBOARDING, s.onboarding, OnboardingState.serializer())
                 s.drawer?.let { theirs ->
@@ -541,7 +578,17 @@ class SettingsRepository(
                     prefs.remove(K_HOME_PREVIOUS)
                 }
                 // v20: a backup from before saved layouts leaves the ones on this phone, and opens the main one it brought.
-                val saved = s.savedLayouts ?: savedLayouts.stored(prefs)?.takeUnless { keepsGrid }?.copy(activeId = HomeLayouts.MAIN)
+                val saved =
+                    s.savedLayouts
+                        ?: savedLayouts.stored(prefs)?.let { onPhone ->
+                            if (keepsGrid) {
+                                // A page that the backup has isn't there only for the moment any more.
+                                val theirs = s.pages.enabledPages.mapTo(hashSetOf()) { it.id }
+                                onPhone.copy(byMoment = onPhone.byMoment?.let { it.copy(pages = it.pages - theirs) })
+                            } else {
+                                onPhone.copy(activeId = HomeLayouts.MAIN, byMoment = null)
+                            }
+                        }
                 if (saved != null) savedLayouts.replace(prefs, saved)
                 prefs.bringBackPages()
                 // A backup from before 20 says nothing about names and icons, so those here stay.

@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Newspaper
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.QueryStats
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material.icons.rounded.VisibilityOff
@@ -60,6 +61,7 @@ fun MainSettings(onNavigate: (SettingsPage) -> Unit) {
             listOf(
                 Triple(Icons.Rounded.Palette, R.string.settings_appearance, R.string.settings_sub_appearance) to SettingsPage.APPEARANCE,
                 Triple(Icons.Rounded.ViewCarousel, R.string.settings_pages, R.string.settings_sub_pages) to SettingsPage.PAGES,
+                Triple(Icons.Rounded.Schedule, R.string.moments_title, R.string.settings_sub_moments) to SettingsPage.MOMENTS,
                 Triple(Icons.Rounded.Wallpaper, R.string.settings_wallpapers, R.string.settings_sub_wallpapers) to SettingsPage.WALLPAPER,
                 Triple(Icons.Rounded.Gesture, R.string.settings_gestures, R.string.settings_sub_gestures) to SettingsPage.GESTURES,
                 Triple(Icons.Rounded.CalendarMonth, R.string.settings_jewish_calendar, R.string.settings_sub_jewish_calendar) to

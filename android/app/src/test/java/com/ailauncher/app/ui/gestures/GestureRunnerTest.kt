@@ -117,7 +117,7 @@ class GestureRunnerTest {
         run(GestureAction.EditHome)
         security.value = SecuritySettings(isLayoutLocked = true)
         run(GestureAction.EditHome)
-        verify(exactly = 1) { viewModel.setHomeEditing(true) }
+        verify(exactly = 1) { viewModel.setHomeEditing(true, any()) }
         assertEquals(listOf(R.string.gesture_layout_locked), said)
     }
 

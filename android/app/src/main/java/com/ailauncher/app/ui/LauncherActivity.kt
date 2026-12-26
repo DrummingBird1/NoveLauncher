@@ -20,7 +20,9 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.ailauncher.app.AppLocales
 import com.ailauncher.app.BuildConfig
@@ -31,6 +33,7 @@ import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.security.AppLockManager
 import com.ailauncher.app.security.BiometricHelper
+import com.ailauncher.app.ui.home.HomeByTime
 import com.ailauncher.app.ui.lock.CredentialPrompter
 import com.ailauncher.app.ui.lock.LauncherLockGate
 import com.ailauncher.app.ui.screens.OnboardingScreen
@@ -59,6 +62,8 @@ class LauncherActivity : FragmentActivity() {
 
     @Inject lateinit var widgetHost: AppWidgetHost
 
+    @Inject lateinit var homeByTime: HomeByTime
+
     @Inject lateinit var iconCache: IconCache
 
     @Inject lateinit var appLauncher: AppLauncher
@@ -85,6 +90,9 @@ class LauncherActivity : FragmentActivity() {
     // v8: Re-lock after returning from recents — anything resumed after >30s gone gets cleared.
     private var pausedAt: Long = 0L
 
+    // v20: out of sight until this return. onNewIntent comes before onResume.
+    private var wasStopped = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // v8 FIX #11: splash before super.onCreate() — shows the logo while Hilt
         // initializes and the home screen renders its first frame.
@@ -93,6 +101,18 @@ class LauncherActivity : FragmentActivity() {
         widgets.onRestoreInstanceState(savedInstanceState)
         // v9: draw behind the system bars (enforced from targetSdk 35 anyway).
         enableEdgeToEdge()
+
+        // v9: lifecycle-gated periodic refresh — runs only while STARTED, so the
+        // 15-min UsageStats requery + ML prediction don't fire while buried. v20: not from
+        // the composition, because the splash waits for followTime and nothing is drawn under it.
+        val started = ViewModelProvider(this)[LauncherViewModel::class.java]
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { started.refreshOnShabbatChange() }
+                started.followTime(busy = widgets.isAdding)
+                while (true) started.periodicRefreshTick()
+            }
+        }
 
         setContent {
             val vm: LauncherViewModel = hiltViewModel()
@@ -140,16 +160,6 @@ class LauncherActivity : FragmentActivity() {
                 launch { vm.toastMessage.collectLatest { Toast.makeText(this@LauncherActivity, it, Toast.LENGTH_SHORT).show() } }
                 vm.toastRes.collectLatest { Toast.makeText(this@LauncherActivity, getString(it), Toast.LENGTH_SHORT).show() }
             }
-
-            // v9: lifecycle-gated periodic refresh — runs only while STARTED, so the
-            // 15-min UsageStats requery + ML prediction don't fire while buried.
-            val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-            LaunchedEffect(vm, lifecycleOwner) {
-                lifecycleOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
-                    launch { vm.refreshOnShabbatChange() }
-                    while (true) vm.periodicRefreshTick()
-                }
-            }
         }
     }
 
@@ -160,6 +170,7 @@ class LauncherActivity : FragmentActivity() {
 
     override fun onResume() {
         super.onResume()
+        wasStopped = false
         if (AppLocales.onResume(this)) return
         // Re-lock if we were paused for a while (likely user pressed Recents).
         if (pausedAt > 0 && System.currentTimeMillis() - pausedAt > RESUME_RELOCK_THRESHOLD_MS) {
@@ -176,6 +187,7 @@ class LauncherActivity : FragmentActivity() {
     // v20: with the visible activity and not in onResume/onPause, which run while an app is opening or closing.
     override fun onStart() {
         super.onStart()
+        homeByTime.inUse = true
         try {
             widgetHost.startListening()
         } catch (e: Exception) {
@@ -185,6 +197,8 @@ class LauncherActivity : FragmentActivity() {
 
     override fun onStop() {
         super.onStop()
+        wasStopped = true
+        homeByTime.inUse = widgets.isAdding
         try {
             widgetHost.stopListening()
         } catch (e: Exception) {
@@ -205,7 +219,7 @@ class LauncherActivity : FragmentActivity() {
         val alreadyOnHome =
             hasWindowFocus() &&
                 (intent.flags and Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT) == 0
-        homeRequest.value = HomeRequest(animate = alreadyOnHome)
+        homeRequest.value = HomeRequest(animate = alreadyOnHome, cameBack = wasStopped)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -223,6 +237,8 @@ class LauncherActivity : FragmentActivity() {
     ) {
         if (!widgets.onActivityResult(requestCode, resultCode)) super.onActivityResult(requestCode, resultCode, data)
     }
+
+    val isAddingWidget: Boolean get() = widgets.isAdding
 
     fun addWidget(
         option: WidgetOption,
@@ -280,7 +296,8 @@ class LauncherActivity : FragmentActivity() {
     }
 }
 
-/** A Home press; a new instance each time, so pressing Home twice still triggers twice. */
+/** A Home press; a new instance each time, so pressing Home twice still triggers twice. [cameBack]: the launcher wasn't in sight. */
 class HomeRequest(
     val animate: Boolean,
+    val cameBack: Boolean = false,
 )

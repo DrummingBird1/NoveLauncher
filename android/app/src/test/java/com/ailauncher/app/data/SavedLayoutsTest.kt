@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ApplicationProvider
+import com.ailauncher.app.domain.drawer.DrawerFolder
 import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
@@ -21,6 +22,9 @@ import com.ailauncher.app.domain.home.switchTo
 import com.ailauncher.app.domain.models.LauncherPage
 import com.ailauncher.app.domain.models.PagesSettings
 import com.ailauncher.app.domain.models.withoutPage
+import com.ailauncher.app.domain.moments.HomeMoment
+import com.ailauncher.app.domain.moments.MomentSettings
+import com.ailauncher.app.domain.moments.during
 import com.ailauncher.app.domain.repository.ImportResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +32,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -174,6 +181,176 @@ class SavedLayoutsTest {
             assertEquals(grid.remove(2), repo.homeLayoutFlow.first())
             assertEquals(listOf("w"), layouts().saved.map { it.id })
             assertEquals(grid, layouts().layout("w"))
+        }
+
+    @Test fun `the time of day and the layout it opened travel with a backup`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            val work = HomeMoment("m", name = "Work", start = 9 * 60, end = 17 * 60, layoutId = "w")
+            repo.editMoments { MomentSettings(enabled = true, moments = listOf(work)) }
+            repo.editHomeLayouts { it.saveCopy("w", "Work")!!.during(work) }
+            val moments = repo.momentsFlow.first()
+            val all = layouts()
+            assertEquals(HomeLayouts.MAIN, all.byMoment?.usualId)
+            val backup = repo.exportAllSettings()
+
+            repo.resetAll()
+            assertEquals(ImportResult.OK, repo.importAllSettings(backup))
+            assertEquals(moments, repo.momentsFlow.first())
+            assertEquals(all, layouts())
+            // The end of the moment is still known after the restore.
+            assertEquals(HomeLayouts.MAIN, layouts().during(null)?.activeId)
+        }
+
+    @Test fun `the moments and the folders of the Apps page come back from the same backup`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            repo.editMoments { MomentSettings(enabled = true, moments = listOf(HomeMoment("m"))) }
+            repo.editDrawer { it.copy(folders = listOf(DrawerFolder(1, "Games", listOf(AppRef("a"))))) }
+            val moments = repo.momentsFlow.first()
+            val drawer = repo.drawerFlow.first()
+            val backup = repo.exportAllSettings()
+
+            repo.resetAll()
+            assertEquals(ImportResult.OK, repo.importAllSettings(backup))
+            assertEquals(moments, repo.momentsFlow.first())
+            assertEquals(drawer, repo.drawerFlow.first())
+        }
+
+    @Test fun `a page that a moment brings back goes away with it`() =
+        runBlocking {
+            val empty = LauncherPage("custom_2", "Empty", "tab", isBuiltIn = false)
+            val evening = HomeMoment("e", layoutId = "w")
+
+            suspend fun pages() =
+                repo.pagesFlow
+                    .first()
+                    .enabledPages
+                    .map { it.id }
+
+            repo.saveHomeLayout(HomeLayout().add("custom_1", HomeContent.App(AppRef("a")))!!)
+            repo.editHomeLayouts { all -> all.saveCopy("w", "Evening")!!.editActive { it.remove(1) } }
+            // Deleted in the main layout; the saved one still has an app on it.
+            repo.savePages(PagesSettings(enabledPages = listOf(LauncherPage.HOME, empty), customPages = listOf(empty)))
+
+            repeat(2) {
+                repo.editHomeLayouts { it.during(evening) }
+                assertEquals(listOf("home", "custom_2", "custom_1"), pages())
+                assertEquals(1, layouts().active.items("custom_1").size)
+                repo.editHomeLayouts { it.during(null) }
+                assertEquals("the user's own empty page stays", listOf("home", "custom_2"), pages())
+            }
+
+            // Once the usual layout has something on it too, the page is there to stay.
+            repo.editHomeLayouts { it.during(evening) }
+            repo.editHomeLayouts { all -> all.switchTo(HomeLayouts.MAIN)!!.editActive { it.add("custom_1", HomeContent.App(AppRef("b"))) } }
+            repo.editHomeLayouts { it.during(null) }
+            assertEquals(listOf("home", "custom_2", "custom_1"), pages())
+            assertEquals(1, layouts().main.items("custom_1").size)
+        }
+
+    private suspend fun pageIds() =
+        repo.pagesFlow
+            .first()
+            .enabledPages
+            .map { it.id }
+
+    /** The evening's layout has things on a page that the user deleted in the main one. */
+    private suspend fun deleteWorkButForEvening(): HomeMoment {
+        repo.savePages(withWork)
+        repo.saveHomeLayout(HomeLayout().add("custom_1", HomeContent.App(AppRef("a")))!!)
+        repo.editHomeLayouts { all -> all.saveCopy("w", "Evening")!!.editActive { it.remove(1) } }
+        repo.savePages(withWork.withoutPage("custom_1"))
+        return HomeMoment("e", layoutId = "w")
+    }
+
+    @Test fun `a deleted page comes for the moment with its name and place, and is deleted again after it`() =
+        runBlocking {
+            val evening = deleteWorkButForEvening()
+            val deleted = repo.pagesFlow.first()
+            repeat(2) {
+                repo.editHomeLayouts { it.during(evening) }
+                assertEquals(withWork, repo.pagesFlow.first())
+                repo.editHomeLayouts { it.during(null) }
+                assertEquals(deleted, repo.pagesFlow.first())
+            }
+        }
+
+    @Test fun `a page the user deletes during a moment is not the moment's any more`() =
+        runBlocking {
+            val evening = deleteWorkButForEvening()
+            repo.editHomeLayouts { it.during(evening) }
+            // Now the main layout has something on it too, and the user deletes it from there.
+            repo.editHomeLayouts { all -> all.editMain { it.add("custom_1", HomeContent.App(AppRef("b"))) } }
+            repo.savePages(repo.pagesFlow.first().withoutPage("custom_1"))
+            assertEquals(listOf("home", "apps"), pageIds())
+
+            // It comes back with the main layout, as after any other deletion, and no moment takes it away.
+            repo.editHomeLayouts { it.switchTo(HomeLayouts.MAIN) }
+            assertEquals(withWork, repo.pagesFlow.first())
+            assertEquals(emptySet<String>(), layouts().byMoment?.pages)
+            repo.editHomeLayouts { all -> all.editActive { layout -> layout.remove(layout.items("custom_1").single().id) } }
+            repo.editHomeLayouts { it.during(null) }
+            assertEquals(withWork, repo.pagesFlow.first())
+        }
+
+    @Test fun `a page from a backup stays when the moment that also brought it is over`() =
+        runBlocking {
+            repo.savePages(withWork)
+            val old = Json.parseToJsonElement(repo.exportAllSettings()).jsonObject.minus(listOf("homeLayout", "savedLayouts"))
+            val evening = deleteWorkButForEvening()
+            repo.editHomeLayouts { it.during(evening) }
+            assertEquals(setOf("custom_1"), layouts().byMoment?.pages)
+            repo.editHomeLayouts { all -> all.editMain { it.add("home", HomeContent.App(AppRef("b"))) } }
+
+            assertEquals(ImportResult.OK, repo.importAllSettings(JsonObject(old).toString()))
+            assertEquals("the grid on the phone stays", "w", layouts().activeId)
+            repo.editHomeLayouts { it.during(null) }
+            assertEquals(listOf("home", "custom_1", "apps"), pageIds())
+        }
+
+    private fun HomeLayouts.editMain(change: (HomeLayout) -> HomeLayout?) = copy(main = change(main)!!)
+
+    @Test fun `what an earlier build stored about a moment can still be read`() =
+        runBlocking {
+            saveWork()
+            store.edit {
+                it[savedKey] =
+                    it[savedKey]!!.replaceFirst(
+                        Regex("\"byMoment\": null"),
+                        "\"byMoment\": {\"momentId\":\"m\",\"layoutId\":\"w\",\"usualId\":\"main\"}",
+                    )
+            }
+            assertEquals(HomeLayouts.MAIN, layouts().during(null)?.activeId)
+            assertEquals("w", layouts().activeId)
+        }
+
+    @Test fun `moments from an edited backup file are put right before they are stored`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            repo.editMoments { MomentSettings(enabled = true, moments = listOf(HomeMoment("m", start = 540), HomeMoment("n"))) }
+            val edited = repo.exportAllSettings().replace("\"start\": 540", "\"start\": 1500").replace("\"id\": \"n\"", "\"id\": \"m\"")
+
+            assertEquals(ImportResult.OK, repo.importAllSettings(edited))
+            assertEquals(listOf(HomeMoment("m", start = 1439)), repo.momentsFlow.first().moments)
+            val stored = store.data.first()[stringPreferencesKey("home_moments")]!!
+            assertTrue("1500" !in stored)
+        }
+
+    @Test fun `a backup from before the time of day leaves the phone's own alone`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            val old = Json.parseToJsonElement(repo.exportAllSettings()).jsonObject.minus(listOf("moments", "savedLayouts"))
+            repo.editMoments { it.copy(enabled = true, moments = listOf(HomeMoment("m"))) }
+
+            assertEquals(ImportResult.OK, repo.importAllSettings(JsonObject(old).toString()))
+            assertEquals(
+                listOf("m"),
+                repo.momentsFlow
+                    .first()
+                    .moments
+                    .map { it.id },
+            )
         }
 
     private val work = LauncherPage("custom_1", "Work", "tab", isBuiltIn = false)

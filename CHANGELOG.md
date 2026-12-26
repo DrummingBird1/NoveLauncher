@@ -43,6 +43,9 @@ All notable changes to NoveLauncher. Versions follow the app's
   screen goes off.
 - **Several home layouts**, saved by name. Switch between them from the home menu;
   they are part of backups.
+- **A home screen that follows the day.** Off by default: morning, work, evening,
+  Shabbat and hours of your own, each with its own suggestions and, if you like, a
+  layout of its own. It only changes when you come back to the home screen.
 - **Undo** in the home screen's edit mode, up to 30 steps back.
 - **Hide the names** under icons, separately for the home screen, the dock and
   folders.
