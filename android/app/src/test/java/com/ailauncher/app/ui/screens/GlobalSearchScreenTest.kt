@@ -1,0 +1,185 @@
+package com.ailauncher.app.ui.screens
+
+import android.app.Application
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ShortcutInfo
+import android.provider.AlarmClock
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTextExactly
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.core.view.WindowInsetsCompat
+import androidx.test.core.app.ApplicationProvider
+import com.ailauncher.app.R
+import com.ailauncher.app.data.launcher.AppLauncher
+import com.ailauncher.app.domain.models.AppCategory
+import com.ailauncher.app.domain.models.AppInfo
+import com.ailauncher.app.domain.models.HiddenAppsSettings
+import com.ailauncher.app.domain.models.LockMethod
+import com.ailauncher.app.domain.models.RankedApp
+import com.ailauncher.app.domain.models.SecuritySettings
+import com.ailauncher.app.domain.search.SearchMatcher
+import com.ailauncher.app.ui.LauncherViewModel
+import com.ailauncher.app.ui.LocalAppLauncher
+import com.ailauncher.app.ui.LocalIconCache
+import com.ailauncher.app.ui.coverBottom
+import com.ailauncher.app.ui.search.QuickAction
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")
+class GlobalSearchScreenTest {
+    @get:Rule val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val hidden = MutableStateFlow(HiddenAppsSettings())
+    private val security = MutableStateFlow(SecuritySettings())
+    private val appLauncher = mockk<AppLauncher>()
+    private val viewModel = mockk<LauncherViewModel>()
+    private val apps = listOf(app("Messages"), app("Mail"), app("Bank"))
+    private var dismissed = false
+
+    private fun app(label: String) =
+        RankedApp(
+            app = AppInfo(label.lowercase(), label, null, AppCategory.UTILITIES, isSystemApp = false, installTime = 0, lastUpdateTime = 0),
+            weightScore = 0f,
+            usageMinutesToday = 0,
+            launchCountToday = 0,
+            lastUsedTimestamp = 0,
+            smartFolder = AppCategory.UTILITIES,
+        )
+
+    private fun shortcut(label: String) =
+        ShortcutInfo
+            .Builder(context, label)
+            .setShortLabel(label)
+            .setIntent(Intent(Intent.ACTION_VIEW))
+            .build()
+
+    @Before fun setUp() {
+        every { viewModel.appState } returns MutableStateFlow(LauncherViewModel.AppListState(isLoading = false, rankedApps = apps))
+        every { viewModel.hiddenApps } returns hidden
+        every { viewModel.security } returns security
+        every { viewModel.searchApps(any(), any()) } answers {
+            apps.filter { SearchMatcher.score(firstArg(), it.app.label) > 0 }
+        }
+        // Every app has one shortcut, "New message in <app>".
+        every { appLauncher.shortcutsOf(any()) } answers {
+            firstArg<List<AppInfo>>().map { it to shortcut("New message in ${it.label}") }
+        }
+        every { appLauncher.badgedShortcutIcon(any()) } returns null
+    }
+
+    /** Types [query] and waits for [until] to be on screen: shortcuts and actions arrive a moment after the apps. */
+    private fun search(
+        query: String,
+        until: String,
+    ) {
+        composeRule.setContent {
+            CompositionLocalProvider(LocalIconCache provides mockk(relaxed = true), LocalAppLauncher provides appLauncher) {
+                GlobalSearchScreen(viewModel, onDismiss = { dismissed = true })
+            }
+        }
+        composeRule.onNode(hasSetTextAction()).performTextInput(query)
+        composeRule.waitUntil(5_000) {
+            composeRule.mainClock.advanceTimeBy(200)
+            composeRule.onAllNodesWithText(until).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitForIdle()
+    }
+
+    private fun top(row: SemanticsMatcher) = composeRule.onNode(row).getBoundsInRoot().top
+
+    private fun assertNotFound(text: String) = composeRule.onNodeWithText(text).assertDoesNotExist()
+
+    @Test fun `apps come first, then their shortcuts, and the web last`() {
+        search("mess", until = "New message in Messages")
+
+        val shortcut = top(hasText("New message in Messages"))
+        assertTrue(top(hasTextExactly("Messages")) < shortcut)
+        assertTrue(shortcut < top(hasText(context.getString(R.string.search_google_for, "mess"))))
+    }
+
+    @Test fun `shortcuts of hidden, private and locked apps are not found`() {
+        hidden.value = HiddenAppsSettings(hiddenPackages = setOf("mail"))
+        security.value = SecuritySettings(appLockMethod = LockMethod.PIN, appLockPin = "x", lockedAppPackages = setOf("bank"))
+        search("new message", until = "New message in Messages")
+
+        assertNotFound("New message in Mail")
+        assertNotFound("New message in Bank")
+    }
+
+    @Test fun `a quick action opens the system's page and closes search`() {
+        val page = Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
+        shadowOf(context.packageManager).addResolveInfoForIntent(page, activityInfo("settings"))
+        val bluetooth = context.getString(R.string.search_action_bluetooth)
+        search("headph", until = bluetooth)
+        composeRule.onNodeWithText(bluetooth).performClick()
+
+        assertEquals(Settings.ACTION_BLUETOOTH_SETTINGS, shadowOf(composeRule.activity).nextStartedActivity.action)
+        assertTrue(dismissed)
+    }
+
+    @Test fun `an action this phone has no way to do is not offered`() {
+        assertEquals(emptyList<QuickAction>(), QuickAction.entries.filter { it.isAvailable(context) })
+
+        shadowOf(context.packageManager).setSystemFeature(PackageManager.FEATURE_CAMERA_FLASH, true)
+        shadowOf(context.packageManager).addResolveInfoForIntent(Intent(AlarmClock.ACTION_SET_TIMER), activityInfo("clock"))
+        assertEquals(listOf(QuickAction.FLASHLIGHT, QuickAction.TIMER), QuickAction.entries.filter { it.isAvailable(context) })
+    }
+
+    @Test fun `the last result scrolls clear of the keyboard`() {
+        search("m", until = "New message in Messages")
+        composeRule.coverBottom(300, WindowInsetsCompat.Type.ime())
+        val web = context.getString(R.string.search_google_for, "m")
+        val results = composeRule.onNodeWithTag("search_results", useUnmergedTree = true)
+        results.performScrollToNode(hasText(web))
+        repeat(3) { results.performTouchInput { swipeUp() } }
+        composeRule.waitForIdle()
+
+        val bottom = composeRule.onNodeWithText(web).getBoundsInRoot().bottom
+        assertTrue((composeRule.onRoot().getBoundsInRoot().bottom - bottom).value >= 316f)
+    }
+
+    private fun activityInfo(packageName: String) =
+        android.content.pm.ResolveInfo().apply {
+            activityInfo =
+                android.content.pm.ActivityInfo().apply {
+                    this.packageName = packageName
+                    name = "$packageName.Page"
+                    applicationInfo =
+                        android.content.pm
+                            .ApplicationInfo()
+                            .also { it.packageName = packageName }
+                }
+        }
+}

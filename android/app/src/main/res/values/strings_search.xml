@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- *_words: other names to find the action by, separated by commas. -->
+    <string name="search_type_shortcut">קיצור דרך</string>
+    <string name="search_type_action">פעולה</string>
+    <string name="search_action_wifi">רשת Wi-Fi</string>
+    <string name="search_action_wifi_words">wifi,wi-fi,ווייפיי,וויי פיי,אינטרנט,רשת אלחוטית</string>
+    <string name="search_action_bluetooth">Bluetooth</string>
+    <string name="search_action_bluetooth_words">בלוטות,בלוטוס,אוזניות</string>
+    <string name="search_action_flashlight">פנס</string>
+    <string name="search_action_flashlight_words">flashlight,torch,תאורה,אור</string>
+    <string name="search_action_alarm">התראה חדשה בשעון המעורר</string>
+    <string name="search_action_alarm_words">alarm,שעון מעורר,השכמה,יקיצה</string>
+    <string name="search_action_timer">טיימר חדש</string>
+    <string name="search_action_timer_words">timer,קוצב זמן,ספירה לאחור</string>
+    <string name="search_action_battery_saver">חיסכון בסוללה</string>
+    <string name="search_action_battery_saver_words">battery saver,חסכון,סוללה,בטרייה</string>
+    <string name="search_action_unavailable">הפעולה אינה זמינה כרגע</string>
+</resources>
