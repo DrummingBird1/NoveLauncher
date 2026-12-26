@@ -230,6 +230,35 @@ class StackedContentTest {
         assertEquals("the page's own swipes stay out of it", emptyList<HomeGesture>(), gestures)
     }
 
+    @Test fun `two quick swipes turn twice`() {
+        show(first, second, third)
+        touch {
+            drag(dy = -height * 0.4f)
+            advanceEventTime(30)
+            down(center)
+            repeat(7) { moveBy(Offset(0f, -height * 0.06f)) }
+            advanceEventTime(100)
+            up()
+        }
+        assertEquals("caught before the first turn was done", third, front)
+    }
+
+    @Test fun `a finger that stops before it lifts was only looking`() {
+        show(first, second)
+
+        fun peek(waits: Long) =
+            touch {
+                down(center)
+                repeat(4) { moveBy(Offset(0f, -height * 0.05f)) }
+                advanceEventTime(waits)
+                up()
+            }
+        peek(waits = 200)
+        assertEquals(first, front)
+        peek(waits = 0)
+        assertEquals("as fast, but without stopping", second, front)
+    }
+
     @Test fun `one widget alone leaves the swipe to the launcher`() {
         show(first)
         touch { drag(dy = -height * 0.4f) }
@@ -325,6 +354,16 @@ class StackedContentTest {
         rule.onNodeWithContentDescription("2 of 2: Music").assertExists()
         change { hidden = setOf(second, third) }
         rule.onNodeWithContentDescription("1 of 1: Notes").assertDoesNotExist()
+    }
+
+    @Test fun `while arranging, a mark says that something hidden is here too`() {
+        show(first, second)
+        change { enabled = false }
+        rule.onNodeWithContentDescription("Hidden item").assertDoesNotExist()
+        change { hidden = setOf(second) }
+        rule.onNodeWithContentDescription("Hidden item").assertExists()
+        change { enabled = true }
+        rule.onNodeWithContentDescription("Hidden item").assertDoesNotExist()
     }
 
     @Test fun `the dots are a button for the next`() {

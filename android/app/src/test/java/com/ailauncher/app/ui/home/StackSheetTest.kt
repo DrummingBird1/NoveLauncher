@@ -6,11 +6,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.dp
 import com.ailauncher.app.domain.home.HomeBlock
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
@@ -20,6 +22,7 @@ import com.ailauncher.app.domain.home.entries
 import com.ailauncher.app.domain.home.stackKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -78,6 +81,18 @@ class StackSheetTest {
         assertEquals(listOf(widget(2), widget(1)), stack.entries)
         press("Move Widget 1 up")
         assertEquals(listOf(widget(1), widget(2)), stack.entries)
+    }
+
+    @Test fun `the name has the full width, over buttons large enough to hit`() {
+        show()
+        val name = compose.onNodeWithText("Widget 1").getUnclippedBoundsInRoot()
+        val buttons = listOf("Move Widget 1 up", "Move Widget 1 down", "Take Widget 1 out", "Remove Widget 1")
+        val bounds = buttons.map { compose.onNodeWithContentDescription(it).getUnclippedBoundsInRoot() }
+        for (button in bounds) {
+            assertTrue("$name $button", name.bottom <= button.top && name.left <= button.left && name.right >= button.right)
+        }
+        // Each is drawn smaller than the room it has.
+        assertTrue("$bounds", bounds.zipWithNext().all { (one, next) -> next.left - one.left >= 48.dp })
     }
 
     @Test fun `taking out gives a place of its own, removing doesn't`() {

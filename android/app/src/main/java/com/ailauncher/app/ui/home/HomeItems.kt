@@ -137,6 +137,7 @@ private fun HomeEntry(
                     guarded = look.guarded,
                     homeRequest = look.homeRequest,
                     onLongClick = if (look.security.isLayoutLocked) null else startEditing,
+                    onDialog = { open -> ui.viewModel.stackFronts.onDialog(item.id, open) },
                 )
             }
         }
@@ -168,7 +169,7 @@ private fun HomeItemContent(
             enabled = !look.editing,
             touch = ui.touch,
             pageScrolls = pageScrolls,
-            label = { homeItemLabel(it, look.homeApps, look.hidden) },
+            label = { stackEntryName(it, look.homeApps, look.hidden) },
         ) { entry, stacked -> HomeEntry(ui, look, item, entry, stacked, zone) }
         return
     }

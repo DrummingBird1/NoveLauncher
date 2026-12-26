@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -58,7 +59,9 @@ import com.ailauncher.app.domain.home.spanAfterDrag
 private val REMOVE_CIRCLE = 26.dp
 private val REMOVE_MAX = 48.dp
 private const val REMOVE_SHARE = 0.45f
+private val STACK_BUTTON = 32.dp
 private val STACK_BUTTON_FROM = 96.dp
+private val SMALL_STACK_BUTTON = 24.dp
 
 /**
  * An item in edit mode: it can be dragged and removed, and widgets and blocks have a resize
@@ -90,6 +93,7 @@ fun EditableCell(
 ) {
     val latestItem by rememberUpdatedState(item)
     val latestResize by rememberUpdatedState(onResize)
+    val openStack by rememberUpdatedState(onStack?.takeIf { item.stacked.isNotEmpty() })
     var size by remember { mutableStateOf(IntSize.Zero) }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val resizable = item.content is HomeContent.Widget || item.content is HomeContent.Block
@@ -161,12 +165,8 @@ fun EditableCell(
                     contentDescription = label
                     customActions = actions
                 }
-                // Swallows taps on their way to the content below.
-                .pointerInput(Unit) {
-                    awaitPointerEventScope {
-                        while (true) awaitPointerEvent()
-                    }
-                },
+                // Swallows taps on their way to the content below. One on a stack opens its list.
+                .pointerInput(Unit) { detectTapGestures { openStack?.invoke() } },
         )
         val remove = if (label.isEmpty()) stringResource(R.string.action_remove) else stringResource(R.string.action_remove_item, label)
         // v20: the circle is small so the item stays in view, with room around it to hit it. That room
@@ -187,13 +187,14 @@ fun EditableCell(
                 Icon(Icons.Rounded.Close, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onErrorContainer)
             }
         }
-        // On a small item there is no room for a third button: it can be dragged, or has the action above.
+        // A small item has no room for a third button and can be dragged onto another to stack them. But
+        // what is in a stack comes out again only through its list, so a stack always has one.
         val roomy = with(LocalDensity.current) { minOf(size.width, size.height) >= STACK_BUTTON_FROM.roundToPx() }
-        if (onStack != null && roomy) {
+        if (onStack != null && (roomy || item.stacked.isNotEmpty())) {
             Box(
                 Modifier
                     .align(Alignment.BottomStart)
-                    .size(32.dp)
+                    .size(if (roomy) STACK_BUTTON else SMALL_STACK_BUTTON)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primary)
                     .clickable(onClick = onStack),

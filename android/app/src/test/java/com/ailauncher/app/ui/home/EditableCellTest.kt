@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.ailauncher.app.R
@@ -133,6 +134,41 @@ class EditableCellTest {
         compose.runOnIdle { actions.single { it.label == name }.action() }
         size = 96
         compose.onNodeWithContentDescription(name).performSemanticsAction(SemanticsActions.OnClick)
+        compose.runOnIdle { assertEquals(2, opened) }
+    }
+
+    @Test fun `a stack of any size opens its list with a button or a tap, and can still be dragged`() {
+        var opened = 0
+        var size by mutableStateOf(DpSize(60.dp, 40.dp))
+        lateinit var drag: HomeDrag
+        compose.setContent {
+            drag = rememberHomeDrag(rememberPagerState { 1 }, listOf("home"))
+            Box(Modifier.size(size).testTag("cell")) {
+                EditableCell(
+                    editing = true,
+                    item = HomeItem(1, 0, 0, 1, 1, HomeContent.Widget(1, "a/.W"), stacked = listOf(HomeContent.Widget(2, "b/.W"))),
+                    drag = drag,
+                    columns = 5,
+                    rows = 7,
+                    onRemove = {},
+                    onResize = { _, _, _ -> },
+                    label = "Maps",
+                    onNudge = { _, _ -> },
+                    onStack = { opened++ },
+                ) {}
+            }
+        }
+        compose.onNodeWithContentDescription(context.getString(R.string.action_stack)).performTouchInput { click() }
+        compose.runOnIdle { assertEquals(1, opened) }
+        size = DpSize(200.dp, 80.dp)
+        compose.onNodeWithTag("cell").performTouchInput { click() }
+        compose.runOnIdle { assertEquals(2, opened) }
+        compose.onNodeWithTag("cell").performTouchInput {
+            down(center)
+            repeat(5) { moveBy(Offset(10f, 0f)) }
+        }
+        compose.runOnIdle { assertEquals(1L, drag.id) }
+        compose.onNodeWithTag("cell").performTouchInput { cancel() }
         compose.runOnIdle { assertEquals(2, opened) }
     }
 

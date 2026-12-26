@@ -22,6 +22,7 @@ class StackFronts {
     )
 
     private val fronts = mutableStateMapOf<Long, Front>()
+    private val withDialog = mutableSetOf<Long>()
 
     /** One of [shown], which are the entries of [item] that may be seen now; null when there are none. */
     fun front(
@@ -40,6 +41,14 @@ class StackFronts {
         fronts[id] = Front(entry.stackKey, now)
     }
 
+    /** The front entry of [id] has a dialog open, which would rest with it if another one came to the front. */
+    fun onDialog(
+        id: Long,
+        open: Boolean,
+    ) {
+        if (open) withDialog += id else withDialog -= id
+    }
+
     /**
      * The user came back to the home screen: the stacks of [layout] that change by themselves show
      * their next entry. Not while something is being changed ([held]), not within a minute of their last change, by hand or not; and the first time
@@ -52,7 +61,7 @@ class StackFronts {
         shownOf: (HomeItem) -> List<HomeContent>,
     ) {
         if (held) return
-        for (item in layout.zones.flatMap(layout::items).filter { it.autoChange }) {
+        for (item in layout.zones.flatMap(layout::items).filter { it.autoChange && it.id !in withDialog }) {
             val shown = shownOf(item)
             val current = front(item, shown) ?: continue
             val last = fronts[item.id]

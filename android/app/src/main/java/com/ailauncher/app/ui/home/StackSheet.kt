@@ -1,5 +1,6 @@
 package com.ailauncher.app.ui.home
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,12 +20,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.ailauncher.app.R
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeItem
@@ -103,9 +102,10 @@ private fun EntryRow(
     onTakeOut: () -> Unit,
     onRemove: () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(name, Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (!several) return@Row
+    // The name has a line of its own: beside four buttons, large text leaves too little of it to tell two widgets apart.
+    Text(name, Modifier.fillMaxWidth(), maxLines = 2, overflow = TextOverflow.Ellipsis)
+    if (!several) return
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
         RowButton(Icons.Rounded.KeyboardArrowUp, stringResource(R.string.folder_move_up, name), onUp)
         RowButton(Icons.Rounded.KeyboardArrowDown, stringResource(R.string.folder_move_down, name), onDown)
         RowButton(Icons.AutoMirrored.Rounded.ExitToApp, stringResource(R.string.stack_take_out, name), onTakeOut)
@@ -119,5 +119,5 @@ private fun RowButton(
     label: String,
     onClick: (() -> Unit)?,
 ) {
-    IconButton(onClick = { onClick?.invoke() }, enabled = onClick != null, modifier = Modifier.size(40.dp)) { Icon(icon, label) }
+    IconButton(onClick = { onClick?.invoke() }, enabled = onClick != null) { Icon(icon, label) }
 }

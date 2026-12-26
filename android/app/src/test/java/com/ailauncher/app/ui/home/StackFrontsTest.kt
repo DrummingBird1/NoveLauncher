@@ -62,6 +62,16 @@ class StackFrontsTest {
         assertEquals(music, front())
     }
 
+    @Test fun `an entry with its dialog open stays in front`() {
+        back(0)
+        fronts.onDialog(1, open = true)
+        back(100_000)
+        assertEquals(clock, front())
+        fronts.onDialog(1, open = false)
+        back(100_001)
+        assertEquals(music, front())
+    }
+
     @Test fun `a swipe by hand starts the minute again`() {
         back(0)
         fronts.show(1, music, 50_000)

@@ -15,6 +15,10 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.QuestionMark
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -58,6 +62,7 @@ import androidx.lifecycle.compose.rememberLifecycleOwner
 import com.ailauncher.app.R
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeItem
+import com.ailauncher.app.domain.home.entries
 import com.ailauncher.app.domain.home.stackKey
 import com.ailauncher.app.ui.LocalReduceMotion
 import com.ailauncher.app.ui.gestures.HomeTouch
@@ -86,7 +91,8 @@ class StackedEntry internal constructor(
  * seen have a lifecycle below STARTED, as pages out of view do, and their music, forecast or clock rests.
  *
  * [shown] are the entries that may be seen now, in order. [pageScrolls]: the page scrolls by itself, being
- * too tall for the screen, so only the strip along the dots turns the stack.
+ * too tall for the screen, so only the strip along the dots turns the stack. Not [enabled] is while
+ * arranging: then a mark says that there is more here than is shown.
  */
 @Composable
 fun StackedContent(
@@ -169,6 +175,7 @@ fun StackedContent(
                 }
             }
         }
+        if (!enabled && shown.size < item.entries.size) HiddenEntryMark(Modifier.align(Alignment.TopEnd))
         if (several) {
             StackDots(
                 position = shown.indexOf(front),
@@ -319,6 +326,9 @@ private suspend fun AwaitPointerEventScope.followFinger(
 ): Int {
     val start = currentEvent.changes.firstOrNull { it.pressed } ?: return 0
     val from = turn.offset
+    // What this finger did decides, not what is left to go of a turn it caught halfway.
+    var moved = 0f
+    var movedAt = start.uptimeMillis
     val height = size.height.coerceAtLeast(1).toFloat()
     val velocity = VelocityTracker()
     velocity.addPosition(start.uptimeMillis, start.position)
@@ -329,14 +339,35 @@ private suspend fun AwaitPointerEventScope.followFinger(
         val cancelled = !change.pressed && change.isConsumed
         event.changes.forEach { it.consume() }
         if (cancelled || isStopped() || event.changes.count { it.pressed } > 1) return 0
-        if (!change.pressed) return turnAfter(turn.offset, -velocity.calculateVelocity().y, flick)
+        if (!change.pressed) {
+            // The tracker knows nothing of a finger that stopped before it lifted.
+            val stopped = change.uptimeMillis - movedAt > STOPPED_MS
+            return turnAfter(moved, if (stopped) 0f else -velocity.calculateVelocity().y, flick)
+        }
         velocity.addPosition(change.uptimeMillis, change.position)
-        turn.offset = (from + (start.position.y - change.position.y) / height).coerceIn(-1f, 1f)
+        movedAt = change.uptimeMillis
+        moved = (start.position.y - change.position.y) / height
+        turn.offset = (from + moved).coerceIn(-1f, 1f)
     }
 }
 
 private suspend fun AwaitPointerEventScope.awaitAllUp() {
     while (currentEvent.changes.any { it.pressed }) awaitPointerEvent(PointerEventPass.Final)
+}
+
+/** An entry of a hidden app goes with the others when the place is removed. Which app it is stays unsaid. */
+@Composable
+private fun HiddenEntryMark(modifier: Modifier) {
+    Icon(
+        Icons.Rounded.QuestionMark,
+        stringResource(R.string.home_item_hidden),
+        modifier
+            .padding(4.dp)
+            .size(20.dp)
+            .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
+            .padding(2.dp),
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /** Says that there is more here and which one this is. To a screen reader it is the button for the next one. */
@@ -382,6 +413,9 @@ private val DOTS_STRIP = 24.dp
 
 /** Per second. */
 private val FLICK = 400.dp
+
+/** As long as Compose's own drags wait before a finger counts as standing still. */
+private const val STOPPED_MS = 40L
 
 private const val OTHERS_AFTER_MS = 400L
 private const val KEEPS_SCROLLING_MS = 600L
