@@ -10,7 +10,7 @@ import javax.inject.Inject
 
 /**
  * v20: the sources behind the information blocks. Each is a cold flow, collected only by its
- * block while that block is on a visible page, so an unused one costs nothing.
+ * block and only while its page is on screen (see PageOnScreen), so an unused one costs nothing.
  */
 @HiltViewModel
 class BlocksViewModel

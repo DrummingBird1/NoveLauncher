@@ -98,13 +98,13 @@ sealed interface AgendaLine {
 }
 
 /**
- * What to show in [height], with day titles [dayHeight] tall and every other line [eventHeight].
+ * What to show in [height], with events [eventHeight] tall and the lines that only tell something [textHeight].
  * A day's title never stands alone, and the last line says how many events were left out.
  */
 fun agendaLines(
     agenda: Agenda,
     height: Float,
-    dayHeight: Float,
+    textHeight: Float,
     eventHeight: Float,
 ): List<AgendaLine> {
     val total = agenda.today.size + agenda.tomorrow.size
@@ -114,18 +114,18 @@ fun agendaLines(
             var left = room
             for ((events, isToday) in listOf(agenda.today to true, agenda.tomorrow to false)) {
                 if (events.isEmpty()) continue
-                val fits = ((left - dayHeight) / eventHeight).toInt().coerceAtMost(events.size)
+                val fits = ((left - textHeight) / eventHeight).toInt().coerceAtMost(events.size)
                 if (fits < 1) break
                 add(AgendaLine.Day(isToday))
                 events.take(fits).forEach { add(AgendaLine.Event(it, isToday)) }
-                left -= dayHeight + fits * eventHeight
+                left -= textHeight + fits * eventHeight
                 if (fits < events.size) break
             }
         }
 
     val all = fill(height)
     if (all.count { it is AgendaLine.Event } == total) return all
-    val some = fill(height - eventHeight)
+    val some = fill(height - textHeight)
     val shown = some.count { it is AgendaLine.Event }
     // With room for a single event, the event itself says more than a count.
     return if (shown == 0) all else some + AgendaLine.More(total - shown)

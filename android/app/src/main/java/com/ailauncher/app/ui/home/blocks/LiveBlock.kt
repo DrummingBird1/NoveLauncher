@@ -8,48 +8,58 @@ import android.content.Intent
 import android.os.Build
 import android.provider.CalendarContract
 import android.provider.Settings
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ailauncher.app.R
 import com.ailauncher.app.data.LauncherNotificationListener
 import com.ailauncher.app.data.api.ForecastState
 import com.ailauncher.app.data.battery.BatteryState
 import com.ailauncher.app.data.media.NowPlaying
 import com.ailauncher.app.domain.agenda.Agenda
 import com.ailauncher.app.domain.agenda.CalendarEvent
+import com.ailauncher.app.domain.home.GuardedApps
 import com.ailauncher.app.domain.home.HomeBlock
-import com.ailauncher.app.domain.models.HiddenAppsSettings
+import com.ailauncher.app.ui.HomeRequest
 import com.ailauncher.app.ui.findLauncherActivity
 import com.ailauncher.app.ui.launchApp
 import com.ailauncher.app.ui.location.DefaultCityNote
 import com.ailauncher.app.ui.location.rememberLocationPermission
+import com.ailauncher.app.ui.openOutside
 import com.ailauncher.app.ui.permission.PermissionState
 import com.ailauncher.app.ui.permission.rememberPermission
 
 /**
- * v20: a block that shows something live. It follows its source only while it is composed
- * (the pager composes just the visible page) and the launcher is started.
+ * v20: a block that shows something live. It follows its source with the lifecycle of its page
+ * (see PageOnScreen): not on a page the pager only keeps ready, nor behind another app.
  */
 @Composable
 fun LiveBlock(
     block: HomeBlock,
     use24Hour: Boolean,
-    hidden: HiddenAppsSettings,
-    lockedPackages: Set<String>,
+    guarded: GuardedApps,
+    homeRequest: HomeRequest?,
     onLongClick: (() -> Unit)?,
     viewModel: BlocksViewModel = hiltViewModel(),
 ) {
     when (block) {
         HomeBlock.BATTERY -> BatteryBlock(viewModel, onLongClick)
-        HomeBlock.MUSIC -> MusicBlock(viewModel, hidden.hiddenPackages + hidden.privateFolderPackages + lockedPackages, onLongClick)
-        HomeBlock.WEATHER -> WeatherBlock(viewModel, use24Hour, onLongClick)
-        HomeBlock.AGENDA -> AgendaBlock(viewModel, use24Hour, hidden, lockedPackages, onLongClick)
+        HomeBlock.MUSIC -> MusicBlock(viewModel, guarded, onLongClick)
+        HomeBlock.WEATHER -> WeatherBlock(viewModel, use24Hour, homeRequest, onLongClick)
+        HomeBlock.AGENDA -> AgendaBlock(viewModel, use24Hour, guarded, onLongClick)
         HomeBlock.CLOCK, HomeBlock.SEARCH, HomeBlock.SUGGESTIONS -> Unit
     }
 }
@@ -67,12 +77,12 @@ private fun BatteryBlock(
 @Composable
 private fun MusicBlock(
     viewModel: BlocksViewModel,
-    excluded: Set<String>,
+    guarded: GuardedApps,
     onLongClick: (() -> Unit)?,
 ) {
     val context = LocalContext.current
     val music = viewModel.music
-    val state by remember(excluded) { music.nowPlaying(excluded) }.collectAsStateWithLifecycle(null as NowPlaying?)
+    val state by remember(guarded) { music.nowPlaying(guarded) }.collectAsStateWithLifecycle(null as NowPlaying?)
     MusicCard(
         state = state,
         actions = remember { MusicActions(music::previous, music::playOrPause, music::next) },
@@ -91,38 +101,58 @@ private fun MusicBlock(
 private fun WeatherBlock(
     viewModel: BlocksViewModel,
     use24Hour: Boolean,
+    homeRequest: HomeRequest?,
     onLongClick: (() -> Unit)?,
 ) {
     val location = rememberLocationPermission()
     // Started again when location is allowed: the forecast is then for another place.
     val state by remember(location.granted) { viewModel.forecasts.forecast() }.collectAsStateWithLifecycle(null as ForecastState?)
     var open by rememberSaveable { mutableStateOf(false) }
+    // Home pressed closes it, like everything else that is open over the grid.
+    LaunchedEffect(homeRequest) { if (homeRequest != null) open = false }
     WeatherCard(state, use24Hour, onClick = { open = true }, onLongClick)
-    if (open) WeatherDialog(state, use24Hour, onDismiss = { open = false }) { DefaultCityNote(location) }
+    if (open) {
+        WeatherDialog(state, use24Hour, onDismiss = { open = false }) {
+            if (location.granted) {
+                if (state?.forecast?.forDevice == false) NoLocationNote()
+            } else {
+                DefaultCityNote(location)
+            }
+        }
+    }
+}
+
+/** Location is allowed, but the phone has none to give: its location is off, or nothing has asked for one since it started. */
+@Composable
+private fun NoLocationNote() {
+    val context = LocalContext.current
+    Column {
+        Text(stringResource(R.string.weather_no_location), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TextButton(onClick = { context.openOutside(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }) {
+            Text(stringResource(R.string.weather_location_settings))
+        }
+    }
 }
 
 @Composable
 private fun AgendaBlock(
     viewModel: BlocksViewModel,
     use24Hour: Boolean,
-    hidden: HiddenAppsSettings,
-    lockedPackages: Set<String>,
+    guarded: GuardedApps,
     onLongClick: (() -> Unit)?,
 ) {
     val context = LocalContext.current
     val permission = rememberCalendarPermission()
-    val private =
-        remember(hidden, lockedPackages) {
-            calendarIsPrivate(context.calendarApps(), hidden.hiddenPackages, hidden.privateFolderPackages + lockedPackages)
-        }
+    val hidden = remember(guarded) { guarded.hidesEvents(context.calendarApps()) }
     val state =
         when {
-            !permission.granted -> {
-                AgendaState.NoAccess(permission.blocked)
+            // First of all: with nothing to show there is no reason to ask for the calendar.
+            hidden -> {
+                AgendaState.Private
             }
 
-            private -> {
-                AgendaState.Private
+            !permission.granted -> {
+                AgendaState.NoAccess(permission.blocked)
             }
 
             else -> {
@@ -133,7 +163,9 @@ private fun AgendaBlock(
     AgendaCard(
         state = state,
         use24Hour = use24Hour,
-        onClick = { if (permission.granted) context.open(calendarIntent(System.currentTimeMillis())) else permission.request() },
+        onClick = {
+            if (hidden || permission.granted) context.open(calendarIntent(System.currentTimeMillis())) else permission.request()
+        },
         onEvent = { context.open(eventIntent(it)) },
         onLongClick = onLongClick,
     )
@@ -142,27 +174,8 @@ private fun AgendaBlock(
 @Composable
 fun rememberCalendarPermission(): PermissionState = rememberPermission(Manifest.permission.READ_CALENDAR, prefsName = "calendar_permission")
 
-/**
- * Whether events must stay off the home screen: a calendar app is locked or in the private
- * folder, or the user hid every one there is. Hiding a spare calendar app changes nothing.
- */
-internal fun calendarIsPrivate(
-    calendarApps: Set<String>,
-    hidden: Set<String>,
-    guarded: Set<String>,
-): Boolean = calendarApps.any { it in guarded } || (calendarApps.isNotEmpty() && calendarApps.all { it in hidden })
-
-/**
- * Whose lock guards an intent that resolves to [target]. With no default app that is the system's
- * chooser, and a locked app among the [handlers] must not open from there without its lock.
- */
-internal fun appToUnlock(
-    target: String,
-    handlers: List<String>,
-    locked: Set<String>,
-): String = if (target in handlers) target else handlers.firstOrNull { it in locked } ?: target
-
-private fun Context.calendarApps(): Set<String> =
+/** Every app on the phone that shows a calendar. */
+internal fun Context.calendarApps(): Set<String> =
     packageManager.queryIntentActivities(calendarIntent(0), 0).map { it.activityInfo.packageName }.toSet()
 
 /** The calendar app, open at [time]. */

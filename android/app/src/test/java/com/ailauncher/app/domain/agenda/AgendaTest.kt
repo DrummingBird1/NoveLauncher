@@ -118,7 +118,7 @@ class AgendaTest {
     private fun lines(
         agenda: Agenda,
         height: Int,
-    ) = agendaLines(agenda, height.toFloat(), dayHeight = 20f, eventHeight = 30f)
+    ) = agendaLines(agenda, height.toFloat(), textHeight = 20f, eventHeight = 30f)
 
     @Test fun `everything is shown when it fits`() {
         val lines = lines(agenda(2, 1), 130)
@@ -143,7 +143,7 @@ class AgendaTest {
             for (tomorrow in 0..5) {
                 for (height in 0..300 step 7) {
                     val lines = lines(agenda(today, tomorrow), height)
-                    assertTrue("$today $tomorrow $height", lines.sumOf { (if (it is AgendaLine.Day) 20 else 30).toInt() } <= height)
+                    assertTrue("$today $tomorrow $height", lines.sumOf { (if (it is AgendaLine.Event) 30 else 20).toInt() } <= height)
                     val shown = lines.count { it is AgendaLine.Event }
                     val more = lines.filterIsInstance<AgendaLine.More>().sumOf { it.count }
                     if (more > 0) assertEquals(today + tomorrow, shown + more)

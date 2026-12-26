@@ -84,6 +84,7 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ailauncher.app.R
 import com.ailauncher.app.data.update.UpdateChecker
+import com.ailauncher.app.domain.home.GuardedApps
 import com.ailauncher.app.domain.home.HomeBlock
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeItem
@@ -117,6 +118,7 @@ import com.ailauncher.app.ui.home.SearchBlock
 import com.ailauncher.app.ui.home.SeenEffect
 import com.ailauncher.app.ui.home.ShortcutTile
 import com.ailauncher.app.ui.home.blocks.LiveBlock
+import com.ailauncher.app.ui.home.blocks.calendarApps
 import com.ailauncher.app.ui.home.blocks.rememberCalendarPermission
 import com.ailauncher.app.ui.home.label
 import com.ailauncher.app.ui.home.scaleDownToFit
@@ -218,13 +220,15 @@ fun HomeScreen(
         longPressTarget = null
     }
 
-    // v20: the calendar is asked for once its block is really on a page; it may not have fitted.
+    val guarded = remember(hidden, security) { GuardedApps(hidden, security) }
+
+    // v20: the calendar is asked for once its block is really on a page (it may not have fitted), and only if it will show events.
     val calendar = rememberCalendarPermission()
     var askForCalendar by remember { mutableStateOf(false) }
     LaunchedEffect(askForCalendar, layout) {
         if (askForCalendar && layout?.missingBlocks()?.contains(HomeBlock.AGENDA) == false) {
             askForCalendar = false
-            if (!calendar.blocked) calendar.request()
+            if (!calendar.blocked && !guarded.hidesEvents(context.calendarApps())) calendar.request()
         }
     }
 
@@ -411,8 +415,8 @@ fun HomeScreen(
                             LiveBlock(
                                 block = content.block,
                                 use24Hour = appearance.clock.use24Hour,
-                                hidden = hidden,
-                                lockedPackages = security.lockedAppPackages,
+                                guarded = guarded,
+                                homeRequest = homeRequest,
                                 onLongClick = if (security.isLayoutLocked) null else ({ viewModel.setHomeEditing(true) }),
                             )
                         }

@@ -26,6 +26,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -50,14 +52,17 @@ internal fun BatteryCard(
             // The ring is as large as the cell allows. The number inside follows the ring, not the font size.
             val density = LocalDensity.current
             val ring = (minOf(room.width, room.height) * density.fontScale).coerceIn(40f, 88f).dp
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            // Nothing here says in words that this is the battery, or that it is low.
+            val status = if (state.charging || state.full || state.low) statusText(state, withTime = false) else null
+            val description = listOfNotNull(stringResource(R.string.block_battery), percent, status).joinToString()
+            Box(Modifier.fillMaxSize().clearAndSetSemantics { contentDescription = description }, contentAlignment = Alignment.Center) {
                 BatteryRing(state, ring) {
                     val size = with(density) { (ring / 4).toSp() }
                     Text(percent, fontSize = size, lineHeight = size, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
                     if (state.charging || state.full) {
                         Icon(
                             Icons.Rounded.Bolt,
-                            contentDescription = stringResource(R.string.battery_charging),
+                            contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = ring / 12).size(ring / 4),
                         )
@@ -82,11 +87,12 @@ internal fun BatteryCard(
             if (room.twoLines) {
                 Column {
                     BatteryPercent(percent)
-                    BatteryStatus(state)
+                    BatteryStatus(statusText(state, withTime = true))
                 }
             } else {
                 BatteryPercent(percent)
-                BatteryStatus(state)
+                // Beside the number there is no room for the time: a large font cut off just that part.
+                BatteryStatus(statusText(state, withTime = false))
             }
         }
     }
@@ -97,22 +103,23 @@ private fun BatteryPercent(percent: String) =
     Text(percent, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
 
 @Composable
-private fun BatteryStatus(state: BatteryState) {
-    val minutes = state.minutesToFull
-    Text(
-        when {
-            state.full -> stringResource(R.string.battery_full)
-            minutes != null && minutes >= 60 -> stringResource(R.string.battery_full_in_hours, minutes / 60, minutes % 60)
-            minutes != null -> stringResource(R.string.battery_full_in_minutes, minutes)
-            state.charging -> stringResource(R.string.battery_charging)
-            state.low -> stringResource(R.string.battery_low)
-            else -> stringResource(R.string.battery_on_battery)
-        },
-        style = MaterialTheme.typography.bodySmall,
-        color = quietText,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
+private fun BatteryStatus(text: String) =
+    Text(text, style = MaterialTheme.typography.bodySmall, color = quietText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+
+@Composable
+private fun statusText(
+    state: BatteryState,
+    withTime: Boolean,
+): String {
+    val minutes = state.minutesToFull.takeIf { withTime }
+    return when {
+        state.full -> stringResource(R.string.battery_full)
+        minutes != null && minutes >= 60 -> stringResource(R.string.battery_full_in_hours, minutes / 60, minutes % 60)
+        minutes != null -> stringResource(R.string.battery_full_in_minutes, minutes)
+        state.charging -> stringResource(R.string.battery_charging)
+        state.low -> stringResource(R.string.battery_low)
+        else -> stringResource(R.string.battery_on_battery)
+    }
 }
 
 @Composable

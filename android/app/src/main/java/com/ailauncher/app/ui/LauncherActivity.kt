@@ -2,7 +2,6 @@ package com.ailauncher.app.ui
 
 import android.app.AppOpsManager
 import android.appwidget.AppWidgetHost
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -34,11 +33,11 @@ import com.ailauncher.app.BuildConfig
 import com.ailauncher.app.R
 import com.ailauncher.app.data.IconCache
 import com.ailauncher.app.data.launcher.AppLauncher
+import com.ailauncher.app.domain.home.GuardedApps
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.security.AppLockManager
 import com.ailauncher.app.security.BiometricHelper
-import com.ailauncher.app.ui.home.blocks.appToUnlock
 import com.ailauncher.app.ui.home.templates.FirstRun
 import com.ailauncher.app.ui.lock.CredentialPrompter
 import com.ailauncher.app.ui.lock.LauncherLockGate
@@ -277,22 +276,8 @@ class LauncherActivity : FragmentActivity() {
 
     /** v20: a page opened from a home block (a calendar event, battery use), behind the lock of the app that shows it. */
     fun openWithLockCheck(intent: Intent) {
-        val target = intent.resolveActivity(packageManager)?.packageName ?: return sayNothingOpens()
-        val handlers = packageManager.queryIntentActivities(intent, 0).map { it.activityInfo.packageName }
-        val locked =
-            viewModel
-                ?.security
-                ?.value
-                ?.lockedAppPackages
-                .orEmpty()
-        withAppUnlocked(appToUnlock(target, handlers, locked)) {
-            try {
-                startActivity(intent)
-            } catch (_: ActivityNotFoundException) {
-                // Not through openOutside, which logs: the exception quotes the intent, and with it the event.
-                sayNothingOpens()
-            }
-        }
+        val vm = viewModel ?: return
+        openBehindLock(intent, GuardedApps(vm.hiddenApps.value, vm.security.value), ::withAppUnlocked)
     }
 
     private fun sayCouldNotOpen(

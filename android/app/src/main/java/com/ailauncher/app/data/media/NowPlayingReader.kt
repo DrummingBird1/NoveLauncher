@@ -12,6 +12,7 @@ import android.os.Handler
 import android.os.Looper
 import androidx.core.app.NotificationManagerCompat
 import com.ailauncher.app.data.LauncherNotificationListener
+import com.ailauncher.app.domain.home.GuardedApps
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -51,18 +52,18 @@ class NowPlayingReader
         // The session on screen, for the buttons. Main thread only.
         private var shown: MediaController? = null
 
-        /** Sessions of [excluded] packages (hidden, private or locked apps) are never read. */
-        fun nowPlaying(excluded: Set<String>): Flow<NowPlaying> =
+        /** Sessions of the apps that [guarded] silences are never read. */
+        fun nowPlaying(guarded: GuardedApps): Flow<NowPlaying> =
             flow {
                 // Checked at every start, so coming back from the settings page is enough.
                 val hasAccess = context.packageName in NotificationManagerCompat.getEnabledListenerPackages(context)
                 val manager = context.getSystemService(MediaSessionManager::class.java)
-                if (hasAccess && manager != null) emitAll(sessions(manager, excluded)) else emit(NowPlaying.NoAccess)
+                if (hasAccess && manager != null) emitAll(sessions(manager, guarded)) else emit(NowPlaying.NoAccess)
             }
 
         private fun sessions(
             manager: MediaSessionManager,
-            excluded: Set<String>,
+            guarded: GuardedApps,
         ): Flow<NowPlaying> =
             callbackFlow {
                 val listenerService = ComponentName(context, LauncherNotificationListener::class.java)
@@ -77,7 +78,7 @@ class NowPlayingReader
 
                 fun follow(controllers: List<MediaController>) {
                     sessions.forEach { it.controller.unregisterCallback(it) }
-                    sessions = controllers.filter { it.packageName !in excluded }.map { Session(it, ::publish) }
+                    sessions = controllers.filterNot { guarded.silences(it.packageName) }.map { Session(it, ::publish) }
                     sessions.forEach { it.controller.registerCallback(it, handler) }
                     publish()
                 }

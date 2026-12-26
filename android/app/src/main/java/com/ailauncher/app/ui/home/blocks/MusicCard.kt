@@ -32,6 +32,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -75,7 +77,11 @@ private fun TrackView(
     val tall = room.height >= TEXT_HEIGHT + BUTTON_SIZE / fontScale
     when {
         width < 70 || (room.narrow && !tall) -> {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { PlayButton(track, actions) }
+            // The card around the button is a button too, and has to say what it opens.
+            val description = listOf(track.title, track.artist).filter { it.isNotBlank() }.joinToString()
+            Box(Modifier.fillMaxSize().semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
+                PlayButton(track, actions)
+            }
         }
 
         // Two rows of cells: the buttons get a line of their own.

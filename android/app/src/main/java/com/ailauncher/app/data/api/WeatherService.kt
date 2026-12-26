@@ -89,8 +89,11 @@ class WeatherService
                 isLenient = true
             }
 
-        /** Whether [fetchWeather] will use the device's approximate location rather than the default city. */
-        fun hasLocation(): Boolean = CoarseLocation.isGranted(context)
+        /**
+         * Whether [fetchWeather] will use the device's approximate location rather than the default city.
+         * v20: the permission alone is not enough, since the phone may have no location to give.
+         */
+        fun hasLocation(): Boolean = CoarseLocation.lastKnown(context) != null
 
         suspend fun fetchWeather(
             lat: Double? = null,
@@ -119,14 +122,13 @@ class WeatherService
             }
 
         /** v20: now, the next hours and the next days, for the same place as [fetchWeather]. Null on any failure. */
-        suspend fun fetchForecast(
-            lat: Double? = null,
-            lon: Double? = null,
-        ): WeatherForecast? =
+        suspend fun fetchForecast(): WeatherForecast? =
             withContext(Dispatchers.IO) {
                 try {
-                    val forDevice = hasLocation()
-                    request(lat, lon, FORECAST_QUERY)?.let { parseForecast(it, System.currentTimeMillis(), forDevice) }
+                    // Read once, so that what the forecast says about its place is what was asked for.
+                    val device = CoarseLocation.lastKnown(context)
+                    request(device?.first, device?.second, FORECAST_QUERY)
+                        ?.let { parseForecast(it, System.currentTimeMillis(), forDevice = device != null) }
                 } catch (_: Exception) {
                     null
                 }

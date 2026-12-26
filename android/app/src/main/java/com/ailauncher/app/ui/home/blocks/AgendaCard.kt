@@ -85,7 +85,7 @@ internal fun AgendaCard(
 
             is AgendaState.Events -> {
                 val agenda = state.agenda
-                val lines = agendaLines(agenda, room.height, DAY_LINE, EVENT_LINE)
+                val lines = agendaLines(agenda, room.height, TEXT_LINE, EVENT_LINE)
                 val next = agenda.today.firstOrNull() ?: agenda.tomorrow.firstOrNull()
                 when {
                     next == null -> {
@@ -103,9 +103,10 @@ internal fun AgendaCard(
                     // One row of cells: just the next event, with its day.
                     lines.isEmpty() -> {
                         val isToday = agenda.today.isNotEmpty()
+                        val height = room.height - if (room.twoLines) TEXT_LINE else 0f
                         Column {
                             if (room.twoLines) DayTitle(isToday)
-                            EventRow(next, isToday, use24Hour, onEvent, onLongClick)
+                            EventRow(next, isToday, use24Hour, onEvent, onLongClick, minOf(height, EVENT_LINE))
                         }
                     }
 
@@ -210,7 +211,7 @@ private fun Line(
         }
 
         is AgendaLine.More -> {
-            Box(Modifier.height(lineHeight(EVENT_LINE)), contentAlignment = Alignment.CenterStart) {
+            Box(Modifier.height(lineHeight(TEXT_LINE)), contentAlignment = Alignment.CenterStart) {
                 Text(
                     pluralStringResource(R.plurals.agenda_more, line.count, line.count),
                     style = MaterialTheme.typography.bodySmall,
@@ -223,7 +224,7 @@ private fun Line(
 
 @Composable
 private fun DayTitle(isToday: Boolean) {
-    Box(Modifier.height(lineHeight(DAY_LINE)), contentAlignment = Alignment.CenterStart) {
+    Box(Modifier.height(lineHeight(TEXT_LINE)), contentAlignment = Alignment.CenterStart) {
         Text(
             stringResource(if (isToday) R.string.agenda_today else R.string.agenda_tomorrow),
             style = MaterialTheme.typography.labelMedium,
@@ -240,10 +241,11 @@ private fun EventRow(
     use24Hour: Boolean,
     onEvent: (CalendarEvent) -> Unit,
     onLongClick: (() -> Unit)?,
+    height: Float = EVENT_LINE,
 ) {
     val time = eventTime(event, isToday, use24Hour)
     Row(
-        Modifier.fillMaxWidth().height(lineHeight(EVENT_LINE)).combinedClickable(onLongClick = onLongClick) { onEvent(event) },
+        Modifier.fillMaxWidth().height(lineHeight(height)).combinedClickable(onLongClick = onLongClick) { onEvent(event) },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -265,5 +267,7 @@ private fun EventRow(
 @Composable
 private fun lineHeight(value: Float): Dp = with(LocalDensity.current) { value.sp.toDp() }
 
-private const val DAY_LINE = 20f
-private const val EVENT_LINE = 28f
+private const val TEXT_LINE = 20f
+
+/** Each event opens with a tap, so its row is as tall as a finger needs and not as its text. */
+private const val EVENT_LINE = 40f

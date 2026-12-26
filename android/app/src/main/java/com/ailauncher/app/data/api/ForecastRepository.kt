@@ -43,7 +43,7 @@ class ForecastRepository
                 if (latest == null) latest = read()
                 while (true) {
                     val age = latest?.let { clock() - it.fetchedAt }
-                    if (age != null && age in 0 until FRESH_MS && latest?.forDevice == service.hasLocation()) {
+                    if (age != null && age in 0 until FRESH_MS && latest?.forDevice == hasLocation()) {
                         emit(ForecastState(latest, failed = false, checkedAt = clock()))
                         delay(FRESH_MS - age)
                         continue
@@ -59,6 +59,8 @@ class ForecastRepository
                     delay(if (fetched == null) RETRY_MS else FRESH_MS)
                 }
             }
+
+        private suspend fun hasLocation() = withContext(Dispatchers.IO) { service.hasLocation() }
 
         private suspend fun read(): WeatherForecast? =
             withContext(Dispatchers.IO) {

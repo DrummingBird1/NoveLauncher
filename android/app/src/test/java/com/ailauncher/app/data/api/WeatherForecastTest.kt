@@ -1,7 +1,11 @@
 package com.ailauncher.app.data.api
 
+import android.Manifest
 import android.app.Application
+import android.location.Location
+import android.location.LocationManager
 import androidx.test.core.app.ApplicationProvider
+import com.ailauncher.app.data.location.CoarseLocation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
@@ -20,6 +24,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.File
 import java.time.LocalDate
@@ -155,6 +160,39 @@ class WeatherForecastTest {
             ForecastRepository(context, service).apply { clock = { now } }.forecast().first()
             val stored = File(context.cacheDir, "forecast.json").readText()
             assertFalse(stored, stored.contains("latitude") || stored.contains("32.08"))
+        }
+
+    @Test fun `location allowed but unknown is the default city, and is asked again once it is known`() =
+        runBlocking {
+            shadowOf(context).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION)
+            repeat(2) { server.enqueue(MockResponse().setBody(answer)) }
+            val repository = ForecastRepository(context, service).apply { clock = { now } }
+            assertEquals(
+                false,
+                repository
+                    .forecast()
+                    .first()
+                    .forecast
+                    ?.forDevice,
+            )
+            assertTrue(server.takeRequest().path!!.contains("latitude=${CoarseLocation.DEFAULT_LAT}&"))
+
+            // Still fresh, but it was for another place.
+            val berlin =
+                Location(LocationManager.NETWORK_PROVIDER).apply {
+                    latitude = 52.5
+                    longitude = 13.4
+                }
+            shadowOf(context.getSystemService(LocationManager::class.java)).setLastKnownLocation(LocationManager.NETWORK_PROVIDER, berlin)
+            assertEquals(
+                listOf(false, true),
+                repository
+                    .forecast()
+                    .take(2)
+                    .toList()
+                    .map { it.forecast?.forDevice },
+            )
+            assertTrue(server.takeRequest().path!!.contains("latitude=52.5&"))
         }
 
     @Test fun `the time of the update carries the date once it is not today's`() {

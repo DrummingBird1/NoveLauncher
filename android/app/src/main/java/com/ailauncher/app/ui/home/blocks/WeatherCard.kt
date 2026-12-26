@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -25,6 +24,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -175,8 +175,9 @@ private fun Hours(
 private fun HourColumn(
     hour: HourForecast,
     text: WeatherText,
+    modifier: Modifier = Modifier,
 ) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(min = 44.dp)) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.widthIn(min = 44.dp)) {
         Text(text.hourOf(hour), style = MaterialTheme.typography.labelSmall, color = quietText, maxLines = 1)
         WeatherIcon(hour, 16.sp, described = true)
         Text(degrees(hour.temperature), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
@@ -187,9 +188,10 @@ private fun HourColumn(
 private fun DayRow(
     day: DayForecast,
     text: WeatherText,
+    modifier: Modifier = Modifier,
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        modifier.fillMaxWidth().padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -228,7 +230,8 @@ private fun WeatherIcon(
     )
 }
 
-private fun degrees(temperature: Double): String = "${temperature.roundToInt()}°"
+/** Isolated, or a right-to-left text moves the minus sign to the other side of the number. */
+internal fun degrees(temperature: Double): String = "\u2066${temperature.roundToInt()}°\u2069"
 
 /** v20: the whole forecast. [note] is where the default city can be swapped for the phone's own location. */
 @Composable
@@ -241,28 +244,37 @@ internal fun WeatherDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.block_weather)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                val text = state?.let { weatherText(it, use24Hour) }
-                if (text == null) {
-                    Text(stringResource(R.string.weather_unavailable))
-                } else {
-                    WeatherHeader(text, twoLines = true)
-                    Row(
-                        Modifier.fillMaxWidth().height(72.dp).horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        text.view.hours
-                            .take(24)
-                            .forEach { HourColumn(it, text) }
-                    }
-                    Column { text.view.days.forEach { DayRow(it, text) } }
-                }
-                note()
-            }
-        },
+        text = { WholeForecast(state, use24Hour, note) },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
     )
+}
+
+@Composable
+internal fun WholeForecast(
+    state: ForecastState?,
+    use24Hour: Boolean,
+    note: @Composable () -> Unit,
+) {
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val text = state?.let { weatherText(it, use24Hour) }
+        if (text == null) {
+            Text(stringResource(R.string.weather_unavailable))
+        } else {
+            WeatherHeader(text, twoLines = true)
+            // An hour or a day is one stop for a screen reader. On the card the card itself is.
+            val oneStop = Modifier.semantics(mergeDescendants = true) {}
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                text.view.hours
+                    .take(24)
+                    .forEach { HourColumn(it, text, oneStop) }
+            }
+            Column { text.view.days.forEach { DayRow(it, text, oneStop) } }
+        }
+        note()
+    }
 }
 
 // Heights and widths at the normal font size, to work out what fits.

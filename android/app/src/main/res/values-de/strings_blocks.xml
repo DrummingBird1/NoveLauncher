@@ -5,6 +5,7 @@
     <string name="block_music">Musik</string>
     <string name="block_weather">Wetter</string>
     <string name="block_agenda">Termine</string>
+    <string name="block_app_hidden">Diese App ist ausgeblendet oder im privaten Ordner und lässt sich deshalb nicht von hier öffnen.</string>
     <string name="battery_full">Voll geladen</string>
     <string name="battery_full_in_hours">Voll in %1$d Std. %2$d Min.</string>
     <string name="battery_full_in_minutes">Voll in %1$d Min.</string>
@@ -20,6 +21,8 @@
     <string name="weather_high_low">↑%1$s ↓%2$s</string>
     <string name="weather_updated">Aktualisiert: %1$s</string>
     <string name="weather_unavailable">Gerade keine Vorhersage. Sie erscheint, sobald eine Verbindung besteht.</string>
+    <string name="weather_no_location">Der Standort des Telefons ist gerade nicht bekannt, daher wird das Wetter von Tel Aviv angezeigt.</string>
+    <string name="weather_location_settings">Standorteinstellungen</string>
     <string name="agenda_needs_access">Tippen und Kalender erlauben, um heute und morgen zu sehen.</string>
     <string name="agenda_needs_settings">Kein Kalenderzugriff. Tippen öffnet die Systemeinstellungen.</string>
     <string name="agenda_private">Termine ausgeblendet: Die Kalender-App ist gesperrt oder ausgeblendet.</string>

@@ -12,7 +12,6 @@ import android.provider.CalendarContract.Attendees
 import android.provider.CalendarContract.Instances
 import androidx.test.core.app.ApplicationProvider
 import com.ailauncher.app.domain.agenda.Agenda
-import com.ailauncher.app.ui.home.blocks.calendarIsPrivate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -158,13 +157,5 @@ class CalendarRepositoryTest {
         val resolver = shadowOf(context.contentResolver)
         resolver.setRegisterContentProviderException(CalendarContract.CONTENT_URI, SecurityException("Failed to find provider"))
         assertEquals(Agenda(), runBlocking { repo.agenda().first() })
-    }
-
-    @Test fun `a locked calendar app keeps events off the home screen, a hidden spare one does not`() {
-        val apps = setOf("google", "samsung")
-        assertFalse(calendarIsPrivate(apps, hidden = setOf("samsung"), guarded = emptySet()))
-        assertTrue(calendarIsPrivate(apps, hidden = apps, guarded = emptySet()))
-        assertTrue(calendarIsPrivate(apps, hidden = emptySet(), guarded = setOf("google")))
-        assertFalse(calendarIsPrivate(emptySet(), hidden = setOf("x"), guarded = setOf("y")))
     }
 }

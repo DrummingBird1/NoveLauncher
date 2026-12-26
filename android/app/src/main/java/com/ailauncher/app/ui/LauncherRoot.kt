@@ -200,34 +200,36 @@ fun LauncherRoot(
 
                     // v11: Home and the user's own pages are grid pages.
                     else -> {
-                        HomeScreen(
-                            viewModel = viewModel,
-                            pageId = page?.id ?: "home",
-                            bottomInset = !showNavBar,
-                            onSwipeUp =
-                                if (gestures && smartControl.swipeUpAppDrawer) {
-                                    {
-                                        // v8: Swipe-up from Home jumps to the Apps page if enabled.
-                                        val appsIdx = enabledPages.indexOfFirst { it.id == "apps" }
-                                        if (appsIdx >= 0) scope.launch { pagerState.animateScrollToPage(appsIdx) }
-                                    }
-                                } else {
-                                    null
-                                },
-                            onSwipeDown =
-                                if (gestures && smartControl.swipeDownNotifications) {
-                                    { GestureActions.expandNotifications(context) }
-                                } else {
-                                    null
-                                },
-                            onDoubleTap =
-                                if (gestures && smartControl.doubleTapToSleep) {
-                                    { if (!GestureActions.lockScreen()) showLockSetup = true }
-                                } else {
-                                    null
-                                },
-                            onOpenSearch = { showGlobalSearch = true },
-                        )
+                        PageOnScreen(pagerState, pageIndex) {
+                            HomeScreen(
+                                viewModel = viewModel,
+                                pageId = page?.id ?: "home",
+                                bottomInset = !showNavBar,
+                                onSwipeUp =
+                                    if (gestures && smartControl.swipeUpAppDrawer) {
+                                        {
+                                            // v8: Swipe-up from Home jumps to the Apps page if enabled.
+                                            val appsIdx = enabledPages.indexOfFirst { it.id == "apps" }
+                                            if (appsIdx >= 0) scope.launch { pagerState.animateScrollToPage(appsIdx) }
+                                        }
+                                    } else {
+                                        null
+                                    },
+                                onSwipeDown =
+                                    if (gestures && smartControl.swipeDownNotifications) {
+                                        { GestureActions.expandNotifications(context) }
+                                    } else {
+                                        null
+                                    },
+                                onDoubleTap =
+                                    if (gestures && smartControl.doubleTapToSleep) {
+                                        { if (!GestureActions.lockScreen()) showLockSetup = true }
+                                    } else {
+                                        null
+                                    },
+                                onOpenSearch = { showGlobalSearch = true },
+                            )
+                        }
                     }
                 }
             }

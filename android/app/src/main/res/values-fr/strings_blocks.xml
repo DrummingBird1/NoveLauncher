@@ -5,6 +5,7 @@
     <string name="block_music">Musique</string>
     <string name="block_weather">Météo</string>
     <string name="block_agenda">Agenda</string>
+    <string name="block_app_hidden">Cette appli est masquée ou dans le dossier privé : elle ne s\'ouvre pas d\'ici.</string>
     <string name="battery_full">Chargée</string>
     <string name="battery_full_in_hours">Pleine dans %1$d h %2$d min</string>
     <string name="battery_full_in_minutes">Pleine dans %1$d min</string>
@@ -20,6 +21,8 @@
     <string name="weather_high_low">↑%1$s ↓%2$s</string>
     <string name="weather_updated">Mis à jour : %1$s</string>
     <string name="weather_unavailable">Pas de prévisions pour l\'instant. Elles s\'afficheront dès qu\'il y aura une connexion.</string>
+    <string name="weather_no_location">La position du téléphone est inconnue pour le moment : la météo affichée est celle de Tel-Aviv.</string>
+    <string name="weather_location_settings">Paramètres de localisation</string>
     <string name="agenda_needs_access">Touchez pour autoriser l\'agenda et voir aujourd\'hui et demain.</string>
     <string name="agenda_needs_settings">Pas d\'accès à l\'agenda. Touchez pour ouvrir les paramètres système.</string>
     <string name="agenda_private">Événements masqués : l\'appli d\'agenda est verrouillée ou masquée.</string>
