@@ -172,7 +172,6 @@ class AppLockManager(
 
     private suspend fun security(): SecuritySettings = settingsRepo.securityFlow.first()
 
-
     /**
      * Replaces codes that are readable as they are with hashes. The launcher password was
      * stored that way until 10.x. Runs once per process, in the background.
