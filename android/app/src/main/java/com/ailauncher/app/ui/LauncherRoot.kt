@@ -57,6 +57,8 @@ import com.ailauncher.app.ui.screens.GlobalSearchScreen
 import com.ailauncher.app.ui.screens.HomeScreen
 import com.ailauncher.app.ui.screens.NewsScreen
 import com.ailauncher.app.ui.screens.PersonalZoneScreen
+import com.ailauncher.app.ui.home.DraggedItem
+import com.ailauncher.app.ui.home.rememberHomeDrag
 import com.ailauncher.app.ui.theme.launcherFontFamily
 import com.ailauncher.app.ui.wallpaper.WallpaperLayer
 import kotlinx.coroutines.launch
@@ -82,6 +84,7 @@ fun LauncherRoot(
     val enabledPages = pages.enabledPages.ifEmpty { listOf(LauncherPage.HOME) }
     val defaultIndex = enabledPages.indexOfFirst { it.id == pages.defaultPageId }.coerceAtLeast(0)
     val pagerState = rememberPagerState(initialPage = defaultIndex, pageCount = { enabledPages.size })
+    val drag = rememberHomeDrag(pagerState, enabledPages.map { it.id })
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var showNavBar by remember { mutableStateOf(false) }
@@ -198,6 +201,7 @@ fun LauncherRoot(
                         HomeScreen(
                             viewModel = viewModel,
                             pageId = page?.id ?: "home",
+                            drag = drag,
                             bottomInset = !showNavBar,
                             onSwipeUp =
                                 if (gestures && smartControl.swipeUpAppDrawer) {
@@ -265,6 +269,8 @@ fun LauncherRoot(
                 }
             }
         }
+
+        DraggedItem(drag, pagerState, enabledPages.map { it.id !in LIST_PAGE_IDS })
 
         if (showGlobalSearch) {
             GlobalSearchScreen(viewModel = viewModel, onDismiss = { showGlobalSearch = false })

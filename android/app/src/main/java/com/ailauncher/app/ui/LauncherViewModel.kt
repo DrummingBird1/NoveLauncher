@@ -20,6 +20,7 @@ import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
+import com.ailauncher.app.domain.home.Landing
 import com.ailauncher.app.domain.home.add
 import com.ailauncher.app.domain.home.addApps
 import com.ailauncher.app.domain.home.addFolders
@@ -93,6 +94,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import java.util.UUID
 import javax.inject.Inject
@@ -538,14 +540,21 @@ class LauncherViewModel
             viewModelScope.launch { home.recordUndo(editing) }
         }
 
+        /** v20: [onStored] runs once [homeLayout] has the item in its new place, or when it has to stay in the old one. */
         fun dropHomeItem(
             id: Long,
-            zone: String,
-            x: Int,
-            y: Int,
-            squarely: Boolean,
+            to: Landing,
             newFolderName: String,
-        ) = editHome(onRefused = {}) { it.drop(id, zone, x, y, squarely, newFolderName) }
+            onStored: () -> Unit,
+        ) {
+            viewModelScope.launch {
+                if (home.edit { it.drop(id, to.zone, to.x, to.y, to.squarely, newFolderName) }) {
+                    val stored = settingsRepo.homeLayoutFlow.first()
+                    withTimeoutOrNull(1_000) { homeLayout.first { it == stored } }
+                }
+                onStored()
+            }
+        }
 
         fun nudgeHomeItem(
             id: Long,

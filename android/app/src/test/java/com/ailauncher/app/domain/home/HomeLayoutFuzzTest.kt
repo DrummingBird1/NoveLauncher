@@ -60,7 +60,16 @@ class HomeLayoutFuzzTest {
                         }
 
                         6 -> {
-                            item?.let { layout.drop(it.id, zone, x, y, random.nextBoolean(), "New") }
+                            item?.let {
+                                val page = DrawnGrid(0f, 0f, 1000f, 1500f, layout.rows)
+                                val dock = DrawnGrid(0f, 1500f, 1000f, 300f, random.nextInt(1, HomeLayout.DOCK_ROWS + 1))
+                                val left = random.nextInt(-500, 1500).toFloat()
+                                val top = random.nextInt(-500, 2500).toFloat()
+                                val to =
+                                    layout.landing(it, left, top, 100f, "second", page, dock.takeIf { random.nextBoolean() }, random.nextBoolean())
+                                assertTrue("seed $seed: $to", to.x in 0 until layout.columns && to.y in 0 until layout.rowsIn(to.zone))
+                                layout.drop(it.id, to.zone, to.x, to.y, to.squarely, "New")
+                            }
                         }
 
                         7 -> {

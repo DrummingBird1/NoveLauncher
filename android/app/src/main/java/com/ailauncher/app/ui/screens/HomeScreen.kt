@@ -59,13 +59,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -80,7 +78,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ailauncher.app.R
 import com.ailauncher.app.data.update.UpdateChecker
@@ -88,11 +85,11 @@ import com.ailauncher.app.domain.home.HomeBlock
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.Landing
 import com.ailauncher.app.domain.home.appsOnHome
-import com.ailauncher.app.domain.home.dropCell
 import com.ailauncher.app.domain.home.folderTarget
 import com.ailauncher.app.domain.home.freeSpot
-import com.ailauncher.app.domain.home.isSquarelyOnCell
+import com.ailauncher.app.domain.home.landing
 import com.ailauncher.app.domain.home.missingBlocks
 import com.ailauncher.app.domain.models.IconShape
 import com.ailauncher.app.domain.models.LauncherFont
@@ -117,6 +114,8 @@ import com.ailauncher.app.ui.home.MIN_CELL_HEIGHT
 import com.ailauncher.app.ui.home.MissingItem
 import com.ailauncher.app.ui.home.SearchBlock
 import com.ailauncher.app.ui.home.ShortcutTile
+import com.ailauncher.app.ui.home.TakeDrops
+import com.ailauncher.app.ui.home.drawn
 import com.ailauncher.app.ui.home.homeIconSize
 import com.ailauncher.app.ui.home.scaleDownToFit
 import com.ailauncher.app.ui.home.unlabelled
@@ -146,6 +145,7 @@ private val MIN_SUGGESTION_ROW = 72.dp
 fun HomeScreen(
     viewModel: LauncherViewModel,
     pageId: String,
+    drag: HomeDrag,
     bottomInset: Boolean = true,
     onSwipeUp: (() -> Unit)? = null,
     onSwipeDown: (() -> Unit)? = null,
@@ -175,7 +175,16 @@ fun HomeScreen(
     val editRequested by viewModel.homeEditing.collectAsState()
     val canUndo by viewModel.canUndoHomeEdit.collectAsState()
     val editing = editRequested && !security.isLayoutLocked
-    val drag = remember { HomeDrag() }
+    // v11: up to two dock rows, shared by every grid page. While editing both rows
+    // are open, so there is somewhere to drop.
+    // A short screen (a phone on its side) has no room to spare for an empty one.
+    val usedDockRows = layout?.dock?.maxOfOrNull { it.y + 1 } ?: 0
+    val dockRows =
+        when {
+            !editing -> usedDockRows
+            LocalConfiguration.current.screenHeightDp < SHORT_SCREEN_DP -> usedDockRows.coerceAtLeast(1)
+            else -> HomeLayout.DOCK_ROWS
+        }
     // Set by a widget that took the current gesture to scroll its own list.
     val widgetScrolled = remember { BooleanArray(1) }
     var gridCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
@@ -396,49 +405,29 @@ fun HomeScreen(
         }
     }
 
-    /** Where the dragged item would land: the dock if its middle is over it, else this page. */
-    fun landing(id: Long): Landing? {
+    /** Where the dragged item would land. Null while it is over another page. */
+    fun landing(): Landing? {
+        val id = drag.id?.takeIf { drag.isOver(pageId) } ?: return null
         val current = layout ?: return null
+        val item = current.find(id)?.second ?: return null
         val grid = gridCoordinates?.takeIf { it.isAttached } ?: return null
-        val (zone, item) = current.find(id) ?: return null
-        val dock = dockCoordinates?.takeIf { it.isAttached }
-
-        fun cellOf(
-            coordinates: LayoutCoordinates,
-            zoneId: String,
-        ) = coordinates.size.width / current.columns.toFloat() to coordinates.size.height / current.rowsIn(zoneId).toFloat()
-
-        val from = if (zone == HomeLayout.DOCK) dock ?: return null else grid
-        val (width, height) = cellOf(from, zone)
-        val column = if (rtl) current.columns - item.x - item.spanX else item.x
-        val start = from.positionInRoot() + Offset(column * width, item.y * height)
-        val topLeft = start + drag.offset
-        val middle = topLeft.y + item.spanY * height / 2f
-        val toDock = dock != null && middle >= dock.positionInRoot().y
-        val target = if (toDock) dock!! else grid
-        val targetZone = if (toDock) HomeLayout.DOCK else pageId
-        val (targetWidth, targetHeight) = cellOf(target, targetZone)
-        val local = topLeft - target.positionInRoot()
-        val (x, y) =
-            dropCell(
-                local.x,
-                local.y,
-                targetWidth,
-                targetHeight,
-                current.columns,
-                current.rowsIn(targetZone),
-                item.spanX,
-                item.spanY,
-                rtl,
-            )
-        return Landing(targetZone, x, y, isSquarelyOnCell(local.x, local.y, targetWidth, targetHeight))
+        val dock = dockCoordinates?.takeIf { it.isAttached && dockRows > 0 }
+        return current.landing(
+            item = item,
+            left = drag.topLeft.x,
+            top = drag.topLeft.y,
+            itemHeight = drag.size.height.toFloat(),
+            pageId = pageId,
+            page = grid.drawn(current.rows),
+            dock = dock?.drawn(dockRows),
+            rtl = rtl,
+        )
     }
 
     val newFolderName = stringResource(R.string.folder_default_name)
-
-    fun drop(id: Long) {
-        val to = landing(id) ?: return
-        viewModel.dropHomeItem(id, to.zone, to.x, to.y, to.squarely, newFolderName)
+    TakeDrops(drag, pageId) { id, onStored ->
+        val to = landing()
+        if (to == null) onStored() else viewModel.dropHomeItem(id, to, newFolderName, onStored)
     }
 
     // The icon that would turn into a folder if the finger lifted now.
@@ -447,7 +436,7 @@ fun HomeScreen(
     val folderTargetId by remember {
         derivedStateOf {
             val id = drag.id ?: return@derivedStateOf null
-            val to = latestLanding(id)?.takeIf { it.squarely } ?: return@derivedStateOf null
+            val to = latestLanding()?.takeIf { it.squarely } ?: return@derivedStateOf null
             currentLayout?.folderTarget(id, to.zone, to.x, to.y)?.id
         }
     }
@@ -505,7 +494,6 @@ fun HomeScreen(
             drag = drag,
             columns = current.columns,
             rows = current.rows,
-            onDrop = { drop(item.id) },
             onRemove = { viewModel.removeHomeItem(item.id) },
             onResize = { spanX, spanY, gesture -> viewModel.resizeHomeItem(item.id, spanX, spanY, gesture) },
             label = if (editing) labelOf(item) else "",
@@ -513,8 +501,6 @@ fun HomeScreen(
             folderTarget = folderTargetId == item.id,
         ) { Item(item, hideLabel) }
     }
-
-    val raised: (HomeItem) -> Modifier = { if (drag.id == it.id) Modifier.zIndex(1f) else Modifier }
 
     // v9.4 FIX: pointerInput must be keyed by something stable; read the latest callbacks
     // through rememberUpdatedState instead of keying on the lambdas.
@@ -606,16 +592,6 @@ fun HomeScreen(
         if (current == null) {
             Spacer(Modifier.weight(1f))
         } else {
-            // v11: up to two dock rows, shared by every grid page. While editing both rows
-            // are open, so there is somewhere to drop.
-            // A short screen (a phone on its side) has no room to spare for an empty one.
-            val usedDockRows = current.dock.maxOfOrNull { it.y + 1 } ?: 0
-            val dockRows =
-                when {
-                    !editing -> usedDockRows
-                    configuration.screenHeightDp < SHORT_SCREEN_DP -> usedDockRows.coerceAtLeast(1)
-                    else -> HomeLayout.DOCK_ROWS
-                }
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 // Dock rows are as tall as the grid's, so their icons match, up to the usual row.
                 val rowHeight = (maxHeight / (current.rows + dockRows)).coerceIn(MIN_CELL_HEIGHT, HOME_ROW_HEIGHT_DP.dp)
@@ -631,10 +607,7 @@ fun HomeScreen(
                                 .weight(1f)
                                 .fillMaxWidth()
                                 .padding(horizontal = 8.dp)
-                                // An item dragged towards the dock stays above it.
-                                .then(if (current.dock.none { it.id == drag.id }) Modifier.zIndex(1f) else Modifier)
                                 .testTag("home_grid"),
-                        itemModifier = raised,
                         onPlaced = { gridCoordinates = it },
                     ) { Cell(it, appearance.hideHomeLabels) }
                     if (dockRows > 0) {
@@ -650,7 +623,6 @@ fun HomeScreen(
                                     .height(rowHeight * dockRows)
                                     .padding(horizontal = 8.dp)
                                     .then(if (editing) Modifier.border(1.dp, dockOutline, RoundedCornerShape(16.dp)) else Modifier),
-                            itemModifier = raised,
                             onPlaced = { dockCoordinates = it },
                         ) { Cell(it, appearance.hideDockLabels) }
                     }
@@ -974,10 +946,3 @@ fun HomeAppItem(
         }
     }
 }
-
-private data class Landing(
-    val zone: String,
-    val x: Int,
-    val y: Int,
-    val squarely: Boolean,
-)

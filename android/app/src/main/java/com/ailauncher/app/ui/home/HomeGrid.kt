@@ -46,7 +46,6 @@ fun HomeGrid(
     scrollState: ScrollState,
     modifier: Modifier = Modifier,
     minCellHeight: Dp = MIN_CELL_HEIGHT,
-    itemModifier: (HomeItem) -> Modifier = { Modifier },
     onPlaced: (LayoutCoordinates) -> Unit = {},
     content: @Composable (HomeItem) -> Unit,
 ) {
@@ -65,7 +64,7 @@ fun HomeGrid(
             content = {
                 items.forEach { item ->
                     key(item.id) {
-                        Box(itemModifier(item).fillMaxSize(), contentAlignment = Alignment.Center) { content(item) }
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { content(item) }
                     }
                 }
             },
