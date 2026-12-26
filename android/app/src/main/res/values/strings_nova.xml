@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- v20: import from a Nova Launcher backup -->
+    <string name="nova_title">ייבוא מ-Nova Launcher</string>
+    <string name="nova_subtitle">העברת מסך הבית מקובץ גיבוי של Nova</string>
+    <string name="nova_layout_name">Nova</string>
+    <string name="nova_intro_make">ב-Nova Launcher פותחים את הגדרות Nova, ואז \"גיבוי ושחזור\" ו\"גיבוי\", ושומרים את הקובץ בטלפון. השם שלו נגמר ב-novabackup. הייבוא מתאים ל-Nova 7 ומעלה. מתאים גם הקובץ של \"ייצוא פריסת מסך הבית\", אבל אין בו ווידג\'טים וקיצורי דרך.</string>
+    <string name="nova_intro_pick">כאן בוחרים את הקובץ, רואים תצוגה מקדימה, ורק אז מוסיפים. הקובץ נקרא בטלפון בלבד, ומסך הבית הנוכחי לא משתנה.</string>
+    <string name="nova_not_home_app">האפליקציה הזאת אינה אפליקציית הבית של הטלפון, ולכן קיצורי דרך של אפליקציות לא יעברו. אפשר להגדיר אותה כאפליקציית הבית ואז לייבא.</string>
+    <string name="nova_pick">בחירת קובץ גיבוי של Nova</string>
+    <string name="nova_reading">קריאת הקובץ…</string>
+    <string name="nova_error_file">אי אפשר לקרוא את הקובץ. צריך קובץ גיבוי של Nova 7 ומעלה. שום דבר לא השתנה.</string>
+    <string name="nova_error_version">הקובץ הזה הוא פריסת מסך בית מגרסה של Nova שעוד לא מוכרת כאן. אפשר לבחור במקומו קובץ גיבוי מלא, ששמו נגמר ב-novabackup. שום דבר לא השתנה.</string>
+    <string name="nova_error_empty">אין בגיבוי הזה שום דבר שאפשר להעביר לטלפון הזה. שום דבר לא השתנה.</string>
+    <string name="nova_error_add">אי אפשר להוסיף את הפריסה כרגע. כדאי לפתוח פעם אחת את מסך הבית ולנסות שוב. שום דבר לא השתנה.</string>
+    <string name="nova_error_picker">אין בטלפון אפליקציה לבחירת קבצים.</string>
+    <string name="nova_page">עמוד %1$d</string>
+    <string name="nova_dock">Dock</string>
+    <string name="nova_picture">%1$s, פריטים: %2$d</string>
+    <string name="nova_ready">התצוגה המקדימה מוכנה. עדיין שום דבר לא השתנה.</string>
+    <string name="nova_sides_turned">ימין ושמאל הפוכים לעומת הקובץ</string>
+    <string name="nova_sides_same">ימין ושמאל כמו בקובץ</string>
+    <string name="nova_swap">החלפת ימין ושמאל</string>
+    <string name="nova_swap_hint">אם התצוגה נראית כמו תמונת מראה של המסך ב-Nova, אפשר להחליף צדדים.</string>
+    <string name="nova_what_comes">מה עובר</string>
+    <string name="nova_count_apps">אפליקציות: %1$d</string>
+    <string name="nova_count_folders">תיקיות: %1$d</string>
+    <string name="nova_count_widgets">ווידג\'טים שמחכים לאישור: %1$d</string>
+    <string name="nova_count_shortcuts">קיצורי דרך: %1$d</string>
+    <string name="nova_count_moved">פריטים שהמקום או הגודל שלהם השתנה: %1$d</string>
+    <string name="nova_count_names">שמות שנבחרו ב-Nova: %1$d. הם יופיעו בכל הפריסות וברשימת האפליקציות.</string>
+    <string name="nova_count_pages">עמודים חדשים: %1$d. הם יופיעו גם בשאר הפריסות, ריקים.</string>
+    <string name="nova_what_stays">מה לא עובר</string>
+    <string name="nova_skip_not_installed">אפליקציות שאינן מותקנות: %1$d</string>
+    <string name="nova_skip_hidden">פריטים שלא מוצגים מטעמי פרטיות: %1$d</string>
+    <string name="nova_skip_profile">פריטים מפרופיל אחר, למשל פרופיל עבודה: %1$d</string>
+    <string name="nova_skip_link">קישורים וקיצורים מסוג ישן: %1$d</string>
+    <string name="nova_skip_nova">פעולות של Nova עצמה: %1$d</string>
+    <string name="nova_skip_widget">ווידג\'טים שאינם מותקנים: %1$d</string>
+    <string name="nova_skip_shortcut">קיצורי דרך שאי אפשר להעביר: %1$d</string>
+    <string name="nova_skip_folder">תיקיות שהתפרקו: %1$d</string>
+    <string name="nova_skip_twice">כפילויות בתוך תיקייה: %1$d</string>
+    <string name="nova_skip_no_room">פריטים שלא נמצא להם מקום: %1$d</string>
+    <string name="nova_skip_unknown">פריטים מסוג לא מוכר: %1$d</string>
+    <string name="nova_present_stays">מסך הבית הנוכחי נשאר כמו שהוא. הייבוא נוסף כפריסה חדשה, והיא נפתחת מיד.</string>
+    <string name="nova_add">הוספה כפריסה חדשה</string>
+    <string name="nova_done">הפריסה %1$s נוספה ונפתחה</string>
+    <string name="nova_done_back">אפשר לחזור לפריסה הקודמת בכל זמן: לחיצה ארוכה על מקום ריק במסך הבית, ואז \"%1$s\".</string>
+    <string name="nova_done_widgets">במקום של כל ווידג\'ט יש משבצת ריקה. הקשה עליה מוסיפה אותו, אחד בכל פעם.</string>
+    <string name="nova_done_shortcuts">קיצורי דרך שהאפליקציות שלהם כבר לא מציעות, ולכן לא נוספו: %1$d</string>
+    <string name="nova_finish">סיום</string>
+    <string name="nova_undo">ביטול הייבוא</string>
+    <string name="nova_undo_over">הפריסה השתנתה מאז הייבוא, ולכן כבר אי אפשר לבטל אותו. אפשר למחוק אותה דרך \"%1$s\".</string>
+    <string name="nova_widget_waiting">%1$s: הקשה להוספה</string>
+</resources>

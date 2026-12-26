@@ -636,7 +636,13 @@ class SettingsRepository(
         return withZoneOf(here, zone).copy(savedLayouts = savedLayouts?.let { store.withZoneOf(it, here.savedLayouts, zone) })
     }
 
-    private fun HomeLayout.isUntouched(): Boolean = zones.all { zone -> items(zone).all { it.content is HomeContent.Block } }
+    private fun HomeLayout.isUntouched(): Boolean =
+        zones.all { zone ->
+            items(zone).all {
+                it.content is HomeContent.Block &&
+                    it.stacked.isEmpty()
+            }
+        }
 
     private fun storedPages(prefs: Preferences): PagesSettings =
         prefs[K_PAGES]?.let { runCatching { json.decodeFromString<PagesSettings>(it) }.getOrNull() } ?: PagesSettings()

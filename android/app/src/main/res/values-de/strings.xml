@@ -8,7 +8,7 @@
         <item>Eigene Ordner anlegen oder Vorschläge holen</item>
         <item>Widgets in jeder Größe, aus einer neuen Liste mit Vorschau</item>
         <item>Apps können Verknüpfungen und Widgets auf dem Startbildschirm ablegen</item>
-        <item>Ein Dock für bis zu zehn Elemente, auch Ordner</item>
+        <item>Ein Dock für Apps, Ordner und Widgets</item>
     </string-array>
 
     <string name="page_home">Start</string>
@@ -547,7 +547,7 @@
     <string name="clock_analog_accent_color">Farbe des Sekundenzeigers</string>
     <string name="action_pin_dock">Im Dock anheften</string>
     <string name="action_unpin_dock">Aus dem Dock lösen</string>
-    <string name="dock_full">Dock ist voll (max. %1$d Apps)</string>
+    <string name="dock_full">Das Dock ist voll</string>
     <string name="gesture_haptic_long_press">Vibration bei langem Drücken auf eine App</string>
     <string name="quick_tab_tasks">Aufgaben</string>
     <string name="quick_tab_notes">Notizen</string>

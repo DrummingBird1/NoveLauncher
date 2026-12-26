@@ -2,6 +2,7 @@ package com.ailauncher.app.ui.home
 
 import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
+import android.view.View
 import android.widget.FrameLayout
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -64,6 +65,7 @@ import com.ailauncher.app.ui.LocalAppWidgetHost
 import com.ailauncher.app.ui.LocalIconCache
 import com.ailauncher.app.ui.theme.launcherFontFamily
 import com.ailauncher.app.ui.widgets.LongPressWidgetView
+import com.ailauncher.app.ui.widgets.waitingWidget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -278,6 +280,8 @@ fun HomeWidget(
     onUnavailable: () -> Unit,
     onLongPress: (() -> Unit)?,
     onScrollClaimed: () -> Unit,
+    shows: Boolean = true,
+    onView: (LongPressWidgetView) -> Unit = {},
 ) {
     val host = LocalAppWidgetHost.current
     val context = LocalContext.current
@@ -291,6 +295,7 @@ fun HomeWidget(
                 ?.takeIf { provider.isEmpty() || it.provider.flattenToString() == provider }
         }
     if (info == null) {
+        val waiting = remember(widgetId, provider) { waitingWidget(context, widgetId, provider)?.loadLabel(context.packageManager) }
         Box(
             Modifier
                 .fillMaxSize()
@@ -301,7 +306,7 @@ fun HomeWidget(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                stringResource(R.string.widget_unavailable),
+                waiting?.let { stringResource(R.string.nova_widget_waiting, it) } ?: stringResource(R.string.widget_unavailable),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(8.dp),
@@ -311,6 +316,8 @@ fun HomeWidget(
     }
     var sizeDp by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     key(widgetId) {
+        // v20: Android compares it too, but only after a call to the system, for each widget of a stack.
+        val sentSize = remember { arrayOfNulls<Pair<Int, Int>>(1) }
         AndroidView(
             factory = { ctx ->
                 host.createView(ctx, widgetId, info).apply {
@@ -323,8 +330,12 @@ fun HomeWidget(
                 (view as? LongPressWidgetView)?.let {
                     it.onLongPress = onLongPress
                     it.onScrollClaimed = onScrollClaimed
+                    onView(it)
                 }
-                val (w, h) = sizeDp ?: return@AndroidView
+                // Behind the front of a stack: its clocks stop, and a screen reader passes over it.
+                view.visibility = if (shows) View.VISIBLE else View.INVISIBLE
+                val size = sizeDp?.takeIf { it != sentSize[0] } ?: return@AndroidView
+                val (w, h) = size
                 val hostView = view as AppWidgetHostView
                 try {
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
@@ -333,6 +344,7 @@ fun HomeWidget(
                         @Suppress("DEPRECATION")
                         hostView.updateAppWidgetSize(null, w, h, w, h)
                     }
+                    sentSize[0] = size
                 } catch (_: Exception) {
                 }
             },

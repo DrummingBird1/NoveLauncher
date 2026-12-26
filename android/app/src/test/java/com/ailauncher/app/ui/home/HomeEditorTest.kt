@@ -14,20 +14,28 @@ import com.ailauncher.app.domain.gestures.HomeGesture
 import com.ailauncher.app.domain.gestures.withGesture
 import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeContent
+import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
 import com.ailauncher.app.domain.home.HomeTemplate
 import com.ailauncher.app.domain.home.TemplateApps
 import com.ailauncher.app.domain.home.add
+import com.ailauncher.app.domain.home.addToStack
 import com.ailauncher.app.domain.home.delete
+import com.ailauncher.app.domain.home.dockZone
 import com.ailauncher.app.domain.home.editActiveKeepingCopy
 import com.ailauncher.app.domain.home.remove
+import com.ailauncher.app.domain.home.removeFromStack
 import com.ailauncher.app.domain.home.replaceContent
+import com.ailauncher.app.domain.home.replaceEntry
 import com.ailauncher.app.domain.home.saveCopy
+import com.ailauncher.app.domain.home.stackOnto
 import com.ailauncher.app.domain.home.switchTo
+import com.ailauncher.app.domain.home.takeFromStack
 import com.ailauncher.app.domain.home.withTemplate
 import com.ailauncher.app.domain.models.LauncherPage
 import com.ailauncher.app.domain.models.PagesSettings
+import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.domain.models.withoutPage
 import com.ailauncher.app.ui.widgets.LauncherWidgetHost
 import io.mockk.every
@@ -195,6 +203,49 @@ class HomeEditorTest {
             assertFalse(editor.canUndo.value)
         }
 
+    @Test fun `making a stack releases no widget`() =
+        runBlocking {
+            val two = grid.add("home", HomeContent.Widget(6, "p/v"), 2, 2)!!
+            repo.saveHomeLayout(two)
+            assertTrue(editor.edit { it.stackOnto(1, 4) })
+            assertEquals("outside edit mode", emptyList<Int>(), released)
+
+            repo.saveHomeLayout(two)
+            editor.recordUndo(true)
+            editor.edit { it.stackOnto(1, 4) }
+            // While arranging, the undo step would hide a mistake here.
+            editor.recordUndo(false)
+            assertEquals(emptyList<Int>(), released)
+            every { host.appWidgetIds } returns intArrayOf(5, 6)
+            editor.reclaimWidgets()
+            assertEquals("at the next start", emptyList<Int>(), released)
+        }
+
+    @Test fun `removing a stack gives all of it back only after undo is gone`() =
+        runBlocking {
+            val stacked = grid.addToStack(1, HomeContent.Widget(6, "p/v"))!!
+            repo.saveHomeLayout(stacked)
+            editor.recordUndo(true)
+            editor.edit { it.remove(1) }
+            assertEquals(emptyList<Int>(), released)
+            editor.undo()
+            assertEquals(stacked, repo.homeLayoutFlow.first())
+            editor.edit { it.remove(1) }
+            editor.recordUndo(false)
+            assertEquals(setOf(5, 6), released.toSet())
+        }
+
+    @Test fun `replacing or removing one of a stack gives back only that one`() =
+        runBlocking {
+            repo.saveHomeLayout(grid.addToStack(1, HomeContent.Widget(6, "p/v"))!!.addToStack(1, HomeContent.Widget(7))!!)
+            editor.edit { it.replaceEntry(1, HomeContent.Widget(6, "p/v"), HomeContent.Widget(8)) }
+            assertEquals(listOf(6), released)
+            editor.edit { it.removeFromStack(1, HomeContent.Widget(5, "p/w")) }
+            assertEquals(listOf(6, 5), released)
+            editor.edit { it.takeFromStack(1, HomeContent.Widget(7)) }
+            assertEquals(listOf(6, 5), released)
+        }
+
     @Test fun `without an editing session there is nothing to undo`() =
         runBlocking {
             repo.saveHomeLayout(grid)
@@ -301,7 +352,7 @@ class HomeEditorTest {
         }
 
     private suspend fun applyReadyMadeHome() =
-        editor.editAll { all ->
+        editor.addMade { all, _ ->
             all.editActiveKeepingCopy(
                 "before",
                 "Before Calm",
@@ -322,6 +373,47 @@ class HomeEditorTest {
             editor.editAll { it.delete("before") }
             assertEquals(setOf(5, 7), released.toSet())
             verify(exactly = 1) { launcher.keepPinned("chrome", 0, emptyList()) }
+        }
+
+    @Test fun `a stack stays whole through a ready-made home and another layout`() =
+        runBlocking {
+            // And a second dock page, which a ready-made home clears like the first.
+            val stacked =
+                grid
+                    .addToStack(1, HomeContent.Widget(6, "p/v"))!!
+                    .add(dockZone(1), HomeContent.Widget(7, "p/u"), 2, 1)!!
+            repo.saveHomeLayout(stacked)
+            assertTrue(applyReadyMadeHome())
+            assertEquals(emptyList<Int>(), released)
+            assertEquals(emptyList<HomeItem>(), repo.homeLayoutFlow.first()!!.items(dockZone(1)))
+            editor.editAll { it.switchTo("before") }
+            assertEquals(stacked, repo.homeLayoutFlow.first())
+
+            editor.editAll { it.delete("before") }
+            assertEquals(setOf(5, 6, 7), released.toSet())
+        }
+
+    @Test fun `a locked home layout takes no ready-made home`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            repo.saveSecurity(SecuritySettings(isLayoutLocked = true))
+            assertFalse(applyReadyMadeHome())
+            assertEquals(HomeLayouts(grid), repo.homeLayoutsFlow.first())
+        }
+
+    @Test fun `a ready-made home leaves the pages alone, and the way back opens a lost one beside Home`() =
+        runBlocking {
+            suspend fun pages() = repo.pagesFlow.first().enabledPages
+            val own = LauncherPage("custom_1", "Mine", "home", isBuiltIn = false)
+            val mine = listOf(LauncherPage.APPS, LauncherPage.HOME, own, LauncherPage.NEWS)
+            repo.savePages(PagesSettings(enabledPages = mine, customPages = listOf(own)))
+            repo.saveHomeLayout(grid.add("custom_1", HomeContent.App(AppRef("a")))!!)
+            assertTrue(applyReadyMadeHome())
+            assertEquals(mine, pages())
+
+            repo.savePages(PagesSettings())
+            editor.editAll { it.switchTo("before") }
+            assertEquals(listOf("home", "custom_1", "apps", "news"), pages().map { it.id })
         }
 
     @Test fun `an uninstalled app leaves the layout saved before a ready-made home too`() =

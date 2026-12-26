@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- v20: widget stacks, and widgets in the dock -->
+    <string name="action_stack">Widget-Stapel</string>
+    <string name="stack_title">Widgets an dieser Stelle</string>
+    <string name="stack_add">Widget hier hinzufügen</string>
+    <string name="stack_with">Mit %1$s stapeln</string>
+    <string name="stack_take_out">%1$s aus dem Stapel nehmen</string>
+    <string name="stack_full">An eine Stelle passen bis zu %1$d Widgets</string>
+    <string name="stack_auto">Bei der Rückkehr zum Startbildschirm das nächste zeigen</string>
+    <string name="stack_label">Stapel: %1$s</string>
+    <string name="stack_position">%1$d von %2$d: %3$s</string>
+    <string name="stack_next">Nächstes Widget</string>
+    <string name="stack_previous">Vorheriges Widget</string>
+    <string name="home_item_hidden">Ausgeblendetes Element</string>
+    <string name="action_to_dock">Ins Dock verschieben</string>
+    <string name="action_from_dock">Auf diese Seite verschieben</string>
+    <string name="dock_position">Dock-Seite %1$d von %2$d</string>
+    <string name="dock_no_room">Kein Platz im Dock</string>
+</resources>

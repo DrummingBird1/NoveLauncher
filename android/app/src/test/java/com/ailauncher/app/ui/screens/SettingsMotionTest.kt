@@ -71,7 +71,7 @@ class SettingsMotionTest {
                 installedAppsRepo = mockk(relaxed = true),
                 homeByTime = mockk(relaxed = true),
             )
-        composeRule.setContent { SettingsRoot(deps, SettingsPage.MOMENTS) {} }
+        composeRule.setContent { SettingsTheme(repo) { SettingsRoot(deps, SettingsPage.MOMENTS) {} } }
         composeRule.waitUntil(5_000) { composeRule.onAllNodesWithText("Gym").fetchSemanticsNodes().size == 2 }
 
         // The second card, under the one that opens; the first "Gym" is the chip.

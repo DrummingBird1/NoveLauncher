@@ -141,7 +141,7 @@ fun HomeLayout.withTemplate(
     folderName: (FolderGroup) -> String,
 ): HomeLayout {
     val home = LauncherPage.HOME.id
-    val others = copy(pages = pages - home, dock = emptyList())
+    val others = copy(pages = pages - home, dock = emptyList(), moreDock = emptyList())
     val fits = others.pages.values.all { items -> items.all { it.x + it.spanX <= template.columns } }
     var result = (if (fits) others.copy(columns = template.columns) else others).withItems(home, emptyList())
     val width = result.columns

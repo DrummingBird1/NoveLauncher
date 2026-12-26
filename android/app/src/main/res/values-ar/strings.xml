@@ -8,7 +8,7 @@
         <item>أنشئ مجلداتك، أو دع التطبيق يقترحها</item>
         <item>ويدجت بأي حجم، من قائمة جديدة مع معاينة</item>
         <item>يمكن للتطبيقات تثبيت اختصارات وويدجت على الشاشة الرئيسية</item>
-        <item>شريط سفلي يتسع لعشرة عناصر، بما فيها المجلدات</item>
+        <item>شريط سفلي للتطبيقات والمجلدات والويدجت</item>
     </string-array>
 
     <string name="page_home">الرئيسية</string>
@@ -551,7 +551,7 @@
     <string name="clock_analog_accent_color">لون عقرب الثواني</string>
     <string name="action_pin_dock">تثبيت في الشريط السفلي</string>
     <string name="action_unpin_dock">إزالة من الشريط السفلي</string>
-    <string name="dock_full">الشريط السفلي ممتلئ (حتى %1$d تطبيقات)</string>
+    <string name="dock_full">الشريط السفلي ممتلئ</string>
     <string name="gesture_haptic_long_press">اهتزاز عند الضغط المطوّل على تطبيق</string>
     <string name="quick_tab_tasks">المهام</string>
     <string name="quick_tab_notes">الملاحظات</string>

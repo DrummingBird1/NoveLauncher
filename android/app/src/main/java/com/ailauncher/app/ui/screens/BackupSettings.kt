@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Save
@@ -84,6 +85,7 @@ import kotlinx.coroutines.launch
 fun BackupSection(
     backup: BackupSettings,
     backupManager: BackupManager,
+    onNovaImport: () -> Unit = {},
     // A backup with a password holds every lock code and the notes behind the Personal Zone's PIN, so
     // whoever makes one has to know them.
     beforeFullBackup: (action: () -> Unit) -> Unit = { it() },
@@ -485,6 +487,14 @@ fun BackupSection(
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.restore_from_file))
             }
+        }
+        item {
+            SettingsMenuItem(
+                Icons.Rounded.Home,
+                stringResource(R.string.nova_title),
+                stringResource(R.string.nova_subtitle),
+                onNovaImport,
+            )
         }
         if (driveRestore) {
             item {

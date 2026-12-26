@@ -10,7 +10,9 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import android.widget.AbsListView
 import android.widget.RemoteViews
+import android.widget.StackView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asExecutor
 import kotlin.math.abs
@@ -99,6 +101,39 @@ class LongPressWidgetView(
             onScrollClaimed?.invoke()
         }
         super.requestDisallowInterceptTouchEvent(disallowIntercept)
+    }
+
+    /**
+     * v20: whether something under this point can still scroll: [direction] 1 is what a finger going up
+     * asks for, -1 a finger going down.
+     */
+    fun scrollsAt(
+        x: Float,
+        y: Float,
+        direction: Int,
+    ): Boolean = scrolls(this, x, y, direction)
+
+    private fun scrolls(
+        view: View,
+        x: Float,
+        y: Float,
+        direction: Int,
+    ): Boolean {
+        if (view.visibility != VISIBLE || x < 0 || y < 0 || x >= view.width || y >= view.height) return false
+        // A StackView turns its own cards with vertical swipes, and doesn't say so.
+        if (view is StackView || view.canScrollVertically(direction)) return true
+        if (view is AbsListView && view.canScrollList(direction)) return true
+        return view is ViewGroup &&
+            (0 until view.childCount).map(view::getChildAt).any {
+                scrolls(it, x + view.scrollX - it.left, y + view.scrollY - it.top, direction)
+            }
+    }
+
+    /** What changed while it was behind another entry of its stack may not have been drawn. */
+    override fun setVisibility(visibility: Int) {
+        val appears = visibility == VISIBLE && this.visibility != VISIBLE
+        super.setVisibility(visibility)
+        if (appears) post(redraw)
     }
 
     // Inside a Compose layer, text that an update or a resize changed can stay undrawn

@@ -21,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModel
@@ -46,6 +47,7 @@ import com.ailauncher.app.domain.models.PagesSettings
 import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.domain.models.SmartControlSettings
+import com.ailauncher.app.domain.moments.MomentSettings
 import com.ailauncher.app.ui.HomeRequest
 import com.ailauncher.app.ui.LauncherActivity
 import com.ailauncher.app.ui.LauncherViewModel
@@ -55,7 +57,10 @@ import com.ailauncher.app.ui.apps.EditAppViewModel
 import com.ailauncher.app.ui.cover
 import com.ailauncher.app.ui.gestures.GesturesViewModel
 import com.ailauncher.app.ui.gestures.fakeGesturesViewModel
+import com.ailauncher.app.ui.home.HomeOverlays
+import com.ailauncher.app.ui.home.StackFronts
 import com.ailauncher.app.ui.home.rememberHomeDrag
+import com.ailauncher.app.ui.home.rememberHomeUi
 import dagger.hilt.internal.GeneratedComponent
 import dagger.hilt.internal.GeneratedComponentManager
 import io.mockk.coEvery
@@ -95,6 +100,10 @@ class LongPressedAppTest {
             every { hiddenApps } returns MutableStateFlow(HiddenAppsSettings())
             every { shabbatModeActive } returns MutableStateFlow(false)
             every { jewishDay } returns MutableStateFlow(null)
+            every { homeLayouts } returns MutableStateFlow(null)
+            every { moment } returns MutableStateFlow(null)
+            every { moments } returns MutableStateFlow(MomentSettings())
+            every { stackFronts } returns StackFronts()
             every { update } returns MutableStateFlow(null)
             every { currentPage } returns MutableStateFlow(LauncherPage.HOME)
             every { pagesSettings } returns MutableStateFlow(PagesSettings())
@@ -187,7 +196,7 @@ class LongPressedAppTest {
 
     @Test fun `on the home page too the menu comes back, and only a new press on Home closes it`() {
         appsAfterRestart = ranked
-        val restoration = show { HomeScreen(viewModel, "home", rememberHomeDrag(rememberPagerState { 1 }, listOf("home"))) }
+        val restoration = show { HomeOnItsOwn() }
         composeRule.onNodeWithText("Mail").performTouchInput { longClick() }
         text(R.string.action_app_info).assertExists()
 
@@ -199,7 +208,7 @@ class LongPressedAppTest {
     }
 
     @Test fun `on a phone held sideways the home page is beside the camera, not under it`() {
-        show { HomeScreen(viewModel, "home", rememberHomeDrag(rememberPagerState { 1 }, listOf("home"))) }
+        show { HomeOnItsOwn() }
         val left = {
             composeRule
                 .onNodeWithText("Mail")
@@ -210,6 +219,15 @@ class LongPressedAppTest {
         composeRule.cover(Insets.of(100, 0, 0, 0), WindowInsetsCompat.Type.displayCutout())
         // The five columns got narrower too.
         assertEquals(before + 100 - 10, left(), 2f)
+    }
+
+    /** The home page with what opens over it, as the launcher puts them together. */
+    @Composable
+    private fun HomeOnItsOwn() {
+        val drag = rememberHomeDrag(rememberPagerState { 1 }, listOf("home"))
+        val ui = rememberHomeUi(viewModel, drag, {}, {})
+        HomeScreen(ui, "home", 0.dp)
+        HomeOverlays(ui)
     }
 }
 

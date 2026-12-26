@@ -12,6 +12,7 @@ import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.add
+import com.ailauncher.app.domain.home.dockZone
 import com.ailauncher.app.domain.home.putBack
 import com.ailauncher.app.domain.home.regrid
 import com.ailauncher.app.domain.home.remove
@@ -175,5 +176,16 @@ class ZoneBackupTest {
             merged.smartControl.gestureTable,
         )
         assertTrue("diary" in merged.hiddenApps.privateFolderPackages)
+    }
+
+    @Test fun `a zone widget behind a stack or on a further dock page isn't named, and comes back`() {
+        val secret = HomeContent.Widget(7, "diary/diary.Widget")
+        val shown = HomeContent.Widget(8, "mail/mail.Widget")
+        val base = HomeLayout().add("home", shown)!!
+        val stacked = base.withItems("home", base.items("home").map { it.copy(stacked = listOf(secret), autoChange = true) })
+        val layout = stacked.add(dockZone(1), diary)!!
+        val file = layout.withoutZone(zone)
+        assertTrue("diary" !in file.toString())
+        assertEquals(layout, file.withZoneOf(layout, zone))
     }
 }

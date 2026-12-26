@@ -22,6 +22,17 @@ class HomeLayoutsTest {
         assertEquals(one.main, two.active)
     }
 
+    @Test fun `a layout made elsewhere is added and opened, and the others stay`() {
+        val made = layoutWith("z")
+        val added = two.addAndOpen("n", " Nova ", made)!!
+        assertEquals(two.saved + NamedLayout("n", "Nova", made), added.saved)
+        assertEquals(made, added.active)
+        assertEquals(two, added.delete("n"))
+        assertNull(two.addAndOpen("w", "Taken", made))
+        assertNull(two.addAndOpen(HomeLayouts.MAIN, "Main", made))
+        assertNull(two.addAndOpen("n", " ", made))
+    }
+
     @Test fun `a blank name or a taken id is refused`() {
         assertNull(one.saveCopy("w", "  "))
         assertNull(two.saveCopy("w", "Again"))
@@ -69,7 +80,7 @@ class HomeLayoutsTest {
         val pages = PagesSettings(enabledPages = listOf(LauncherPage.HOME, LauncherPage.APPS))
         val back = pages.withPagesOf(layout)
         val page = LauncherPage("custom_1", "2", "home", isBuiltIn = false)
-        assertEquals(listOf(LauncherPage.HOME, LauncherPage.APPS, page), back.enabledPages)
+        assertEquals(listOf(LauncherPage.HOME, page, LauncherPage.APPS), back.enabledPages)
         assertEquals(listOf(page), back.customPages)
         assertEquals(back, back.withPagesOf(layout))
     }
@@ -78,8 +89,28 @@ class HomeLayoutsTest {
         val page = LauncherPage("custom_1", "Work", "tab", isBuiltIn = false)
         val layout = HomeLayout().add("custom_1", HomeContent.App(AppRef("a")))!!
         val back = PagesSettings(customPages = listOf(page)).withPagesOf(layout)
-        assertEquals(page, back.enabledPages.last())
+        assertEquals(page, back.enabledPages[1])
         assertEquals(listOf(page), back.customPages)
+    }
+
+    @Test fun `pages come back after the last page of one's own that follows Home`() {
+        fun own(id: String) = LauncherPage(id, id, "home", isBuiltIn = false)
+
+        fun order(vararg pages: LauncherPage): List<String> {
+            val layout = HomeLayout().add("n1", HomeContent.App(AppRef("a")))!!.add("n2", HomeContent.App(AppRef("b")))!!
+            return PagesSettings(enabledPages = pages.toList()).withPagesOf(layout).enabledPages.map { it.id }
+        }
+        val (home, apps, news) = Triple(LauncherPage.HOME, LauncherPage.APPS, LauncherPage.NEWS)
+        assertEquals(listOf("home", "n1", "n2", "apps", "news"), order(home, apps, news))
+        assertEquals(listOf("home", "apps", "x", "n1", "n2", "news"), order(home, apps, own("x"), news))
+        assertEquals(listOf("x", "home", "n1", "n2", "news"), order(own("x"), home, news))
+        assertEquals(listOf("apps", "news", "n1", "n2"), order(apps, news))
+    }
+
+    @Test fun `a page that was deleted goes back to its place, and an unknown one beside Home`() {
+        val back = pages.withoutPage("p").withPagesOf(layoutOn("p", "new"))
+        assertEquals(listOf("home", "p", "q", "new", "apps"), back.enabledPages.map { it.id })
+        assertEquals(emptyList<RemovedPage>(), back.removedPages)
     }
 
     @Test fun `a name that is taken gets a number`() {

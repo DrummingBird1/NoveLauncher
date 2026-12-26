@@ -9,6 +9,7 @@ import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import com.ailauncher.app.domain.home.HomeContent
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -60,7 +61,13 @@ class WidgetHostControllerTest {
     }
 
     @Test fun `and still takes the place of the unavailable one`() {
-        addAcrossProcessDeath(WidgetTarget("home", replaces = 7))
-        assertEquals(listOf("${provider.flattenToString()} 3x2 ${WidgetTarget("home", 7)}"), added)
+        val target = WidgetTarget("home", itemId = 7, replaces = HomeContent.Widget(3, "gone/.W"))
+        addAcrossProcessDeath(target)
+        assertEquals(listOf("${provider.flattenToString()} 3x2 $target"), added)
+    }
+
+    @Test fun `and still joins the stack it was picked for`() {
+        addAcrossProcessDeath(WidgetTarget("home", itemId = 7))
+        assertEquals(listOf("${provider.flattenToString()} 3x2 ${WidgetTarget("home", itemId = 7)}"), added)
     }
 }

@@ -187,15 +187,31 @@ private fun HomeContent.isSameAs(other: HomeContent): Boolean =
         is HomeContent.Folder, is HomeContent.Block -> this == other
     }
 
+/** Everything in this place: a stack has more than its first. */
+private val HomeItem.all: List<HomeContent> get() = listOf(content) + stacked
+
+/** This place holding [contents]; null when there is nothing left to hold. */
+private fun HomeItem.holding(contents: List<HomeContent>): HomeItem? =
+    contents.firstOrNull()?.let {
+        copy(content = it, stacked = contents.drop(1), autoChange = autoChange && contents.size > 1)
+    }
+
 /** Leaves holes where the apps of [zone] were. A folder with one other app in it becomes that app, as everywhere. */
 fun HomeLayout.withoutZone(zone: Set<String>): HomeLayout {
     fun clean(items: List<HomeItem>) =
         items.mapNotNull { item ->
-            val rest = item.content.partOf { it.owner !in zone }
-            val single = (rest as? HomeContent.Folder)?.apps?.singleOrNull()
-            rest?.let { item.copy(content = if (single != null) HomeContent.App(single) else it) }
+            item.holding(
+                item.all.mapNotNull { content ->
+                    val rest = content.partOf { it.owner !in zone }
+                    (rest as? HomeContent.Folder)?.apps?.singleOrNull()?.let { HomeContent.App(it) } ?: rest
+                },
+            )
         }
-    return copy(pages = pages.mapValues { clean(it.value) }, dock = clean(dock))
+    return copy(
+        pages = pages.mapValues { clean(it.value) },
+        dock = clean(dock),
+        moreDock = moreDock.map(::clean).dropLastWhile { it.isEmpty() },
+    )
 }
 
 /**
@@ -208,13 +224,13 @@ fun HomeLayout.withZoneOf(
     zone: Set<String>,
 ): HomeLayout {
     val start = sanitized().let { it.copy(nextId = maxOf(it.nextId, here.nextId)) }
-    val theirs = start.zones.flatMap { start.items(it) }.flatMap { it.content.entries() }
+    val theirs = start.zones.flatMap { start.items(it) }.flatMap { item -> item.all.flatMap { it.entries() } }
     val secret =
         here.zones.flatMap { page ->
             here.items(page).mapNotNull { item ->
-                item.content
-                    .partOf { mine -> mine.owner in zone && theirs.none { it.isSameAs(mine) } }
-                    ?.let { page to item.copy(content = it) }
+                item
+                    .holding(item.all.mapNotNull { it.partOf { mine -> mine.owner in zone && theirs.none { t -> t.isSameAs(mine) } } })
+                    ?.let { page to it }
             }
         }
     val displaced = mutableListOf<Pair<String, HomeItem>>()
@@ -227,7 +243,7 @@ fun HomeLayout.withZoneOf(
                 }
 
                 else -> {
-                    layout.place(page, free)
+                    layout.backInStack(here, page, item) ?: layout.place(page, free)
                 }
             } ?: layout.also { displaced += page to item }
         }
@@ -235,7 +251,13 @@ fun HomeLayout.withZoneOf(
     return displaced
         .fold(inPlace) { layout, (page, item) ->
             val pages = (listOf(page, LauncherPage.HOME.id) + layout.pages.keys).distinct()
-            layout.addPinned(pages, item.content, item.spanX, item.spanY) ?: layout
+            val id = layout.nextId
+            val added = layout.addPinned(pages, item.content, item.spanX, item.spanY) ?: return@fold layout
+            val (zoneOfIt, placed) = added.find(id) ?: return@fold added
+            added.withItems(
+                zoneOfIt,
+                added.items(zoneOfIt).map { if (it == placed) it.copy(stacked = item.stacked, autoChange = item.autoChange) else it },
+            )
         }.sanitized()
 }
 
@@ -255,6 +277,21 @@ private fun HomeLayout.backInFolder(
     // The id alone can be another folder's, in a backup from another phone.
     if (theirs.apps.none { app -> whole.apps.any { it.sameApp(app) } }) return null
     return replaceContent(id, theirs.copy(apps = theirs.apps.putBack(secret.apps, whole.apps)))
+}
+
+/** The rest of a stack goes back behind what the backup kept of it, in the phone's order. Null when it isn't that place. */
+private fun HomeLayout.backInStack(
+    here: HomeLayout,
+    page: String,
+    secret: HomeItem,
+): HomeLayout? {
+    val whole = here.find(secret.id)?.second ?: return null
+    val (at, now) = find(secret.id) ?: return null
+    val same = at == page && whole.stacked.isNotEmpty() && now.all.all { mine -> whole.all.any { it.isSameAs(mine) } }
+    if (!same) return null
+    val merged = whole.all.filter { one -> (now.all + secret.all).any { it.isSameAs(one) } }
+    val joined = now.copy(content = merged.first(), stacked = merged.drop(1), autoChange = whole.autoChange && merged.size > 1)
+    return withItems(at, items(at).map { if (it.id == secret.id) joined else it })
 }
 
 private fun HomeLayout.place(

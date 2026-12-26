@@ -8,7 +8,7 @@
         <item>Crea tus carpetas o deja que la aplicación las proponga</item>
         <item>Widgets de cualquier tamaño, desde una lista nueva con vista previa</item>
         <item>Las aplicaciones pueden fijar accesos directos y widgets en el inicio</item>
-        <item>Un dock de hasta diez elementos, carpetas incluidas</item>
+        <item>Un dock para apps, carpetas y widgets</item>
     </string-array>
 
     <string name="page_home">Inicio</string>
@@ -548,7 +548,7 @@
     <string name="clock_analog_accent_color">Color del segundero</string>
     <string name="action_pin_dock">Fijar en el dock</string>
     <string name="action_unpin_dock">Quitar del dock</string>
-    <string name="dock_full">El dock está lleno (máx. %1$d apps)</string>
+    <string name="dock_full">El dock está lleno</string>
     <string name="gesture_haptic_long_press">Vibrar al mantener pulsada una app</string>
     <string name="quick_tab_tasks">Tareas</string>
     <string name="quick_tab_notes">Notas</string>
