@@ -9,10 +9,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
 /**
@@ -33,6 +35,9 @@ class LauncherNotificationListener : NotificationListenerService() {
     // One at a time: each count reads the shade when its turn comes, so the last one is right.
     private val writes = Mutex()
 
+    /** The packages whose count is about to start; [ALL] for every package. */
+    private val waiting: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
     override fun onListenerConnected() {
         super.onListenerConnected()
         reconcileActive()
@@ -51,7 +56,7 @@ class LauncherNotificationListener : NotificationListenerService() {
         val pkg = sbn.packageName ?: return
         // v20: counted, not added up: this is also called for every update of a notification
         // that is already there. This one is in the shade by now, unless it is gone again.
-        withActive { active -> notificationDao.recount(pkg, active.postTimesOf(pkg), notifiedAt = System.currentTimeMillis()) }
+        withActive(pkg) { active -> notificationDao.recount(pkg, active.postTimesOf(pkg), notifiedAt = System.currentTimeMillis()) }
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
@@ -69,7 +74,7 @@ class LauncherNotificationListener : NotificationListenerService() {
      * keeps badges in sync after the user clears the shade outside our control.
      */
     private fun reconcileActive() =
-        withActive { active ->
+        withActive(ALL) { active ->
             val packages = active.filterNot { it.isOngoing }.mapNotNull { it.packageName }.toSet()
             // Zero out anything currently tracked that no longer has notifications.
             notificationDao
@@ -80,9 +85,19 @@ class LauncherNotificationListener : NotificationListenerService() {
             packages.forEach { notificationDao.recount(it, active.postTimesOf(it)) }
         }
 
-    /** Runs [write] with what is in the shade now; not at all when the system isn't connected to the listener. */
-    private fun withActive(write: suspend (List<StatusBarNotification>) -> Unit) {
+    /**
+     * Runs [write] with what is in the shade now; not at all when the system isn't connected to the listener.
+     * "Clear all" and a chat that keeps updating call this many times in a row: while one write for the
+     * same [what] is still waiting to start, it does for all of them.
+     */
+    private fun withActive(
+        what: String,
+        write: suspend (List<StatusBarNotification>) -> Unit,
+    ) {
+        if (!waiting.add(what)) return
         scope.launch {
+            delay(BURST_MS)
+            waiting.remove(what) // before the shade is read, so that whatever comes later is counted again
             writes.withLock {
                 try {
                     activeNotifications?.let { write(it.toList()) }
@@ -98,11 +113,14 @@ class LauncherNotificationListener : NotificationListenerService() {
     private fun List<StatusBarNotification>.postTimesOf(packageName: String): List<Long> =
         filter { it.packageName == packageName && !it.isOngoing }.distinctBy { it.key }.map { it.postTime }
 
-    /**
-     * Called by LauncherActivity when the user launches an app.
-     * Resets the unread count for that package.
-     */
     companion object {
+        private const val BURST_MS = 300L
+        private const val ALL = ""
+
+        /**
+         * Called by LauncherActivity when the user launches an app.
+         * Resets the unread count for that package.
+         */
         suspend fun markAppOpened(
             dao: NotificationDao,
             packageName: String,

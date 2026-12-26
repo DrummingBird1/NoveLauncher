@@ -241,6 +241,13 @@ class LauncherViewModel
                 a.jewishCalendar.shabbatMode && day?.isRestPeriodNow == true
             }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
+        /**
+         * Shabbat mode starting or ending changes which badges should show. v20: runs while the launcher
+         * is in front. For as long as the process lives it kept the calculation above going behind other
+         * apps; on return the first new value refreshes just the same.
+         */
+        suspend fun refreshOnShabbatChange() = shabbatModeActive.drop(1).collect { refreshInternal() }
+
         /** v10: a newer release found by the opt-in update check (not dismissed). */
         private val _update = MutableStateFlow<UpdateChecker.UpdateInfo?>(null)
         val update: StateFlow<UpdateChecker.UpdateInfo?> = _update.asStateFlow()
@@ -284,8 +291,6 @@ class LauncherViewModel
                 }
             }
             viewModelScope.launch { settingsRepo.storedPagesFlow.distinctUntilChanged().collect { dropDeletedPages() } }
-            // Shabbat mode starting/ending changes which badges should show.
-            viewModelScope.launch { shabbatModeActive.drop(1).collect { refreshInternal() } }
             // Another icon pack, name or icon → rebuild the list with it. Reads the
             // repository flows, not the `appearance` StateFlow: that one starts from a
             // default value, which would look like a switch on every cold start.

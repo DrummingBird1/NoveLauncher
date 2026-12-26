@@ -11,6 +11,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.annotation.StringRes
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -77,13 +78,16 @@ class LauncherActivity : FragmentActivity() {
 
     private var viewModel: LauncherViewModel? = null
 
+    /** The splash goes once there is something to show under it. */
+    internal val splash = SplashGate()
+
     // v8: Re-lock after returning from recents — anything resumed after >30s gone gets cleared.
     private var pausedAt: Long = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // v8 FIX #11: splash before super.onCreate() — shows the logo while Hilt
         // initializes and the home screen renders its first frame.
-        installSplashScreen().setKeepOnScreenCondition { viewModel?.settingsReady?.value != true }
+        installSplashScreen().setKeepOnScreenCondition { splash.stays() }
         super.onCreate(savedInstanceState)
         widgets.onRestoreInstanceState(savedInstanceState)
         // v9: draw behind the system bars (enforced from targetSdk 35 anyway).
@@ -112,16 +116,18 @@ class LauncherActivity : FragmentActivity() {
                             .semantics { testTagsAsResourceId = true },
                     ) {
                         val lock = launcherLock
-                        if (!settingsReady || lock == null) {
-                            // Splash is still showing; draw nothing rather than defaults.
-                        } else if (!onboarding.completed) {
-                            OnboardingScreen(onComplete = { vm.completeOnboarding() })
-                        } else {
-                            LauncherLockGate(lock, appLockManager, prompter) {
-                                LauncherRoot(viewModel = vm, activity = this@LauncherActivity)
-                                prompter.Dialogs()
-                                if (onboarding.lastSeenVersionCode < BuildConfig.VERSION_CODE) {
-                                    WhatsNewDialog(onDismiss = { vm.markWhatsNewSeen(BuildConfig.VERSION_CODE) })
+                        // Until then the splash is still showing; draw nothing rather than defaults.
+                        if (settingsReady && lock != null) {
+                            SideEffect { splash.onFirstScreen() }
+                            if (!onboarding.completed) {
+                                OnboardingScreen(onComplete = { vm.completeOnboarding() })
+                            } else {
+                                LauncherLockGate(lock, appLockManager, prompter) {
+                                    LauncherRoot(viewModel = vm, activity = this@LauncherActivity)
+                                    prompter.Dialogs()
+                                    if (onboarding.lastSeenVersionCode < BuildConfig.VERSION_CODE) {
+                                        WhatsNewDialog(onDismiss = { vm.markWhatsNewSeen(BuildConfig.VERSION_CODE) })
+                                    }
                                 }
                             }
                         }
@@ -139,6 +145,7 @@ class LauncherActivity : FragmentActivity() {
             val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
             LaunchedEffect(vm, lifecycleOwner) {
                 lifecycleOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                    launch { vm.refreshOnShabbatChange() }
                     while (true) vm.periodicRefreshTick()
                 }
             }
@@ -157,26 +164,31 @@ class LauncherActivity : FragmentActivity() {
         if (pausedAt > 0 && System.currentTimeMillis() - pausedAt > RESUME_RELOCK_THRESHOLD_MS) {
             appLockManager.clearUnlockCache()
         }
-        try {
-            widgetHost.startListening()
-        } catch (e: Exception) {
-            Timber.w(e, "widgetHost.startListening failed")
-        }
         viewModel?.refresh()
     }
 
     override fun onPause() {
         super.onPause()
         pausedAt = System.currentTimeMillis()
+    }
+
+    // v20: with the visible activity and not in onResume/onPause, which run while an app is opening or closing.
+    override fun onStart() {
+        super.onStart()
         try {
-            widgetHost.stopListening()
+            widgetHost.startListening()
         } catch (e: Exception) {
-            Timber.w(e, "widgetHost.stopListening failed")
+            Timber.w(e, "widgetHost.startListening failed")
         }
     }
 
     override fun onStop() {
         super.onStop()
+        try {
+            widgetHost.stopListening()
+        } catch (e: Exception) {
+            Timber.w(e, "widgetHost.stopListening failed")
+        }
         // The next change of a lock from the long-press menu asks again.
         if (!isChangingConfigurations) appLockManager.forgetChangePermission()
     }
