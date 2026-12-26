@@ -78,6 +78,13 @@ All notable changes to NoveLauncher. Versions follow the app's
   removes a lock that is set on the phone.
 
 ### Fixed
+- Backups without a password no longer mention the apps in a Personal Zone that has a
+  PIN. Restoring on the same phone keeps them.
+- A lock pattern could be impossible to finish with the phone held sideways. More
+  dialogs scroll on low screens.
+- Home, Search, News, the Personal Zone and the lock screen could sit under the camera
+  or the navigation buttons in landscape.
+- An app menu could close by itself after the launcher was restarted in the background.
 - The last row in Apps and in Search is no longer hidden under the navigation bar
   or the keyboard.
 - The weather is renewed while you use the phone, about every half hour, if the clock
