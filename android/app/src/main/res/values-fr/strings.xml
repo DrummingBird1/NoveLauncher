@@ -522,7 +522,7 @@
     <string name="action_resize_widget">Redimensionner le widget</string>
     <string name="search_copy_result">Copier le résultat</string>
     <string name="search_copied">%1$s copié</string>
-    <string name="stats_permission_needed">Les statistiques nécessitent l\'autorisation « Accès aux données d\'utilisation » pour NoveLauncher.</string>
+    <string name="stats_permission_needed">Les statistiques et des suggestions plus justes nécessitent l\'autorisation « Accès aux données d\'utilisation » pour NoveLauncher.</string>
     <string name="stats_grant">Autoriser</string>
     <string name="stats_reset_learning">Réinitialiser l\'apprentissage des suggestions</string>
     <string name="stats_reset_learning_done">Suggestions réinitialisées</string>

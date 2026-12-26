@@ -33,6 +33,10 @@ All notable changes to NoveLauncher. Versions follow the app's
   backup with a password holds them, and the app says so.
 
 ### Changed
+- Home no longer opens the system's usage access page, nor asks to send
+  notifications, at every start. Usage access is asked for in the introduction and
+  on the Statistics page, notifications when automatic backup is turned on.
+- Returning to Home is lighter: the apps are ranked in the background.
 - The weekend follows the phone's region instead of being Friday and Saturday for
   everyone, and can be chosen in Settings → Appearance.
 - News stays on screen when a source doesn't answer, marked as not up to date.
@@ -49,6 +53,7 @@ All notable changes to NoveLauncher. Versions follow the app's
   removes a lock that is set on the phone.
 
 ### Fixed
+- The weather follows the time of day; it stayed at that of the launcher's start.
 - The long-press menu of an app scrolls, so its last actions can be reached on a
   small screen.
 - NoveLauncher no longer offers an empty widget of its own that only showed an

@@ -17,6 +17,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.Font
@@ -145,12 +146,16 @@ fun AILauncherTheme(
         appearance.useDynamicColor && !appearance.useCustomColors &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
+    val context = LocalContext.current
+    // The configuration is a key because the system's colours change with the wallpaper.
+    val configuration = LocalConfiguration.current
     val colorScheme =
-        if (canUseDynamicColor) {
-            val context = LocalContext.current
-            if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        } else {
-            buildPresetColorScheme(appearance, isDark)
+        remember(appearance, isDark, canUseDynamicColor, context, configuration) {
+            when {
+                !canUseDynamicColor -> buildPresetColorScheme(appearance, isDark)
+                isDark -> dynamicDarkColorScheme(context)
+                else -> dynamicLightColorScheme(context)
+            }
         }
 
     // v10: status/navigation bar icons follow the *theme's* background, not the

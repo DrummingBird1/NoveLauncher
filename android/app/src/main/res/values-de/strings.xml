@@ -522,7 +522,7 @@
     <string name="action_resize_widget">Widget-Größe ändern</string>
     <string name="search_copy_result">Ergebnis kopieren</string>
     <string name="search_copied">%1$s kopiert</string>
-    <string name="stats_permission_needed">Für die Statistik braucht NoveLauncher die Berechtigung „Zugriff auf Nutzungsdaten“.</string>
+    <string name="stats_permission_needed">Für die Statistik und bessere Vorschläge braucht NoveLauncher die Berechtigung „Zugriff auf Nutzungsdaten“.</string>
     <string name="stats_grant">Zugriff erlauben</string>
     <string name="stats_reset_learning">Gelerntes der Vorschläge zurücksetzen</string>
     <string name="stats_reset_learning_done">Vorschläge zurückgesetzt</string>

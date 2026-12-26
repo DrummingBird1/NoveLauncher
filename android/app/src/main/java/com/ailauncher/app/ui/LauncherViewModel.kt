@@ -9,6 +9,7 @@ import com.ailauncher.app.data.JewishCalendarService
 import com.ailauncher.app.data.SettingsRepository
 import com.ailauncher.app.data.api.WeatherData
 import com.ailauncher.app.data.api.WeatherService
+import com.ailauncher.app.data.api.WeatherUpdates
 import com.ailauncher.app.data.backup.BackupManager
 import com.ailauncher.app.data.db.NotificationDao
 import com.ailauncher.app.data.launcher.AppLauncher
@@ -50,7 +51,6 @@ import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.domain.models.AppProfile
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.BackupDestination
-import com.ailauncher.app.domain.models.BackupSettings
 import com.ailauncher.app.domain.models.HiddenAppsSettings
 import com.ailauncher.app.domain.models.LauncherPage
 import com.ailauncher.app.domain.models.LockMethod
@@ -97,6 +97,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.conflate
 
 /**
  * v7 FIX #4: Now uses @HiltViewModel + @Inject constructor.
@@ -157,7 +159,6 @@ class LauncherViewModel
         val appearance = settingsRepo.appearanceFlow.stateIn(viewModelScope, SharingStarted.Eagerly, AppearanceSettings())
         val pagesSettings = settingsRepo.pagesFlow.stateIn(viewModelScope, SharingStarted.Eagerly, PagesSettings())
         val security = settingsRepo.securityFlow.stateIn(viewModelScope, SharingStarted.Eagerly, SecuritySettings())
-        val backupSettings = settingsRepo.backupFlow.stateIn(viewModelScope, SharingStarted.Eagerly, BackupSettings())
 
         /** v11: the home grid; null until loaded, or until [ensureHomeLayout] has built it. */
         val homeLayout: StateFlow<HomeLayout?> = settingsRepo.homeLayoutFlow.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -208,11 +209,8 @@ class LauncherViewModel
         private var refreshJob: Job? = null
         private var lastRefreshAt = 0L
 
-        // v8: Weather state for ClockHeader. Updates every 30 min, cached in memory.
-        private val _weather = MutableStateFlow<WeatherData?>(null)
-        val weather: StateFlow<WeatherData?> = _weather.asStateFlow()
-        private var weatherLastFetchedAt = 0L
-        private var weatherUsedLocation = false
+        private val weatherUpdates = WeatherUpdates({ weatherService.fetchWeather() }, weatherService::hasLocation)
+        val weather: StateFlow<WeatherData?> = weatherUpdates.weather
 
         /**
          * v10: today's Jewish-calendar info, recomputed every minute — but only while
@@ -247,16 +245,12 @@ class LauncherViewModel
         private val _update = MutableStateFlow<UpdateChecker.UpdateInfo?>(null)
         val update: StateFlow<UpdateChecker.UpdateInfo?> = _update.asStateFlow()
 
-        fun refreshWeather(force: Boolean = false) {
-            val now = System.currentTimeMillis()
-            if (!force && now - weatherLastFetchedAt < WEATHER_TTL_MS && _weather.value != null) return
-            val hasLocation = weatherService.hasLocation()
+        fun refreshWeather() {
             viewModelScope.launch {
                 try {
-                    val data = weatherService.fetchWeather()
-                    _weather.value = data
-                    weatherLastFetchedAt = System.currentTimeMillis()
-                    if (data != null) weatherUsedLocation = hasLocation
+                    weatherUpdates.refresh()
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Timber.w(e, "Weather fetch failed")
                 }
@@ -276,7 +270,12 @@ class LauncherViewModel
             // v10: app installs/removals and profile changes (work apps paused,
             // Private Space unlocked) refresh right away — the user may still be
             // looking at the launcher when they happen.
-            viewModelScope.launch { installedApps.changes.collect { refreshInternal() } }
+            viewModelScope.launch {
+                installedApps.changes.conflate().collect {
+                    refreshInternal()
+                    delay(CHANGES_PAUSE_MS) // v20: a night of updates is a few refreshes, not one for each app
+                }
+            }
             // v11: the home grid forgets uninstalled apps and deleted pages.
             viewModelScope.launch {
                 installedApps.removed.collect { (packageName, serial) ->
@@ -321,9 +320,7 @@ class LauncherViewModel
          * user just bounces in/out of an app.
          */
         fun refresh() {
-            // Location granted (onboarding, the clock dialog, system settings) or revoked
-            // since the last weather fetch: refetch now rather than on the next start.
-            if (weatherService.hasLocation() != weatherUsedLocation) refreshWeather(force = true)
+            refreshWeather()
             val now = System.currentTimeMillis()
             if (now - lastRefreshAt < MIN_REFRESH_INTERVAL_MS) return
             refreshInternal()
@@ -891,8 +888,8 @@ class LauncherViewModel
         }
 
         companion object {
+            private const val CHANGES_PAUSE_MS = 1_000L
             private const val MIN_REFRESH_INTERVAL_MS = 60_000L // 1 min throttle for onResume
-            private const val WEATHER_TTL_MS = 30 * 60 * 1000L
             private const val IMPRESSION_INTERVAL_MS = 5 * 60 * 1000L
             val SHABBAT_QUIET_CATEGORIES =
                 setOf(

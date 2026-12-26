@@ -1,8 +1,12 @@
 package com.ailauncher.app.ui.screens
 
+import android.Manifest.permission.POST_NOTIFICATIONS
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -58,6 +62,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.ailauncher.app.R
 import com.ailauncher.app.data.backup.BackupManager
 import com.ailauncher.app.data.backup.DriveAuth
@@ -526,6 +531,10 @@ private fun BackupCard(
     }
 }
 
+private fun Context.mustAskToNotify() =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        ContextCompat.checkSelfPermission(this, POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+
 /** How often a backup runs by itself, and where to. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -534,12 +543,17 @@ private fun AutomaticBackup(
     destinations: List<BackupDestination>,
     onUpdate: ((BackupSettings) -> BackupSettings) -> Unit,
 ) {
+    val context = LocalContext.current
+    // Only a backup that fails by itself posts a notification, so this is where it is asked for.
+    // Whatever the answer is, the backup runs; without the permission a failure only shows on this page.
+    val mayNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             BackupSchedule.entries.forEach { schedule ->
                 FilterChip(
                     selected = backup.activeSchedule == schedule,
                     onClick = {
+                        if (schedule != BackupSchedule.MANUAL && context.mustAskToNotify()) mayNotify.launch(POST_NOTIFICATIONS)
                         onUpdate {
                             it.copy(
                                 schedule = schedule,
