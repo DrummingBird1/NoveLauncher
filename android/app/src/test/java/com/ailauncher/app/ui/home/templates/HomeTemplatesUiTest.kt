@@ -85,7 +85,7 @@ class HomeTemplatesUiTest {
         every { settings.securityFlow } returns flowOf(SecuritySettings(lockedAppPackages = setOf("social.2")))
         val ranked = mockk<GetRankedAppsUseCase>()
         coEvery { ranked.execute() } returns GetRankedAppsUseCase.Result(apps, emptyList(), true)
-        return HomeTemplatesViewModel(context, settings, ranked, home, IconCache(context))
+        return HomeTemplatesViewModel(context, settings, ranked, home, mockk(relaxed = true), IconCache(context))
     }
 
     private fun text(
@@ -125,6 +125,7 @@ class HomeTemplatesUiTest {
         rule.waitForIdle()
 
         assertEquals(1, completed)
+        coVerify(exactly = 0) { settings.editMoments(any()) }
         val home = saved.captured
         assertTrue(home.items("home").any { (it.content as? HomeContent.Block)?.block == HomeBlock.WEATHER })
         assertFalse(home.appsOnHome().any { it.packageName == "social.1" || it.packageName == "social.2" })
@@ -189,8 +190,8 @@ class HomeTemplatesUiTest {
     }
 
     private fun applyInSettings(saved: List<NamedLayout> = emptyList()): HomeLayouts {
-        val change = slot<(HomeLayouts) -> HomeLayouts?>()
-        coEvery { home.editAll(capture(change)) } returns true
+        val change = slot<(HomeLayouts, Set<HomeContent.Shortcut>) -> HomeLayouts?>()
+        coEvery { home.addMade(any(), capture(change)) } returns true
         val all = HomeLayouts(mine, saved)
         val viewModel = viewModel(layout = mine, layouts = all)
         rule.setContent { HomeTemplatesSection(layoutLocked = false, viewModel = viewModel) }
@@ -199,7 +200,7 @@ class HomeTemplatesUiTest {
         rule.onNodeWithTag("template_apply").performScrollTo().performClick()
         rule.onNodeWithText(text(R.string.action_cancel)).performClick()
         rule.waitForIdle()
-        coVerify(exactly = 0) { home.editAll(any()) }
+        coVerify(exactly = 0) { home.addMade(any(), any()) }
 
         rule.onNodeWithTag("template_WORK").performScrollTo().performClick()
         waitForPreview(R.string.template_work)
@@ -207,7 +208,7 @@ class HomeTemplatesUiTest {
         rule.onNodeWithText(rule.activity.getString(R.string.templates_confirm_text, all.freeName(beforeWork))).assertExists()
         rule.onNodeWithText(text(R.string.templates_replace)).performClick()
         rule.waitForIdle()
-        return change.captured(all)!!
+        return change.captured(all, emptySet())!!
     }
 
     private val beforeWork get() = rule.activity.getString(R.string.templates_before, text(R.string.template_work))
@@ -215,6 +216,7 @@ class HomeTemplatesUiTest {
     @Test fun `in the settings a yes saves the layout and then changes it`() {
         val after = applyInSettings()
         assertEquals(HomeLayouts.MAIN, after.activeId)
+        coVerify(exactly = 0) { settings.editMoments(any()) }
         assertTrue(after.active.items("home").any { (it.content as? HomeContent.Block)?.block == HomeBlock.AGENDA })
         assertFalse(after.active.appsOnHome().any { it.packageName == "mine" })
         assertEquals(listOf(beforeWork to mine), after.saved.map { it.name to it.layout })

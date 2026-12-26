@@ -74,13 +74,14 @@ class LiveBlockTest {
         )
     }
 
+    private val dialogs = mutableListOf<Boolean>()
     private var homeRequest by mutableStateOf<HomeRequest?>(null)
 
     private fun show(
         block: HomeBlock,
         guarded: GuardedApps = GuardedApps(),
     ) {
-        rule.setContent { LiveBlock(block, use24Hour = true, guarded, homeRequest, onLongClick = null, viewModel) }
+        rule.setContent { LiveBlock(block, use24Hour = true, guarded, homeRequest, onLongClick = null, { dialogs += it }, viewModel) }
         rule.waitForIdle()
     }
 
@@ -158,9 +159,11 @@ class LiveBlockTest {
 
     @Test fun `Home closes the forecast`() {
         openForecast(forDevice = true)
+        assertEquals("the stack it may be in is told", listOf(true), dialogs)
         rule.runOnUiThread { homeRequest = HomeRequest(animate = false) }
         rule.waitForIdle()
         rule.onNodeWithText(text(R.string.action_close)).assertDoesNotExist()
+        assertEquals(listOf(true, false), dialogs)
 
         // The launcher is done with the request; the next tap opens it as usual.
         rule.runOnUiThread { homeRequest = null }

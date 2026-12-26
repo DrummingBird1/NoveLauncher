@@ -40,10 +40,12 @@ class GridEngineTest {
         assertEquals(listOf(0 to 0, 3 to 0), layout.items("home").map { it.x to it.y })
     }
 
-    @Test fun `the dock takes single cells only, ten at most`() {
+    @Test fun `the dock takes ten single cells at most, or widgets and blocks up to its height`() {
         var layout = empty
-        assertNull(layout.add(DOCK, widget, 2, 1))
-        assertNull(layout.add(DOCK, HomeContent.Block(HomeBlock.SEARCH)))
+        assertNotNull(layout.add(DOCK, widget, 5, 2))
+        assertNotNull(layout.add(DOCK, HomeContent.Block(HomeBlock.SEARCH), 5, 1))
+        assertNull(layout.add(DOCK, widget, 2, 3))
+        assertNull("an icon is one cell", layout.add(DOCK, app("a"), 2, 1))
         repeat(10) { layout = layout.add(DOCK, app("a$it"))!! }
         assertNull(layout.add(DOCK, app("eleventh")))
     }
@@ -126,7 +128,7 @@ class GridEngineTest {
                                 HomeItem(4, 1, 1, content = HomeContent.Folder("f", emptyList())),
                             ),
                     ),
-                dock = listOf(HomeItem(5, 0, 0, 2, 2, widget)),
+                dock = listOf(HomeItem(5, 0, 0, 2, 2, widget), HomeItem(6, 2, 0, 2, 1, app("d"))),
             )
         val safe = damaged.sanitized()
         assertEquals(HomeLayout.MIN_COLUMNS to HomeLayout.MAX_ROWS, safe.columns to safe.rows)
@@ -141,7 +143,7 @@ class GridEngineTest {
                 .size,
         )
         assertTrue(safe.items("home").all { it.id < safe.nextId })
-        assertTrue(safe.dock.isEmpty())
+        assertEquals("a widget may be there, a wide icon not", listOf(5L), safe.ids(DOCK))
         assertEquals(safe, safe.sanitized())
     }
 

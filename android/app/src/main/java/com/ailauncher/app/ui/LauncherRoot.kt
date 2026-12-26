@@ -12,21 +12,10 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Newspaper
-import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.Tab
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,8 +33,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ailauncher.app.R
 import com.ailauncher.app.domain.gestures.actionFor
 import com.ailauncher.app.domain.home.resolve
@@ -57,7 +44,10 @@ import com.ailauncher.app.ui.gestures.LockScreenAccessibilityService
 import com.ailauncher.app.ui.gestures.goToPage
 import com.ailauncher.app.ui.gestures.runGesture
 import com.ailauncher.app.ui.home.DraggedItem
+import com.ailauncher.app.ui.home.HomeOverlays
+import com.ailauncher.app.ui.home.PagesWithDock
 import com.ailauncher.app.ui.home.rememberHomeDrag
+import com.ailauncher.app.ui.home.rememberHomeUi
 import com.ailauncher.app.ui.screens.AppsScreen
 import com.ailauncher.app.ui.screens.GlobalSearchScreen
 import com.ailauncher.app.ui.screens.HomeScreen
@@ -95,6 +85,18 @@ fun LauncherRoot(
     // v9.4: hoisted above the pager so the overlay renders regardless of the current page.
     var showGlobalSearch by remember { mutableStateOf(false) }
     var showLockSetup by remember { mutableStateOf(false) }
+    val reduceMotion = LocalReduceMotion.current
+    val grids = enabledPages.map { it.id !in LIST_PAGE_IDS }
+    val ui =
+        rememberHomeUi(
+            viewModel,
+            drag,
+            onOpenSearch = { showGlobalSearch = true },
+            onOpenPage = { id ->
+                val to = enabledPages.indexOfFirst { it.id == id }
+                if (to >= 0) scope.launch { pagerState.goToPage(to, animate = !reduceMotion) }
+            },
+        )
     val config = LocalConfiguration.current
     val adaptiveDisplay by viewModel.adaptiveDisplay.collectAsState()
 
@@ -147,7 +149,6 @@ fun LauncherRoot(
 
     // v10: Home pressed → close search and go back to the default page.
     val homeRequest = activity.homeRequest.value
-    val reduceMotion = LocalReduceMotion.current
     LaunchedEffect(homeRequest) {
         if (homeRequest == null) return@LaunchedEffect
         showGlobalSearch = false
@@ -197,50 +198,48 @@ fun LauncherRoot(
                     }
                 },
         ) {
-            HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { pageIndex ->
-                val page = enabledPages.getOrNull(pageIndex)
-                when (page?.id) {
-                    "apps" -> {
-                        AppsScreen(viewModel = viewModel, gridColumns = effectiveColumns, bottomInset = !showNavBar)
-                    }
+            PagesWithDock(
+                ui = ui,
+                pager = pagerState,
+                grids = grids,
+                bottomInset = !showNavBar,
+                onGesture = { gesture, icon ->
+                    val apps =
+                        viewModel.appState.value.rankedApps
+                            .map { it.app }
+                    val serials = viewModel.profileSerials()
+                    runGesture(
+                        smartControl.actionFor(gesture, icon) { it.resolve(apps, serials) },
+                        activity,
+                        viewModel,
+                        enabledPages,
+                        goToPage = { scope.launch { pagerState.goToPage(it, animate = !reduceMotion) } },
+                        openSearch = { showGlobalSearch = true },
+                        askForLockHelper = { showLockSetup = true },
+                    )
+                },
+                modifier = Modifier.weight(1f),
+            ) { dockHeight ->
+                HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { pageIndex ->
+                    val page = enabledPages.getOrNull(pageIndex)
+                    when (page?.id) {
+                        "apps" -> {
+                            AppsScreen(viewModel = viewModel, gridColumns = effectiveColumns, bottomInset = !showNavBar)
+                        }
 
-                    "news" -> {
-                        NewsScreen(newsSettings = newsSettings)
-                    }
+                        "news" -> {
+                            NewsScreen(newsSettings = newsSettings)
+                        }
 
-                    "personal" -> {
-                        PersonalZoneScreen(viewModel = viewModel)
-                    }
+                        "personal" -> {
+                            PersonalZoneScreen(viewModel = viewModel)
+                        }
 
-                    // v11: Home and the user's own pages are grid pages.
-                    else -> {
-                        PageOnScreen(pagerState, pageIndex) {
-                            HomeScreen(
-                                viewModel = viewModel,
-                                pageId = page?.id ?: "home",
-                                drag = drag,
-                                bottomInset = !showNavBar,
-                                onGesture = { gesture, icon ->
-                                    val apps =
-                                        viewModel.appState.value.rankedApps
-                                            .map { it.app }
-                                    val serials = viewModel.profileSerials()
-                                    runGesture(
-                                        smartControl.actionFor(gesture, icon) { it.resolve(apps, serials) },
-                                        activity,
-                                        viewModel,
-                                        enabledPages,
-                                        goToPage = { scope.launch { pagerState.goToPage(it, animate = !reduceMotion) } },
-                                        openSearch = { showGlobalSearch = true },
-                                        askForLockHelper = { showLockSetup = true },
-                                    )
-                                },
-                                onOpenSearch = { showGlobalSearch = true },
-                                onOpenPage = { id ->
-                                    val to = enabledPages.indexOfFirst { it.id == id }
-                                    if (to >= 0) scope.launch { pagerState.goToPage(to, animate = !reduceMotion) }
-                                },
-                            )
+                        // v11: Home and the user's own pages are grid pages.
+                        else -> {
+                            PageOnScreen(pagerState, pageIndex) {
+                                HomeScreen(ui = ui, pageId = page?.id ?: "home", dockHeight = dockHeight, bottomInset = !showNavBar)
+                            }
                         }
                     }
                 }
@@ -251,41 +250,17 @@ fun LauncherRoot(
                 enter = if (reduceMotion) EnterTransition.None else slideInVertically { it },
                 exit = if (reduceMotion) ExitTransition.None else slideOutVertically { it },
             ) {
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 0.dp,
-                    modifier = Modifier.navigationBarsPadding(),
-                ) {
-                    enabledPages.forEachIndexed { index, page ->
-                        val pageName = page.localizedName(context)
-                        NavigationBarItem(
-                            selected = pagerState.currentPage == index,
-                            onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
-                            icon = {
-                                Icon(
-                                    when (page.iconName) {
-                                        "home" -> Icons.Rounded.Home
-                                        "apps" -> Icons.Rounded.Apps
-                                        "newspaper" -> Icons.Rounded.Newspaper
-                                        "shield" -> Icons.Rounded.Shield
-                                        else -> Icons.Rounded.Tab
-                                    },
-                                    pageName,
-                                )
-                            },
-                            label = { Text(pageName, fontSize = 11.sp, fontFamily = launcherFontFamily(appearance.pageFont)) },
-                            colors =
-                                NavigationBarItemDefaults.colors(
-                                    selectedIconColor = MaterialTheme.colorScheme.primary,
-                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                ),
-                        )
-                    }
-                }
+                PageBar(
+                    pages = enabledPages,
+                    selected = pagerState.currentPage,
+                    fontFamily = launcherFontFamily(appearance.pageFont),
+                    onSelect = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
+                )
             }
         }
 
-        DraggedItem(drag, pagerState, enabledPages.map { it.id !in LIST_PAGE_IDS })
+        DraggedItem(drag, pagerState, grids)
+        HomeOverlays(ui)
 
         if (showGlobalSearch) {
             GlobalSearchScreen(viewModel = viewModel, onDismiss = { showGlobalSearch = false })

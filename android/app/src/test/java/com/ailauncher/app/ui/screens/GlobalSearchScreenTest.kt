@@ -182,6 +182,12 @@ class GlobalSearchScreenTest {
 
     private fun assertNotFound(text: String) = composeRule.onNodeWithText(text).assertDoesNotExist()
 
+    @Test fun `search finds every settings page, but for those left out on purpose`() {
+        // The front page isn't a setting. Which apps are locked does nothing before a code is chosen in Security, one level up.
+        val leftOut = listOf(SettingsPage.MAIN, SettingsPage.APP_LOCK_LIST)
+        assertEquals(SettingsPage.entries - leftOut, SEARCHABLE_SETTINGS_PAGES.map { it.first }.sorted())
+    }
+
     @Test fun `apps come first, then their shortcuts, and the web last`() {
         search("mess", until = "New message in Messages")
 

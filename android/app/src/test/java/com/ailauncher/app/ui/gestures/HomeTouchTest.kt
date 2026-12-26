@@ -11,8 +11,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
@@ -62,23 +62,23 @@ class HomeTouchTest {
             pager = rememberPagerState { 2 }
             HorizontalPager(pager, Modifier.fillMaxSize()) { index ->
                 val touch = rememberHomeTouch()
-                val scroll = rememberScrollState()
+                val scroll = rememberGridScroll()
+                SideEffect { scroll.scrolls = true }
                 Column(
                     Modifier
                         .fillMaxSize()
                         .testTag("page$index")
                         .homeGestures(
                             touch,
-                            scroll,
+                            { scroll },
                             blocked = { blocked },
                             onGesture = { gesture, icon ->
                                 seen += gesture to icon?.packageName
                                 handles
                             },
-                            onLongPress = { touched += "page held" },
-                        ),
+                        ).homeEmptySpace(touch, blocked = { blocked }) { touched += "page held" },
                 ) {
-                    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll)) {
+                    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll.state)) {
                         Box(
                             Modifier
                                 .size(80.dp)

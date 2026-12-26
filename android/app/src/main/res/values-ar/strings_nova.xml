@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- v20: import from a Nova Launcher backup -->
+    <string name="nova_title">الاستيراد من Nova Launcher</string>
+    <string name="nova_subtitle">نقل الشاشة الرئيسية من ملف نسخة احتياطية من Nova</string>
+    <string name="nova_layout_name">Nova</string>
+    <string name="nova_intro_make">في Nova Launcher افتح إعدادات Nova ثم قسم النسخ الاحتياطي والاستعادة، وأنشئ نسخة احتياطية واحفظها على الهاتف. ينتهي اسمها بـ novabackup. يعمل هذا مع Nova 7 والإصدارات الأحدث. يصلح أيضًا ملف تصدير تخطيط الشاشة الرئيسية، لكنه لا يحتوي على أدوات أو اختصارات.</string>
+    <string name="nova_intro_pick">بعد ذلك يُختار الملف هنا، وتظهر معاينة قبل إضافة أي شيء. يُقرأ الملف على هذا الهاتف فقط، ولا تتغير الشاشة الرئيسية الحالية.</string>
+    <string name="nova_not_home_app">هذا التطبيق ليس تطبيق الشاشة الرئيسية للهاتف، لذلك لا يمكن نقل اختصارات التطبيقات. يمكن تعيينه تطبيقًا للشاشة الرئيسية أولًا ثم الاستيراد.</string>
+    <string name="nova_pick">اختيار ملف نسخة احتياطية من Nova</string>
+    <string name="nova_reading">جارٍ قراءة الملف…</string>
+    <string name="nova_error_file">تتعذر قراءة هذا الملف. يجب أن يكون نسخة احتياطية من Nova 7 أو أحدث. لم يتغير أي شيء.</string>
+    <string name="nova_error_version">هذا الملف تخطيط شاشة رئيسية من إصدار من Nova غير معروف هنا بعد. اختر بدلًا منه نسخة احتياطية كاملة ينتهي اسمها بـ novabackup. لم يتغير أي شيء.</string>
+    <string name="nova_error_empty">لا يوجد في هذه النسخة ما يمكن نقله إلى هذا الهاتف. لم يتغير أي شيء.</string>
+    <string name="nova_error_add">تتعذر إضافة التخطيط الآن. يمكن فتح الشاشة الرئيسية مرة واحدة ثم إعادة المحاولة. لم يتغير أي شيء.</string>
+    <string name="nova_error_picker">لا يوجد على هذا الهاتف تطبيق لاختيار الملفات.</string>
+    <string name="nova_page">الصفحة %1$d</string>
+    <string name="nova_dock">الشريط السفلي</string>
+    <string name="nova_picture">%1$s، العناصر: %2$d</string>
+    <string name="nova_ready">المعاينة جاهزة. لم يتغير أي شيء بعد.</string>
+    <string name="nova_sides_turned">اليمين واليسار معكوسان مقارنةً بالملف</string>
+    <string name="nova_sides_same">اليمين واليسار كما في الملف</string>
+    <string name="nova_swap">تبديل اليمين واليسار</string>
+    <string name="nova_swap_hint">إذا بدت المعاينة كصورة معكوسة لشاشة Nova، يمكن تبديل الجانبين.</string>
+    <string name="nova_what_comes">ما سيُنقل</string>
+    <string name="nova_count_apps">التطبيقات: %1$d</string>
+    <string name="nova_count_folders">المجلدات: %1$d</string>
+    <string name="nova_count_widgets">أدوات تنتظر الموافقة: %1$d</string>
+    <string name="nova_count_shortcuts">الاختصارات: %1$d</string>
+    <string name="nova_count_moved">عناصر تغيّر مكانها أو حجمها: %1$d</string>
+    <string name="nova_count_names">أسماء مختارة في Nova: %1$d. ستظهر في كل التخطيطات وفي قائمة التطبيقات.</string>
+    <string name="nova_count_pages">صفحات جديدة: %1$d. ستظهر أيضًا فارغة في التخطيطات الأخرى.</string>
+    <string name="nova_what_stays">ما لن يُنقل</string>
+    <string name="nova_skip_not_installed">تطبيقات غير مثبتة: %1$d</string>
+    <string name="nova_skip_hidden">عناصر غير معروضة حفاظًا على الخصوصية: %1$d</string>
+    <string name="nova_skip_profile">عناصر من ملف شخصي آخر، مثل ملف العمل: %1$d</string>
+    <string name="nova_skip_link">روابط واختصارات من النوع القديم: %1$d</string>
+    <string name="nova_skip_nova">إجراءات خاصة بـ Nova: %1$d</string>
+    <string name="nova_skip_widget">أدوات غير مثبتة: %1$d</string>
+    <string name="nova_skip_shortcut">اختصارات لا يمكن نقلها: %1$d</string>
+    <string name="nova_skip_folder">مجلدات جرى تفكيكها: %1$d</string>
+    <string name="nova_skip_twice">عناصر مكررة داخل مجلد: %1$d</string>
+    <string name="nova_skip_no_room">عناصر لم يتوفر لها مكان: %1$d</string>
+    <string name="nova_skip_unknown">عناصر من نوع غير معروف: %1$d</string>
+    <string name="nova_present_stays">تبقى الشاشة الرئيسية الحالية كما هي. يُضاف الاستيراد كتخطيط جديد يُفتح مباشرة.</string>
+    <string name="nova_add">الإضافة كتخطيط جديد</string>
+    <string name="nova_done">أُضيف التخطيط %1$s وهو مفتوح الآن</string>
+    <string name="nova_done_back">يمكن الرجوع إلى التخطيط السابق في أي وقت: الضغط مطولًا على مكان فارغ في الشاشة الرئيسية، ثم اختيار \"%1$s\".</string>
+    <string name="nova_done_widgets">لكل أداة مكان فارغ. الضغط عليه يضيف الأداة، واحدة في كل مرة.</string>
+    <string name="nova_done_shortcuts">اختصارات لم تعد تطبيقاتها توفرها، لذلك لم تُضف: %1$d</string>
+    <string name="nova_finish">تم</string>
+    <string name="nova_undo">التراجع عن الاستيراد</string>
+    <string name="nova_undo_over">تغيّر التخطيط منذ الاستيراد، لذلك لم يعد التراجع عنه ممكنًا. ما زال حذف التخطيط ممكنًا من \"%1$s\".</string>
+    <string name="nova_widget_waiting">%1$s: اضغط للإضافة</string>
+</resources>

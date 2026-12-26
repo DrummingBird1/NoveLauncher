@@ -42,6 +42,12 @@ All notable changes to NoveLauncher. Versions follow the app's
 - **Four ready-made home screens** (Calm, Work, Family, Everything), in the
   introduction and in the settings. In the settings, the layout you had is saved
   under a name first, and "Saved layouts" takes you back to it.
+- **Several widgets in one place.** Drop a widget on the middle of another, or
+  use "Widget stack" in edit mode: up to five widgets or built-in blocks share the
+  place, and a swipe up or down turns to the next one. It can also show the next
+  one when you come back to the home screen; that is off until you turn it on.
+- **Widgets and built-in blocks in the dock**, up to two rows tall. And up to
+  three dock pages: with more than one, a swipe sideways on the dock turns them.
 - **Its own widget list** with previews and sizes; widgets resize in both
   directions.
 - **Pin requests**: other apps can add shortcuts and widgets to the home screen.
@@ -62,6 +68,11 @@ All notable changes to NoveLauncher. Versions follow the app's
 - **Drag between pages**: hold an item at the side of the screen and the page turns.
 - **Backups to and from any file you choose**, also on Android 8 and 9.
 - **Automatic backup**: daily, weekly or monthly, to Downloads or a NAS.
+- **Import a home screen from a Nova Launcher backup** (Nova 7 and later): preview
+  it, then add it as a new layout. The present home screen stays as it was. Names
+  you gave apps in Nova come along, unless you already named the app here.
+  Nova 9's smaller home screen layout file works too, without widgets and shortcuts.
+- The page bar scrolls when there are more pages than fit.
 - **Notes and tasks are in the backup.** If the Personal Zone has a PIN, only a
   backup with a password holds them, and the app says so.
 
