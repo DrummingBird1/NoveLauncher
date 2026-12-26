@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 
@@ -448,7 +449,7 @@ class SettingsRepository(
                 pages = decode(K_PAGES, PagesSettings(), PagesSettings.serializer()),
                 security = securityInUse(security.storedOrNull(prefs), prefs),
                 backup = portableBackup,
-                widgets = decode(K_WIDGETS, emptyList(), kotlinx.serialization.builtins.ListSerializer(WidgetSlot.serializer())),
+                widgets = decode(K_WIDGETS, emptyList(), ListSerializer(WidgetSlot.serializer())),
                 news = decode(K_NEWS, NewsSettings(), NewsSettings.serializer()),
                 hiddenApps = decode(K_HIDDEN, HiddenAppsSettings(), HiddenAppsSettings.serializer()),
                 smartControl = decode(K_SMART, SmartControlSettings(), SmartControlSettings.serializer()),
@@ -520,7 +521,7 @@ class SettingsRepository(
                     locks
                 }
                 backup.edit(prefs, BackupSettings(), evenIfUnreadable = true) { onPhone -> restoredBackup(s.backup, onPhone) }
-                putJson(K_WIDGETS, s.widgets, kotlinx.serialization.builtins.ListSerializer(WidgetSlot.serializer()))
+                putJson(K_WIDGETS, s.widgets, ListSerializer(WidgetSlot.serializer()))
                 putJson(K_NEWS, s.news, NewsSettings.serializer())
                 putJson(K_HIDDEN, if (zoneLocked) s.hiddenApps + hiddenHere else s.hiddenApps, HiddenAppsSettings.serializer())
                 putJson(K_SMART, s.smartControl, SmartControlSettings.serializer())

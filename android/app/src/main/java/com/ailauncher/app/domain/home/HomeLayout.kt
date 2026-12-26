@@ -2,8 +2,15 @@ package com.ailauncher.app.domain.home
 
 import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.domain.models.AppProfile
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.jsonArray
 
 /*
  * v11: the manually arranged home screen. A grid per launcher page plus a two-row dock,
@@ -58,6 +65,18 @@ fun AppRef.resolve(
 
     /** A search bar that opens global search. */
     SEARCH,
+
+    /** v20: level, charging and time to full. */
+    BATTERY,
+
+    /** v20: what is playing, with previous, play and next. */
+    MUSIC,
+
+    /** v20: the weather now, in the next hours and in the next days. */
+    WEATHER,
+
+    /** v20: today's and tomorrow's calendar events. */
+    AGENDA,
 }
 
 @Serializable sealed interface HomeContent {
@@ -110,13 +129,44 @@ fun AppRef.resolve(
 )
 
 /**
+ * v20: reads the items one by one and leaves out the ones this version doesn't know, such as a
+ * block added later. One of them must not make the whole screen, or a whole backup, unreadable.
+ */
+internal object HomeItemsSerializer : KSerializer<List<HomeItem>> {
+    private val items = ListSerializer(HomeItem.serializer())
+
+    override val descriptor: SerialDescriptor = items.descriptor
+
+    override fun serialize(
+        encoder: Encoder,
+        value: List<HomeItem>,
+    ) = items.serialize(encoder, value)
+
+    override fun deserialize(decoder: Decoder): List<HomeItem> {
+        if (decoder !is JsonDecoder) return items.deserialize(decoder)
+        return decoder.decodeJsonElement().jsonArray.mapNotNull { item ->
+            try {
+                decoder.json.decodeFromJsonElement(HomeItem.serializer(), item)
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+        }
+    }
+}
+
+/**
  * [pages] is keyed by LauncherPage.id. The dock is addressed as the zone [DOCK], a
  * [columns]-wide grid of [DOCK_ROWS] rows that only holds single cells.
  */
 @Serializable data class HomeLayout(
     val columns: Int = DEFAULT_COLUMNS,
     val rows: Int = DEFAULT_ROWS,
-    val pages: Map<String, List<HomeItem>> = emptyMap(),
+    val pages: Map<
+        String,
+        @Serializable(HomeItemsSerializer::class)
+        List<HomeItem>,
+    > = emptyMap(),
+    @Serializable(HomeItemsSerializer::class)
     val dock: List<HomeItem> = emptyList(),
     val nextId: Long = 1,
 ) {

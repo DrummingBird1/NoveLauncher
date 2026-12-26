@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v20: ready-made home screens, in the first run and in the settings. -->
+<resources>
+    <string name="settings_home_templates">Готовые главные экраны</string>
+    <string name="settings_sub_home_templates">Четыре варианта с вашими приложениями</string>
+    <string name="templates_title">Каким будет главный экран?</string>
+    <string name="templates_desc">Это предпросмотр с вашими приложениями. Всё можно изменить и потом.</string>
+    <string name="templates_settings_desc">Выбранный вариант заменит главную страницу и док в открытой раскладке. Остальные страницы останутся. Сначала вся раскладка сохранится, и к ней можно вернуться: долгое нажатие на главном экране, затем «Сохранённые раскладки».</string>
+    <string name="template_standard">Обычный</string>
+    <string name="template_standard_desc">Часы, поиск и рекомендации. Остальное можно добавить самостоятельно.</string>
+    <string name="template_calm">Спокойный</string>
+    <string name="template_calm_desc">Большие часы, поиск и несколько приложений. Ничего лишнего.</string>
+    <string name="template_work">Работа</string>
+    <string name="template_work_desc">Расписание на виду, под ним рабочие приложения.</string>
+    <string name="template_family">Семья</string>
+    <string name="template_family_desc">Погода, планы и приложения для общения с близкими, просторные значки.</string>
+    <string name="template_everything">Всё под рукой</string>
+    <string name="template_everything_desc">Вся информация на одном экране и папка для каждого типа приложений.</string>
+    <string name="template_preview">Предпросмотр: %1$s</string>
+    <string name="templates_locked">Расположение заблокировано. Блокировку можно снять в настройках безопасности.</string>
+    <string name="templates_apply">Выбрать этот экран</string>
+    <string name="templates_before">До «%1$s»</string>
+    <string name="templates_confirm_title">Заменить главный экран?</string>
+    <string name="templates_confirm_text">Текущая раскладка сохранится под именем %1$s. Чтобы вернуться к ней: долгое нажатие на главном экране, затем «Сохранённые раскладки».</string>
+    <string name="templates_replace">Заменить</string>
+</resources>

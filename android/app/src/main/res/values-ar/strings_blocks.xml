@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v20: the information blocks on the home screen (battery, music, weather, agenda). -->
+<resources>
+    <string name="block_battery">البطارية</string>
+    <string name="block_music">الموسيقى</string>
+    <string name="block_weather">الطقس</string>
+    <string name="block_agenda">جدول المواعيد</string>
+    <string name="block_app_hidden">هذا التطبيق مخفي أو في المجلد الخاص، لذلك لا يمكن فتحه من هنا.</string>
+    <string name="battery_full">مشحونة بالكامل</string>
+    <string name="battery_full_in_hours">تكتمل خلال %1$d س و%2$d د</string>
+    <string name="battery_full_in_minutes">تكتمل خلال %1$d د</string>
+    <string name="battery_charging">قيد الشحن</string>
+    <string name="battery_low">البطارية منخفضة</string>
+    <string name="battery_on_battery">غير متصلة بالشاحن</string>
+    <string name="music_needs_access">انقر للسماح بالوصول إلى الإشعارات وعرض ما يتم تشغيله.</string>
+    <string name="music_silence">لا شيء قيد التشغيل</string>
+    <string name="music_previous">المقطع السابق</string>
+    <string name="music_next">المقطع التالي</string>
+    <string name="music_play">تشغيل</string>
+    <string name="music_pause">إيقاف مؤقت</string>
+    <string name="weather_high_low">↑%1$s ↓%2$s</string>
+    <string name="weather_updated">آخر تحديث: %1$s</string>
+    <string name="weather_unavailable">لا تتوفر توقعات الآن. ستظهر عند توفر الاتصال.</string>
+    <string name="weather_no_location">موقع الهاتف غير معروف حاليًا، لذلك يُعرض الطقس في تل أبيب.</string>
+    <string name="weather_location_settings">إعدادات الموقع</string>
+    <string name="agenda_needs_access">انقر للسماح بالوصول إلى التقويم وعرض مواعيد اليوم والغد.</string>
+    <string name="agenda_needs_settings">لا يوجد وصول إلى التقويم. انقر لفتح إعدادات النظام.</string>
+    <string name="agenda_private">المواعيد مخفية لأن تطبيق التقويم مقفل أو مخفي.</string>
+    <string name="agenda_empty">لا مواعيد اليوم أو غدًا</string>
+    <string name="agenda_today">اليوم</string>
+    <string name="agenda_tomorrow">غدًا</string>
+    <string name="agenda_all_day">طوال اليوم</string>
+    <string name="agenda_until">حتى %1$s</string>
+    <string name="agenda_untitled">موعد بلا عنوان</string>
+    <plurals name="agenda_events">
+        <item quantity="zero">لا مواعيد اليوم وغدًا</item>
+        <item quantity="one">موعد واحد اليوم وغدًا</item>
+        <item quantity="two">موعدان اليوم وغدًا</item>
+        <item quantity="few">%1$d مواعيد اليوم وغدًا</item>
+        <item quantity="many">%1$d موعدًا اليوم وغدًا</item>
+        <item quantity="other">%1$d موعد اليوم وغدًا</item>
+    </plurals>
+    <plurals name="agenda_more">
+        <item quantity="zero">ولا مواعيد أخرى</item>
+        <item quantity="one">وموعد آخر</item>
+        <item quantity="two">وموعدان آخران</item>
+        <item quantity="few">و%1$d مواعيد أخرى</item>
+        <item quantity="many">و%1$d موعدًا آخر</item>
+        <item quantity="other">و%1$d موعد آخر</item>
+    </plurals>
+</resources>

@@ -4,7 +4,7 @@ import android.content.Context
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -43,6 +43,9 @@ import javax.inject.Inject
 @RunWith(AndroidJUnit4::class)
 class LauncherFlowTest {
     private val hiltRule = HiltAndroidRule(this)
+
+    // The v2 rule: the older one resumes an effect on the worker thread it waited for (checking a PIN does),
+    // so Compose can recompose off the main thread. The app's own dispatcher stays on it.
     private val composeRule = createEmptyComposeRule()
 
     @get:Rule
