@@ -33,7 +33,7 @@ class NovaImportTest {
         packageName: String,
         profile: AppProfile = AppProfile.PERSONAL,
         serial: Long = 0,
-    ) = AppInfo(packageName, "Label of $packageName", null, AppCategory.UNCATEGORIZED, false, 0, 0, "$packageName.Main", profile, serial)
+    ) = AppInfo(packageName, "Label of $packageName", null, AppCategory.UNCATEGORIZED, false, 0, "$packageName.Main", profile, serial)
 
     private val phone =
         NovaPhone(

@@ -199,7 +199,7 @@ private fun calendarIntent(time: Long): Intent =
         ),
     )
 
-private fun eventIntent(event: CalendarEvent): Intent =
+internal fun eventIntent(event: CalendarEvent): Intent =
     Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, event.eventId))
         .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, event.begin)
         .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, event.end)

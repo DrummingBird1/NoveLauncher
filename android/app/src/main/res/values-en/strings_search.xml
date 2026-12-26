@@ -16,4 +16,7 @@
     <string name="search_action_battery_saver">Battery saver</string>
     <string name="search_action_battery_saver_words">power saving,low power</string>
     <string name="search_action_unavailable">This isn\'t available right now</string>
+    <string name="search_type_event">Calendar event</string>
+    <string name="search_events_offer">Search your calendar events too</string>
+    <string name="search_events_offer_note">Your phone will ask to allow the calendar. Events stay on the phone.</string>
 </resources>

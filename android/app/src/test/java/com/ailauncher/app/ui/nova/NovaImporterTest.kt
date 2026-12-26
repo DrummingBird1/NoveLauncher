@@ -157,7 +157,7 @@ class NovaImporterTest {
 
     @Test fun `the names come and go with the layout, and the ones given here stay`() =
         runBlocking {
-            val apps = listOf("a", "b").map { AppInfo(it, "App $it", null, AppCategory.UNCATEGORIZED, false, 0, 0, "$it.Main") }
+            val apps = listOf("a", "b").map { AppInfo(it, "App $it", null, AppCategory.UNCATEGORIZED, false, 0, "$it.Main") }
             coEvery { installed.getInstalledApps(any()) } returns apps
             repo.saveHomeLayout(present)
             val mine = AppLook(AppRef("b", "b.Main"), name = "Mine")

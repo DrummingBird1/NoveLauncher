@@ -159,7 +159,7 @@ class NovaBackupReaderTest {
                 ),
                 "nova.xml" to NOVA_XML.replace("6x5", "6x5 subgrid").toByteArray(),
             )
-        val apps = listOf("a.a", "b.b", "c.c", "d.d").map { AppInfo(it, it, null, AppCategory.UNCATEGORIZED, false, 0, 0, "$it.Main") }
+        val apps = listOf("a.a", "b.b", "c.c", "d.d").map { AppInfo(it, it, null, AppCategory.UNCATEGORIZED, false, 0, "$it.Main") }
         val plan = planNovaImport(read(file), NovaPhone(apps), mirror = true)
         assertEquals(emptyMap<NovaSkip, Int>(), plan.report.leftOut)
         val folder = plan.layout.items("home").single { it.content is HomeContent.Folder }

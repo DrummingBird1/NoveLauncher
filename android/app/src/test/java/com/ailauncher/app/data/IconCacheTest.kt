@@ -4,6 +4,8 @@ import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import androidx.test.core.app.ApplicationProvider
+import com.ailauncher.app.domain.models.AppCategory
+import com.ailauncher.app.domain.models.AppInfo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -16,6 +18,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 
 /**
  * Exercises the disk-persistence round trip added in v9.3 — see IconCache's
@@ -60,6 +63,53 @@ class IconCacheTest {
 
             assertNotNull(result)
             assertFalse("preload should have warmed the memory cache; loader must not run", loaderCalled)
+        }
+
+    private fun drawsAgain(
+        cache: IconCache,
+        key: String,
+    ): Boolean {
+        var drawn = false
+        cache.getOrLoad(key) { testDrawable().also { drawn = true } }
+        return drawn
+    }
+
+    @Test
+    fun `icons read ahead are there without another look at the disk`() =
+        runTest {
+            newCache().getOrLoad("mail/mail.Main#0") { testDrawable() }
+            val restarted = newCache()
+            restarted.readAhead()
+            val context = ApplicationProvider.getApplicationContext<Application>()
+            File(context.cacheDir, "icon_cache").listFiles()!!.forEach { it.delete() }
+
+            restarted.preloadFromDisk(listOf("mail/mail.Main#0"))
+            assertFalse(drawsAgain(restarted, "mail/mail.Main#0"))
+        }
+
+    @Test
+    fun `what the disk doesn't have is drawn before it is shown, and saved`() =
+        runTest {
+            val app = AppInfo("mail", "Mail", testDrawable(), AppCategory.UTILITIES, isSystemApp = false, installTime = 0)
+            val cache = newCache()
+            cache.draw(listOf(app, app.copy(packageName = "bare", icon = null)))
+            assertFalse(drawsAgain(cache, app.iconKey))
+
+            val restarted = newCache()
+            restarted.preloadFromDisk(listOf(app.iconKey))
+            assertFalse(drawsAgain(restarted, app.iconKey))
+        }
+
+    @Test
+    fun `an icon that changed after it was read ahead is drawn again`() =
+        runTest {
+            newCache().getOrLoad("mail/mail.Main#0") { testDrawable() }
+            val restarted = newCache()
+            restarted.readAhead()
+            restarted.invalidatePackage("mail")
+
+            restarted.preloadFromDisk(listOf("mail/mail.Main#0"))
+            assertTrue(drawsAgain(restarted, "mail/mail.Main#0"))
         }
 
     @Test

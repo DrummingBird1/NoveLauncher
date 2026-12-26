@@ -41,7 +41,7 @@ import java.util.Locale
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class GestureRunnerTest {
-    private val chat = AppInfo("com.chat", "Chat", null, AppCategory.UNCATEGORIZED, false, 0L, 0L)
+    private val chat = AppInfo("com.chat", "Chat", null, AppCategory.UNCATEGORIZED, false, 0L)
     private val friend = HomeContent.Shortcut("com.chat", "friend", "Friend", 0)
     private val apps = MutableStateFlow(state(chat))
     private val security = MutableStateFlow(SecuritySettings())

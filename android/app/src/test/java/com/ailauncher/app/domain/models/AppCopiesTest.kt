@@ -9,7 +9,7 @@ class AppCopiesTest {
     private fun copy(
         profile: AppProfile,
         packageName: String = "com.example.mail",
-    ) = AppInfo(packageName, "Mail", null, AppCategory.WORK, false, 0L, 0L, "Main", profile, profile.ordinal.toLong())
+    ) = AppInfo(packageName, "Mail", null, AppCategory.WORK, false, 0L, "Main", profile, profile.ordinal.toLong())
 
     private val personal = copy(AppProfile.PERSONAL)
     private val work = copy(AppProfile.WORK)

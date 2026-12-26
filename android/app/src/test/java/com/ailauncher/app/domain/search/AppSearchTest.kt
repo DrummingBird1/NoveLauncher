@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppSearchTest {
-    private val signal = AppInfo("org.app", "Signal", null, AppCategory.SOCIAL, false, 0, 0)
+    private val signal = AppInfo("org.app", "Signal", null, AppCategory.SOCIAL, false, 0)
     private val renamed = signal.copy(label = "Family")
 
     @Test fun `a renamed app is found by its new name and by its own`() {

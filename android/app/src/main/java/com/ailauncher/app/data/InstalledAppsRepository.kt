@@ -24,6 +24,8 @@ import com.ailauncher.app.domain.models.AppProfile
 import com.ailauncher.app.domain.models.AppStyle
 import com.ailauncher.app.domain.models.ProfileState
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -310,23 +312,30 @@ class InstalledAppsRepository(
                 } catch (_: Exception) {
                     listOf(Process.myUserHandle())
                 }
-            profiles.flatMap { user ->
-                if (user != Process.myUserHandle() && userManager.isQuietModeEnabled(user)) return@flatMap emptyList()
-                val profile = profileOf(user)
-                val serial = userManager.getSerialNumberForUser(user)
-                val activities =
-                    try {
-                        launcherApps.getActivityList(null, user)
-                    } catch (e: Exception) {
-                        Timber.w(e, "getActivityList failed for %s", profile)
-                        emptyList()
+            val entries =
+                profiles.flatMap { user ->
+                    if (user != Process.myUserHandle() && userManager.isQuietModeEnabled(user)) return@flatMap emptyList()
+                    val profile = profileOf(user)
+                    val serial = userManager.getSerialNumberForUser(user)
+                    val activities =
+                        try {
+                            launcherApps.getActivityList(null, user)
+                        } catch (e: Exception) {
+                            Timber.w(e, "getActivityList failed for %s", profile)
+                            emptyList()
+                        }
+                    activities.mapNotNull { lai ->
+                        val component = lai.componentName
+                        if (component.packageName == context.packageName && profile == AppProfile.PERSONAL) return@mapNotNull null
+                        { toAppInfo(lai, component, profile, serial, icons) }
                     }
-                activities.mapNotNull { lai ->
-                    val component = lai.componentName
-                    if (component.packageName == context.packageName && profile == AppProfile.PERSONAL) return@mapNotNull null
-                    toAppInfo(lai, component, profile, serial, icons)
                 }
-            }
+            // v20: a name and an icon are read from each app's own files, so a few at a time. The order stays.
+            entries
+                .chunked((entries.size / READERS).coerceAtLeast(1))
+                .map { part -> async { part.map { read -> read() } } }
+                .awaitAll()
+                .flatten()
         }
 
     private fun toAppInfo(
@@ -346,12 +355,6 @@ class InstalledAppsRepository(
             category = categoryProvider.categorize(pkg, appInfo),
             isSystemApp = appInfo != null && (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0,
             installTime = lai.firstInstallTime,
-            lastUpdateTime =
-                try {
-                    context.packageManager.getPackageInfo(pkg, 0).lastUpdateTime
-                } catch (_: Exception) {
-                    0L
-                },
             activityName = component.className,
             profile = profile,
             userSerial = serial,
@@ -378,5 +381,9 @@ class InstalledAppsRepository(
         }
         // Before Android 15 the only other profile a launcher can see is a managed (work) profile.
         return AppProfile.WORK
+    }
+
+    private companion object {
+        const val READERS = 4
     }
 }

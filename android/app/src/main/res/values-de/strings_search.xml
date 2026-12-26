@@ -16,4 +16,7 @@
     <string name="search_action_battery_saver">Energiesparmodus</string>
     <string name="search_action_battery_saver_words">battery saver,akku,batterie,stromsparen</string>
     <string name="search_action_unavailable">Das ist gerade nicht verfügbar</string>
+    <string name="search_type_event">Kalendertermin</string>
+    <string name="search_events_offer">Auch Kalendertermine durchsuchen</string>
+    <string name="search_events_offer_note">Das Telefon fragt nach dem Kalenderzugriff. Termine bleiben auf dem Telefon.</string>
 </resources>

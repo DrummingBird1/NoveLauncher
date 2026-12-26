@@ -149,7 +149,7 @@ class GridEngineTest {
 
     @Test fun `a paused profile's app never resolves to the personal copy`() {
         val personal =
-            AppInfo("mail", "Mail", null, AppCategory.WORK, false, 0, 0, activityName = ".Main", userSerial = 0)
+            AppInfo("mail", "Mail", null, AppCategory.WORK, false, 0, activityName = ".Main", userSerial = 0)
         val workRef = AppRef("mail", ".Main", 10)
         assertNull(workRef.resolve(listOf(personal), profileSerials = setOf(0L, 10L)))
         assertEquals(personal, workRef.resolve(listOf(personal), profileSerials = setOf(0L)))

@@ -95,7 +95,7 @@ class NovaImportPageTest {
     @Before fun setUp() {
         repo = SettingsRepository(context, PreferenceDataStoreFactory.create(scope = scope) { File(tmp.root, "s.preferences_pb") })
         runBlocking { repo.saveHomeLayout(HomeLayout()) }
-        val apps = listOf("a", "b").map { AppInfo(it, "App $it", null, AppCategory.UNCATEGORIZED, false, 0, 0, "$it.Main") }
+        val apps = listOf("a", "b").map { AppInfo(it, "App $it", null, AppCategory.UNCATEGORIZED, false, 0, "$it.Main") }
         val installed = mockk<InstalledAppsRepository>()
         coEvery { installed.getInstalledApps(any()) } returns apps
         every { installed.getProfiles() } returns emptyList()

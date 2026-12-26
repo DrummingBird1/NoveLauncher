@@ -39,7 +39,7 @@ class NovaLayoutFileTest {
                 """"items":${items.joinToString(",", "[", "]")}}"""
         val phone =
             NovaPhone(
-                ('a'..'e').map { AppInfo("$it", "$it", null, AppCategory.UNCATEGORIZED, false, 0, 0, "$it.Main") },
+                ('a'..'e').map { AppInfo("$it", "$it", null, AppCategory.UNCATEGORIZED, false, 0, "$it.Main") },
                 folderName = "Folder",
             )
         val plan = planNovaImport((readNovaLayoutFile(text) as NovaLayoutFile.Read).backup, phone, mirror = true)

@@ -54,7 +54,7 @@ class HideAppCopiesTest {
         profile: AppProfile,
         packageName: String = "com.example.mail",
         label: String = "Mail",
-    ) = AppInfo(packageName, label, null, AppCategory.WORK, false, 0L, 0L, "$packageName.Main", profile, profile.ordinal.toLong())
+    ) = AppInfo(packageName, label, null, AppCategory.WORK, false, 0L, "$packageName.Main", profile, profile.ordinal.toLong())
 
     private val viewModel =
         mockk<LauncherViewModel>(relaxed = true) {

@@ -15,7 +15,7 @@ class NovaNamesTest {
         name: String,
         profile: AppProfile = AppProfile.PERSONAL,
         serial: Long = 0,
-    ) = AppInfo(name, "Label $name", null, AppCategory.UNCATEGORIZED, false, 0, 0, "$name.Main", profile, serial)
+    ) = AppInfo(name, "Label $name", null, AppCategory.UNCATEGORIZED, false, 0, "$name.Main", profile, serial)
 
     private val plain = app("plain")
     private val named = app("named")

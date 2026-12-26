@@ -1,13 +1,17 @@
 package com.ailauncher.app.ui.screens
 
+import android.Manifest
 import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ShortcutInfo
+import android.net.Uri
 import android.provider.AlarmClock
+import android.provider.CalendarContract
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,9 +36,12 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.test.core.app.ApplicationProvider
 import com.ailauncher.app.R
+import com.ailauncher.app.data.calendar.CalendarRepository
 import com.ailauncher.app.data.launcher.AppLauncher
+import com.ailauncher.app.domain.agenda.CalendarEvent
 import com.ailauncher.app.domain.models.AppCategory
 import com.ailauncher.app.domain.models.AppInfo
+import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.HiddenAppsSettings
 import com.ailauncher.app.domain.models.LockMethod
 import com.ailauncher.app.domain.models.LockScope
@@ -44,6 +51,7 @@ import com.ailauncher.app.domain.search.SearchMatcher
 import com.ailauncher.app.security.AppLockManager
 import com.ailauncher.app.security.BiometricHelper
 import com.ailauncher.app.ui.InLauncher
+import com.ailauncher.app.ui.LauncherActivity
 import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.LocalAppLauncher
 import com.ailauncher.app.ui.LocalIconCache
@@ -51,12 +59,15 @@ import com.ailauncher.app.ui.cover
 import com.ailauncher.app.ui.coverBottom
 import com.ailauncher.app.ui.lock.CredentialPrompter
 import com.ailauncher.app.ui.search.QuickAction
+import com.ailauncher.app.ui.search.whenAndWhere
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -68,6 +79,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -82,17 +97,25 @@ class GlobalSearchScreenTest {
     private val security = MutableStateFlow(SecuritySettings())
     private val appLauncher = mockk<AppLauncher>()
     private val viewModel = mockk<LauncherViewModel>()
+    private val calendar = mockk<CalendarRepository>()
     private val apps = listOf(app("Messages"), app("Mail"), app("Bank"))
     private val state = MutableStateFlow(LauncherViewModel.AppListState(isLoading = false, rankedApps = apps))
     private val locks = mockk<AppLockManager>()
     private val biometrics = mockk<BiometricHelper>()
     private val prompter =
         CredentialPrompter(Robolectric.buildActivity(FragmentActivity::class.java).setup().get(), locks, biometrics)
+    private val openedPage = slot<Intent>()
+    private val launcher =
+        mockk<LauncherActivity> {
+            every { prompter } returns this@GlobalSearchScreenTest.prompter
+            every { shouldShowRequestPermissionRationale(any()) } returns false
+            every { openWithLockCheck(capture(openedPage)) } returns Unit
+        }
     private var dismissed by mutableStateOf(false)
 
     private fun app(label: String) =
         RankedApp(
-            app = AppInfo(label.lowercase(), label, null, AppCategory.UTILITIES, isSystemApp = false, installTime = 0, lastUpdateTime = 0),
+            app = AppInfo(label.lowercase(), label, null, AppCategory.UTILITIES, isSystemApp = false, installTime = 0),
             weightScore = 0f,
             usageMinutesToday = 0,
             launchCountToday = 0,
@@ -111,6 +134,8 @@ class GlobalSearchScreenTest {
         every { viewModel.appState } returns state
         every { viewModel.hiddenApps } returns hidden
         every { viewModel.security } returns security
+        every { viewModel.appearance } returns MutableStateFlow(AppearanceSettings())
+        coEvery { calendar.upcoming(any(), any()) } returns emptyList()
         every { viewModel.searchApps(any(), any()) } answers {
             apps.filter { SearchMatcher.score(firstArg(), it.app.label) > 0 }
         }
@@ -128,9 +153,13 @@ class GlobalSearchScreenTest {
         until: String,
     ) {
         composeRule.setContent {
-            InLauncher(composeRule.activity, mockk { every { prompter } returns this@GlobalSearchScreenTest.prompter }) {
-                CompositionLocalProvider(LocalIconCache provides mockk(relaxed = true), LocalAppLauncher provides appLauncher) {
-                    if (!dismissed) GlobalSearchScreen(viewModel, onDismiss = { dismissed = true })
+            InLauncher(composeRule.activity, launcher) {
+                CompositionLocalProvider(
+                    LocalIconCache provides mockk(relaxed = true),
+                    LocalAppLauncher provides appLauncher,
+                    LocalActivityResultRegistryOwner provides composeRule.activity,
+                ) {
+                    if (!dismissed) GlobalSearchScreen(viewModel, onDismiss = { dismissed = true }, calendar)
                 }
             }
         }
@@ -227,6 +256,127 @@ class GlobalSearchScreenTest {
         assertEquals(listOf(QuickAction.FLASHLIGHT, QuickAction.TIMER), QuickAction.entries.filter { it.isAvailable(context) })
     }
 
+    private val dentist = CalendarEvent(eventId = 7, title = "Dentist", begin = NOON, end = NOON + 1, location = "Main street")
+
+    private fun installCalendar() {
+        val month = Uri.parse("content://com.android.calendar/time/0")
+        val event = Uri.parse("content://com.android.calendar/events/7")
+        listOf(month, event).forEach {
+            shadowOf(context.packageManager).addResolveInfoForIntent(Intent(Intent.ACTION_VIEW, it), activityInfo("calendar"))
+        }
+        coEvery { calendar.upcoming("dent", any()) } returns listOf(dentist, dentist.copy(begin = NOON + 86_400_000))
+    }
+
+    private fun allowCalendar() = shadowOf(context as Application).grantPermissions(Manifest.permission.READ_CALENDAR)
+
+    private val offer get() = context.getString(R.string.search_events_offer)
+    private val webRow get() = context.getString(R.string.search_google_for, "dent")
+
+    @Test fun `an event is found once, before the web, and a tap opens it`() {
+        installCalendar()
+        allowCalendar()
+        search("dent", until = "Dentist")
+        // The web row can come a moment after the event.
+        waitFor(webRow)
+
+        assertTrue(top(hasText("Dentist")) < top(hasText(webRow)))
+        assertNotFound(context.getString(R.string.search_no_local_matches))
+        composeRule.onNodeWithText("Dentist").performClick()
+        composeRule.waitForIdle()
+        assertEquals("content://com.android.calendar/events/7", openedPage.captured.dataString)
+        assertEquals(NOON, openedPage.captured.getLongExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, 0))
+        assertTrue(dismissed)
+    }
+
+    @Test fun `the calendar is asked for only by a tap on the row that offers it`() {
+        installCalendar()
+        search("dent", until = offer)
+        assertNull(shadowOf(composeRule.activity).lastRequestedPermission)
+        coVerify(exactly = 0) { calendar.upcoming(any(), any()) }
+
+        composeRule.onNodeWithText(offer).performClick()
+        composeRule.waitForIdle()
+        composeRule.waitUntil(5_000) {
+            composeRule.mainClock.advanceTimeBy(200)
+            shadowOf(composeRule.activity).lastRequestedPermission != null
+        }
+        val asked = shadowOf(composeRule.activity).lastRequestedPermission
+        assertEquals(Manifest.permission.READ_CALENDAR, asked.requestedPermissions.single())
+        assertFalse(dismissed)
+    }
+
+    @Test fun `the calendar is not offered again once Android no longer asks`() {
+        installCalendar()
+        context
+            .getSharedPreferences("calendar_permission", Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean("asked", true)
+            .commit()
+        search("dent", until = webRow)
+        assertNotFound(offer)
+    }
+
+    private fun assertNoEvents() {
+        installCalendar()
+        allowCalendar()
+        search("dent", until = webRow)
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.waitForIdle()
+        assertNotFound("Dentist")
+        assertNotFound(offer)
+        coVerify(exactly = 0) { calendar.upcoming(any(), any()) }
+    }
+
+    @Test fun `events of a locked calendar app are not read`() {
+        security.value = SecuritySettings(appLockMethod = LockMethod.PIN, appLockPin = "x", lockedAppPackages = setOf("calendar"))
+        assertNoEvents()
+    }
+
+    @Test fun `events of a calendar app in the Personal Zone are not read`() {
+        hidden.value = HiddenAppsSettings(privateFolderPackages = setOf("calendar"))
+        assertNoEvents()
+    }
+
+    @Test fun `events of a hidden calendar app are not read`() {
+        hidden.value = HiddenAppsSettings(hiddenPackages = setOf("calendar"))
+        assertNoEvents()
+    }
+
+    @Test fun `an event says its day, its time and its place`() {
+        val zone = ZoneId.systemDefault()
+        val today = LocalDate.of(2026, 12, 26)
+
+        fun at(
+            day: LocalDate,
+            hour: Int,
+        ) = day
+            .atTime(hour, 0)
+            .atZone(zone)
+            .toInstant()
+            .toEpochMilli()
+
+        fun text(event: CalendarEvent) = event.whenAndWhere(context.resources, Locale.ENGLISH, use24Hour = true, today, zone)
+        val now = context.getString(R.string.agenda_today)
+        val next = context.getString(R.string.agenda_tomorrow)
+        val event = CalendarEvent(1, "x", at(today, 9), at(today, 10))
+        assertEquals("$now, 09:00", text(event))
+        assertEquals(
+            "$next, 09:00 · Dana",
+            text(event.copy(begin = at(today.plusDays(1), 9), end = at(today.plusDays(1), 10), location = "Dana")),
+        )
+        assertEquals("$now, " + context.getString(R.string.agenda_until, "10:00"), text(event.copy(begin = at(today.minusDays(2), 9))))
+
+        // All-day events are midnights in UTC, whatever the phone's zone is.
+        val day =
+            LocalDate
+                .of(2026, 12, 30)
+                .atStartOfDay(ZoneOffset.UTC)
+                .toInstant()
+                .toEpochMilli()
+        val allDay = text(event.copy(begin = day, end = day + 86_400_000, allDay = true))
+        assertTrue(allDay, "30" in allDay && allDay.endsWith(context.getString(R.string.agenda_all_day)))
+    }
+
     @Test fun `on a phone held sideways the results are beside the navigation buttons, not under them`() {
         search("m", until = "New message in Messages")
         val results = { composeRule.onNodeWithTag("search_results", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot }
@@ -261,4 +411,8 @@ class GlobalSearchScreenTest {
                             .also { it.packageName = packageName }
                 }
         }
+
+    private companion object {
+        const val NOON = 1_900_000_000_000L
+    }
 }

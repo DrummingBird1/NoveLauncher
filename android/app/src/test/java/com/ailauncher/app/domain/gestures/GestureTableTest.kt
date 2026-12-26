@@ -25,7 +25,7 @@ class GestureTableTest {
         packageName: String,
         activityName: String = "",
         profile: AppProfile = AppProfile.PERSONAL,
-    ) = AppInfo(packageName, packageName, null, AppCategory.UNCATEGORIZED, false, 0L, 0L, activityName, profile, profile.ordinal * 10L)
+    ) = AppInfo(packageName, packageName, null, AppCategory.UNCATEGORIZED, false, 0L, activityName, profile, profile.ordinal * 10L)
 
     private val chatApp = app("com.chat")
 

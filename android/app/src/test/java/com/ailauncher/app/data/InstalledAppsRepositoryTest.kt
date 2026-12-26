@@ -99,6 +99,13 @@ class InstalledAppsRepositoryTest {
 
     private fun styleWith(look: AppLook) = AppStyle(looks = AppLooks(listOf(look)))
 
+    @Test fun `many apps are read a few at a time and keep their order`() =
+        runTest {
+            val names = List(23) { "app$it" }
+            every { launcherApps.getActivityList(null, any()) } returns names.map { entry(it, it) }
+            assertEquals(names, repo.getInstalledApps(AppStyle()).map { it.label })
+        }
+
     @Test fun `a renamed app has the new name, and still knows its own`() =
         runTest {
             val app = app("mail", styleWith(mail.copy(name = "Post")))

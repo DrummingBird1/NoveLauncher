@@ -137,7 +137,7 @@ class ShortWindowTest {
     }
 
     @Test fun `the apps of the zone can be reached under a long list of tasks`() {
-        val app = AppInfo("diary", "Diary", null, AppCategory.UTILITIES, false, 0, 0)
+        val app = AppInfo("diary", "Diary", null, AppCategory.UTILITIES, false, 0)
         compose.setContent {
             CompositionLocalProvider(LocalIconCache provides mockk(relaxed = true)) {
                 Column(Modifier.fillMaxSize()) { ZoneApps(listOf(app)) { Box(Modifier.fillMaxWidth().height(400.dp)) { Text("tasks") } } }

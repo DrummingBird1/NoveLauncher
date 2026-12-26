@@ -16,6 +16,9 @@ All notable changes to NoveLauncher. Versions follow the app's
 - Search finds app shortcuts ("New message") and quick actions: Wi-Fi, Bluetooth,
   flashlight, new alarm, new timer and battery saver. Shortcuts of hidden and
   locked apps are left out, and an action that opens a locked app asks for its code.
+- Search finds the coming calendar events too, once you tap the row that offers it.
+  They are read on the phone only, and a calendar app that is locked, hidden or in
+  the Personal Zone keeps its events out of search.
 - Rename any app and change its icon, from an icon pack or your own picture:
   long-press it and choose "Name and icon". Backups include it, except that one
   without a password leaves out the apps of a Personal Zone that has a PIN.

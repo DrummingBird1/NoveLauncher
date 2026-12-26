@@ -11,7 +11,7 @@ class AppLooksTest {
         activity: String = "Main",
         serial: Long = 0,
         profile: AppProfile = AppProfile.PERSONAL,
-    ) = AppInfo(pkg, pkg, null, AppCategory.UTILITIES, false, 0, 0, activity, profile, serial)
+    ) = AppInfo(pkg, pkg, null, AppCategory.UTILITIES, false, 0, activity, profile, serial)
 
     private val mail = AppLook(AppRef("mail", "Main"), name = "Post")
 

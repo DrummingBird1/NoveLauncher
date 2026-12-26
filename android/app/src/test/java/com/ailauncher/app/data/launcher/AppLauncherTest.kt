@@ -61,7 +61,6 @@ class AppLauncherTest {
             category = AppCategory.WORK,
             isSystemApp = false,
             installTime = 0L,
-            lastUpdateTime = 0L,
             activityName = "com.example.mail.Main",
             profile = profile,
             userSerial = if (profile == AppProfile.PERSONAL) 0L else 10L,
