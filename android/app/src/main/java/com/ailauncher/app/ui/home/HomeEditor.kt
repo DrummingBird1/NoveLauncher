@@ -71,7 +71,7 @@ class HomeEditor
         suspend fun recordUndo(record: Boolean) {
             mutex.withLock {
                 recording = record
-                if (!record) dropSteps()
+                dropSteps()
             }
         }
 
@@ -112,12 +112,17 @@ class HomeEditor
             return true
         }
 
-        private fun giveBack(
+        private suspend fun giveBack(
             before: List<HomeLayout>,
             after: List<HomeLayout>,
         ) {
-            (before.widgetIds() - after.widgetIds()).forEach(::releaseWidget)
-            (before.flatMap { it.shortcuts() } - after.flatMap { it.shortcuts() }.toSet())
+            val widgets = before.widgetIds() - after.widgetIds()
+            // A stored layout that this version can't read may still have it.
+            if (widgets.isNotEmpty()) (widgets - settings.storedWidgetIds().orEmpty()).forEach(::releaseWidget)
+            val shortcuts = before.flatMap { it.shortcuts() } - after.flatMap { it.shortcuts() }.toSet()
+            // And which shortcuts such a layout has isn't known, so all of them stay pinned.
+            if (shortcuts.isEmpty() || settings.hasUnreadableLayouts()) return
+            shortcuts
                 .map { it.packageName to it.userSerial }
                 .distinct()
                 .forEach { (packageName, serial) ->
@@ -156,12 +161,13 @@ class HomeEditor
          * Gives back the widget ids that nothing uses: left behind by a restored backup, a reset, or
          * an add that was cut short. For the launcher's start. Waits for the first layout, which is
          * built from the ids of the versions before 11, and leaves alone what is being added now.
+         * An editing session that the last screen didn't end, since it was destroyed, ends here.
          */
         suspend fun reclaimWidgets() {
+            recordUndo(false)
             settings.homeLayoutsFlow.filterNotNull().first()
             mutex.withLock {
-                undoSteps = UndoSteps()
-                val used = settings.storedWidgetIds() ?: return
+                val used = (settings.storedWidgetIds() ?: return) + undoSteps.layouts.widgetIds()
                 val adding = (widgetHost as? LauncherWidgetHost)?.beingAdded.orEmpty()
                 val held = runCatching { widgetHost.appWidgetIds.toSet() }.getOrDefault(emptySet())
                 (held - used - adding).forEach(::releaseWidget)

@@ -65,6 +65,9 @@ interface SettingsRepository {
     /** v20: every widget id a stored layout has, also one that can't be read; null before the first layout. */
     suspend fun storedWidgetIds(): Set<Int>?
 
+    /** v20: whether a stored layout can't be read, so that what it has on it isn't known. */
+    suspend fun hasUnreadableLayouts(): Boolean
+
     suspend fun saveAppearance(s: AppearanceSettings)
 
     suspend fun savePages(s: PagesSettings)

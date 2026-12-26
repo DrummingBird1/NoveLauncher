@@ -291,4 +291,29 @@ class HomeEditorTest {
             job.join()
             assertEquals(listOf(8), released)
         }
+
+    @Test fun `an edit leaves alone what a layout that can't be read may have`() =
+        runBlocking {
+            repo.saveHomeLayout(grid.add("home", HomeContent.Widget(6))!!)
+            store.edit {
+                it[stringPreferencesKey("home_layouts_saved")] =
+                    """{"layouts":[{"id":"x","name":"New","layout":{"pages":{"home":[{"content":{"type":"new","widgetId":5}}]}}}]}"""
+            }
+            editor.edit { it.remove(1)?.remove(2)?.remove(4) }
+            assertEquals("only the one it doesn't have", listOf(6), released)
+            verify(exactly = 0) { launcher.keepPinned(any(), any(), any()) }
+        }
+
+    @Test fun `an editing session ends with the screen it was in`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            editor.recordUndo(true)
+            editor.edit { it.remove(1) }
+            // The launcher's screen is destroyed and made again while the process lives.
+            editor.reclaimWidgets()
+            assertFalse(editor.canUndo.value)
+            assertEquals(listOf(5), released)
+            editor.edit { it.remove(3) }
+            assertFalse("not in edit mode any more", editor.canUndo.value)
+        }
 }

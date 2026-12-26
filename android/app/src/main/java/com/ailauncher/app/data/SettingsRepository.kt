@@ -13,8 +13,10 @@ import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
 import com.ailauncher.app.domain.home.editActive
+import com.ailauncher.app.domain.home.rememberingPagesOf
 import com.ailauncher.app.domain.home.sanitized
 import com.ailauncher.app.domain.home.withPagesOf
+import com.ailauncher.app.domain.home.withRemovedPagesFor
 import com.ailauncher.app.domain.models.AdaptiveDisplaySettings
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.BackupDestination
@@ -271,18 +273,28 @@ class SettingsRepository(
         return stored.filterNotNull().flatMap { text -> WIDGET_ID.findAll(text).mapNotNull { it.groupValues[1].toIntOrNull() } }.toSet()
     }
 
+    override suspend fun hasUnreadableLayouts(): Boolean {
+        val prefs = dataStore.data.first()
+        return K_HOME_UNREADABLE in prefs || (K_HOME in prefs && decodeHome(prefs[K_HOME]) == null) || savedLayouts.hasUnreadable(prefs)
+    }
+
     /** The active layout may have things on a page that was deleted while another one was open. */
     private fun MutablePreferences.bringBackPages() {
-        val active = homeLayouts(this)?.active ?: return
+        val layouts = homeLayouts(this) ?: return
         val raw = this[K_PAGES]
         val pages = if (raw == null) PagesSettings() else runCatching { json.decodeFromString<PagesSettings>(raw) }.getOrNull() ?: return
-        val next = pages.withPagesOf(active)
+        val next = pages.withPagesOf(layouts.active).withRemovedPagesFor(layouts)
         if (next != pages) this[K_PAGES] = json.encodeToString(PagesSettings.serializer(), next)
     }
 
     override suspend fun saveAppearance(s: AppearanceSettings) = save(K_APPEARANCE, s)
 
-    override suspend fun savePages(s: PagesSettings) = save(K_PAGES, s)
+    override suspend fun savePages(s: PagesSettings) {
+        dataStore.edit { prefs ->
+            val next = if (s.removedPages.isEmpty()) s else homeLayouts(prefs)?.let(s::withRemovedPagesFor) ?: s
+            prefs[K_PAGES] = json.encodeToString(PagesSettings.serializer(), next)
+        }
+    }
 
     override suspend fun saveSecurity(s: SecuritySettings) {
         editSecurity(evenIfUnreadable = true) { s }
@@ -416,7 +428,8 @@ class SettingsRepository(
                 // A backup from before 11 has no home grid. A grid the user arranged stays, with its
                 // pages; one holding only the built-in blocks is rebuilt from the restored dock and widgets.
                 val keepsGrid = home == null && here != null && !here.main.isUntouched()
-                val pages = if (keepsGrid) s.pages.withPagesUsedBy(here.all, storedPages(prefs)) else s.pages
+                val pagesHere = storedPages(prefs)
+                val pages = (if (keepsGrid) s.pages.withPagesUsedBy(here.all, pagesHere) else s.pages).rememberingPagesOf(pagesHere)
                 val keystoreAnswers = security.answers(prefs)
                 var zoneLocked = false
 

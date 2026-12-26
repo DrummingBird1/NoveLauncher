@@ -2,6 +2,9 @@ package com.ailauncher.app.domain.home
 
 import com.ailauncher.app.domain.models.LauncherPage
 import com.ailauncher.app.domain.models.PagesSettings
+import com.ailauncher.app.domain.models.RemovedPage
+import com.ailauncher.app.domain.models.withoutPage
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -77,5 +80,55 @@ class HomeLayoutsTest {
         val back = PagesSettings(customPages = listOf(page)).withPagesOf(layout)
         assertEquals(page, back.enabledPages.last())
         assertEquals(listOf(page), back.customPages)
+    }
+
+    private fun page(id: String) = LauncherPage(id, "Page $id", "tab", isBuiltIn = false)
+
+    private fun layoutOn(vararg pages: String) = pages.fold(HomeLayout()) { layout, id -> layout.add(id, HomeContent.App(AppRef("a")))!! }
+
+    private val pages =
+        PagesSettings(
+            enabledPages = listOf(LauncherPage.HOME, page("p"), page("q"), LauncherPage.APPS),
+            customPages = listOf(page("p"), page("q")),
+        )
+
+    @Test fun `deleted pages come back as they were, in their places`() {
+        for (order in listOf(listOf("p", "q"), listOf("q", "p"))) {
+            val deleted = order.fold(pages) { left, id -> left.withoutPage(id) }
+            assertEquals(listOf(LauncherPage.HOME, LauncherPage.APPS), deleted.enabledPages)
+            assertEquals(emptyList<LauncherPage>(), deleted.customPages)
+            val back = deleted.withPagesOf(layoutOn("p", "q"))
+            assertEquals(pages.enabledPages, back.enabledPages)
+            assertEquals(pages.customPages.toSet(), back.customPages.toSet())
+            assertEquals(emptyList<RemovedPage>(), back.removedPages)
+        }
+        val one = pages.withoutPage("p").withoutPage("q").withPagesOf(layoutOn("q"))
+        assertEquals(listOf("home", "q", "apps"), one.enabledPages.map { it.id })
+        assertEquals("the other one is still remembered", listOf("p"), one.removedPages.map { it.page.id })
+    }
+
+    @Test fun `a page that was off, or a place that is not there, comes back at the end`() {
+        val off = pages.copy(enabledPages = listOf(LauncherPage.HOME)).withoutPage("p")
+        assertEquals(listOf(LauncherPage.HOME, page("p")), off.withPagesOf(layoutOn("p")).enabledPages)
+        val far = PagesSettings(enabledPages = listOf(LauncherPage.HOME), removedPages = listOf(RemovedPage(page("p"), 9)))
+        assertEquals(listOf(LauncherPage.HOME, page("p")), far.withPagesOf(layoutOn("p")).enabledPages)
+    }
+
+    @Test fun `a deleted page is remembered only for a layout that isn't open`() {
+        val deleted = pages.withoutPage("p").withoutPage("q")
+        val layouts = HomeLayouts(layoutOn("p"), listOf(NamedLayout("w", "Work", layoutOn("q"))), activeId = "w")
+        assertEquals(listOf("p"), deleted.withRemovedPagesFor(layouts).removedPages.map { it.page.id })
+        assertEquals(listOf("q"), deleted.withRemovedPagesFor(layouts.copy(activeId = HomeLayouts.MAIN)).removedPages.map { it.page.id })
+    }
+
+    @Test fun `a restore remembers the pages it doesn't bring`() {
+        val restored = PagesSettings(enabledPages = listOf(LauncherPage.HOME, LauncherPage.APPS)).rememberingPagesOf(pages.withoutPage("q"))
+        assertEquals(pages.enabledPages, restored.withPagesOf(layoutOn("p", "q")).enabledPages)
+        assertEquals("nothing for a page it has", pages, pages.rememberingPagesOf(pages.withoutPage("q")))
+    }
+
+    @Test fun `pages stored before deleted ones were remembered still decode`() {
+        val old = """{"enabledPages":[{"id":"home","displayName":"Home","iconName":"home"}],"customPages":[]}"""
+        assertEquals(emptyList<RemovedPage>(), Json.decodeFromString(PagesSettings.serializer(), old).removedPages)
     }
 }

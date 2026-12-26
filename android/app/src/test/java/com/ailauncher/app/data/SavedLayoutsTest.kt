@@ -20,6 +20,7 @@ import com.ailauncher.app.domain.home.saveCopy
 import com.ailauncher.app.domain.home.switchTo
 import com.ailauncher.app.domain.models.LauncherPage
 import com.ailauncher.app.domain.models.PagesSettings
+import com.ailauncher.app.domain.models.withoutPage
 import com.ailauncher.app.domain.repository.ImportResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -173,5 +174,67 @@ class SavedLayoutsTest {
             assertEquals(grid.remove(2), repo.homeLayoutFlow.first())
             assertEquals(listOf("w"), layouts().saved.map { it.id })
             assertEquals(grid, layouts().layout("w"))
+        }
+
+    private val work = LauncherPage("custom_1", "Work", "tab", isBuiltIn = false)
+    private val withWork = PagesSettings(enabledPages = listOf(LauncherPage.HOME, work, LauncherPage.APPS), customPages = listOf(work))
+
+    /** The main layout has things on the page, and a copy without them is open. */
+    private suspend fun leaveWorkToMain() {
+        repo.savePages(withWork)
+        repo.saveHomeLayout(HomeLayout().add("custom_1", HomeContent.App(AppRef("a")))!!)
+        repo.editHomeLayouts { all -> all.saveCopy("w", "Copy")!!.switchTo("w")!!.editActive { it.remove(1) } }
+    }
+
+    @Test fun `a deleted page keeps its name and place for the layout that has things on it, also in a backup`() =
+        runBlocking {
+            leaveWorkToMain()
+            repo.savePages(withWork.withoutPage("custom_1"))
+            val backup = repo.exportAllSettings()
+            repo.editHomeLayouts { it.switchTo(HomeLayouts.MAIN) }
+            assertEquals(withWork, repo.pagesFlow.first())
+
+            repo.resetAll()
+            assertEquals(ImportResult.OK, repo.importAllSettings(backup))
+            assertEquals(
+                listOf("home", "apps"),
+                repo.pagesFlow
+                    .first()
+                    .enabledPages
+                    .map { it.id },
+            )
+            repo.editHomeLayouts { it.switchTo(HomeLayouts.MAIN) }
+            assertEquals(withWork, repo.pagesFlow.first())
+        }
+
+    @Test fun `a deleted page that no other layout uses is forgotten`() =
+        runBlocking {
+            repo.savePages(withWork)
+            repo.saveHomeLayout(HomeLayout().add("custom_1", HomeContent.App(AppRef("a")))!!)
+            repo.savePages(withWork.withoutPage("custom_1"))
+            assertEquals(emptyList<Any>(), repo.pagesFlow.first().removedPages)
+        }
+
+    @Test fun `a backup without a page leaves its name to the layouts that stay on the phone`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            repo.savePages(PagesSettings(enabledPages = listOf(LauncherPage.HOME, LauncherPage.APPS)))
+            val old = repo.exportAllSettings().replace(Regex(",\\s*\"savedLayouts\": null"), "")
+            assertTrue("savedLayouts" !in old)
+            repo.savePages(withWork)
+            repo.editHomeLayouts { all ->
+                all.saveCopy("w", "Copy")!!.switchTo("w")!!.editActive { it.add("custom_1", HomeContent.App(AppRef("a"))) }
+            }
+
+            assertEquals(ImportResult.OK, repo.importAllSettings(old))
+            assertEquals(
+                listOf("home", "apps"),
+                repo.pagesFlow
+                    .first()
+                    .enabledPages
+                    .map { it.id },
+            )
+            repo.editHomeLayouts { it.switchTo("w") }
+            assertEquals(withWork, repo.pagesFlow.first())
         }
 }

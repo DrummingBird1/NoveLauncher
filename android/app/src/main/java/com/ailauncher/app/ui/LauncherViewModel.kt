@@ -30,11 +30,11 @@ import com.ailauncher.app.domain.home.delete
 import com.ailauncher.app.domain.home.drop
 import com.ailauncher.app.domain.home.holds
 import com.ailauncher.app.domain.home.migrateHome
+import com.ailauncher.app.domain.home.moveToPage
 import com.ailauncher.app.domain.home.nudge
 import com.ailauncher.app.domain.home.ref
 import com.ailauncher.app.domain.home.regrid
 import com.ailauncher.app.domain.home.remove
-import com.ailauncher.app.domain.home.removeFromFolder
 import com.ailauncher.app.domain.home.rename
 import com.ailauncher.app.domain.home.renameFolder
 import com.ailauncher.app.domain.home.reorderInFolder
@@ -44,6 +44,7 @@ import com.ailauncher.app.domain.home.resolve
 import com.ailauncher.app.domain.home.saveCopy
 import com.ailauncher.app.domain.home.sizesUpTo
 import com.ailauncher.app.domain.home.switchTo
+import com.ailauncher.app.domain.home.takeOutOfFolder
 import com.ailauncher.app.domain.models.AdaptiveDisplaySettings
 import com.ailauncher.app.domain.models.AppCategory
 import com.ailauncher.app.domain.models.AppInfo
@@ -576,6 +577,17 @@ class LauncherViewModel
             dy: Int,
         ) = editHome { it.nudge(id, dx, dy) }
 
+        /** v20: [onMoved] runs once it is there, and not when there was no room. */
+        fun moveHomeItemToPage(
+            id: Long,
+            pageId: String,
+            onMoved: () -> Unit,
+        ) {
+            viewModelScope.launch {
+                if (home.edit { it.moveToPage(id, pageId) }) onMoved() else _toastRes.emit(com.ailauncher.app.R.string.home_no_room)
+            }
+        }
+
         fun renameHomeFolder(
             folderId: Long,
             name: String,
@@ -595,12 +607,9 @@ class LauncherViewModel
             folderId: Long,
             app: AppRef,
         ) {
-            val pageId = gridPageId()
-            editHome { layout ->
-                // This page first, then another one; with no room anywhere it just leaves the folder.
-                (listOf(pageId) + layout.pages.keys).firstNotNullOfOrNull { layout.removeFromFolder(folderId, app, placeOn = it) }
-                    ?: layout.removeFromFolder(folderId, app)
-            }
+            // This page first, then another one that is there: a layout can still know a deleted page.
+            val pageIds = listOf(gridPageId()) + pagesSettings.value.gridPages
+            editHome { it.takeOutOfFolder(folderId, app, pageIds) }
         }
 
         fun addToHomeFolder(
