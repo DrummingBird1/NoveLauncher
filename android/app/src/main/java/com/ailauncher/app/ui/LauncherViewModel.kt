@@ -85,6 +85,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -97,7 +98,6 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -220,17 +220,29 @@ class LauncherViewModel
          * The StateFlows above start from defaults, so without this the first frame
          * of every cold start showed the onboarding screen (completed = false) in the
          * default theme before snapping to the real home screen. LauncherActivity
-         * keeps the splash screen up until this turns true.
+         * keeps the splash screen up until this turns true. v20: settings are decoded in the
+         * background and arrive in any order, so it waits for the StateFlows themselves.
          */
         val settingsReady: StateFlow<Boolean> =
-            combine(
-                settingsRepo.appearanceFlow,
-                settingsRepo.onboardingFlow,
-                launcherLock.filterNotNull(),
-                // Someone who doesn't use it doesn't wait for it.
-                combine(followedTime, settingsRepo.momentsFlow) { followed, moments -> followed || !moments.enabled }.filter { it },
-            ) { _, _, _, _ -> true }
-                .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+            flow {
+                // Someone who doesn't use it doesn't wait for it. First, because it can change the layout.
+                combine(followedTime, settingsRepo.momentsFlow) { followed, moments -> followed || !moments.enabled }.first { it }
+                launcherLock.first { it != null }
+                appearance.awaitStored(settingsRepo.appearanceFlow)
+                onboarding.awaitStored(settingsRepo.onboardingFlow)
+                // The pager reads the default page once, when it is made.
+                pagesSettings.awaitStored(settingsRepo.pagesFlow)
+                homeLayout.awaitStored(settingsRepo.homeLayoutFlow)
+                // What may not be shown has to be known before anything is.
+                security.awaitStored(settingsRepo.securityFlow)
+                hiddenApps.awaitStored(settingsRepo.hiddenAppsFlow)
+                emit(true)
+            }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+        /** Until this no longer holds the default it began with. */
+        private suspend fun <T> StateFlow<T>.awaitStored(stored: Flow<T>) {
+            combine(this, stored) { shown, saved -> shown == saved }.first { it }
+        }
 
         private val _currentPage = MutableStateFlow(LauncherPage.HOME)
         val currentPage: StateFlow<LauncherPage> = _currentPage.asStateFlow()
@@ -390,7 +402,7 @@ class LauncherViewModel
                     try {
                         _appState.value = _appState.value.copy(isLoading = _appState.value.rankedApps.isEmpty())
                         val result = getRankedApps.execute()
-                        val hidden = hiddenApps.value
+                        val hidden = settingsRepo.hiddenAppsFlow.first()
 
                         fun RankedApp.visible() =
                             app.packageName !in hidden.hiddenPackages &&
@@ -489,7 +501,7 @@ class LauncherViewModel
         }
 
         fun updateAppearance(u: (AppearanceSettings) -> AppearanceSettings) {
-            viewModelScope.launch { settingsRepo.saveAppearance(u(appearance.value)) }
+            viewModelScope.launch { settingsRepo.saveAppearance(u(settingsRepo.appearanceFlow.first())) }
         }
 
         fun setAppLocked(
@@ -549,6 +561,7 @@ class LauncherViewModel
                     appState.first { !it.isLoading && it.rankedApps.isNotEmpty() }
                     val widgetSlots = settingsRepo.widgetsFlow.first()
                     val pages = settingsRepo.pagesFlow.first()
+                    val hidden = settingsRepo.hiddenAppsFlow.first()
                     val migrated =
                         migrateHome(
                             pages = pages,
@@ -557,8 +570,8 @@ class LauncherViewModel
                             rows = rows,
                             present =
                                 dockablePackages() +
-                                    hiddenApps.value.hiddenPackages +
-                                    hiddenApps.value.privateFolderPackages,
+                                    hidden.hiddenPackages +
+                                    hidden.privateFolderPackages,
                             providers = widgetSlots.associate { it.widgetId to providerOf(it.widgetId) },
                         )
                     if (migrated.overflowPageIds.isNotEmpty()) {
@@ -788,7 +801,7 @@ class LauncherViewModel
 
         fun hideApp(p: String) {
             viewModelScope.launch {
-                val c = hiddenApps.value
+                val c = settingsRepo.hiddenAppsFlow.first()
                 settingsRepo.saveHiddenApps(c.copy(hiddenPackages = c.hiddenPackages + p))
                 forceRefresh()
             }
@@ -796,7 +809,7 @@ class LauncherViewModel
 
         fun unhideApp(p: String) {
             viewModelScope.launch {
-                val c = hiddenApps.value
+                val c = settingsRepo.hiddenAppsFlow.first()
                 settingsRepo.saveHiddenApps(c.copy(hiddenPackages = c.hiddenPackages - p))
                 forceRefresh()
             }
@@ -804,7 +817,7 @@ class LauncherViewModel
 
         fun moveToPrivateFolder(p: String) {
             viewModelScope.launch {
-                val c = hiddenApps.value
+                val c = settingsRepo.hiddenAppsFlow.first()
                 settingsRepo.saveHiddenApps(c.copy(privateFolderPackages = c.privateFolderPackages + p))
                 forceRefresh()
             }
@@ -849,7 +862,11 @@ class LauncherViewModel
 
         /** Marks the "What's New" dialog as seen for the currently-installed version. */
         fun markWhatsNewSeen(versionCode: Int) {
-            viewModelScope.launch { settingsRepo.saveOnboarding(onboarding.value.copy(lastSeenVersionCode = versionCode)) }
+            viewModelScope.launch {
+                settingsRepo.saveOnboarding(
+                    settingsRepo.onboardingFlow.first().copy(lastSeenVersionCode = versionCode),
+                )
+            }
         }
 
         /**

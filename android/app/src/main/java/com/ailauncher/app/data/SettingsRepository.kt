@@ -50,6 +50,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
@@ -136,6 +137,9 @@ class SettingsRepository(
             // The store emits all of it on every write, whichever group changed.
             .distinctUntilChanged()
             .map { raw -> raw?.let { runCatching { json.decodeFromString<T>(it) }.getOrNull() } ?: default }
+            // v20: most of these are collected on the main thread. Two flows may now arrive in either
+            // order, so what the first screen needs has to be in LauncherViewModel.settingsReady.
+            .flowOn(Dispatchers.Default)
 
     private suspend inline fun <reified T> save(
         key: Preferences.Key<String>,
@@ -147,9 +151,11 @@ class SettingsRepository(
     override val appearanceFlow: Flow<AppearanceSettings> = flow(K_APPEARANCE, AppearanceSettings())
     override val pagesFlow: Flow<PagesSettings> = flow(K_PAGES, PagesSettings())
     override val storedPagesFlow: Flow<PagesSettings?> =
-        dataStore.data.map { prefs ->
-            prefs[K_PAGES]?.let { runCatching { json.decodeFromString<PagesSettings>(it) }.getOrNull() }
-        }
+        dataStore.data
+            .map { it[K_PAGES] }
+            .distinctUntilChanged()
+            .map { raw -> raw?.let { runCatching { json.decodeFromString<PagesSettings>(it) }.getOrNull() } }
+            .flowOn(Dispatchers.Default)
 
     private val security = EncryptedGroup("security", SecuritySettings.serializer(), json, secureCrypto)
     private val backup = EncryptedGroup("backup", BackupSettings.serializer(), json, secureCrypto)
@@ -241,6 +247,7 @@ class SettingsRepository(
         dataStore.data
             .distinctUntilChanged { a, b -> HOME_KEYS.all { a[it] == b[it] } }
             .map(::homeLayouts)
+            .flowOn(Dispatchers.Default)
 
     override val homeLayoutFlow: Flow<HomeLayout?> = homeLayoutsFlow.map { it?.active }.distinctUntilChanged()
 
