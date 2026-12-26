@@ -38,7 +38,6 @@
     <!-- Long-press menu -->
     <string name="action_hide_app">הסתר אפליקציה</string>
     <string name="action_move_private">העבר לאזור אישי</string>
-    <string name="action_toggle_lock">נעל/בטל נעילה</string>
     <string name="action_app_info">מידע על האפליקציה</string>
     <string name="action_uninstall">הסר התקנה</string>
 
@@ -47,7 +46,6 @@
     <string name="auth_required_subtitle">אמת את זהותך</string>
     <string name="auth_prompt_pin">הכנס PIN</string>
     <string name="auth_prompt_password">הכנס סיסמה</string>
-    <string name="auth_wrong">קוד שגוי</string>
 
     <!-- News -->
     <string name="news_error_loading">שגיאה בטעינת חדשות</string>
@@ -69,7 +67,6 @@
     <string name="view_mode_list">רשימה</string>
 
     <!-- Launcher auth + cloud sign-in -->
-    <string name="launcher_lock_title">נעילת לאנצ\'ר</string>
     <string name="auth_app_locked_with_pin">אפליקציה זו נעולה. הכנס PIN:</string>
     <string name="auth_app_locked_with_password">אפליקציה זו נעולה. הכנס סיסמה:</string>
     <string name="auth_wrong_try_again">שגוי, נסה שוב</string>
@@ -215,7 +212,6 @@
     <string name="about_contact_email_subject">NoveLauncher - פנייה</string>
 
     <!-- Security section -->
-    <string name="security_method_label">שיטה: %1$s</string>
     <string name="security_choose_apps">בחירת אפליקציות לנעילה</string>
     <string name="security_locked_count">%1$d נעולות</string>
     <string name="security_isolation_notice">נעילת אפליקציות והתיקייה הפרטית הן הרתעה, לא ארגז חול מאובטח — אפליקציה "נעולה" עדיין נגישה דרך היסטוריית האפליקציות, התראות, לאנצ\'ר אחר או ADB. לבידוד אמיתי של אפליקציות רגישות, שקלו להשתמש בפרופיל עבודה (Work Profile) המובנה באנדרואיד.</string>
@@ -657,4 +653,20 @@
     <string name="action_shorter">הנמכה</string>
     <string name="page_delete_title">למחוק את הדף?</string>
     <string name="page_delete_message">כל מה שעליו יוסר ממסך הבית.</string>
+
+    <!-- v20: locks -->
+    <string name="action_unlock">פתיחה</string>
+    <string name="action_continue">המשך</string>
+    <string name="action_change_pin">שינוי PIN</string>
+    <string name="action_lock_app">נעילת האפליקציה</string>
+    <string name="action_remove_lock">הסרת הנעילה</string>
+    <string name="lock_use_phone_lock">שימוש בנעילת הטלפון</string>
+    <string name="lock_wait">יותר מדי ניסיונות. אפשר לנסות שוב בעוד %1$s</string>
+    <string name="lock_confirm_change">כדי לשנות את הנעילה, צריך קודם לאמת את הנעילה הנוכחית</string>
+    <string name="lock_no_biometrics">לא הוגדרו בטלפון טביעת אצבע או זיהוי פנים</string>
+    <string name="lock_choose_method_first">עוד לא נבחרה שיטת נעילה. בחר שיטה בהגדרות > אבטחה</string>
+    <string name="lock_no_phone_lock_title">אין בטלפון נעילת מסך</string>
+    <string name="lock_no_phone_lock_message">אם תשכח את הקוד, הדרך היחידה להסיר אותו תהיה מחיקת נתוני האפליקציה, וזה ימחק גם את מסך הבית וההגדרות.</string>
+    <string name="launcher_lock_note">הלאנצ\'ר יבקש אימות אחרי כל כיבוי מסך ואחרי הפעלה מחדש. מי ששכח את הקוד יכול להיכנס עם נעילת הטלפון.</string>
+    <string name="personal_zone_pin_note">ה־PIN נדרש לפתיחת האזור האישי, וגם לרשימת האפליקציות המוסתרות בהגדרות.</string>
 </resources>

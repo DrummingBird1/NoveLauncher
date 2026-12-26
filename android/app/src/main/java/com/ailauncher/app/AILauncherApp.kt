@@ -3,10 +3,15 @@ package com.ailauncher.app
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.Build
 import android.os.StrictMode
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import com.ailauncher.app.security.AppLockManager
 import dagger.hilt.android.HiltAndroidApp
 import io.sentry.android.core.SentryAndroid
 import kotlinx.coroutines.CoroutineScope
@@ -34,6 +39,8 @@ class AILauncherApp :
 
     @Inject lateinit var settingsRepoProvider: dagger.Lazy<com.ailauncher.app.data.SettingsRepository>
 
+    @Inject lateinit var appLockManager: dagger.Lazy<AppLockManager>
+
     override fun onCreate() {
         super.onCreate()
         if (BuildConfig.DEBUG) {
@@ -44,6 +51,22 @@ class AILauncherApp :
         installCrashHandler()
         applyConfiguredLanguage()
         createNotificationChannels()
+        lockWhenScreenTurnsOff()
+    }
+
+    /**
+     * v20: for as long as the process lives, not only while an Activity of ours is in front:
+     * the screen usually goes off over some other app.
+     */
+    private fun lockWhenScreenTurnsOff() {
+        val receiver =
+            object : BroadcastReceiver() {
+                override fun onReceive(
+                    context: Context?,
+                    intent: Intent?,
+                ) = appLockManager.get().lockEverything()
+            }
+        registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
     }
 
     /**

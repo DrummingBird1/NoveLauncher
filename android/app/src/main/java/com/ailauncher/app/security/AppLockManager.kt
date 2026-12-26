@@ -5,47 +5,65 @@ import android.content.SharedPreferences
 import android.util.Base64
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
-import com.ailauncher.app.data.SettingsRepository
 import com.ailauncher.app.domain.models.LockMethod
+import com.ailauncher.app.domain.models.LockScope
+import com.ailauncher.app.domain.models.SecuritySettings
+import com.ailauncher.app.domain.repository.SettingsRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import java.security.MessageDigest
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
-import javax.crypto.SecretKeyFactory
-import javax.crypto.spec.PBEKeySpec
 
 /**
- * v5 FIX: Biometric lock now works for both app lock AND launcher lock.
- * v8 FIX: Credentials hashed with PBKDF2-HMAC-SHA256 + per-device salt stored in
- *        EncryptedSharedPreferences. Legacy unsalted SHA-256 values are still
- *        accepted and silently upgraded on next successful verify.
+ * The app lock, the launcher lock and the Personal Zone PIN.
+ *
+ * v20: the launcher lock is enforced (it could be set before, but nothing asked for it), and
+ * a lock that is set can only be changed or removed after [verify] or the phone's own lock.
+ * That rule lives here, in [change], so no screen can skip it.
  */
 class AppLockManager(
     private val context: Context,
     private val settingsRepo: SettingsRepository,
 ) {
-    // v9: ConcurrentHashMap + atomics. unlockCache, launcherUnlockedUntil, and the
-    // failed-attempt counters are all touched from both the Main thread (UI dialog
-    // confirm callbacks, screen-off receiver) and Dispatchers.IO (verify* suspends).
-    // Without synchronisation a concurrent verify+clearUnlockCache could publish a
-    // stale "unlocked" state — the LockManager is on the critical path for app
-    // launch, so subtle races here are scary.
+    // Touched from the main thread (dialogs, the screen-off receiver) and from background
+    // dispatchers (verify), hence the concurrent types.
     private val unlockCache = ConcurrentHashMap<String, Long>()
-    private val launcherUnlockedUntil = AtomicLong(0L)
+    private val changeAllowedUntil = ConcurrentHashMap<LockScope, Long>()
 
-    // v8: Failed-attempt lockout. Resets on success.
-    // v9: persisted to securePrefs (EncryptedSharedPreferences) so the exponential
-    // backoff survives a process restart. Previously the counter lived only in memory,
-    // which let an attacker with physical access reset the backoff by force-stopping
-    // the app between guesses — defeating brute-force protection on a tiny PIN keyspace.
+    /** Serialises read-then-write of the settings, so two edits can't undo each other. */
+    private val editing = Mutex()
+
+    private val _launcherLocked = MutableStateFlow(true)
+
+    /**
+     * Whether the launcher has to be unlocked before it shows anything, if a launcher lock is
+     * on. True in a new process, after the screen went off and after "lock now".
+     */
+    val launcherLocked: StateFlow<Boolean> = _launcherLocked.asStateFlow()
+
+    private val _relocks = MutableStateFlow(0)
+
+    /** Grows every time everything is locked again; screens use it to forget an unlock. */
+    val relocks: StateFlow<Int> = _relocks.asStateFlow()
+
+    // ── Wrong attempts ───────────────────────────────────────────────
+
+    // Persisted, so force-stopping the app doesn't reset the growing wait between guesses.
     private val failedAttempts = AtomicInteger(0)
     private val lockoutUntil = AtomicLong(0L)
     private val lockoutHydrated = AtomicBoolean(false)
 
-    /** Lazily load persisted lockout state on first access (off the constructor path). */
+    // Reading the preferences sets up the keystore the first time: never on the main thread.
     private fun hydrateLockoutIfNeeded() {
         if (lockoutHydrated.compareAndSet(false, true)) {
             runCatching {
@@ -65,51 +83,72 @@ class AppLockManager(
         }
     }
 
-    /** Returns ms remaining if locked out, else 0. */
-    fun lockoutRemainingMs(): Long {
-        hydrateLockoutIfNeeded()
-        return (lockoutUntil.get() - System.currentTimeMillis()).coerceAtLeast(0L)
-    }
-
-    private fun recordFailure() {
-        hydrateLockoutIfNeeded()
-        val attempts = failedAttempts.incrementAndGet()
-        if (attempts >= MAX_ATTEMPTS) {
-            val backoff = LOCKOUT_DURATION_MS * (1 shl (attempts - MAX_ATTEMPTS).coerceAtMost(5))
-            lockoutUntil.set(System.currentTimeMillis() + backoff)
+    /** Milliseconds until the next attempt counts, 0 when there is no wait. */
+    suspend fun lockoutRemainingMs(): Long =
+        withContext(Dispatchers.IO) {
+            hydrateLockoutIfNeeded()
+            (lockoutUntil.get() - System.currentTimeMillis()).coerceAtLeast(0L)
         }
-        persistLockout()
+
+    private suspend fun recordFailure() =
+        withContext(Dispatchers.IO) {
+            hydrateLockoutIfNeeded()
+            val attempts = failedAttempts.incrementAndGet()
+            if (attempts >= MAX_ATTEMPTS) {
+                val backoff = LOCKOUT_DURATION_MS * (1 shl (attempts - MAX_ATTEMPTS).coerceAtMost(5))
+                lockoutUntil.set(System.currentTimeMillis() + backoff)
+            }
+            persistLockout()
+        }
+
+    private suspend fun recordSuccess() =
+        withContext(Dispatchers.IO) {
+            lockoutHydrated.set(true)
+            failedAttempts.set(0)
+            lockoutUntil.set(0L)
+            persistLockout()
+        }
+
+    // ── Locking again ────────────────────────────────────────────────
+
+    /** Forgets which apps are open. Also called after a while away from the launcher. */
+    fun clearUnlockCache() = unlockCache.clear()
+
+    /** The screen went off: everything asks again. */
+    fun lockEverything() {
+        clearUnlockCache()
+        forgetChangePermission()
+        lockLauncher()
+        _relocks.update { it + 1 }
     }
 
-    private fun recordSuccess() {
-        lockoutHydrated.set(true)
-        failedAttempts.set(0)
-        lockoutUntil.set(0L)
-        persistLockout()
+    /** The Quick Settings tile's "lock now". */
+    fun lockLauncher() {
+        _launcherLocked.value = true
     }
 
-    /** Clear all in-memory unlock state. Called on screen-off so locked apps re-prompt. */
-    fun clearUnlockCache() {
-        unlockCache.clear()
-        launcherUnlockedUntil.set(0L)
+    fun unlockLauncher() {
+        _launcherLocked.value = false
     }
 
-    // ── Hashing ──────────────────────────────────────────────────────
+    // ── Stored codes ─────────────────────────────────────────────────
 
-    companion object {
-        private const val UNLOCK_DURATION_MS = 5 * 60 * 1000L
-        private const val MAX_ATTEMPTS = 5
-        private const val LOCKOUT_DURATION_MS = 30_000L // 30 sec — grows after repeated trips
-        private const val PBKDF2_PREFIX = "pbkdf2:"
-        private const val ITERATIONS = 100_000
-        private const val KEY_LENGTH_BITS = 256
-        private const val SECURE_PREFS = "secure_lock_prefs"
-        private const val SALT_KEY = "salt"
-        private const val ATTEMPTS_KEY = "failed_attempts"
-        private const val LOCKOUT_UNTIL_KEY = "lockout_until"
+    private enum class Slot(
+        val read: (SecuritySettings) -> String,
+        val write: (SecuritySettings, String) -> SecuritySettings,
+    ) {
+        APP_PIN({ it.appLockPin }, { s, v -> s.copy(appLockPin = v) }),
+        APP_PASSWORD({ it.appLockPassword }, { s, v -> s.copy(appLockPassword = v) }),
+
+        // The raw list is what versions before 9 stored; it reads as a plain code.
+        APP_PATTERN(
+            { it.appLockPatternHash.ifEmpty { it.appLockPattern.asCode() } },
+            { s, v -> s.copy(appLockPatternHash = v, appLockPattern = emptyList()) },
+        ),
+        LAUNCHER_PIN({ it.launcherLockPin }, { s, v -> s.copy(launcherLockPin = v) }),
+        LAUNCHER_PASSWORD({ it.launcherLockPassword }, { s, v -> s.copy(launcherLockPassword = v) }),
+        ZONE_PIN({ it.personalZonePin }, { s, v -> s.copy(personalZonePin = v) }),
     }
-
-    private val secureRandom = SecureRandom()
 
     private val securePrefs: SharedPreferences by lazy {
         try {
@@ -126,275 +165,222 @@ class AppLockManager(
                 EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
             )
         } catch (_: Exception) {
-            // Hardware-backed keystore unavailable — fall back to plain SharedPreferences.
-            // Salt is still random per-install; weaker than EncryptedSharedPreferences but
-            // still infinitely better than no salt.
+            // No usable keystore: plain preferences. They hold no code, only the attempt
+            // counter and the salt that values from 8.x to 10.x were made with.
             context.getSharedPreferences("${SECURE_PREFS}_fallback", Context.MODE_PRIVATE)
         }
     }
 
-    private fun getOrCreateSalt(): ByteArray {
+    /** The one salt per install that codes from 8.x to 10.x were hashed with. */
+    private fun deviceSalt(): ByteArray {
         securePrefs.getString(SALT_KEY, null)?.let { return Base64.decode(it, Base64.NO_WRAP) }
-        val salt = ByteArray(16).also { secureRandom.nextBytes(it) }
-        securePrefs.edit().putString(SALT_KEY, Base64.encodeToString(salt, Base64.NO_WRAP)).apply()
-        return salt
+        // Nothing was ever hashed with it here, so any salt gives the right answer: no match.
+        return ByteArray(16).also { SecureRandom().nextBytes(it) }
     }
 
-    private fun hash(input: String): String {
-        val spec = PBEKeySpec(input.toCharArray(), getOrCreateSalt(), ITERATIONS, KEY_LENGTH_BITS)
-        val bytes = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
-        return PBKDF2_PREFIX + bytes.joinToString("") { "%02x".format(it) }
-    }
+    private suspend fun security(): SecuritySettings = settingsRepo.securityFlow.first()
 
-    private fun legacySha256(input: String): String {
-        val bytes = MessageDigest.getInstance("SHA-256").digest(input.toByteArray())
-        return bytes.joinToString("") { "%02x".format(it) }
-    }
+    private suspend fun edit(change: (SecuritySettings) -> SecuritySettings) =
+        editing.withLock {
+            val current = security()
+            val next = change(current)
+            if (next != current) settingsRepo.saveSecurity(next)
+        }
 
     /**
-     * Verifies [input] against [stored], transparently supporting three formats:
-     * 1. PBKDF2-prefixed (current)
-     * 2. 64-hex-char unsalted SHA-256 (legacy v1-v7)
-     * 3. plain text (legacy personalZonePin)
-     *
-     * Returns the upgraded hash if the stored value used a legacy format and matched,
-     * so callers can persist the new format. Returns null if input did not verify.
+     * Replaces codes that are readable as they are with hashes. The launcher password was
+     * stored that way until 10.x. Runs once per process, in the background.
      */
-    private fun verifyAndUpgrade(
-        input: String,
-        stored: String,
-    ): String? {
-        if (stored.isEmpty()) return null
-        return when {
-            stored.startsWith(PBKDF2_PREFIX) -> {
-                if (hash(input) == stored) stored else null
-            }
-
-            stored.length == 64 && stored.all { it.isDigit() || it in 'a'..'f' } -> {
-                if (legacySha256(input) == stored) hash(input) else null
-            }
-
-            else -> {
-                if (input == stored) hash(input) else null
-            }
+    suspend fun hashPlainCodes() {
+        val stored = security()
+        val plain = Slot.entries.filter { CredentialHash.isPlain(it.read(stored)) }
+        if (plain.isEmpty()) return
+        val hashed = withContext(Dispatchers.Default) { plain.associateWith { CredentialHash.create(it.read(stored)) } }
+        edit { current ->
+            hashed.entries.fold(current) { s, (slot, value) -> if (slot.read(s) == slot.read(stored)) slot.write(s, value) else s }
         }
     }
 
-    // ── Query ────────────────────────────────────────────────────────
+    // ── Questions ────────────────────────────────────────────────────
 
     suspend fun isAppLocked(packageName: String): Boolean {
-        val sec = settingsRepo.securityFlow.first()
-        if (sec.appLockMethod == LockMethod.NONE) return false
+        val sec = security()
+        if (sec.methodOf(LockScope.APPS) == LockMethod.NONE) return false
         if (packageName !in sec.lockedAppPackages) return false
-        val cached = unlockCache[packageName] ?: 0L
-        return System.currentTimeMillis() >= cached
+        return System.currentTimeMillis() >= (unlockCache[packageName] ?: 0L)
     }
 
-    suspend fun getAppLockMethod(): LockMethod = settingsRepo.securityFlow.first().appLockMethod
+    /** How [scope] is locked now; NONE when it isn't. */
+    suspend fun methodOf(scope: LockScope): LockMethod = security().methodOf(scope)
 
-    suspend fun getLauncherLockMethod(): LockMethod = settingsRepo.securityFlow.first().launcherLockMethod
+    // ── Proving it's you ─────────────────────────────────────────────
 
     /**
-     * FIX: Check if current lock method requires BiometricPrompt.
-     * Returns true for FINGERPRINT or FACE — UI must call BiometricHelper.authenticate()
+     * Checks a PIN, a password or a pattern ([asCode]) against what protects [scope]. A wrong
+     * one counts once, and after a few of them every answer is no until the wait is over.
      */
-    suspend fun requiresBiometric(): Boolean {
-        val m = getAppLockMethod()
-        return m == LockMethod.FINGERPRINT || m == LockMethod.FACE
-    }
-
-    suspend fun launcherRequiresBiometric(): Boolean {
-        val m = getLauncherLockMethod()
-        return m == LockMethod.FINGERPRINT || m == LockMethod.FACE
-    }
-
-    // ── Verify ───────────────────────────────────────────────────────
-
-    suspend fun verifyPin(pin: String): Boolean {
+    suspend fun verify(
+        scope: LockScope,
+        code: String,
+    ): Boolean {
         if (lockoutRemainingMs() > 0) return false
-        val sec = settingsRepo.securityFlow.first()
-        val upgraded =
-            verifyAndUpgrade(pin, sec.appLockPin) ?: run {
-                recordFailure()
-                return false
-            }
-        if (upgraded != sec.appLockPin) settingsRepo.saveSecurity(sec.copy(appLockPin = upgraded))
-        recordSuccess()
-        return true
-    }
+        val sec = security()
+        val slots =
+            when (scope) {
+                LockScope.APPS -> listOfNotNull(appSlot(sec.appLockMethod))
 
-    suspend fun verifyPassword(pw: String): Boolean {
-        if (lockoutRemainingMs() > 0) return false
-        val sec = settingsRepo.securityFlow.first()
-        val upgraded =
-            verifyAndUpgrade(pw, sec.appLockPassword) ?: run {
-                recordFailure()
-                return false
-            }
-        if (upgraded != sec.appLockPassword) settingsRepo.saveSecurity(sec.copy(appLockPassword = upgraded))
-        recordSuccess()
-        return true
-    }
+                LockScope.LAUNCHER -> listOfNotNull(launcherSlot(sec.methodOf(LockScope.LAUNCHER)))
 
-    suspend fun verifyPattern(p: List<Int>): Boolean {
-        if (lockoutRemainingMs() > 0) return false
-        val sec = settingsRepo.securityFlow.first()
-        val candidate = p.joinToString("-")
-        val ok =
-            when {
-                sec.appLockPatternHash.isNotEmpty() -> hash(candidate) == sec.appLockPatternHash
-
-                sec.appLockPattern.isNotEmpty() -> p == sec.appLockPattern
-
-                // legacy plaintext
-                else -> false
+                // The app PIN opens the zone too, as it always has.
+                LockScope.PERSONAL_ZONE -> listOfNotNull(Slot.ZONE_PIN, Slot.APP_PIN.takeIf { sec.appLockMethod == LockMethod.PIN })
             }
-        if (ok) {
-            // Migrate a legacy plaintext pattern to a hash on first successful verify.
-            if (sec.appLockPatternHash.isEmpty() && sec.appLockPattern.isNotEmpty()) {
-                settingsRepo.saveSecurity(sec.copy(appLockPatternHash = hash(candidate), appLockPattern = emptyList()))
-            }
+        for (slot in slots) {
+            val stored = slot.read(sec)
+            val upgraded =
+                withContext(Dispatchers.Default) {
+                    when {
+                        !CredentialHash.matches(code, stored, ::deviceSalt) -> null
+                        CredentialHash.isCurrent(stored) -> stored
+                        else -> CredentialHash.create(code)
+                    }
+                } ?: continue
+            if (upgraded != stored) edit { if (slot.read(it) == stored) slot.write(it, upgraded) else it }
             recordSuccess()
-        } else {
-            recordFailure()
+            return true
         }
-        return ok
+        recordFailure()
+        return false
     }
 
-    suspend fun verifyLauncherPin(pin: String): Boolean {
-        if (lockoutRemainingMs() > 0) return false
-        val sec = settingsRepo.securityFlow.first()
-        val upgraded =
-            verifyAndUpgrade(pin, sec.launcherLockPin) ?: run {
-                recordFailure()
-                return false
-            }
-        if (upgraded != sec.launcherLockPin) settingsRepo.saveSecurity(sec.copy(launcherLockPin = upgraded))
-        recordSuccess()
-        return true
-    }
+    private fun appSlot(method: LockMethod): Slot? =
+        when (method) {
+            LockMethod.PIN -> Slot.APP_PIN
+            LockMethod.PASSWORD -> Slot.APP_PASSWORD
+            LockMethod.PATTERN -> Slot.APP_PATTERN
+            LockMethod.NONE, LockMethod.FINGERPRINT, LockMethod.FACE -> null
+        }
 
-    suspend fun verifyLauncherPassword(pw: String): Boolean {
-        if (lockoutRemainingMs() > 0) return false
-        val sec = settingsRepo.securityFlow.first()
-        val upgraded =
-            verifyAndUpgrade(pw, sec.launcherLockPassword) ?: run {
-                recordFailure()
-                return false
-            }
-        if (upgraded != sec.launcherLockPassword) settingsRepo.saveSecurity(sec.copy(launcherLockPassword = upgraded))
-        recordSuccess()
-        return true
-    }
+    private fun launcherSlot(method: LockMethod): Slot? =
+        when (method) {
+            LockMethod.PIN -> Slot.LAUNCHER_PIN
+            LockMethod.PASSWORD -> Slot.LAUNCHER_PASSWORD
+            else -> null
+        }
 
-    suspend fun verifyPersonalZonePin(pin: String): Boolean {
-        if (lockoutRemainingMs() > 0) return false
-        val sec = settingsRepo.securityFlow.first()
-        val upgraded =
-            verifyAndUpgrade(pin, sec.personalZonePin) ?: run {
-                recordFailure()
-                return false
-            }
-        if (upgraded != sec.personalZonePin) settingsRepo.saveSecurity(sec.copy(personalZonePin = upgraded))
-        recordSuccess()
-        return true
-    }
-
-    // ── Grant unlock ─────────────────────────────────────────────────
-
+    /** The app opens without asking for a few minutes. */
     fun grantAppUnlock(packageName: String) {
         unlockCache[packageName] = System.currentTimeMillis() + UNLOCK_DURATION_MS
     }
 
-    fun grantLauncherUnlock() {
-        launcherUnlockedUntil.set(System.currentTimeMillis() + UNLOCK_DURATION_MS)
+    // ── Changing a lock ──────────────────────────────────────────────
+
+    /** True when [scope] isn't locked, or the user has just proven who they are for it. */
+    suspend fun mayChange(scope: LockScope): Boolean =
+        methodOf(scope) == LockMethod.NONE || System.currentTimeMillis() < (changeAllowedUntil[scope] ?: 0L)
+
+    /** Call after [verify], a biometric or the phone's own lock said yes for [scope]. */
+    fun allowChanges(scope: LockScope) {
+        changeAllowedUntil[scope] = System.currentTimeMillis() + UNLOCK_DURATION_MS
     }
 
-    fun isLauncherUnlocked(): Boolean = System.currentTimeMillis() < launcherUnlockedUntil.get()
+    /** Leaving Settings: the next change asks again. */
+    fun forgetChangePermission() = changeAllowedUntil.clear()
 
-    /** Quick Settings Tile "lock now" action — expires the unlock grace period
-     *  immediately without touching the configured launcherLockMethod, so the
-     *  next resume re-prompts even if it's well within the normal TTL. */
-    fun revokeLauncherUnlock() {
-        launcherUnlockedUntil.set(0L)
-    }
-
-    /**
-     * FIX: Called after successful BiometricPrompt authentication.
-     * Grants unlock just like PIN/password verification does.
-     */
-    fun grantBiometricUnlock(packageName: String) {
-        grantAppUnlock(packageName)
-    }
-
-    fun grantLauncherBiometricUnlock() {
-        grantLauncherUnlock()
-    }
-
-    // ── Set credentials ──────────────────────────────────────────────
-
-    suspend fun setAppLockPin(pin: String) {
-        val c = settingsRepo.securityFlow.first()
-        settingsRepo.saveSecurity(c.copy(appLockMethod = LockMethod.PIN, appLockPin = hash(pin)))
-    }
-
-    suspend fun setAppLockPassword(pw: String) {
-        val c = settingsRepo.securityFlow.first()
-        settingsRepo.saveSecurity(c.copy(appLockMethod = LockMethod.PASSWORD, appLockPassword = hash(pw)))
-    }
-
-    suspend fun setAppLockPattern(pattern: List<Int>) {
-        val c = settingsRepo.securityFlow.first()
-        settingsRepo.saveSecurity(
-            c.copy(
-                appLockMethod = LockMethod.PATTERN,
-                appLockPatternHash = hash(pattern.joinToString("-")),
-                appLockPattern = emptyList(), // never persist the raw pattern
-            ),
-        )
+    /** False, with nothing changed, when [scope] is locked and wasn't opened first. */
+    private suspend fun change(
+        scope: LockScope,
+        change: (SecuritySettings) -> SecuritySettings,
+    ): Boolean {
+        if (!mayChange(scope)) return false
+        edit(change)
+        return true
     }
 
     /**
-     * FIX v5: Biometric setup now correctly saves the method.
-     * When user selects fingerprint/face in settings:
-     * 1. This saves the method
-     * 2. On next app launch, isAppLocked() returns true
-     * 3. LauncherActivity checks requiresBiometric() → true
-     * 4. Shows BiometricPrompt → on success calls grantBiometricUnlock()
+     * Sets how the chosen apps are locked. [code] is the new PIN, password or pattern
+     * ([asCode]); NONE and the biometric methods have none.
      */
-    suspend fun setAppLockBiometric(method: LockMethod) {
-        require(method == LockMethod.FINGERPRINT || method == LockMethod.FACE)
-        val c = settingsRepo.securityFlow.first()
-        settingsRepo.saveSecurity(c.copy(appLockMethod = method))
+    suspend fun setAppLock(
+        method: LockMethod,
+        code: String = "",
+    ): Boolean {
+        val slot = appSlot(method)
+        val hash = slot?.let { hashNew(code) }
+        return change(LockScope.APPS) { s ->
+            // Codes of the method that was in use before don't stay behind.
+            val cleared =
+                s.copy(
+                    appLockMethod = method,
+                    appLockPin = "",
+                    appLockPassword = "",
+                    appLockPatternHash = "",
+                    appLockPattern = emptyList(),
+                )
+            if (slot != null && hash != null) slot.write(cleared, hash) else cleared
+        }
     }
 
-    suspend fun setLauncherLockBiometric(method: LockMethod) {
-        require(method == LockMethod.FINGERPRINT || method == LockMethod.FACE)
-        val c = settingsRepo.securityFlow.first()
-        settingsRepo.saveSecurity(c.copy(launcherLockMethod = method))
+    /** Turns the launcher lock on, or off with NONE. The launcher stays open until it locks next. */
+    suspend fun setLauncherLock(
+        method: LockMethod,
+        code: String = "",
+    ): Boolean {
+        require(method != LockMethod.PATTERN) { "The launcher lock has no pattern" }
+        val slot = launcherSlot(method)
+        val hash = slot?.let { hashNew(code) }
+        unlockLauncherIfOff()
+        return change(LockScope.LAUNCHER) { s ->
+            val cleared =
+                s.copy(
+                    launcherLockEnabled = method != LockMethod.NONE,
+                    launcherLockMethod = method,
+                    launcherLockPin = "",
+                    launcherLockPassword = "",
+                )
+            if (slot != null && hash != null) slot.write(cleared, hash) else cleared
+        }
     }
 
-    suspend fun setLauncherLockPin(pin: String) {
-        val c = settingsRepo.securityFlow.first()
-        settingsRepo.saveSecurity(c.copy(launcherLockMethod = LockMethod.PIN, launcherLockPin = hash(pin)))
+    /** Without this, turning the lock on would lock the user out of the screen they are on. */
+    private suspend fun unlockLauncherIfOff() {
+        if (methodOf(LockScope.LAUNCHER) == LockMethod.NONE) unlockLauncher()
     }
 
-    suspend fun setPersonalZonePin(pin: String) {
-        val c = settingsRepo.securityFlow.first()
-        settingsRepo.saveSecurity(c.copy(personalZonePin = hash(pin)))
+    /** An empty [pin] removes it, and the zone is open. */
+    suspend fun setPersonalZonePin(pin: String): Boolean {
+        val hash = if (pin.isEmpty()) "" else hashNew(pin)
+        return change(LockScope.PERSONAL_ZONE) { it.copy(personalZonePin = hash) }
     }
 
-    suspend fun toggleAppLock(pkg: String) {
-        val c = settingsRepo.securityFlow.first()
-        val locked = c.lockedAppPackages.toMutableSet()
-        if (pkg in locked) locked.remove(pkg) else locked.add(pkg)
-        settingsRepo.saveSecurity(c.copy(lockedAppPackages = locked))
+    private suspend fun hashNew(code: String): String {
+        require(code.isNotEmpty()) { "A lock needs a code" }
+        return withContext(Dispatchers.Default) { CredentialHash.create(code) }
     }
 
-    suspend fun setLayoutLocked(v: Boolean) {
-        val c = settingsRepo.securityFlow.first()
-        settingsRepo.saveSecurity(c.copy(isLayoutLocked = v))
+    /** Locking one more app is always fine; taking one off the list needs [mayChange]. */
+    suspend fun setAppLocked(
+        packageName: String,
+        locked: Boolean,
+    ): Boolean {
+        if (locked) {
+            edit { it.copy(lockedAppPackages = it.lockedAppPackages + packageName) }
+            return true
+        }
+        return change(LockScope.APPS) { it.copy(lockedAppPackages = it.lockedAppPackages - packageName) }
     }
 
-    suspend fun isLayoutLocked(): Boolean = settingsRepo.securityFlow.first().isLayoutLocked
+    suspend fun setLayoutLocked(locked: Boolean) = edit { it.copy(isLayoutLocked = locked) }
+
+    companion object {
+        /** A pattern as the text [verify] and [setAppLock] take. */
+        fun List<Int>.asCode(): String = joinToString("-")
+
+        private const val UNLOCK_DURATION_MS = 5 * 60 * 1000L
+        private const val MAX_ATTEMPTS = 5
+        private const val LOCKOUT_DURATION_MS = 30_000L // grows after repeated trips
+        private const val SECURE_PREFS = "secure_lock_prefs"
+        private const val SALT_KEY = "salt"
+        private const val ATTEMPTS_KEY = "failed_attempts"
+        private const val LOCKOUT_UNTIL_KEY = "lockout_until"
+    }
 }

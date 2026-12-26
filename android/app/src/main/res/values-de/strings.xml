@@ -34,7 +34,6 @@
 
     <string name="action_hide_app">App ausblenden</string>
     <string name="action_move_private">In persönlichen Bereich verschieben</string>
-    <string name="action_toggle_lock">Sperre umschalten</string>
     <string name="action_app_info">App-Infos</string>
     <string name="action_uninstall">Deinstallieren</string>
 
@@ -42,7 +41,6 @@
     <string name="auth_required_subtitle">Identität bestätigen</string>
     <string name="auth_prompt_pin">PIN eingeben</string>
     <string name="auth_prompt_password">Passwort eingeben</string>
-    <string name="auth_wrong">Falscher Code</string>
 
     <string name="news_error_loading">Fehler beim Laden der Nachrichten</string>
 
@@ -59,7 +57,6 @@
     <string name="view_mode_folders">Ordner</string>
     <string name="view_mode_list">Liste</string>
 
-    <string name="launcher_lock_title">Launcher-Sperre</string>
     <string name="auth_app_locked_with_pin">Diese App ist gesperrt. PIN eingeben:</string>
     <string name="auth_app_locked_with_password">Diese App ist gesperrt. Passwort eingeben:</string>
     <string name="auth_wrong_try_again">Falsch, erneut versuchen</string>
@@ -190,7 +187,6 @@
     <string name="about_copyright">© 2026 NoveLauncher. Alle Rechte vorbehalten.</string>
     <string name="about_contact_email_subject">NoveLauncher-Anfrage</string>
 
-    <string name="security_method_label">Methode: %1$s</string>
     <string name="security_choose_apps">Zu sperrende Apps wählen</string>
     <string name="security_locked_count">%1$d gesperrt</string>
     <string name="security_isolation_notice">App-Sperre und der private Ordner wirken abschreckend, sind aber keine sichere Sandbox — eine „gesperrte" App ist weiterhin über die letzten Apps, Benachrichtigungen, einen anderen Launcher oder ADB erreichbar. Für eine echte Isolation sensibler Apps empfiehlt sich das in Android integrierte Arbeitsprofil.</string>
@@ -607,4 +603,20 @@
     <string name="action_shorter">Niedriger</string>
     <string name="page_delete_title">Diese Seite löschen?</string>
     <string name="page_delete_message">Alles darauf wird vom Startbildschirm entfernt.</string>
+
+    <!-- v20: locks -->
+    <string name="action_unlock">Entsperren</string>
+    <string name="action_continue">Weiter</string>
+    <string name="action_change_pin">PIN ändern</string>
+    <string name="action_lock_app">App sperren</string>
+    <string name="action_remove_lock">Sperre entfernen</string>
+    <string name="lock_use_phone_lock">Telefonsperre verwenden</string>
+    <string name="lock_wait">Zu viele Versuche. Erneut versuchen in %1$s</string>
+    <string name="lock_confirm_change">Bestätige die aktuelle Sperre, bevor du sie änderst</string>
+    <string name="lock_no_biometrics">Auf diesem Telefon ist weder Fingerabdruck noch Gesicht eingerichtet</string>
+    <string name="lock_choose_method_first">Es ist noch keine Sperrmethode gewählt. Wähle eine unter Einstellungen > Sicherheit</string>
+    <string name="lock_no_phone_lock_title">Dieses Telefon hat keine Displaysperre</string>
+    <string name="lock_no_phone_lock_message">Wenn du den Code vergisst, lässt er sich nur durch Löschen der App-Daten entfernen. Dabei gehen auch dein Startbildschirm und die Einstellungen verloren.</string>
+    <string name="launcher_lock_note">Der Launcher fragt nach jedem Ausschalten des Displays und nach einem Neustart. Wenn du den Code vergisst, hilft die Telefonsperre weiter.</string>
+    <string name="personal_zone_pin_note">Die PIN öffnet den persönlichen Bereich und die Liste der ausgeblendeten Apps in den Einstellungen.</string>
 </resources>

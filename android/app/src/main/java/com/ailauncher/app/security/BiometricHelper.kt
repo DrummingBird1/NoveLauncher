@@ -1,96 +1,76 @@
 package com.ailauncher.app.security
 
+import android.app.KeyguardManager
 import android.content.Context
 import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
+import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
+import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import com.ailauncher.app.R
 
 /**
- * Wraps AndroidX Biometric API for fingerprint and face authentication.
- * Used by both app lock and launcher safety lock features.
+ * Wraps AndroidX Biometric for fingerprint, face and (v20) the phone's own PIN, pattern or
+ * password, which is the way back in for someone who forgot a code set here.
  */
 class BiometricHelper(
     private val context: Context,
 ) {
-    enum class BiometricStatus {
-        AVAILABLE,
-        NO_HARDWARE,
-        NOT_ENROLLED,
-        UNAVAILABLE,
-    }
+    /** A fingerprint or a face is set up and can be used now. */
+    fun canUseBiometrics(): Boolean =
+        BiometricManager.from(context).canAuthenticate(BIOMETRIC_STRONG or BIOMETRIC_WEAK) == BiometricManager.BIOMETRIC_SUCCESS
 
-    fun checkBiometricStatus(): BiometricStatus {
-        val manager = BiometricManager.from(context)
-        return when (
-            manager.canAuthenticate(
-                BiometricManager.Authenticators.BIOMETRIC_STRONG or
-                    BiometricManager.Authenticators.BIOMETRIC_WEAK,
-            )
-        ) {
-            BiometricManager.BIOMETRIC_SUCCESS -> BiometricStatus.AVAILABLE
-            BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE -> BiometricStatus.NO_HARDWARE
-            BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> BiometricStatus.NOT_ENROLLED
-            else -> BiometricStatus.UNAVAILABLE
-        }
-    }
+    /** The phone has a PIN, pattern or password of its own. */
+    fun hasPhoneLock(): Boolean = context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true
 
     /**
-     * Show biometric prompt. Call from an Activity context.
-     *
-     * @param activity The FragmentActivity to attach the prompt to
-     * @param title Prompt title
-     * @param subtitle Prompt subtitle
-     * @param onSuccess Called when authentication succeeds
-     * @param onError Called on failure with error message
+     * Shows the system prompt. With [allowPhoneLock] it also takes the phone's own lock, and
+     * then has no Cancel button of ours: Android allows one or the other. [onFailed] gets a
+     * message to show, or null when the user just closed the prompt.
      */
     fun authenticate(
         activity: FragmentActivity,
-        title: String = context.getString(R.string.auth_required_title),
-        subtitle: String = context.getString(R.string.biometric_prompt_subtitle),
+        title: String,
+        subtitle: String,
+        allowPhoneLock: Boolean = false,
         onSuccess: () -> Unit,
-        onError: (String) -> Unit,
+        onFailed: (String?) -> Unit,
     ) {
-        val executor = ContextCompat.getMainExecutor(context)
-
         val callback =
             object : BiometricPrompt.AuthenticationCallback() {
-                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                    super.onAuthenticationSucceeded(result)
-                    onSuccess()
-                }
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = onSuccess()
 
                 override fun onAuthenticationError(
                     errorCode: Int,
                     errString: CharSequence,
                 ) {
-                    super.onAuthenticationError(errorCode, errString)
-                    if (errorCode != BiometricPrompt.ERROR_USER_CANCELED &&
-                        errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON
-                    ) {
-                        onError(errString.toString())
-                    }
+                    onFailed(errString.toString().takeUnless { errorCode in CLOSED_BY_USER })
                 }
 
-                override fun onAuthenticationFailed() {
-                    super.onAuthenticationFailed()
-                    onError("Authentication failed — try again")
-                }
+                // A finger that didn't match: the prompt says so itself and stays open.
+                override fun onAuthenticationFailed() = Unit
             }
 
-        val prompt = BiometricPrompt(activity, executor, callback)
-        val promptInfo =
+        val prompt =
             BiometricPrompt.PromptInfo
                 .Builder()
                 .setTitle(title)
                 .setSubtitle(subtitle)
-                .setNegativeButtonText(context.getString(R.string.action_cancel))
-                .setAllowedAuthenticators(
-                    BiometricManager.Authenticators.BIOMETRIC_STRONG or
-                        BiometricManager.Authenticators.BIOMETRIC_WEAK,
-                ).build()
+        if (allowPhoneLock) {
+            // Not BIOMETRIC_STRONG: together with the phone's lock it isn't supported on Android 9 and 10.
+            prompt.setAllowedAuthenticators(BIOMETRIC_WEAK or DEVICE_CREDENTIAL)
+        } else {
+            prompt
+                .setAllowedAuthenticators(BIOMETRIC_STRONG or BIOMETRIC_WEAK)
+                .setNegativeButtonText(activity.getString(R.string.action_cancel))
+        }
+        BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), callback).authenticate(prompt.build())
+    }
 
-        prompt.authenticate(promptInfo)
+    private companion object {
+        val CLOSED_BY_USER =
+            setOf(BiometricPrompt.ERROR_USER_CANCELED, BiometricPrompt.ERROR_NEGATIVE_BUTTON, BiometricPrompt.ERROR_CANCELED)
     }
 }

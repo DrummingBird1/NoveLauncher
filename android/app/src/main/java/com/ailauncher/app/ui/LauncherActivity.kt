@@ -2,10 +2,8 @@ package com.ailauncher.app.ui
 
 import android.app.AppOpsManager
 import android.appwidget.AppWidgetHost
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ShortcutInfo
 import android.os.Build
@@ -28,7 +26,6 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.ailauncher.app.AppLocales
 import com.ailauncher.app.BuildConfig
@@ -37,8 +34,10 @@ import com.ailauncher.app.data.IconCache
 import com.ailauncher.app.data.launcher.AppLauncher
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.models.AppInfo
-import com.ailauncher.app.domain.models.LockMethod
+import com.ailauncher.app.security.AppLockManager
 import com.ailauncher.app.security.BiometricHelper
+import com.ailauncher.app.ui.lock.CredentialPrompter
+import com.ailauncher.app.ui.lock.LauncherLockGate
 import com.ailauncher.app.ui.screens.OnboardingScreen
 import com.ailauncher.app.ui.screens.WhatsNewDialog
 import com.ailauncher.app.ui.theme.AILauncherTheme
@@ -55,7 +54,7 @@ import javax.inject.Inject
  *
  * v10: split up. This file now only owns the Activity lifecycle and the
  * lock-checked launch entry points; the UI tree is [LauncherRoot], the unlock
- * prompt is [UnlockDialog], the add-widget flow is [WidgetHostController], and
+ * prompts are [CredentialPrompter] and [LauncherLockGate], the add-widget flow is [WidgetHostController], and
  * CompositionLocals live in LauncherLocals.kt.
  */
 @AndroidEntryPoint
@@ -68,8 +67,10 @@ class LauncherActivity : FragmentActivity() {
 
     @Inject lateinit var appLauncher: AppLauncher
 
-    /** v10: generalised from "pending app" to any action waiting on a PIN/password/pattern. */
-    private val pendingUnlock = mutableStateOf<PendingUnlock?>(null)
+    @Inject lateinit var appLockManager: AppLockManager
+
+    /** Asks for the PIN, password, pattern or biometric before anything locked. */
+    val prompter by lazy { CredentialPrompter(this, appLockManager, biometricHelper) }
 
     /** v10: the latest Home press — LauncherRoot returns to the default page on each one. */
     val homeRequest = mutableStateOf<HomeRequest?>(null)
@@ -93,17 +94,6 @@ class LauncherActivity : FragmentActivity() {
     // Tracks whether we've already prompted the user for UsageStats this process.
     // Prevents an infinite redirect loop when the user denies the permission.
     private var usagePermissionRequested = false
-
-    // v8: When the screen turns off, drop all cached unlocks so apps re-prompt on next entry.
-    private val screenOffReceiver =
-        object : BroadcastReceiver() {
-            override fun onReceive(
-                c: Context?,
-                intent: Intent?,
-            ) {
-                if (intent?.action == Intent.ACTION_SCREEN_OFF) viewModel?.appLockManager?.clearUnlockCache()
-            }
-        }
 
     // v8: Re-lock after returning from recents — anything resumed after >30s gone gets cleared.
     private var pausedAt: Long = 0L
@@ -130,6 +120,7 @@ class LauncherActivity : FragmentActivity() {
             val onboarding by vm.onboarding.collectAsState()
             val smartControl by vm.smartControl.collectAsState()
             val settingsReady by vm.settingsReady.collectAsState()
+            val launcherLock by vm.launcherLock.collectAsState()
 
             CompositionLocalProvider(
                 LocalAppWidgetHost provides widgetHost,
@@ -144,17 +135,18 @@ class LauncherActivity : FragmentActivity() {
                         androidx.compose.ui.Modifier
                             .semantics { testTagsAsResourceId = true },
                     ) {
-                        if (!settingsReady) {
+                        val lock = launcherLock
+                        if (!settingsReady || lock == null) {
                             // Splash is still showing; draw nothing rather than defaults.
                         } else if (!onboarding.completed) {
                             OnboardingScreen(onComplete = { vm.completeOnboarding() })
                         } else {
-                            LauncherRoot(viewModel = vm, activity = this@LauncherActivity)
-                            pendingUnlock.value?.let { pending ->
-                                UnlockDialog(pending, vm.appLockManager, onDismiss = { pendingUnlock.value = null })
-                            }
-                            if (onboarding.lastSeenVersionCode < BuildConfig.VERSION_CODE) {
-                                WhatsNewDialog(onDismiss = { vm.markWhatsNewSeen(BuildConfig.VERSION_CODE) })
+                            LauncherLockGate(lock, appLockManager, prompter) {
+                                LauncherRoot(viewModel = vm, activity = this@LauncherActivity)
+                                prompter.Dialogs()
+                                if (onboarding.lastSeenVersionCode < BuildConfig.VERSION_CODE) {
+                                    WhatsNewDialog(onDismiss = { vm.markWhatsNewSeen(BuildConfig.VERSION_CODE) })
+                                }
                             }
                         }
                     }
@@ -195,7 +187,7 @@ class LauncherActivity : FragmentActivity() {
         }
         // Re-lock if we were paused for a while (likely user pressed Recents).
         if (pausedAt > 0 && System.currentTimeMillis() - pausedAt > RESUME_RELOCK_THRESHOLD_MS) {
-            viewModel?.appLockManager?.clearUnlockCache()
+            appLockManager.clearUnlockCache()
         }
         try {
             widgetHost.startListening()
@@ -213,19 +205,6 @@ class LauncherActivity : FragmentActivity() {
             widgetHost.stopListening()
         } catch (e: Exception) {
             Timber.w(e, "widgetHost.stopListening failed")
-        }
-    }
-
-    override fun onStart() {
-        super.onStart()
-        registerReceiver(screenOffReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
-    }
-
-    override fun onStop() {
-        super.onStop()
-        try {
-            unregisterReceiver(screenOffReceiver)
-        } catch (_: IllegalArgumentException) {
         }
     }
 
@@ -292,74 +271,14 @@ class LauncherActivity : FragmentActivity() {
             }
         }
 
-    /**
-     * v7 FIX #8: handles all lock paths — no lock → run [action] directly;
-     * biometric → BiometricPrompt; PIN/password/pattern → [UnlockDialog].
-     */
     private fun withAppUnlocked(
         packageName: String,
         action: () -> Unit,
     ) {
         val vm = viewModel ?: return
-        lifecycleScope.launch {
-            fun proceed() {
-                vm.markAppOpened(packageName)
-                action()
-            }
-            if (!vm.appLockManager.isAppLocked(packageName)) {
-                proceed()
-                return@launch
-            }
-            when (val method = vm.appLockManager.getAppLockMethod()) {
-                LockMethod.FINGERPRINT, LockMethod.FACE -> {
-                    biometricHelper.authenticate(
-                        activity = this@LauncherActivity,
-                        title = getString(R.string.auth_required_title),
-                        subtitle = getString(R.string.auth_required_subtitle),
-                        onSuccess = {
-                            vm.appLockManager.grantBiometricUnlock(packageName)
-                            proceed()
-                        },
-                        onError = { Toast.makeText(this@LauncherActivity, it, Toast.LENGTH_SHORT).show() },
-                    )
-                }
-
-                LockMethod.PIN, LockMethod.PASSWORD, LockMethod.PATTERN -> {
-                    pendingUnlock.value = PendingUnlock(packageName, method) { proceed() }
-                }
-
-                LockMethod.NONE -> {
-                    proceed()
-                }
-            }
-        }
-    }
-
-    fun authenticateLauncher(onSuccess: () -> Unit) {
-        val vm = viewModel ?: return
-        lifecycleScope.launch {
-            if (vm.appLockManager.isLauncherUnlocked()) {
-                onSuccess()
-                return@launch
-            }
-            when (vm.appLockManager.getLauncherLockMethod()) {
-                LockMethod.FINGERPRINT, LockMethod.FACE -> {
-                    biometricHelper.authenticate(
-                        activity = this@LauncherActivity,
-                        title = getString(R.string.launcher_lock_title),
-                        subtitle = getString(R.string.auth_required_subtitle),
-                        onSuccess = {
-                            vm.appLockManager.grantLauncherBiometricUnlock()
-                            onSuccess()
-                        },
-                        onError = { Toast.makeText(this@LauncherActivity, it, Toast.LENGTH_SHORT).show() },
-                    )
-                }
-
-                else -> {
-                    onSuccess()
-                }
-            }
+        prompter.beforeOpening(packageName) {
+            vm.markAppOpened(packageName)
+            action()
         }
     }
 

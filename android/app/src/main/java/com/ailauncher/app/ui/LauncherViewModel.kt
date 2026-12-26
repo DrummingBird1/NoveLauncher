@@ -53,6 +53,8 @@ import com.ailauncher.app.domain.models.BackupDestination
 import com.ailauncher.app.domain.models.BackupSettings
 import com.ailauncher.app.domain.models.HiddenAppsSettings
 import com.ailauncher.app.domain.models.LauncherPage
+import com.ailauncher.app.domain.models.LockMethod
+import com.ailauncher.app.domain.models.LockScope
 import com.ailauncher.app.domain.models.NewsSettings
 import com.ailauncher.app.domain.models.OnboardingState
 import com.ailauncher.app.domain.models.PagesSettings
@@ -80,6 +82,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -163,6 +166,12 @@ class LauncherViewModel
         val adaptiveDisplay = settingsRepo.adaptiveDisplayFlow.stateIn(viewModelScope, SharingStarted.Eagerly, AdaptiveDisplaySettings())
         val onboarding = settingsRepo.onboardingFlow.stateIn(viewModelScope, SharingStarted.Eagerly, OnboardingState())
 
+        /** v20: how the launcher itself is locked; null until loaded, so the home screen never shows before the lock. */
+        val launcherLock: StateFlow<LockMethod?> =
+            settingsRepo.securityFlow
+                .map { it.methodOf(LockScope.LAUNCHER) }
+                .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
         /**
          * v10: false until the persisted appearance + onboarding state have loaded.
          * The StateFlows above start from defaults, so without this the first frame
@@ -171,7 +180,7 @@ class LauncherViewModel
          * keeps the splash screen up until this turns true.
          */
         val settingsReady: StateFlow<Boolean> =
-            combine(settingsRepo.appearanceFlow, settingsRepo.onboardingFlow) { _, _ -> true }
+            combine(settingsRepo.appearanceFlow, settingsRepo.onboardingFlow, launcherLock.filterNotNull()) { _, _, _ -> true }
                 .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
         private val _currentPage = MutableStateFlow(LauncherPage.HOME)
@@ -250,6 +259,7 @@ class LauncherViewModel
             // wakeups were still firing while the launcher was buried under another
             // foreground app, burning battery for state the user can't see anyway.
             refreshWeather()
+            viewModelScope.launch { appLockManager.hashPlainCodes() }
 
             // v10: app installs/removals and profile changes (work apps paused,
             // Private Space unlocked) refresh right away — the user may still be
@@ -397,8 +407,16 @@ class LauncherViewModel
             viewModelScope.launch { settingsRepo.saveAppearance(u(appearance.value)) }
         }
 
-        fun toggleAppLock(p: String) {
-            viewModelScope.launch { appLockManager.toggleAppLock(p) }
+        fun setAppLocked(
+            packageName: String,
+            locked: Boolean,
+        ) {
+            viewModelScope.launch {
+                appLockManager.setAppLocked(packageName, locked)
+                if (locked && appLockManager.methodOf(LockScope.APPS) == LockMethod.NONE) {
+                    _toastRes.emit(com.ailauncher.app.R.string.lock_choose_method_first)
+                }
+            }
         }
 
         fun setLayoutLocked(l: Boolean) {

@@ -34,7 +34,6 @@
 
     <string name="action_hide_app">إخفاء التطبيق</string>
     <string name="action_move_private">انقل إلى المنطقة الشخصية</string>
-    <string name="action_toggle_lock">تبديل القفل</string>
     <string name="action_app_info">معلومات التطبيق</string>
     <string name="action_uninstall">إلغاء التثبيت</string>
 
@@ -42,7 +41,6 @@
     <string name="auth_required_subtitle">تحقق من هويتك</string>
     <string name="auth_prompt_pin">أدخل رمز PIN</string>
     <string name="auth_prompt_password">أدخل كلمة المرور</string>
-    <string name="auth_wrong">رمز خاطئ</string>
 
     <string name="news_error_loading">خطأ في تحميل الأخبار</string>
 
@@ -59,7 +57,6 @@
     <string name="view_mode_folders">المجلدات</string>
     <string name="view_mode_list">قائمة</string>
 
-    <string name="launcher_lock_title">قفل المشغل</string>
     <string name="auth_app_locked_with_pin">هذا التطبيق مقفل. أدخل رمز PIN:</string>
     <string name="auth_app_locked_with_password">هذا التطبيق مقفل. أدخل كلمة المرور:</string>
     <string name="auth_wrong_try_again">خاطئ، حاول مرة أخرى</string>
@@ -190,7 +187,6 @@
     <string name="about_copyright">© 2026 NoveLauncher. جميع الحقوق محفوظة.</string>
     <string name="about_contact_email_subject">استفسار NoveLauncher</string>
 
-    <string name="security_method_label">الطريقة: %1$s</string>
     <string name="security_choose_apps">اختر التطبيقات للقفل</string>
     <string name="security_locked_count">%1$d مقفلة</string>
     <string name="security_isolation_notice">قفل التطبيقات والمجلد الخاص هما رادع وليسا بيئة معزولة آمنة — يمكن الوصول إلى التطبيق "المقفل" عبر التطبيقات الأخيرة أو الإشعارات أو مشغل آخر أو ADB. لعزل حقيقي للتطبيقات الحساسة، فكر في استخدام ملف تعريف العمل (Work Profile) المدمج في أندرويد.</string>
@@ -611,4 +607,20 @@
     <string name="action_shorter">تقليل الارتفاع</string>
     <string name="page_delete_title">حذف هذه الصفحة؟</string>
     <string name="page_delete_message">سيتم حذف كل ما عليها من الشاشة الرئيسية.</string>
+
+    <!-- v20: locks -->
+    <string name="action_unlock">فتح</string>
+    <string name="action_continue">متابعة</string>
+    <string name="action_change_pin">تغيير PIN</string>
+    <string name="action_lock_app">قفل التطبيق</string>
+    <string name="action_remove_lock">إزالة القفل</string>
+    <string name="lock_use_phone_lock">استخدام قفل الهاتف</string>
+    <string name="lock_wait">محاولات كثيرة. حاول مجددًا بعد %1$s</string>
+    <string name="lock_confirm_change">أكّد القفل الحالي قبل تغييره</string>
+    <string name="lock_no_biometrics">لم يتم إعداد بصمة أو وجه على هذا الهاتف</string>
+    <string name="lock_choose_method_first">لم يتم اختيار طريقة قفل بعد. اختر طريقة من الإعدادات > الأمان</string>
+    <string name="lock_no_phone_lock_title">لا يوجد قفل شاشة على هذا الهاتف</string>
+    <string name="lock_no_phone_lock_message">إذا نسيت الرمز، فالطريقة الوحيدة لإزالته هي مسح بيانات التطبيق، وهذا يمحو أيضًا الشاشة الرئيسية والإعدادات.</string>
+    <string name="launcher_lock_note">يطلب المشغل فتح القفل بعد كل إطفاء للشاشة وبعد إعادة التشغيل. إذا نسيت الرمز، يمكنك الدخول بقفل الهاتف.</string>
+    <string name="personal_zone_pin_note">يفتح رمز PIN المنطقة الشخصية، وقائمة التطبيقات المخفية في الإعدادات.</string>
 </resources>
