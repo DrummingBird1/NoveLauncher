@@ -2,6 +2,7 @@ package com.ailauncher.app.ui.lock
 
 import android.app.Activity
 import android.view.WindowManager
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -76,12 +77,13 @@ fun AfterUnlock(
     scope: LockScope,
     locks: AppLockManager,
     prompter: CredentialPrompter,
+    @StringRes message: Int,
     onCancelled: () -> Unit,
     content: @Composable () -> Unit,
 ) {
     val relocks by locks.relocks.collectAsState()
     var open by remember(relocks) { mutableStateOf(false) }
-    LaunchedEffect(relocks) { prompter.beforeChange(scope, onCancelled) { open = true } }
+    LaunchedEffect(relocks) { prompter.beforeChange(scope, onCancelled, message) { open = true } }
     if (open) content()
 }
 

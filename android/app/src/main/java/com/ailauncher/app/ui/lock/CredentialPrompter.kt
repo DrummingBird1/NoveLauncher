@@ -69,6 +69,7 @@ class CredentialPrompter(
     fun beforeChange(
         scope: LockScope,
         onCancelled: () -> Unit = {},
+        @StringRes message: Int = R.string.lock_confirm_change,
         action: suspend () -> Unit,
     ) {
         activity.lifecycleScope.launch {
@@ -76,7 +77,7 @@ class CredentialPrompter(
                 action()
                 return@launch
             }
-            ask(scope, locks.methodOf(scope), R.string.lock_confirm_change, phoneLock = true, onCancelled) {
+            ask(scope, locks.methodOf(scope), message, phoneLock = true, onCancelled) {
                 locks.allowChanges(scope)
                 activity.lifecycleScope.launch { action() }
             }

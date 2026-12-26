@@ -328,7 +328,13 @@ fun SettingsRoot(
 
                 SettingsPage.HIDDEN_APPS -> {
                     // The list names the apps in the Personal Zone and can take them out of it.
-                    AfterUnlock(LockScope.PERSONAL_ZONE, deps.appLockManager, deps.prompter, onCancelled = { goUp() }) {
+                    AfterUnlock(
+                        LockScope.PERSONAL_ZONE,
+                        deps.appLockManager,
+                        deps.prompter,
+                        R.string.personal_zone_enter_pin,
+                        onCancelled = { goUp() },
+                    ) {
                         HiddenAppsSection(hidden) { scope.launch { settingsRepo.saveHiddenApps(it) } }
                     }
                 }
