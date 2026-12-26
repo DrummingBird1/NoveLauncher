@@ -3,6 +3,8 @@ package com.ailauncher.app.data
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.ailauncher.app.domain.backup.withZoneOf
+import com.ailauncher.app.domain.backup.withoutZone
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
 import com.ailauncher.app.domain.home.NamedLayout
@@ -48,9 +50,45 @@ internal class SavedLayoutsStore(
     ) {
         val unreadable = stored(prefs)?.layouts.orEmpty().filter { decode(it) == null }
         val readable =
-            layouts.saved.map { StoredLayout(it.id, it.name, json.encodeToJsonElement(HomeLayout.serializer(), it.layout)) }
+            layouts.saved.map { StoredLayout(it.id, it.name, encode(it.layout)) }
         replace(prefs, StoredLayouts(layouts.activeId, readable + unreadable))
     }
+
+    private fun encode(layout: HomeLayout) = json.encodeToJsonElement(HomeLayout.serializer(), layout)
+
+    /** For a backup that anyone can read. A layout that can't be read here is left out of it if it names an app of [zone]. */
+    fun withoutZone(
+        stored: StoredLayouts,
+        zone: Set<String>,
+    ): StoredLayouts {
+        if (zone.isEmpty()) return stored
+        return stored.copy(
+            layouts =
+                stored.layouts.mapNotNull { entry ->
+                    val layout = decode(entry)
+                    if (layout != null) entry.copy(layout = encode(layout.withoutZone(zone))) else entry.takeUnless { it.names(zone) }
+                },
+        )
+    }
+
+    /** Restores what [withoutZone] wrote: in each layout that [here] has too, the apps of [zone] stay. */
+    fun withZoneOf(
+        backup: StoredLayouts,
+        here: StoredLayouts?,
+        zone: Set<String>,
+    ): StoredLayouts {
+        val mine = here?.layouts.orEmpty()
+        val merged =
+            backup.layouts.map { entry ->
+                val before = mine.firstOrNull { it.id == entry.id }?.let(::decode)
+                val layout = decode(entry)
+                if (before != null && layout != null) entry.copy(layout = encode(layout.withZoneOf(before, zone))) else entry
+            }
+        val unread = mine.filter { entry -> decode(entry) == null && entry.names(zone) && merged.none { it.id == entry.id } }
+        return backup.copy(layouts = merged + unread)
+    }
+
+    private fun StoredLayout.names(zone: Set<String>): Boolean = layout.toString().let { text -> zone.any { it in text } }
 
     fun replace(
         prefs: MutablePreferences,

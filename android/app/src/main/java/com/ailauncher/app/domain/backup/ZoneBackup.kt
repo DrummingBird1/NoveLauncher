@@ -1,0 +1,245 @@
+package com.ailauncher.app.domain.backup
+
+import com.ailauncher.app.domain.drawer.DrawerSettings
+import com.ailauncher.app.domain.drawer.withZoneOf
+import com.ailauncher.app.domain.drawer.withoutZone
+import com.ailauncher.app.domain.gestures.GestureAction
+import com.ailauncher.app.domain.gestures.IconSwipe
+import com.ailauncher.app.domain.gestures.gestureTable
+import com.ailauncher.app.domain.home.HomeContent
+import com.ailauncher.app.domain.home.HomeItem
+import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.addPinned
+import com.ailauncher.app.domain.home.distinctApps
+import com.ailauncher.app.domain.home.fits
+import com.ailauncher.app.domain.home.holds
+import com.ailauncher.app.domain.home.replaceContent
+import com.ailauncher.app.domain.home.sameApp
+import com.ailauncher.app.domain.home.sanitized
+import com.ailauncher.app.domain.home.shortcuts
+import com.ailauncher.app.domain.home.widgetIds
+import com.ailauncher.app.domain.models.AppLooks
+import com.ailauncher.app.domain.models.HiddenAppsSettings
+import com.ailauncher.app.domain.models.LauncherPage
+import com.ailauncher.app.domain.models.LauncherSettings
+import com.ailauncher.app.domain.models.NewsSettings
+import com.ailauncher.app.domain.models.PageLayoutSettings
+import com.ailauncher.app.domain.models.PagesSettings
+import com.ailauncher.app.domain.models.SmartControlSettings
+
+/*
+ * v20: a backup without a password can be read by anyone, so when the Personal Zone has a lock the
+ * file doesn't name its apps anywhere: withoutZone takes them out. What the phone itself knows about
+ * them stays when such a file is restored: withZoneOf puts it back. The zone is a set of package names.
+ *
+ * A new setting that can name an app belongs in both. The saved layouts are in SavedLayoutsStore.
+ */
+
+fun LauncherSettings.withoutZone(zone: Set<String>): LauncherSettings {
+    if (zone.isEmpty()) return this
+    return copy(
+        appearance = if (appearance.iconPackPackage in zone) appearance.copy(iconPackPackage = "") else appearance,
+        pages = pages.copy(pageLayouts = pages.pageLayouts.mapValues { (_, page) -> page.copy(dockApps = page.dockApps - zone) }),
+        security = security.copy(lockedAppPackages = security.lockedAppPackages - zone),
+        news = if (news.embeddedAppPackage in zone) news.copy(embeddedAppPackage = NewsSettings().embeddedAppPackage) else news,
+        hiddenApps = HiddenAppsSettings(hiddenApps.hiddenPackages - zone, hiddenApps.privateFolderPackages - zone),
+        smartControl = smartControl.withoutZone(zone),
+        homeLayout = homeLayout?.withoutZone(zone),
+        drawer = drawer?.withoutZone(zone),
+        appLooks = appLooks?.withoutPackages(zone),
+    )
+}
+
+/** These settings, from a file written by [withoutZone], with what [here], the phone's own, say about the apps of [zone]. */
+fun LauncherSettings.withZoneOf(
+    here: LauncherSettings,
+    zone: Set<String>,
+): LauncherSettings {
+    if (zone.isEmpty()) return this
+    val pack = here.appearance.iconPackPackage
+    val newsApp = here.news.embeddedAppPackage
+    return copy(
+        appearance =
+            if (pack in zone && appearance.iconPackPackage.isEmpty()) appearance.copy(iconPackPackage = pack) else appearance,
+        pages = pages.withZoneOf(here.pages, zone),
+        security = security.copy(lockedAppPackages = security.lockedAppPackages + here.security.lockedAppPackages.intersect(zone)),
+        news =
+            if (newsApp in zone && news.embeddedAppPackage == NewsSettings().embeddedAppPackage) {
+                news.copy(embeddedAppPackage = newsApp)
+            } else {
+                news
+            },
+        hiddenApps =
+            HiddenAppsSettings(
+                hiddenApps.hiddenPackages + here.hiddenApps.hiddenPackages.intersect(zone),
+                hiddenApps.privateFolderPackages + zone,
+            ),
+        smartControl = smartControl.withZoneOf(here.smartControl, zone),
+        homeLayout = homeLayout?.withZoneOf(here.homeLayout ?: HomeLayout(), zone),
+        drawer = drawer?.withZoneOf(here.drawer ?: DrawerSettings(), zone),
+        appLooks = appLooks?.withZoneOf(here.appLooks ?: AppLooks(), zone),
+    )
+}
+
+private fun PagesSettings.withZoneOf(
+    here: PagesSettings,
+    zone: Set<String>,
+): PagesSettings =
+    here.pageLayouts.entries.fold(this) { pages, (id, page) ->
+        val theirs = pages.pageLayouts[id] ?: PageLayoutSettings(id)
+        val secret = page.dockApps.filter { it in zone && it !in theirs.dockApps }
+        if (secret.isEmpty()) {
+            pages
+        } else {
+            pages.copy(
+                pageLayouts =
+                    pages.pageLayouts + (id to theirs.copy(dockApps = theirs.dockApps + secret)),
+            )
+        }
+    }
+
+private fun GestureAction.opensOneOf(zone: Set<String>): Boolean =
+    when (this) {
+        is GestureAction.OpenApp -> app.packageName in zone
+
+        is GestureAction.OpenShortcut -> shortcut.packageName in zone
+
+        // Named one by one, so that a new action that names an app isn't forgotten here.
+        is GestureAction.OpenPage, GestureAction.None, GestureAction.Search, GestureAction.AppDrawer, GestureAction.Notifications,
+        GestureAction.QuickSettings, GestureAction.LockScreen, GestureAction.EditHome, GestureAction.LauncherSettings,
+        -> false
+    }
+
+private fun IconSwipe.names(zone: Set<String>) = app.packageName in zone || action.opensOneOf(zone)
+
+private fun SmartControlSettings.withoutZone(zone: Set<String>): SmartControlSettings =
+    copy(
+        gestures = gestures?.filterValues { !it.opensOneOf(zone) },
+        iconSwipes = iconSwipes.filterNot { it.names(zone) },
+    )
+
+/** A gesture that does something else in the backup does that; it can't do both. */
+private fun SmartControlSettings.withZoneOf(
+    here: SmartControlSettings,
+    zone: Set<String>,
+): SmartControlSettings {
+    val theirs = gestureTable
+    val secret =
+        here.gestures.orEmpty().filter { (gesture, action) ->
+            action.opensOneOf(zone) && (theirs[gesture] ?: GestureAction.None) == GestureAction.None
+        }
+    return copy(
+        gestures = if (secret.isEmpty()) gestures else theirs + secret,
+        iconSwipes = iconSwipes + here.iconSwipes.filter { mine -> mine.names(zone) && iconSwipes.none { it.app == mine.app } },
+    )
+}
+
+private fun AppLooks.withZoneOf(
+    here: AppLooks,
+    zone: Set<String>,
+): AppLooks {
+    val secret = here.looks.filter { it.app.packageName in zone || it.iconPack in zone }
+    return AppLooks(looks.filter { theirs -> secret.none { it.app == theirs.app } } + secret)
+}
+
+/** The part of this that belongs to an app [wanted] says yes to, by package name; null when there is none. */
+private fun HomeContent.partOf(wanted: (String) -> Boolean): HomeContent? =
+    when (this) {
+        is HomeContent.App -> takeIf { wanted(app.packageName) }
+        is HomeContent.Folder -> copy(apps = apps.filter { wanted(it.packageName) }).takeIf { it.apps.isNotEmpty() }
+        is HomeContent.Widget -> takeIf { wanted(provider.substringBefore('/')) }
+        is HomeContent.Shortcut -> takeIf { wanted(packageName) }
+        is HomeContent.Block -> null
+    }
+
+/** Leaves holes where the apps of [zone] were. A folder with one other app in it becomes that app, as everywhere. */
+fun HomeLayout.withoutZone(zone: Set<String>): HomeLayout {
+    fun clean(items: List<HomeItem>) =
+        items.mapNotNull { item ->
+            when (val content = item.content) {
+                is HomeContent.Block -> {
+                    item
+                }
+
+                else -> {
+                    val rest = content.partOf { it !in zone }
+                    val single = (rest as? HomeContent.Folder)?.apps?.singleOrNull()
+                    rest?.let { item.copy(content = if (single != null) HomeContent.App(single) else it) }
+                }
+            }
+        }
+    return copy(pages = pages.mapValues { clean(it.value) }, dock = clean(dock))
+}
+
+/**
+ * Puts what [here] has of the apps of [zone] back: into the folder it was in, else in its old place,
+ * else in the first free one, on another page if need be.
+ */
+fun HomeLayout.withZoneOf(
+    here: HomeLayout,
+    zone: Set<String>,
+): HomeLayout {
+    val secret =
+        here.zones.flatMap { page ->
+            here.items(page).mapNotNull { item -> item.content.partOf { it in zone }?.let { page to item.copy(content = it) } }
+        }
+    val start = sanitized().let { it.copy(nextId = maxOf(it.nextId, here.nextId)) }
+    val displaced = mutableListOf<Pair<String, HomeItem>>()
+    val inPlace =
+        secret.fold(start) { layout, (page, item) ->
+            val free = if (layout.find(item.id) == null) item else item.copy(id = layout.nextId)
+            when {
+                layout.hasAlready(page, item.content) -> {
+                    layout
+                }
+
+                item.content is HomeContent.Folder -> {
+                    layout.backInFolder(here, item.id, item.content) ?: layout.place(page, free)
+                }
+
+                else -> {
+                    layout.place(page, free)
+                }
+            } ?: layout.also { displaced += page to item }
+        }
+    // After the others, so that none of these takes the old place of one of them.
+    return displaced
+        .fold(inPlace) { layout, (page, item) ->
+            val pages = (listOf(page, LauncherPage.HOME.id) + layout.pages.keys).distinct()
+            layout.addPinned(pages, item.content, item.spanX, item.spanY) ?: layout
+        }.sanitized()
+}
+
+private fun HomeLayout.hasAlready(
+    page: String,
+    content: HomeContent,
+): Boolean =
+    when (content) {
+        is HomeContent.App -> holds(page, content.app)
+        is HomeContent.Shortcut -> shortcuts().any { it.copy(label = "") == content.copy(label = "") }
+        is HomeContent.Widget -> content.widgetId in listOf(this).widgetIds()
+        is HomeContent.Folder, is HomeContent.Block -> false
+    }
+
+/** Null when the folder isn't there any more. One left with a single app was saved as just that app. */
+private fun HomeLayout.backInFolder(
+    here: HomeLayout,
+    id: Long,
+    secret: HomeContent.Folder,
+): HomeLayout? {
+    val whole = here.find(id)?.second?.content as? HomeContent.Folder ?: return null
+    val theirs =
+        when (val now = find(id)?.second?.content) {
+            is HomeContent.Folder -> now
+            is HomeContent.App -> HomeContent.Folder(whole.name, listOf(now.app))
+            else -> return null
+        }
+    // The id alone can be another folder's, in a backup from another phone.
+    if (theirs.apps.none { app -> whole.apps.any { it.sameApp(app) } }) return null
+    return replaceContent(id, theirs.copy(apps = (theirs.apps + secret.apps).distinctApps()))
+}
+
+private fun HomeLayout.place(
+    page: String,
+    item: HomeItem,
+): HomeLayout? = if (fits(page, item)) withItems(page, items(page) + item).copy(nextId = maxOf(nextId, item.id + 1)) else null
