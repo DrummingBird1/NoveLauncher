@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app icon as a disc, for the splash screen. A splash icon is 288dp, and Android 12+
+     cuts it to a circle of 192dp. The disc is 160dp, the size at which Android shows other
+     apps' icons there. Same shapes as ic_launcher_background and ic_launcher_foreground, on
+     their 108-unit grid: 129.6 units are 288dp, and the disc is the 72 units launchers show.
+     Lint asks for at most 200dp, but this size is fixed by the platform. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="129.6"
+    android:viewportHeight="129.6"
+    tools:ignore="VectorRaster">
+    <group
+        android:translateX="10.8"
+        android:translateY="10.8">
+        <path android:pathData="M18,54a36,36 0,1 1,72 0a36,36 0,1 1,-72 0z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:endX="90"
+                    android:endY="90"
+                    android:startX="18"
+                    android:startY="18"
+                    android:type="linear">
+                    <item android:color="#FF12A594" android:offset="0" />
+                    <item android:color="#FF0A5F78" android:offset="1" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path
+            android:pathData="M33.5,73H74.5"
+            android:strokeWidth="9"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round">
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:endX="60"
+                    android:endY="73"
+                    android:startX="33"
+                    android:startY="73"
+                    android:type="linear">
+                    <item android:color="#FFFFC24F" android:offset="0" />
+                    <item android:color="#FFFFFFFF" android:offset="1" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path
+            android:pathData="M65.5,71V49.5L49.5,34L33.5,49.5"
+            android:strokeWidth="9"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>
