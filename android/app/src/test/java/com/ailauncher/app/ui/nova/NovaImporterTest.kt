@@ -1,0 +1,153 @@
+package com.ailauncher.app.ui.nova
+
+import android.app.Application
+import android.content.pm.ShortcutInfo
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.test.core.app.ApplicationProvider
+import com.ailauncher.app.data.SettingsRepository
+import com.ailauncher.app.data.launcher.AppLauncher
+import com.ailauncher.app.domain.home.AppRef
+import com.ailauncher.app.domain.home.HomeContent
+import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.HomeLayouts
+import com.ailauncher.app.domain.home.add
+import com.ailauncher.app.domain.home.nova.NovaPlan
+import com.ailauncher.app.domain.home.nova.NovaReport
+import com.ailauncher.app.domain.home.saveCopy
+import com.ailauncher.app.domain.home.shortcuts
+import com.ailauncher.app.domain.home.switchTo
+import com.ailauncher.app.domain.models.HiddenAppsSettings
+import com.ailauncher.app.domain.models.LauncherPage
+import com.ailauncher.app.domain.models.PagesSettings
+import com.ailauncher.app.domain.models.SecuritySettings
+import com.ailauncher.app.domain.repository.InstalledAppsRepository
+import com.ailauncher.app.ui.home.HomeEditor
+import com.ailauncher.app.ui.widgets.LauncherWidgetHost
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+
+/** Getting an imported layout onto the home screen and back off it, against a real settings store. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33], application = Application::class)
+class NovaImporterTest {
+    @get:Rule val tmp = TemporaryFolder()
+
+    private lateinit var scope: CoroutineScope
+    private lateinit var repo: SettingsRepository
+    private lateinit var importer: NovaImporter
+    private val launcher = mockk<AppLauncher>(relaxed = true)
+    private val installed = mockk<InstalledAppsRepository>(relaxed = true)
+
+    private val present = HomeLayout().add("home", HomeContent.Shortcut("chat", "old", "Old"))!!
+    private val made =
+        HomeLayout(columns = 4)
+            .add("home", HomeContent.App(AppRef("a")))!!
+            .add("home", HomeContent.Shortcut("chat", "mom", "Mom"))!!
+            .add("home-2", HomeContent.Shortcut("chat", "gone", "Gone"))!!
+            .add("home-2", HomeContent.App(AppRef("b")))!!
+    private val plan = NovaPlan(made, NovaReport(2, 0, 0, 2, 0, emptyMap(), emptyList()), listOf("home-2"))
+
+    @Before fun setUp() {
+        scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        repo = SettingsRepository(context, PreferenceDataStoreFactory.create(scope = scope) { File(tmp.root, "s.preferences_pb") })
+        val host = mockk<LauncherWidgetHost>(relaxed = true)
+        every { host.appWidgetIds } returns intArrayOf()
+        importer = NovaImporter(context, repo, installed, launcher, HomeEditor(repo, host, launcher))
+        // The system pins "mom" when asked and no longer knows "gone".
+        every { launcher.homeShortcut("chat", "mom", 0, pinnedOnly = true) } returns mockk<ShortcutInfo>()
+        every { launcher.homeShortcut("chat", "gone", 0, pinnedOnly = true) } returns null
+    }
+
+    @After fun tearDown() = scope.cancel()
+
+    private suspend fun layouts(): HomeLayouts = repo.homeLayoutsFlow.first()!!
+
+    private suspend fun pageIds() =
+        repo.pagesFlow
+            .first()
+            .enabledPages
+            .map { it.id }
+
+    @Test fun `the new layout opens beside the present one, which stays`() =
+        runBlocking {
+            repo.saveHomeLayout(present)
+            val added = importer.add(plan)!!
+            val layouts = layouts()
+            assertEquals(present, layouts.main)
+            assertEquals(added.id, layouts.activeId)
+            assertEquals("Nova", layouts.saved.single().name)
+            assertEquals(4, layouts.active.columns)
+            assertEquals("home-2", pageIds().last())
+            // All the ids in all the layouts, since the list replaces the one before it.
+            verify(exactly = 1) { launcher.keepPinned("chat", 0, listOf("old", "mom", "gone")) }
+            assertEquals(listOf("mom"), layouts.active.shortcuts().map { it.shortcutId })
+            assertEquals(1, added.lostShortcuts)
+            assertEquals("Nova 2", importer.add(plan)!!.name)
+        }
+
+    @Test fun `undo brings back the layout that was open and takes the new pages away`() =
+        runBlocking {
+            repo.saveHomeLayout(present)
+            repo.editHomeLayouts { it.saveCopy("w", "Work")!!.switchTo("w") }
+            repo.savePages(repo.pagesFlow.first())
+            val before = layouts()
+            val pagesBefore = pageIds()
+            val added = importer.add(plan)!!
+            importer.undo(added)
+            assertEquals(before, layouts())
+            assertEquals(pagesBefore, pageIds())
+            verify { launcher.keepPinned("chat", 0, listOf("old")) }
+        }
+
+    @Test fun `undo keeps a new page that is in use by now`() =
+        runBlocking {
+            repo.saveHomeLayout(present)
+            val added = importer.add(plan)!!
+            repo.editHomeLayouts { all -> all.copy(main = all.main.add("home-2", HomeContent.App(AppRef("c")))!!) }
+            importer.undo(added)
+            assertEquals("home-2", pageIds().last())
+        }
+
+    @Test fun `with no home screen yet, or a locked one, nothing changes`() =
+        runBlocking {
+            assertNull(importer.add(plan))
+            assertNull(repo.homeLayoutsFlow.first())
+            repo.saveHomeLayout(present)
+            repo.saveSecurity(SecuritySettings(isLayoutLocked = true))
+            assertNull(importer.add(plan))
+            assertEquals(HomeLayouts(present), layouts())
+            verify(exactly = 0) { launcher.keepPinned(any(), any(), any()) }
+        }
+
+    @Test fun `hidden apps, the pages after Home and the taken page ids are passed on`() =
+        runBlocking {
+            repo.saveHomeLayout(HomeLayout().add("away", HomeContent.App(AppRef("a")))!!)
+            repo.saveHiddenApps(HiddenAppsSettings(hiddenPackages = setOf("h"), privateFolderPackages = setOf("p")))
+
+            fun own(id: String) = LauncherPage(id, id, "home", isBuiltIn = false)
+            repo.savePages(PagesSettings(enabledPages = listOf(own("before"), LauncherPage.HOME, LauncherPage.APPS, own("after"))))
+            val phone = importer.phone()
+            assertEquals(setOf("h", "p"), phone.hidden)
+            assertEquals(listOf("home", "after"), phone.pages)
+            assertEquals(true, phone.takenPages.containsAll(listOf("before", "away", "after")))
+        }
+}

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- v20: import from a Nova Launcher backup -->
+    <string name="nova_title">Importar de Nova Launcher</string>
+    <string name="nova_subtitle">Traer la pantalla de inicio desde una copia de seguridad de Nova</string>
+    <string name="nova_layout_name">Nova</string>
+    <string name="nova_intro_make">En Nova Launcher, abre los ajustes de Nova, entra en copia de seguridad e importación, crea una copia y guárdala en el teléfono. El nombre del archivo termina en novabackup. Funciona con Nova 7 y versiones posteriores.</string>
+    <string name="nova_intro_pick">Después elige ese archivo aquí. Primero verás una vista previa y no se añade nada sin tu permiso. El archivo se lee solo en este teléfono y la pantalla de inicio actual no cambia.</string>
+    <string name="nova_not_home_app">Esta app no es la app de inicio del teléfono, así que los accesos directos de las apps no se pueden traer. Puedes elegirla primero como app de inicio y luego importar.</string>
+    <string name="nova_pick">Elegir una copia de seguridad de Nova</string>
+    <string name="nova_reading">Leyendo el archivo…</string>
+    <string name="nova_error_file">No se puede leer este archivo. Tiene que ser una copia de seguridad de Nova 7 o posterior. No ha cambiado nada.</string>
+    <string name="nova_error_empty">En esta copia no hay nada que se pueda traer a este teléfono. No ha cambiado nada.</string>
+    <string name="nova_error_add">Ahora no se puede añadir el diseño. Abre una vez la pantalla de inicio e inténtalo de nuevo. No ha cambiado nada.</string>
+    <string name="nova_error_picker">En este teléfono no hay ninguna app para elegir archivos.</string>
+    <string name="nova_page">Página %1$d</string>
+    <string name="nova_dock">Dock</string>
+    <string name="nova_picture">%1$s, elementos: %2$d</string>
+    <string name="nova_swap">Cambiar izquierda y derecha</string>
+    <string name="nova_swap_hint">Si la vista previa parece una imagen reflejada de tu pantalla de Nova, cambia los lados.</string>
+    <string name="nova_what_comes">Lo que se trae</string>
+    <string name="nova_count_apps">Apps: %1$d</string>
+    <string name="nova_count_folders">Carpetas: %1$d</string>
+    <string name="nova_count_widgets">Widgets pendientes de tu permiso: %1$d</string>
+    <string name="nova_count_shortcuts">Accesos directos: %1$d</string>
+    <string name="nova_count_moved">Elementos con otro lugar o tamaño: %1$d</string>
+    <string name="nova_count_pages">Páginas nuevas: %1$d. También aparecen, vacías, en tus otros diseños.</string>
+    <string name="nova_what_stays">Lo que no se trae</string>
+    <string name="nova_skip_not_installed">Apps que no están instaladas: %1$d</string>
+    <string name="nova_skip_hidden">Elementos que no se muestran por privacidad: %1$d</string>
+    <string name="nova_skip_profile">Elementos de otro perfil, como el de trabajo: %1$d</string>
+    <string name="nova_skip_link">Enlaces y accesos directos antiguos: %1$d</string>
+    <string name="nova_skip_nova">Acciones propias de Nova: %1$d</string>
+    <string name="nova_skip_widget">Widgets que no están instalados: %1$d</string>
+    <string name="nova_skip_shortcut">Accesos directos que no se pueden traer: %1$d</string>
+    <string name="nova_skip_folder">Carpetas deshechas: %1$d</string>
+    <string name="nova_skip_twice">Duplicados dentro de una carpeta: %1$d</string>
+    <string name="nova_skip_no_room">Elementos para los que no había sitio: %1$d</string>
+    <string name="nova_skip_unknown">Elementos de un tipo desconocido: %1$d</string>
+    <string name="nova_present_stays">La pantalla de inicio actual se queda como está. La importación se añade como un diseño nuevo, que se abre enseguida.</string>
+    <string name="nova_add">Añadir como diseño nuevo</string>
+    <string name="nova_done">El diseño %1$s se ha añadido y está abierto</string>
+    <string name="nova_done_back">Puedes volver al diseño anterior cuando quieras: mantén pulsado un espacio vacío de la pantalla de inicio y elige «%1$s».</string>
+    <string name="nova_done_widgets">Cada widget tiene un hueco vacío. Tócalo para añadir el widget, de uno en uno.</string>
+    <string name="nova_done_shortcuts">Accesos directos que sus apps ya no ofrecen y no se han añadido: %1$d</string>
+    <string name="nova_finish">Listo</string>
+    <string name="nova_undo">Deshacer la importación</string>
+    <string name="nova_widget_waiting">%1$s: toca para añadir</string>
+</resources>

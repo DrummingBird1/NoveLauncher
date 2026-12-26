@@ -47,6 +47,7 @@ import com.ailauncher.app.security.BiometricHelper
 import com.ailauncher.app.ui.lock.AfterUnlock
 import com.ailauncher.app.ui.lock.CredentialPrompter
 import com.ailauncher.app.ui.lock.LauncherLockGate
+import com.ailauncher.app.ui.nova.NovaImportPage
 import com.ailauncher.app.ui.theme.AILauncherTheme
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
@@ -168,6 +169,7 @@ enum class SettingsPage {
     ICON_PACKS,
     GESTURES,
     JEWISH_CALENDAR, // v10
+    NOVA_IMPORT, // v20
 }
 
 /** v10: everything the settings pages need from Hilt, in one parameter. */
@@ -205,6 +207,10 @@ fun SettingsRoot(
 
                 currentPage in listOf(SettingsPage.THEMES, SettingsPage.FONTS, SettingsPage.ICON_SHAPES, SettingsPage.CLOCK) -> {
                     SettingsPage.APPEARANCE
+                }
+
+                currentPage == SettingsPage.NOVA_IMPORT -> {
+                    SettingsPage.BACKUP
                 }
 
                 currentPage == SettingsPage.APP_LOCK_LIST -> {
@@ -251,6 +257,7 @@ fun SettingsRoot(
                 SettingsPage.ICON_PACKS -> R.string.settings_icon_packs
                 SettingsPage.GESTURES -> R.string.settings_gestures
                 SettingsPage.JEWISH_CALENDAR -> R.string.settings_jewish_calendar
+                SettingsPage.NOVA_IMPORT -> R.string.nova_title
             },
         )
 
@@ -311,7 +318,13 @@ fun SettingsRoot(
                 }
 
                 SettingsPage.BACKUP -> {
-                    BackupSection(backup, deps.backupManager) { change -> scope.launch { settingsRepo.editBackup(change) } }
+                    BackupSection(backup, deps.backupManager, onNovaImport = { currentPage = SettingsPage.NOVA_IMPORT }) { change ->
+                        scope.launch { settingsRepo.editBackup(change) }
+                    }
+                }
+
+                SettingsPage.NOVA_IMPORT -> {
+                    NovaImportPage(onDone = ::goUp)
                 }
 
                 SettingsPage.SECURITY -> {

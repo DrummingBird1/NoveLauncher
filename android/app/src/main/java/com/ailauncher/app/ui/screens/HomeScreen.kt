@@ -125,8 +125,10 @@ import com.ailauncher.app.ui.launchApp
 import com.ailauncher.app.ui.location.DefaultCityNote
 import com.ailauncher.app.ui.location.rememberLocationPermission
 import com.ailauncher.app.ui.theme.launcherFontFamily
+import com.ailauncher.app.ui.widgets.WidgetOption
 import com.ailauncher.app.ui.widgets.WidgetPickerDialog
 import com.ailauncher.app.ui.widgets.WidgetTarget
+import com.ailauncher.app.ui.widgets.waitingWidget
 
 /** Status bar, dock and navigation bar, to work out how many rows fit. */
 private const val RESERVED_HEIGHT_DP = 200
@@ -300,16 +302,17 @@ fun HomeScreen(
                 }
 
                 is HomeContent.Widget -> {
-                    // The system's word on whose widget this is, not what was stored.
+                    // The system's word on whose widget this is. What was stored only counts when the system has none.
                     val owner =
-                        remember(content.widgetId) {
+                        remember(content.widgetId, content.provider) {
                             AppWidgetManager
                                 .getInstance(context)
                                 .getAppWidgetInfo(content.widgetId)
                                 ?.provider
                                 ?.packageName
+                                ?: content.provider.substringBefore('/')
                         }
-                    if (owner != null && (owner in hidden.hiddenPackages || owner in hidden.privateFolderPackages)) {
+                    if (owner in hidden.hiddenPackages || owner in hidden.privateFolderPackages) {
                         if (editing) MissingItem()
                         return@BoxWithConstraints
                     }
@@ -317,7 +320,15 @@ fun HomeScreen(
                         content.widgetId,
                         content.provider,
                         onUnavailable = {
-                            if (!security.isLayoutLocked) {
+                            val waiting = waitingWidget(context, content.widgetId, content.provider)
+                            if (security.isLayoutLocked) {
+                                // Stays as it is.
+                            } else if (waiting != null) {
+                                context.findLauncherActivity()?.addWidget(
+                                    WidgetOption(waiting, "", "", item.spanX, item.spanY),
+                                    WidgetTarget(pageId, item.id),
+                                )
+                            } else {
                                 widgetToReplace = item.id
                                 pickingWidget = true
                             }
@@ -467,12 +478,11 @@ fun HomeScreen(
             }
 
             is HomeContent.Widget -> {
-                remember(content.widgetId) {
-                    AppWidgetManager
-                        .getInstance(context)
-                        .getAppWidgetInfo(content.widgetId)
-                        ?.loadLabel(context.packageManager)
-                        .orEmpty()
+                remember(content.widgetId, content.provider) {
+                    val info =
+                        AppWidgetManager.getInstance(context).getAppWidgetInfo(content.widgetId)
+                            ?: waitingWidget(context, content.widgetId, content.provider)
+                    info?.loadLabel(context.packageManager).orEmpty()
                 }
             }
 

@@ -126,6 +126,7 @@ private val SEARCHABLE_SETTINGS_PAGES =
         SettingsPage.ABOUT to R.string.settings_about,
         SettingsPage.STATISTICS to R.string.settings_statistics,
         SettingsPage.ICON_PACKS to R.string.settings_icon_packs,
+        SettingsPage.NOVA_IMPORT to R.string.nova_title,
     )
 
 @Composable

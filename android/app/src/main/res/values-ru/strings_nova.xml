@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- v20: import from a Nova Launcher backup -->
+    <string name="nova_title">Импорт из Nova Launcher</string>
+    <string name="nova_subtitle">Перенос главного экрана из файла резервной копии Nova</string>
+    <string name="nova_layout_name">Nova</string>
+    <string name="nova_intro_make">В Nova Launcher откройте настройки Nova, раздел резервного копирования и импорта, создайте копию и сохраните её на телефоне. Имя файла заканчивается на novabackup. Подходит для Nova 7 и новее.</string>
+    <string name="nova_intro_pick">Затем выберите этот файл здесь. Сначала появится предпросмотр, без вашего согласия ничего не добавится. Файл читается только на этом телефоне, текущий главный экран не меняется.</string>
+    <string name="nova_not_home_app">Это приложение не назначено главным экраном телефона, поэтому ярлыки приложений перенести нельзя. Можно сначала назначить его, а затем выполнить импорт.</string>
+    <string name="nova_pick">Выбрать резервную копию Nova</string>
+    <string name="nova_reading">Чтение файла…</string>
+    <string name="nova_error_file">Не удалось прочитать файл. Нужна резервная копия Nova 7 или новее. Ничего не изменилось.</string>
+    <string name="nova_error_empty">В этой копии нет ничего, что можно перенести на этот телефон. Ничего не изменилось.</string>
+    <string name="nova_error_add">Сейчас не удаётся добавить раскладку. Откройте один раз главный экран и попробуйте снова. Ничего не изменилось.</string>
+    <string name="nova_error_picker">На телефоне нет приложения для выбора файлов.</string>
+    <string name="nova_page">Страница %1$d</string>
+    <string name="nova_dock">Док</string>
+    <string name="nova_picture">%1$s, элементов: %2$d</string>
+    <string name="nova_swap">Поменять лево и право</string>
+    <string name="nova_swap_hint">Если предпросмотр выглядит как зеркальное отражение экрана Nova, поменяйте стороны.</string>
+    <string name="nova_what_comes">Что переносится</string>
+    <string name="nova_count_apps">Приложения: %1$d</string>
+    <string name="nova_count_folders">Папки: %1$d</string>
+    <string name="nova_count_widgets">Виджеты, ожидающие разрешения: %1$d</string>
+    <string name="nova_count_shortcuts">Ярлыки: %1$d</string>
+    <string name="nova_count_moved">Элементы с новым местом или размером: %1$d</string>
+    <string name="nova_count_pages">Новые страницы: %1$d. В других раскладках они тоже появятся, пустыми.</string>
+    <string name="nova_what_stays">Что не переносится</string>
+    <string name="nova_skip_not_installed">Приложения, которых нет на телефоне: %1$d</string>
+    <string name="nova_skip_hidden">Элементы, скрытые ради конфиденциальности: %1$d</string>
+    <string name="nova_skip_profile">Элементы другого профиля, например рабочего: %1$d</string>
+    <string name="nova_skip_link">Ссылки и ярлыки старого типа: %1$d</string>
+    <string name="nova_skip_nova">Действия самой Nova: %1$d</string>
+    <string name="nova_skip_widget">Виджеты, которых нет на телефоне: %1$d</string>
+    <string name="nova_skip_shortcut">Ярлыки, которые нельзя перенести: %1$d</string>
+    <string name="nova_skip_folder">Разобранные папки: %1$d</string>
+    <string name="nova_skip_twice">Повторы внутри папки: %1$d</string>
+    <string name="nova_skip_no_room">Элементы, которым не хватило места: %1$d</string>
+    <string name="nova_skip_unknown">Элементы неизвестного типа: %1$d</string>
+    <string name="nova_present_stays">Текущий главный экран останется как есть. Импорт добавится как новая раскладка и сразу откроется.</string>
+    <string name="nova_add">Добавить как новую раскладку</string>
+    <string name="nova_done">Раскладка «%1$s» добавлена и открыта</string>
+    <string name="nova_done_back">К прежней раскладке можно вернуться в любой момент: долгое нажатие на пустое место главного экрана, затем «%1$s».</string>
+    <string name="nova_done_widgets">Для каждого виджета оставлено пустое место. Нажмите на него, чтобы добавить виджет, по одному за раз.</string>
+    <string name="nova_done_shortcuts">Ярлыки, которых больше нет в их приложениях, поэтому они не добавлены: %1$d</string>
+    <string name="nova_finish">Готово</string>
+    <string name="nova_undo">Отменить импорт</string>
+    <string name="nova_widget_waiting">%1$s: нажмите, чтобы добавить</string>
+</resources>

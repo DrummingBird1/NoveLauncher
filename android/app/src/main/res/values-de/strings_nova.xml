@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- v20: import from a Nova Launcher backup -->
+    <string name="nova_title">Aus Nova Launcher importieren</string>
+    <string name="nova_subtitle">Den Startbildschirm aus einer Nova-Sicherung übernehmen</string>
+    <string name="nova_layout_name">Nova</string>
+    <string name="nova_intro_make">In Nova Launcher die Nova-Einstellungen öffnen, dort zu Sicherung und Import gehen, eine Sicherung erstellen und auf dem Handy speichern. Der Name der Datei endet auf novabackup. Das geht ab Nova 7.</string>
+    <string name="nova_intro_pick">Diese Datei dann hier auswählen. Zuerst erscheint eine Vorschau, und ohne Zustimmung wird nichts hinzugefügt. Die Datei wird nur auf diesem Handy gelesen, und der jetzige Startbildschirm ändert sich nicht.</string>
+    <string name="nova_not_home_app">Diese App ist nicht die Start-App des Handys, deshalb können App-Verknüpfungen nicht mitkommen. Du kannst sie zuerst als Start-App festlegen und dann importieren.</string>
+    <string name="nova_pick">Nova-Sicherung auswählen</string>
+    <string name="nova_reading">Datei wird gelesen…</string>
+    <string name="nova_error_file">Diese Datei lässt sich nicht lesen. Es muss eine Sicherung aus Nova 7 oder neuer sein. Es hat sich nichts geändert.</string>
+    <string name="nova_error_empty">In dieser Sicherung ist nichts, was auf dieses Handy übernommen werden kann. Es hat sich nichts geändert.</string>
+    <string name="nova_error_add">Das Layout kann gerade nicht hinzugefügt werden. Öffne einmal den Startbildschirm und versuche es erneut. Es hat sich nichts geändert.</string>
+    <string name="nova_error_picker">Auf diesem Handy gibt es keine App zum Auswählen von Dateien.</string>
+    <string name="nova_page">Seite %1$d</string>
+    <string name="nova_dock">Dock</string>
+    <string name="nova_picture">%1$s, Elemente: %2$d</string>
+    <string name="nova_swap">Links und rechts tauschen</string>
+    <string name="nova_swap_hint">Wenn die Vorschau wie ein Spiegelbild deines Nova-Bildschirms aussieht, tausche die Seiten.</string>
+    <string name="nova_what_comes">Was mitkommt</string>
+    <string name="nova_count_apps">Apps: %1$d</string>
+    <string name="nova_count_folders">Ordner: %1$d</string>
+    <string name="nova_count_widgets">Widgets, die auf deine Zustimmung warten: %1$d</string>
+    <string name="nova_count_shortcuts">Verknüpfungen: %1$d</string>
+    <string name="nova_count_moved">Elemente mit neuem Platz oder neuer Größe: %1$d</string>
+    <string name="nova_count_pages">Neue Seiten: %1$d. Sie erscheinen auch in deinen anderen Layouts, dort leer.</string>
+    <string name="nova_what_stays">Was nicht mitkommt</string>
+    <string name="nova_skip_not_installed">Nicht installierte Apps: %1$d</string>
+    <string name="nova_skip_hidden">Aus Datenschutzgründen nicht gezeigte Elemente: %1$d</string>
+    <string name="nova_skip_profile">Elemente aus einem anderen Profil, etwa dem Arbeitsprofil: %1$d</string>
+    <string name="nova_skip_link">Links und Verknüpfungen alter Art: %1$d</string>
+    <string name="nova_skip_nova">Eigene Aktionen von Nova: %1$d</string>
+    <string name="nova_skip_widget">Nicht installierte Widgets: %1$d</string>
+    <string name="nova_skip_shortcut">Verknüpfungen, die nicht übernommen werden können: %1$d</string>
+    <string name="nova_skip_folder">Aufgelöste Ordner: %1$d</string>
+    <string name="nova_skip_twice">Doppelte Einträge in einem Ordner: %1$d</string>
+    <string name="nova_skip_no_room">Elemente, für die kein Platz war: %1$d</string>
+    <string name="nova_skip_unknown">Elemente unbekannter Art: %1$d</string>
+    <string name="nova_present_stays">Der jetzige Startbildschirm bleibt, wie er ist. Der Import wird als neues Layout hinzugefügt und gleich geöffnet.</string>
+    <string name="nova_add">Als neues Layout hinzufügen</string>
+    <string name="nova_done">Das Layout %1$s wurde hinzugefügt und ist geöffnet</string>
+    <string name="nova_done_back">Du kannst jederzeit zum vorigen Layout zurück: lange auf eine leere Stelle des Startbildschirms drücken, dann „%1$s“ wählen.</string>
+    <string name="nova_done_widgets">Für jedes Widget gibt es einen leeren Platz. Tippe darauf, um das Widget hinzuzufügen, eins nach dem anderen.</string>
+    <string name="nova_done_shortcuts">Verknüpfungen, die ihre Apps nicht mehr anbieten und die deshalb fehlen: %1$d</string>
+    <string name="nova_finish">Fertig</string>
+    <string name="nova_undo">Import rückgängig machen</string>
+    <string name="nova_widget_waiting">%1$s: zum Hinzufügen tippen</string>
+</resources>

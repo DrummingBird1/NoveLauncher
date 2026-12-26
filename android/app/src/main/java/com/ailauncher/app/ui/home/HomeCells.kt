@@ -63,6 +63,7 @@ import com.ailauncher.app.ui.LocalAppWidgetHost
 import com.ailauncher.app.ui.LocalIconCache
 import com.ailauncher.app.ui.theme.launcherFontFamily
 import com.ailauncher.app.ui.widgets.LongPressWidgetView
+import com.ailauncher.app.ui.widgets.waitingWidget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -273,6 +274,7 @@ fun HomeWidget(
                 ?.takeIf { provider.isEmpty() || it.provider.flattenToString() == provider }
         }
     if (info == null) {
+        val waiting = remember(widgetId, provider) { waitingWidget(context, widgetId, provider)?.loadLabel(context.packageManager) }
         Box(
             Modifier
                 .fillMaxSize()
@@ -283,7 +285,7 @@ fun HomeWidget(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                stringResource(R.string.widget_unavailable),
+                waiting?.let { stringResource(R.string.nova_widget_waiting, it) } ?: stringResource(R.string.widget_unavailable),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(8.dp),
