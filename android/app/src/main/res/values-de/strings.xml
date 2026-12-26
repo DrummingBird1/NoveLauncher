@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">NoveLauncher</string>
+    <string name="app_name">Habayta</string>
 
     <string name="whats_new_title">Neuigkeiten</string>
     <string-array name="whats_new_items">
@@ -177,15 +177,15 @@
     <string name="wallpaper_desc_daily">Für jeden Wochentag ein anderer Hintergrund</string>
     <string name="wallpaper_desc_live">Geräte-Hintergrund, statisch oder live</string>
     <string name="about_version">Version %1$s</string>
-    <string name="about_description">NoveLauncher ist ein KI-gestützter Android-Launcher. Er lernt deine Nutzungsgewohnheiten und organisiert automatisch deine Apps, Ordner und Seiten, damit du immer findest, was du brauchst. Die gesamte Verarbeitung erfolgt auf dem Gerät — es werden keine Daten an externe Server gesendet.</string>
+    <string name="about_description">Habayta ist ein Startbildschirm für Android, den du genau nach deinen Wünschen einrichtest und der sich mit der Tageszeit verändert. Er lernt, welche Apps zu welcher Stunde nützlich sind, und schlägt sie vor. Alles wird auf dem Telefon berechnet, und keine Nutzungsdaten verlassen es.</string>
     <string name="about_rate">Bewerte uns auf Google Play</string>
     <string name="about_support">Entwickler unterstützen</string>
     <string name="about_patreon">Auf Patreon unterstützen</string>
     <string name="about_contact">Kontakt</string>
     <string name="about_privacy">Datenschutzerklärung</string>
     <string name="about_terms">Nutzungsbedingungen</string>
-    <string name="about_copyright">© 2026 NoveLauncher. Alle Rechte vorbehalten.</string>
-    <string name="about_contact_email_subject">NoveLauncher-Anfrage</string>
+    <string name="about_copyright">© 2026 Habayta. Alle Rechte vorbehalten.</string>
+    <string name="about_contact_email_subject">Habayta-Anfrage</string>
 
     <string name="security_choose_apps">Zu sperrende Apps wählen</string>
     <string name="security_locked_count">%1$d gesperrt</string>
@@ -223,17 +223,17 @@
     <string name="no_backups">Keine Sicherungen</string>
     <string name="restore_success">✓ Wiederhergestellt!</string>
 
-    <string name="onboarding_welcome_title">Willkommen bei NoveLauncher</string>
+    <string name="onboarding_welcome_title">Willkommen bei Habayta</string>
     <string name="onboarding_welcome_desc">Ein intelligenter Launcher, der deine Gewohnheiten lernt und dein Smartphone mit KI für dich organisiert.\n\nAlles läuft auf dem Gerät — deine Privatsphäre ist geschützt.</string>
     <string name="onboarding_usage_title">Nutzungsberechtigung</string>
-    <string name="onboarding_usage_desc">Um deine Gewohnheiten zu lernen, benötigt NoveLauncher Zugriff auf Nutzungsdaten.\n\nTippe unten, um sie zu aktivieren.</string>
+    <string name="onboarding_usage_desc">Um deine Gewohnheiten zu lernen, benötigt Habayta Zugriff auf Nutzungsdaten.\n\nTippe unten, um sie zu aktivieren.</string>
     <string name="onboarding_usage_action">Berechtigung aktivieren</string>
     <string name="onboarding_gestures_title">Gesten</string>
     <string name="onboarding_gestures_desc">• Nach links/rechts wischen, um Seiten zu wechseln\n• Nach oben wischen für die App-Übersicht\n• App lange drücken, um sie zu verschieben oder auszublenden\n• Uhr antippen für Schnellbearbeitung</string>
     <string name="onboarding_personalize_title">Personalisieren</string>
     <string name="onboarding_personalize_desc">In den Einstellungen findest du:\n• Designs und Farben\n• Schriftarten und Symbolformen\n• Hintergründe und Uhr\n• Sicherheit und Sperre\n• Automatische Sicherung\n\nAlles kann jederzeit geändert werden!</string>
     <string name="onboarding_default_title">Als Standard-Launcher festlegen</string>
-    <string name="onboarding_default_desc">Damit NoveLauncher jedes Mal erscheint, wenn du zum Start zurückkehrst, lege ihn als Standard fest.</string>
+    <string name="onboarding_default_desc">Damit Habayta jedes Mal erscheint, wenn du zum Start zurückkehrst, lege ihn als Standard fest.</string>
     <string name="onboarding_default_action">Als Standard festlegen</string>
     <string name="action_skip">Überspringen</string>
     <string name="onboarding_start">Los geht\'s!</string>
@@ -389,7 +389,7 @@
     <string name="backup_retention_label">Aufzubewahrende Sicherungen</string>
     <string name="backup_retention_unlimited">Unbegrenzt</string>
     <string name="backup_retention_count">Letzte %1$d</string>
-    <string name="qs_tile_label">NoveLauncher sperren</string>
+    <string name="qs_tile_label">Habayta sperren</string>
     <string name="qs_tile_no_lock_configured">Keine Launcher-Sperre eingerichtet unter Einstellungen > Sicherheit</string>
     <string name="qs_tile_locked">Launcher gesperrt</string>
     <string name="section_notifications">Benachrichtigungen</string>
@@ -411,10 +411,10 @@
     <string name="drive_connected_as">Verbunden als %1$s</string>
     <string name="drive_disconnect">Trennen</string>
     <string name="drive_connect_failed">Verbindung zu Google Drive fehlgeschlagen: %1$s</string>
-    <string name="drive_scope_note">NoveLauncher sieht nur die Sicherungsdateien, die es selbst erstellt – nie den Rest deines Drive.</string>
+    <string name="drive_scope_note">Habayta sieht nur die Sicherungsdateien, die es selbst erstellt – nie den Rest deines Drive.</string>
     <string name="drive_restore_show">Sicherungen in Google Drive anzeigen</string>
     <string name="drive_restore_loading">Wird aus Google Drive geladen…</string>
-    <string name="drive_restore_empty">Keine NoveLauncher-Sicherungen in Google Drive</string>
+    <string name="drive_restore_empty">Keine Habayta-Sicherungen in Google Drive</string>
     <string name="restore_downloading">Sicherung wird heruntergeladen…</string>
     <string name="restore_password_title">Verschlüsselte Sicherung</string>
     <string name="restore_password_message">Diese Sicherung ist passwortgeschützt. Gib das Passwort ein, mit dem sie erstellt wurde.</string>
@@ -429,18 +429,18 @@
     <string name="restore_from_file">Sicherungsdatei auswählen</string>
     <string name="restore_error_file">Die Datei ist nicht lesbar oder keine Sicherung dieses Launchers</string>
     <string name="restore_set_locks_again">✓ Wiederhergestellt. Die Sperrcodes sind nicht in dieser Sicherung. Richte deine Sperren unter „Sicherheit“ neu ein.</string>
-    <string name="profile_toggle_failed">Profil konnte nicht geändert werden – NoveLauncher muss deine Standard-Startbildschirm-App sein</string>
+    <string name="profile_toggle_failed">Profil konnte nicht geändert werden – Habayta muss deine Standard-Startbildschirm-App sein</string>
     <string name="toast_app_not_found">App konnte nicht geöffnet werden</string>
     <string name="gesture_lock_setup_title">Bildschirm per Geste ausschalten</string>
-    <string name="gesture_lock_setup_body">Zum Ausschalten des Bildschirms nutzt NoveLauncher einen optionalen Android-Bedienungshilfendienst. Er führt nur drei Aktionen aus – Bildschirm aus, Benachrichtigungsleiste öffnen und Schnelleinstellungen öffnen – und nur, wenn du eine Geste ausführst, die du dafür gewählt hast. Er kann weder Bildschirminhalte lesen noch Eingaben sehen oder Daten sammeln. Du kannst ihn jederzeit in den Bedienungshilfe-Einstellungen deaktivieren.</string>
+    <string name="gesture_lock_setup_body">Zum Ausschalten des Bildschirms nutzt Habayta einen optionalen Android-Bedienungshilfendienst. Er führt nur drei Aktionen aus – Bildschirm aus, Benachrichtigungsleiste öffnen und Schnelleinstellungen öffnen – und nur, wenn du eine Geste ausführst, die du dafür gewählt hast. Er kann weder Bildschirminhalte lesen noch Eingaben sehen oder Daten sammeln. Du kannst ihn jederzeit in den Bedienungshilfe-Einstellungen deaktivieren.</string>
     <string name="gesture_lock_unsupported">Das Ausschalten des Bildschirms aus dem Launcher erfordert Android 9 oder neuer.</string>
     <string name="gesture_lock_setup_open">Bedienungshilfen öffnen</string>
     <string name="gesture_helper_manage">In den Bedienungshilfen verwalten</string>
     <string name="gesture_helper_status_on">Bedienungshilfe-Dienst: an</string>
     <string name="gesture_helper_status_off">Bedienungshilfe-Dienst: aus</string>
-    <string name="gesture_restricted_hint">Meldet Android, dass die Einstellung eingeschränkt ist (häufig bei Apps außerhalb von Google Play): App-Info von NoveLauncher öffnen → Menü ⋮ → „Eingeschränkte Einstellungen zulassen“ und erneut versuchen.</string>
-    <string name="a11y_service_label">NoveLauncher-Gesten</string>
-    <string name="a11y_service_description">Ermöglicht NoveLauncher, mit den von dir gewählten Gesten auf dem Startbildschirm den Bildschirm auszuschalten, die Benachrichtigungen und die Schnelleinstellungen zu öffnen. Führt nur diese drei Aktionen aus und kann weder Bildschirminhalte noch Eingaben lesen.</string>
+    <string name="gesture_restricted_hint">Meldet Android, dass die Einstellung eingeschränkt ist (häufig bei Apps außerhalb von Google Play): App-Info von Habayta öffnen → Menü ⋮ → „Eingeschränkte Einstellungen zulassen“ und erneut versuchen.</string>
+    <string name="a11y_service_label">Habayta-Gesten</string>
+    <string name="a11y_service_description">Ermöglicht Habayta, mit den von dir gewählten Gesten auf dem Startbildschirm den Bildschirm auszuschalten, die Benachrichtigungen und die Schnelleinstellungen zu öffnen. Führt nur diese drei Aktionen aus und kann weder Bildschirminhalte noch Eingaben lesen.</string>
     <string name="profile_work_app">Arbeits-App</string>
     <string name="profile_private_app">Im privaten Bereich</string>
     <string name="profile_clone_app">Geklonte App</string>
@@ -510,7 +510,7 @@
     <string name="update_download">Herunterladen</string>
     <string name="about_updates_section">Updates</string>
     <string name="about_check_updates_auto">Automatisch nach Updates suchen</string>
-    <string name="about_check_updates_note">Standardmäßig aus. Wenn aktiviert, fragt NoveLauncher höchstens einmal täglich bei GitHub nach der neuesten Version – es werden keine persönlichen Daten gesendet. Praktisch, wenn du die APK außerhalb eines App-Stores installiert hast.</string>
+    <string name="about_check_updates_note">Standardmäßig aus. Wenn aktiviert, fragt Habayta höchstens einmal täglich bei GitHub nach der neuesten Version – es werden keine persönlichen Daten gesendet. Praktisch, wenn du die APK außerhalb eines App-Stores installiert hast.</string>
     <string name="about_check_updates_now">Jetzt prüfen</string>
     <string name="about_up_to_date">Du hast die neueste Version</string>
     <string name="about_website">Website</string>
@@ -519,7 +519,7 @@
     <string name="action_resize_widget">Widget-Größe ändern</string>
     <string name="search_copy_result">Ergebnis kopieren</string>
     <string name="search_copied">%1$s kopiert</string>
-    <string name="stats_permission_needed">Für die Statistik und bessere Vorschläge braucht NoveLauncher die Berechtigung „Zugriff auf Nutzungsdaten“.</string>
+    <string name="stats_permission_needed">Für die Statistik und bessere Vorschläge braucht Habayta die Berechtigung „Zugriff auf Nutzungsdaten“.</string>
     <string name="stats_grant">Zugriff erlauben</string>
     <string name="stats_reset_learning">Gelerntes der Vorschläge zurücksetzen</string>
     <string name="stats_reset_learning_done">Vorschläge zurückgesetzt</string>

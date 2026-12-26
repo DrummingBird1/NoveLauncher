@@ -68,7 +68,7 @@ import timber.log.Timber
 import javax.inject.Inject
 
 /**
- * v11: "add to Home screen" from another app. The system starts this for the default home
+ * v20: "add to Home screen" from another app. The system starts this for the default home
  * app when an app pins a shortcut or a widget (LauncherApps pin requests).
  *
  * The activity has to be exported, so nothing is added without the user pressing Add, and

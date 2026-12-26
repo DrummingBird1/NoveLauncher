@@ -109,7 +109,7 @@ class SettingsRepository(
         private val K_REPAIR = stringPreferencesKey("repair")
         private val K_ONBOARDING = stringPreferencesKey("onboarding")
 
-        // v11: the home grid. PREVIOUS is the last readable value before the latest write;
+        // v20: the home grid. PREVIOUS is the last readable value before the latest write;
         // UNREADABLE keeps a value this version couldn't decode, so nothing is thrown away.
         private val K_HOME = stringPreferencesKey("home_layout")
         private val K_HOME_PREVIOUS = stringPreferencesKey("home_layout_previous")
@@ -250,7 +250,7 @@ class SettingsRepository(
     override val homeLayoutFlow: Flow<HomeLayout?> = homeLayoutsFlow.map { it?.active }.distinctUntilChanged()
 
     /**
-     * v11: null until a layout has ever been saved (the launcher then builds one from the
+     * v20: null until a layout has ever been saved (the launcher then builds one from the
      * old settings). A stored value that can't be decoded falls back to the previous one,
      * then to an empty grid — never back to null, which would rebuild over it.
      */

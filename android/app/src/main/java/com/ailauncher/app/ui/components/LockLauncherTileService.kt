@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Quick Settings Tile: "Lock NoveLauncher now". Locks the launcher that is
+ * Quick Settings Tile: "Lock Habayta now". Locks the launcher that is
  * already set up to lock (AppLockManager.lockLauncher). It never turns the lock
  * itself on or off: the tile can be pressed by anyone holding the phone.
  */

@@ -40,12 +40,12 @@ class DriveClientTest {
     fun `upload sends name, type and folder as multipart metadata`() {
         server.enqueue(
             MockResponse().setBody(
-                """{"id": "f1", "name": "novelauncher_backup_2026-10-17_09-00-00.json", "modifiedTime": "2026-10-17T09:00:01.250Z"}""",
+                """{"id": "f1", "name": "habayta_backup_2026-10-17_09-00-00.json", "modifiedTime": "2026-10-17T09:00:01.250Z"}""",
             ),
         )
         val content = """{"appearance":{"themeName":"עברית"}}"""
 
-        val file = client.upload("tok", "novelauncher_backup_2026-10-17_09-00-00.json", content, folderId = "folder9")
+        val file = client.upload("tok", "habayta_backup_2026-10-17_09-00-00.json", content, folderId = "folder9")
 
         val req = server.takeRequest()
         assertEquals("POST", req.method)
@@ -63,7 +63,7 @@ class DriveClientTest {
         val (metaHeaders, metaBody) = parts[0]
         assertTrue(metaHeaders, metaHeaders.contains("Content-Type: application/json"))
         val meta = Json.parseToJsonElement(metaBody).jsonObject
-        assertEquals("novelauncher_backup_2026-10-17_09-00-00.json", meta["name"]?.jsonPrimitive?.content)
+        assertEquals("habayta_backup_2026-10-17_09-00-00.json", meta["name"]?.jsonPrimitive?.content)
         assertEquals("application/json", meta["mimeType"]?.jsonPrimitive?.content)
         assertEquals(listOf("folder9"), meta["parents"]?.jsonArray?.map { it.jsonPrimitive.content })
 
@@ -72,7 +72,7 @@ class DriveClientTest {
         assertEquals(content, mediaBody)
 
         assertEquals("f1", file.id)
-        assertEquals("novelauncher_backup_2026-10-17_09-00-00.json", file.name)
+        assertEquals("habayta_backup_2026-10-17_09-00-00.json", file.name)
         assertEquals(Instant.parse("2026-10-17T09:00:01.250Z").toEpochMilli(), file.modifiedTime)
     }
 
@@ -99,7 +99,7 @@ class DriveClientTest {
         val req = server.takeRequest()
         assertEquals("GET", req.method)
         val q = req.requestUrl?.queryParameter("q").orEmpty()
-        assertTrue(q, q.contains("name = 'NoveLauncher'"))
+        assertTrue(q, q.contains("name = 'Habayta'"))
         assertTrue(q, q.contains("mimeType = 'application/vnd.google-apps.folder'"))
         assertTrue(q, q.contains("trashed = false"))
         assertEquals(1, server.requestCount)
@@ -117,7 +117,7 @@ class DriveClientTest {
         assertEquals("POST", create.method)
         assertEquals("/drive/v3/files", create.requestUrl?.encodedPath)
         val meta = Json.parseToJsonElement(create.body.readUtf8()).jsonObject
-        assertEquals("NoveLauncher", meta["name"]?.jsonPrimitive?.content)
+        assertEquals("Habayta", meta["name"]?.jsonPrimitive?.content)
         assertEquals("application/vnd.google-apps.folder", meta["mimeType"]?.jsonPrimitive?.content)
     }
 
@@ -130,8 +130,8 @@ class DriveClientTest {
                   "kind": "drive#fileList",
                   "incompleteSearch": false,
                   "files": [
-                    {"id": "b2", "name": "novelauncher_backup_2026-10-17_09-00-00.json", "modifiedTime": "2026-10-17T09:00:01.000Z"},
-                    {"id": "b1", "name": "novelauncher_backup_2026-10-01_21-30-00.json", "modifiedTime": "2026-10-01T21:30:02.000Z"}
+                    {"id": "b2", "name": "habayta_backup_2026-10-17_09-00-00.json", "modifiedTime": "2026-10-17T09:00:01.000Z"},
+                    {"id": "b1", "name": "habayta_backup_2026-10-01_21-30-00.json", "modifiedTime": "2026-10-01T21:30:02.000Z"}
                   ]
                 }
                 """.trimIndent(),
@@ -144,7 +144,7 @@ class DriveClientTest {
         assertEquals("/drive/v3/files", req.requestUrl?.encodedPath)
         assertEquals("modifiedTime desc", req.requestUrl?.queryParameter("orderBy"))
         val q = req.requestUrl?.queryParameter("q").orEmpty()
-        assertTrue(q, q.contains("name contains 'novelauncher_backup'"))
+        assertTrue(q, q.contains("name contains 'habayta_backup'"))
         assertTrue(q, q.contains("mimeType = 'application/json'"))
         assertTrue(q, q.contains("trashed = false"))
         assertTrue(
@@ -155,7 +155,7 @@ class DriveClientTest {
         )
 
         assertEquals(listOf("b2", "b1"), files.map { it.id })
-        assertEquals("novelauncher_backup_2026-10-17_09-00-00.json", files[0].name)
+        assertEquals("habayta_backup_2026-10-17_09-00-00.json", files[0].name)
         assertEquals(Instant.parse("2026-10-01T21:30:02Z").toEpochMilli(), files[1].modifiedTime)
     }
 

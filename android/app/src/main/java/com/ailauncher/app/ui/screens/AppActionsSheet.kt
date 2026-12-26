@@ -86,7 +86,7 @@ internal fun LongPressedApp(
  * v8: long-press menu for an app icon. v10: shared by Home and Apps (it used
  * to be duplicated in both), shows the app's own shortcuts at the top
  * ("New chat", "Navigate home"…, read through LauncherApps — only available
- * while NoveLauncher is the default home app), and knows about profiles: work
+ * while Habayta is the default home app), and knows about profiles: work
  * and Private Space apps get App info but no in-place uninstall. Personal apps
  * can be pinned to the Home dock unless the layout is locked.
  */

@@ -17,7 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asExecutor
 import kotlin.math.abs
 
-/** v11: a widget host whose views also notice a long press, to arrange the widget. */
+/** v20: a widget host whose views also notice a long press, to arrange the widget. */
 class LauncherWidgetHost(
     context: Context,
     hostId: Int,

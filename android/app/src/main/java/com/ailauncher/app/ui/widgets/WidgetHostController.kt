@@ -46,7 +46,7 @@ data class WidgetTarget(
 }
 
 /**
- * v10: the full "add a widget" flow. v11: the widget comes from the launcher's own list.
+ * v10: the full "add a widget" flow. v20: the widget comes from the launcher's own list.
  *
  * 1. Allocate an id and bind it to the provider, asking the system's permission dialog
  *    the first time.

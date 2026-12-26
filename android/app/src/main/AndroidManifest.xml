@@ -35,7 +35,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- v10: lets the default home app see Android 15's Private Space through
          LauncherApps (InstalledAppsRepository). Has no effect on older Android or
-         while NoveLauncher isn't the default home app. -->
+         while Habayta isn't the default home app. -->
     <uses-permission android:name="android.permission.ACCESS_HIDDEN_PROFILES" />
     <!-- v10: swipe-down-for-notifications fallback when the accessibility helper is
          off (GestureActions.expandNotifications). Normal permission, no prompt. -->
@@ -85,7 +85,7 @@
 
         <activity android:name=".ui.screens.SettingsActivity" android:exported="false" />
 
-        <!-- v11: "add to Home screen" requests; the system starts it for the default home app. -->
+        <!-- v20: "add to Home screen" requests; the system starts it for the default home app. -->
         <activity
             android:name=".ui.pin.PinRequestActivity"
             android:exported="true"
@@ -125,7 +125,7 @@
                 android:resource="@xml/lock_screen_accessibility" />
         </service>
 
-        <!-- v9.1: Quick Settings Tile — "Lock NoveLauncher now" -->
+        <!-- v9.1: Quick Settings Tile — "Lock Habayta now" -->
         <service
             android:name=".ui.components.LockLauncherTileService"
             android:exported="true"

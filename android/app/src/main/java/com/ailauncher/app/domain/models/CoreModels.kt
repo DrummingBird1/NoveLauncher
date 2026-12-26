@@ -118,7 +118,7 @@ data class UsageSnapshot(
     val adaptiveDisplay: AdaptiveDisplaySettings = AdaptiveDisplaySettings(),
     val repair: RepairSettings = RepairSettings(),
     val onboarding: OnboardingState = OnboardingState(),
-    // v11: null in backups made before the home grid existed.
+    // v20: null in backups made before the home grid existed.
     val homeLayout: HomeLayout? = null,
     // v20: names of the LockScopes that were locked but whose codes this backup doesn't hold.
     val locksLeftOut: Set<String> = emptySet(),

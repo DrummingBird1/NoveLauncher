@@ -269,7 +269,7 @@ class LauncherActivity : FragmentActivity() {
         if (!appLauncher.startShortcut(shortcut)) sayCouldNotOpen(R.string.shortcut_unavailable)
     }
 
-    /** v11: a shortcut on the home screen, behind its app's lock. */
+    /** v20: a shortcut on the home screen, behind its app's lock. */
     fun launchPinnedShortcut(pin: HomeContent.Shortcut) =
         withAppUnlocked(pin.packageName) {
             val info = appLauncher.homeShortcut(pin.packageName, pin.shortcutId, pin.userSerial)

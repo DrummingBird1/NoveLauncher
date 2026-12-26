@@ -11,7 +11,7 @@ import com.ailauncher.app.domain.notes.QuickItems
 import com.ailauncher.app.domain.notes.missingFrom
 import kotlinx.coroutines.flow.Flow
 
-/** v11: a free-text note from the Personal Zone card. User-created data, not a cache. */
+/** v20: a free-text note from the Personal Zone card. User-created data, not a cache. */
 @Entity(tableName = "quick_note")
 data class QuickNoteEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -19,7 +19,7 @@ data class QuickNoteEntity(
     val updatedAt: Long,
 )
 
-/** v11: a checkable task from the Personal Zone card. User-created data, not a cache. */
+/** v20: a checkable task from the Personal Zone card. User-created data, not a cache. */
 @Entity(tableName = "quick_task")
 data class QuickTaskEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,

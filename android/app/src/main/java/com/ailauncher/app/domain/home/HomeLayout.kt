@@ -18,7 +18,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 
 /*
- * v11: the manually arranged home screen. A grid per launcher page plus a two-row dock,
+ * v20: the manually arranged home screen. A grid per launcher page plus a two-row dock,
  * persisted as one settings group (see SettingsRepository.K_HOME) so it travels with
  * backups. All editing goes through the pure functions in GridEngine.kt / FolderOps.kt.
  */

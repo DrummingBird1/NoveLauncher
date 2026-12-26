@@ -1,7 +1,7 @@
 package com.ailauncher.app.domain.home
 
 /*
- * v11: items other apps ask to pin, and the launcher's record of which shortcuts to keep.
+ * v20: items other apps ask to pin, and the launcher's record of which shortcuts to keep.
  */
 
 /**

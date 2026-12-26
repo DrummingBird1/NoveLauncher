@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">NoveLauncher</string>
+    <string name="app_name">Habayta</string>
 
     <string name="whats_new_title">What\'s new</string>
     <string-array name="whats_new_items">
@@ -177,15 +177,15 @@
     <string name="wallpaper_desc_daily">A different wallpaper for each weekday</string>
     <string name="wallpaper_desc_live">Your device\'s wallpaper, static or live</string>
     <string name="about_version">Version %1$s</string>
-    <string name="about_description">NoveLauncher is an AI-powered Android launcher. It learns your usage habits and automatically organises your apps, folders and pages so you always find what you need. All processing runs on-device — no data is sent to external servers.</string>
+    <string name="about_description">Habayta is an Android home screen that you arrange exactly your way and that changes with the time of day. It learns which apps are useful at each hour and suggests them. Everything is worked out on the phone, and no usage data ever leaves it.</string>
     <string name="about_rate">Rate us on Google Play</string>
     <string name="about_support">Support the developer</string>
     <string name="about_patreon">Support on Patreon</string>
     <string name="about_contact">Contact</string>
     <string name="about_privacy">Privacy policy</string>
     <string name="about_terms">Terms of use</string>
-    <string name="about_copyright">© 2026 NoveLauncher. All rights reserved.</string>
-    <string name="about_contact_email_subject">NoveLauncher inquiry</string>
+    <string name="about_copyright">© 2026 Habayta. All rights reserved.</string>
+    <string name="about_contact_email_subject">Habayta inquiry</string>
 
     <string name="security_choose_apps">Choose apps to lock</string>
     <string name="security_locked_count">%1$d locked</string>
@@ -223,17 +223,17 @@
     <string name="no_backups">No backups</string>
     <string name="restore_success">✓ Restored!</string>
 
-    <string name="onboarding_welcome_title">Welcome to NoveLauncher</string>
+    <string name="onboarding_welcome_title">Welcome to Habayta</string>
     <string name="onboarding_welcome_desc">A smart launcher that learns your habits and organises your phone for you with AI.\n\nEverything runs on-device — your privacy is protected.</string>
     <string name="onboarding_usage_title">Usage permission</string>
-    <string name="onboarding_usage_desc">To learn your habits, NoveLauncher needs access to usage data.\n\nTap below to enable.</string>
+    <string name="onboarding_usage_desc">To learn your habits, Habayta needs access to usage data.\n\nTap below to enable.</string>
     <string name="onboarding_usage_action">Enable permission</string>
     <string name="onboarding_gestures_title">Gestures</string>
     <string name="onboarding_gestures_desc">• Swipe left/right between pages\n• Swipe up for the app drawer\n• Long-press an app to move or hide\n• Tap the clock for quick edit</string>
     <string name="onboarding_personalize_title">Personalise</string>
     <string name="onboarding_personalize_desc">In settings you\'ll find:\n• Themes and colours\n• Fonts and icon shapes\n• Wallpapers and clock\n• Security and locking\n• Automatic backup\n\nEverything is changeable at any time!</string>
     <string name="onboarding_default_title">Set as default launcher</string>
-    <string name="onboarding_default_desc">So NoveLauncher appears every time you return home, set it as your default.</string>
+    <string name="onboarding_default_desc">So Habayta appears every time you return home, set it as your default.</string>
     <string name="onboarding_default_action">Set as default</string>
     <string name="action_skip">Skip</string>
     <string name="onboarding_start">Let\'s go!</string>
@@ -389,7 +389,7 @@
     <string name="backup_retention_label">Backups to keep</string>
     <string name="backup_retention_unlimited">Unlimited</string>
     <string name="backup_retention_count">Last %1$d</string>
-    <string name="qs_tile_label">Lock NoveLauncher</string>
+    <string name="qs_tile_label">Lock Habayta</string>
     <string name="qs_tile_no_lock_configured">No launcher lock is set up in Settings > Security</string>
     <string name="qs_tile_locked">Launcher locked</string>
     <string name="section_notifications">Notifications</string>
@@ -411,10 +411,10 @@
     <string name="drive_connected_as">Connected as %1$s</string>
     <string name="drive_disconnect">Disconnect</string>
     <string name="drive_connect_failed">Couldn\'t connect to Google Drive: %1$s</string>
-    <string name="drive_scope_note">NoveLauncher can only see the backup files it creates — never the rest of your Drive.</string>
+    <string name="drive_scope_note">Habayta can only see the backup files it creates — never the rest of your Drive.</string>
     <string name="drive_restore_show">Show backups in Google Drive</string>
     <string name="drive_restore_loading">Loading from Google Drive…</string>
-    <string name="drive_restore_empty">No NoveLauncher backups in Google Drive</string>
+    <string name="drive_restore_empty">No Habayta backups in Google Drive</string>
     <string name="restore_downloading">Downloading backup…</string>
     <string name="restore_password_title">Encrypted backup</string>
     <string name="restore_password_message">This backup is password-protected. Enter the password it was created with.</string>
@@ -429,18 +429,18 @@
     <string name="restore_from_file">Choose a backup file</string>
     <string name="restore_error_file">The file can\'t be read, or it isn\'t a backup of this launcher</string>
     <string name="restore_set_locks_again">✓ Restored. The lock codes aren\'t in this backup. Set your locks again in Security.</string>
-    <string name="profile_toggle_failed">Couldn\'t change that profile — NoveLauncher needs to be your default home app</string>
+    <string name="profile_toggle_failed">Couldn\'t change that profile — Habayta needs to be your default home app</string>
     <string name="toast_app_not_found">Couldn\'t open the app</string>
     <string name="gesture_lock_setup_title">Turning the screen off with a gesture</string>
-    <string name="gesture_lock_setup_body">To turn the screen off, NoveLauncher uses an optional Android accessibility service. It performs only three actions — screen off, opening the notification shade and opening quick settings — and only when you make a gesture you set to do that. It cannot read what\'s on your screen, see what you type, or collect any data. You can turn it off any time in Accessibility settings.</string>
+    <string name="gesture_lock_setup_body">To turn the screen off, Habayta uses an optional Android accessibility service. It performs only three actions — screen off, opening the notification shade and opening quick settings — and only when you make a gesture you set to do that. It cannot read what\'s on your screen, see what you type, or collect any data. You can turn it off any time in Accessibility settings.</string>
     <string name="gesture_lock_unsupported">Turning the screen off from the launcher needs Android 9 or later.</string>
     <string name="gesture_lock_setup_open">Open accessibility settings</string>
     <string name="gesture_helper_manage">Manage in accessibility settings</string>
     <string name="gesture_helper_status_on">Accessibility helper: on</string>
     <string name="gesture_helper_status_off">Accessibility helper: off</string>
-    <string name="gesture_restricted_hint">If Android says the setting is restricted (common for apps installed outside Google Play): open App info for NoveLauncher → ⋮ menu → Allow restricted settings, then try again.</string>
-    <string name="a11y_service_label">NoveLauncher gestures</string>
-    <string name="a11y_service_description">Lets NoveLauncher turn the screen off, open notifications and open quick settings with the home screen gestures you choose. It performs only these three actions and cannot read screen content or what you type.</string>
+    <string name="gesture_restricted_hint">If Android says the setting is restricted (common for apps installed outside Google Play): open App info for Habayta → ⋮ menu → Allow restricted settings, then try again.</string>
+    <string name="a11y_service_label">Habayta gestures</string>
+    <string name="a11y_service_description">Lets Habayta turn the screen off, open notifications and open quick settings with the home screen gestures you choose. It performs only these three actions and cannot read screen content or what you type.</string>
     <string name="profile_work_app">Work app</string>
     <string name="profile_private_app">In Private Space</string>
     <string name="profile_clone_app">Cloned app</string>
@@ -510,7 +510,7 @@
     <string name="update_download">Download</string>
     <string name="about_updates_section">Updates</string>
     <string name="about_check_updates_auto">Check for updates automatically</string>
-    <string name="about_check_updates_note">Off by default. When on, NoveLauncher asks GitHub for the latest release at most once a day — no personal data is sent. Useful if you installed the APK outside an app store.</string>
+    <string name="about_check_updates_note">Off by default. When on, Habayta asks GitHub for the latest release at most once a day — no personal data is sent. Useful if you installed the APK outside an app store.</string>
     <string name="about_check_updates_now">Check now</string>
     <string name="about_up_to_date">You\'re on the latest version</string>
     <string name="about_website">Website</string>
@@ -519,7 +519,7 @@
     <string name="action_resize_widget">Resize widget</string>
     <string name="search_copy_result">Copy result</string>
     <string name="search_copied">Copied %1$s</string>
-    <string name="stats_permission_needed">Usage statistics and better suggestions need the “Usage access” permission for NoveLauncher.</string>
+    <string name="stats_permission_needed">Usage statistics and better suggestions need the “Usage access” permission for Habayta.</string>
     <string name="stats_grant">Grant access</string>
     <string name="stats_reset_learning">Reset what suggestions have learned</string>
     <string name="stats_reset_learning_done">Suggestions reset</string>

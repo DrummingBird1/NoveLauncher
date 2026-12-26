@@ -6,7 +6,7 @@ import com.ailauncher.app.domain.home.resolve
 import com.ailauncher.app.domain.models.RankedApp
 
 /**
- * v11: looks up the installed apps behind stored grid items. Apps that are hidden, in the
+ * v20: looks up the installed apps behind stored grid items. Apps that are hidden, in the
  * private folder, in a locked profile or uninstalled resolve to nothing; their cells stay
  * reserved until the app is back or the item is removed.
  */

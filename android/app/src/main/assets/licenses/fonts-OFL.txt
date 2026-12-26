@@ -1,4 +1,4 @@
-Fonts bundled with NoveLauncher. Each is licensed under the SIL Open Font License 1.1.
+Fonts bundled with Habayta. Each is licensed under the SIL Open Font License 1.1.
 All except Varela Round were subset and had their width/slant axes pinned (see assets/fonts/prepare_fonts.py).
 
 ===== heebo =====

@@ -43,7 +43,7 @@ interface SettingsRepository {
     val appearanceFlow: Flow<AppearanceSettings>
     val pagesFlow: Flow<PagesSettings>
 
-    /** v11: the page settings as saved; null when absent or unreadable, never a default. */
+    /** v20: the page settings as saved; null when absent or unreadable, never a default. */
     val storedPagesFlow: Flow<PagesSettings?>
     val securityFlow: Flow<SecuritySettings>
     val backupFlow: Flow<BackupSettings>
@@ -61,7 +61,7 @@ interface SettingsRepository {
     /** v20: the main home grid and the saved ones; null until one has been saved. */
     val homeLayoutsFlow: Flow<HomeLayouts?>
 
-    /** v11: the home grid; null until one has been saved. v20: the active one. */
+    /** v20: the home grid; null until one has been saved. v20: the active one. */
     val homeLayoutFlow: Flow<HomeLayout?>
 
     /** v20: the names and icons the user gave apps. */
@@ -70,7 +70,7 @@ interface SettingsRepository {
     /** Replaces the main layout. */
     suspend fun saveHomeLayout(layout: HomeLayout)
 
-    /** v11: reads and writes the active grid in one step. Null from [change], or no grid yet, writes nothing. */
+    /** v20: reads and writes the active grid in one step. Null from [change], or no grid yet, writes nothing. */
     suspend fun editHomeLayout(change: (HomeLayout) -> HomeLayout?)
 
     /** v20: the same for all layouts. Opening one brings back the pages it has things on. */

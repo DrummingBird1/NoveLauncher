@@ -71,6 +71,8 @@ class BackupManager(
         val displayName: String,
         val timestamp: Long,
         val uri: Uri,
+        /** False for a file left in the folder of the old name. */
+        val inCurrentFolder: Boolean = true,
     )
 
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US)
@@ -81,7 +83,7 @@ class BackupManager(
         vararg args: Any,
     ): String = AppLocales.wrap(context).getString(id, *args)
 
-    fun newFileName(): String = "novelauncher_backup_${dateFormat.format(Date())}.json"
+    fun newFileName(): String = "habayta_backup_${dateFormat.format(Date())}.json"
 
     /** [password] blank = plain-JSON export (default), which leaves out the lock codes, and the notes
      *  and tasks if they are behind a PIN; non-blank = AES-256-GCM envelope with everything, which
@@ -193,7 +195,8 @@ class BackupManager(
      *  round-trip per destination, out of scope for now. */
     private fun pruneLocalBackups(keep: Int) {
         if (keep <= 0) return
-        val files = listLocalBackups()
+        // Only this folder: backups made under the old name are never removed.
+        val files = listLocalBackups().filter { it.inCurrentFolder }
         if (files.size <= keep) return
         files.drop(keep).forEach { old ->
             try {
@@ -278,7 +281,7 @@ class BackupManager(
             ContentValues().apply {
                 put(MediaStore.Downloads.DISPLAY_NAME, fileName)
                 put(MediaStore.Downloads.MIME_TYPE, "application/json")
-                put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/NoveLauncher")
+                put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/Habayta")
                 put(MediaStore.Downloads.IS_PENDING, 1)
             }
         val resolver = context.contentResolver
@@ -291,7 +294,7 @@ class BackupManager(
             values.clear()
             values.put(MediaStore.Downloads.IS_PENDING, 0)
             resolver.update(uri, values, null, null)
-            BackupResult.Success("Downloads/NoveLauncher/$fileName")
+            BackupResult.Success("Downloads/Habayta/$fileName")
         } catch (e: Exception) {
             try {
                 resolver.delete(uri, null, null)
@@ -307,7 +310,7 @@ class BackupManager(
      * [DriveAuth] (Google Identity Services AuthorizationClient) — the account is
      * connected from Settings → Backup. Fetched fresh each call; Google access
      * tokens are short-lived and AuthorizationClient caches/refreshes them itself.
-     * The file goes into the app's "NoveLauncher" folder under its real name.
+     * The file goes into the app's "Habayta" folder under its real name.
      */
     private fun backupToGoogleDrive(
         fileName: String,
@@ -464,9 +467,12 @@ class BackupManager(
                 MediaStore.Downloads._ID,
                 MediaStore.Downloads.DISPLAY_NAME,
                 MediaStore.Downloads.DATE_MODIFIED,
+                MediaStore.Downloads.RELATIVE_PATH,
             )
-        val selection = "${MediaStore.Downloads.RELATIVE_PATH} LIKE ? AND ${MediaStore.Downloads.MIME_TYPE} = ?"
-        val args = arrayOf("${Environment.DIRECTORY_DOWNLOADS}/NoveLauncher/%", "application/json")
+        val path = MediaStore.Downloads.RELATIVE_PATH
+        val selection = "($path LIKE ? OR $path LIKE ?) AND ${MediaStore.Downloads.MIME_TYPE} = ?"
+        val current = "${Environment.DIRECTORY_DOWNLOADS}/Habayta/"
+        val args = arrayOf("$current%", "${Environment.DIRECTORY_DOWNLOADS}/NoveLauncher/%", "application/json")
         try {
             context.contentResolver
                 .query(
@@ -488,7 +494,8 @@ class BackupManager(
                                 .buildUpon()
                                 .appendPath(id.toString())
                                 .build()
-                        results.add(BackupFile(name, date, uri))
+                        val folder = cursor.getString(cursor.getColumnIndexOrThrow(path))
+                        results.add(BackupFile(name, date, uri, inCurrentFolder = folder == current))
                     }
                 }
         } catch (_: Exception) {
@@ -512,7 +519,7 @@ class BackupManager(
         @get:ChecksSdkIntAtLeast(api = Build.VERSION_CODES.Q)
         val canUseDownloads: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
 
-        private const val DEFAULT_NAS_PATH = "/backup/novelauncher"
+        private const val DEFAULT_NAS_PATH = "/backup/habayta"
         private const val MAX_BACKUP_BYTES = 10 * 1024 * 1024
 
         /**

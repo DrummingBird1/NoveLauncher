@@ -105,7 +105,7 @@ internal fun rememberDockPages(zones: List<String>): DockPages {
 private val DOTS_HEIGHT = 12.dp
 
 /**
- * v11: up to two dock rows. While editing both are open, so there is somewhere to drop.
+ * v20: up to two dock rows. While editing both are open, so there is somewhere to drop.
  * A short screen (a phone on its side) has no room to spare for an empty one.
  */
 @Composable

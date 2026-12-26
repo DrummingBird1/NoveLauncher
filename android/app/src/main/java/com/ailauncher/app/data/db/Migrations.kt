@@ -64,7 +64,7 @@ val MIGRATION_2_3: Migration =
     )
 
 /**
- * v11: quick_note + quick_task for the Personal Zone notes/tasks card. Purely additive. The
+ * v20: quick_note + quick_task for the Personal Zone notes/tasks card. Purely additive. The
  * CREATE statements must match Room's generated schema (schemas/.../4.json); validated by
  * LauncherDatabaseMigrationTest.
  */

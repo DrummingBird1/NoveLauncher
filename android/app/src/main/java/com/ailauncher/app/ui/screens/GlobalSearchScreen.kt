@@ -485,7 +485,7 @@ private fun copyToClipboard(
     text: String,
 ) {
     val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
-    clipboard.setPrimaryClip(ClipData.newPlainText("NoveLauncher", text))
+    clipboard.setPrimaryClip(ClipData.newPlainText("Habayta", text))
     // Android 13+ shows its own clipboard confirmation.
     if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
         Toast.makeText(context, context.getString(R.string.search_copied, text), Toast.LENGTH_SHORT).show()

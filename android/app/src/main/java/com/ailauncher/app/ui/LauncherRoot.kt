@@ -237,7 +237,7 @@ fun LauncherRoot(
                             PersonalZoneScreen(viewModel = viewModel)
                         }
 
-                        // v11: Home and the user's own pages are grid pages.
+                        // v20: Home and the user's own pages are grid pages.
                         else -> {
                             PageOnScreen(pagerState, pageIndex) {
                                 HomeScreen(ui = ui, pageId = page?.id ?: "home", dockHeight = dockHeight, bottomInset = !showNavBar)
