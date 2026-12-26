@@ -189,6 +189,7 @@ class AppLockManager(
      * stored that way until 10.x. Runs once per process, in the background.
      */
     suspend fun hashPlainCodes() {
+        settingsRepo.noteLockedScopes()
         val stored = security()
         val plain = Slot.entries.filter { CredentialHash.isPlain(it.read(stored)) }
         if (plain.isEmpty()) return

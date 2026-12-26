@@ -4,6 +4,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import java.security.KeyStore
+import javax.crypto.BadPaddingException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -59,18 +60,35 @@ class SecureCrypto {
         return Base64.encodeToString(combined, Base64.NO_WRAP)
     }
 
-    /** Returns the decrypted plaintext, or null if decoding/decryption fails for any reason. */
-    fun decryptOrNull(encoded: String): String? {
+    /**
+     * Returns the plaintext, or null if this phone's key didn't write [encoded] (a settings file
+     * that Android moved from another phone, a damaged value).
+     *
+     * @throws KeystoreUnavailableException if the keystore gave no answer, which happens for a
+     * moment on some phones and says nothing about the value.
+     */
+    fun decrypt(encoded: String): String? {
+        val combined =
+            try {
+                Base64.decode(encoded, Base64.NO_WRAP)
+            } catch (_: IllegalArgumentException) {
+                return null
+            }
+        if (combined.size <= IV_LENGTH) return null
         return try {
-            val combined = Base64.decode(encoded, Base64.NO_WRAP)
-            if (combined.size <= IV_LENGTH) return null
             val iv = combined.copyOfRange(0, IV_LENGTH)
             val ciphertext = combined.copyOfRange(IV_LENGTH, combined.size)
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(TAG_LENGTH_BITS, iv))
             String(cipher.doFinal(ciphertext), Charsets.UTF_8)
-        } catch (_: Exception) {
+        } catch (_: BadPaddingException) {
             null
+        } catch (e: Exception) {
+            throw KeystoreUnavailableException(e)
         }
     }
 }
+
+class KeystoreUnavailableException(
+    cause: Exception,
+) : Exception(cause)

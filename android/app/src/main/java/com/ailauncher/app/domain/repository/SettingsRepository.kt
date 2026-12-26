@@ -59,6 +59,9 @@ interface SettingsRepository {
 
     suspend fun saveSecurity(s: SecuritySettings)
 
+    /** For locks saved by a version before 20: notes which ones are on, for the day they can't be read. */
+    suspend fun noteLockedScopes()
+
     suspend fun saveBackup(s: BackupSettings)
 
     /** v20: reads and writes in one step, so a backup that ends while the user types loses nothing. */
