@@ -48,6 +48,8 @@ fun LayoutsDialog(
     onSaveCopy: (name: String) -> Unit,
     onRename: (id: String, name: String) -> Unit,
     onDelete: (id: String) -> Unit,
+    // v20: which moment of the day decides, for users of the home screen by time of day.
+    byTime: (@Composable () -> Unit)? = null,
 ) {
     var saving by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<NamedLayout?>(null) }
@@ -57,6 +59,11 @@ fun LayoutsDialog(
         title = { Text(stringResource(R.string.layouts_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
+                byTime?.let {
+                    Text(stringResource(R.string.moments_title), style = MaterialTheme.typography.titleSmall)
+                    it()
+                    Spacer(Modifier.height(16.dp))
+                }
                 Text(
                     stringResource(R.string.layouts_hint),
                     style = MaterialTheme.typography.bodySmall,

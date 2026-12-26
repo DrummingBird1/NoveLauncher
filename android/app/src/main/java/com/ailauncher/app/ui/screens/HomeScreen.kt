@@ -102,6 +102,7 @@ import com.ailauncher.app.ui.home.HomeApps
 import com.ailauncher.app.ui.home.HomeDrag
 import com.ailauncher.app.ui.home.HomeGrids
 import com.ailauncher.app.ui.home.HomeWidget
+import com.ailauncher.app.ui.home.LayoutChangeEffect
 import com.ailauncher.app.ui.home.LayoutsDialog
 import com.ailauncher.app.ui.home.MissingItem
 import com.ailauncher.app.ui.home.SearchBlock
@@ -161,6 +162,7 @@ fun HomeScreen(
     val layout by viewModel.homeLayout.collectAsState()
     val security by viewModel.security.collectAsState()
     val shabbatActive by viewModel.shabbatModeActive.collectAsStateWithLifecycle()
+    val moment by viewModel.moment.collectAsStateWithLifecycle()
     val jewishDay by viewModel.jewishDay.collectAsStateWithLifecycle()
     val update by viewModel.update.collectAsState()
     val currentPage by viewModel.currentPage.collectAsState()
@@ -221,6 +223,22 @@ fun HomeScreen(
             askForCalendar = false
             if (!calendar.blocked && !guarded.hidesEvents(context.calendarApps())) calendar.request()
         }
+    }
+
+    LayoutChangeEffect(
+        viewModel.homeLayouts
+            .collectAsState()
+            .value
+            ?.activeId,
+    ) {
+        openFolder = null
+        addingApps = false
+        addingToFolder = null
+        suggestingFolders = false
+        sizingGrid = false
+        pickingWidget = false
+        widgetToReplace = null
+        askForCalendar = false
     }
 
     // The first launch of 11 builds the grid for this screen's size.
@@ -374,8 +392,13 @@ fun HomeScreen(
                             val available = maxHeight - SUGGESTIONS_TITLE_HEIGHT
                             val rows = (available / MIN_SUGGESTION_ROW).toInt().coerceIn(1, item.spanY)
                             val suggested =
-                                remember(appState.rankedApps, shabbatActive, item.spanX, rows) {
-                                    viewModel.homeSuggestions(appState.rankedApps, shabbatActive, item.spanX * rows)
+                                remember(appState.rankedApps, shabbatActive, moment, item.spanX, rows) {
+                                    viewModel.homeSuggestions(
+                                        appState.rankedApps,
+                                        shabbatActive,
+                                        item.spanX * rows,
+                                        moment?.suggestFirst.orEmpty(),
+                                    )
                                 }
                             SeenEffect(
                                 packages = remember(suggested) { suggested.map { it.app.packageName } },
@@ -549,6 +572,7 @@ fun HomeScreen(
 
     if (choosingLayout) {
         val layouts by viewModel.homeLayouts.collectAsState()
+        val moments by viewModel.moments.collectAsState()
         layouts?.let { all ->
             LayoutsDialog(
                 layouts = all,
@@ -557,6 +581,13 @@ fun HomeScreen(
                 onSaveCopy = viewModel::saveHomeLayoutCopy,
                 onRename = viewModel::renameHomeLayout,
                 onDelete = viewModel::deleteHomeLayout,
+                // Not while editing, when the home screen has to stay as it is.
+                byTime =
+                    if (moments.enabled && !editing) {
+                        { MomentChoice(moments, shabbatUsed = appearance.jewishCalendar.isUsed, onPin = viewModel::pinMoment) }
+                    } else {
+                        null
+                    },
             )
         }
     }

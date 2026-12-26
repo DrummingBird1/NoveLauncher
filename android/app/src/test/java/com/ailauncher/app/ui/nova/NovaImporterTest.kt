@@ -35,7 +35,10 @@ import com.ailauncher.app.domain.models.HiddenAppsSettings
 import com.ailauncher.app.domain.models.LauncherPage
 import com.ailauncher.app.domain.models.PagesSettings
 import com.ailauncher.app.domain.models.SecuritySettings
+import com.ailauncher.app.domain.moments.HomeMoment
+import com.ailauncher.app.domain.moments.MomentSettings
 import com.ailauncher.app.domain.repository.InstalledAppsRepository
+import com.ailauncher.app.ui.home.HomeByTime
 import com.ailauncher.app.ui.home.HomeEditor
 import com.ailauncher.app.ui.widgets.LauncherWidgetHost
 import io.mockk.coEvery
@@ -59,6 +62,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
+import java.time.LocalDateTime
 
 /** Getting an imported layout onto the home screen and back off it, against a real settings store. */
 @RunWith(RobolectricTestRunner::class)
@@ -69,6 +73,8 @@ class NovaImporterTest {
     private lateinit var scope: CoroutineScope
     private lateinit var repo: SettingsRepository
     private lateinit var importer: NovaImporter
+    private lateinit var byTime: HomeByTime
+    private var clock = "10:00"
     private val launcher = mockk<AppLauncher>(relaxed = true)
     private val installed = mockk<InstalledAppsRepository>(relaxed = true)
 
@@ -87,7 +93,9 @@ class NovaImporterTest {
         repo = SettingsRepository(context, PreferenceDataStoreFactory.create(scope = scope) { File(tmp.root, "s.preferences_pb") })
         val host = mockk<LauncherWidgetHost>(relaxed = true)
         every { host.appWidgetIds } returns intArrayOf()
-        importer = NovaImporter(context, repo, installed, launcher, HomeEditor(repo, host, launcher))
+        val editor = HomeEditor(repo, host, launcher)
+        byTime = HomeByTime(repo, mockk(relaxed = true), editor).also { it.now = { LocalDateTime.parse("2026-12-21T$clock") } }
+        importer = NovaImporter(context, repo, installed, launcher, editor, byTime)
         // The system pins "mom" when asked and no longer knows "gone".
         every { launcher.homeShortcut("chat", "mom", 0, pinnedOnly = true) } returns mockk<ShortcutInfo>()
         every { launcher.homeShortcut("chat", "gone", 0, pinnedOnly = true) } returns null
@@ -206,6 +214,87 @@ class NovaImporterTest {
             assertEquals(true, importer.undo(added))
             assertEquals(HomeLayouts(present), layouts())
             assertEquals(listOf("home", "apps", "news"), pageIds())
+        }
+
+    /** "office" is for work, from 9 to 17, and "calm" for the evening. The user's usual layout is "mine". */
+    private suspend fun useMoments() {
+        repo.saveHomeLayout(present)
+        repo.editHomeLayouts {
+            it
+                .saveCopy("office", "Office")!!
+                .saveCopy("calm", "Calm")!!
+                .saveCopy("mine", "Mine")!!
+                .switchTo("mine")
+        }
+        repo.editMoments {
+            MomentSettings(
+                enabled = true,
+                moments =
+                    listOf(
+                        HomeMoment("work", start = 9 * 60, end = 17 * 60, layoutId = "office"),
+                        HomeMoment("evening", start = 17 * 60, end = 23 * 60, layoutId = "calm"),
+                    ),
+            )
+        }
+    }
+
+    private suspend fun comeBackAt(time: String): String {
+        clock = time
+        byTime.update()
+        return layouts().activeId
+    }
+
+    @Test fun `an import opened during a moment stays open until the next one, and comes back after it`() =
+        runBlocking {
+            useMoments()
+            assertEquals("office", comeBackAt("16:50"))
+            // The evening began while the user was in the settings: it must not cover the import on the way back.
+            clock = "17:05"
+            val added = importer.add(plan)!!
+            assertEquals(added.id, comeBackAt("17:06"))
+            assertEquals("office", comeBackAt("10:00"))
+            assertEquals(added.id, comeBackAt("23:30"))
+            assertEquals(present, layouts().layout("mine"))
+        }
+
+    @Test fun `a change of moment doesn't end the undo, which brings the usual layout back`() =
+        runBlocking {
+            useMoments()
+            comeBackAt("10:00")
+            val before = layouts()
+            val added = importer.add(plan)!!
+            // At once, while the same moment is on.
+            assertEquals(true, importer.undo(added))
+            assertEquals(before, layouts())
+
+            val again = importer.add(plan)!!
+            comeBackAt("18:00")
+            comeBackAt("23:30")
+            assertEquals(false, importer.isChanged(again))
+            assertEquals(true, importer.undo(again))
+            assertEquals("mine", layouts().activeId)
+
+            // Undone behind the layout of another moment: that one stays, and the usual one comes after it.
+            val third = importer.add(plan)!!
+            comeBackAt("10:00")
+            assertEquals(true, importer.undo(third))
+            assertEquals("office", layouts().activeId)
+            assertEquals("mine", comeBackAt("23:40"))
+        }
+
+    @Test fun `a moment whose layout was taken back by undo shows the usual one`() =
+        runBlocking {
+            useMoments()
+            clock = "23:30"
+            val added = importer.add(plan)!!
+            repo.editHomeLayouts { it.switchTo("mine") }
+            repo.editMoments { all -> all.copy(moments = all.moments.map { it.copy(layoutId = added.id) }) }
+            assertEquals(added.id, comeBackAt("10:00"))
+            assertEquals(true, importer.undo(added))
+            assertEquals("mine", layouts().activeId)
+            assertEquals("mine", comeBackAt("10:05"))
+            assertEquals("mine", comeBackAt("18:00"))
+            assertNull(layouts().byMoment)
         }
 
     @Test fun `undo keeps a new page that is in use by now`() =

@@ -143,6 +143,7 @@ internal val SEARCHABLE_SETTINGS_PAGES =
         SettingsPage.CLOCK to R.string.settings_clock,
         SettingsPage.PAGES to R.string.settings_pages,
         SettingsPage.HOME_TEMPLATES to R.string.settings_home_templates,
+        SettingsPage.MOMENTS to R.string.moments_title,
         SettingsPage.BACKUP to R.string.settings_backup,
         SettingsPage.SECURITY to R.string.settings_security,
         SettingsPage.NEWS_SOURCES to R.string.settings_news_sources,

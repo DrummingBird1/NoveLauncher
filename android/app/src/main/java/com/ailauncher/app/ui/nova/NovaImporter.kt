@@ -14,17 +14,17 @@ import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
 import com.ailauncher.app.domain.home.NamedLayout
 import com.ailauncher.app.domain.home.addAndOpen
-import com.ailauncher.app.domain.home.delete
 import com.ailauncher.app.domain.home.freeName
 import com.ailauncher.app.domain.home.nova.NovaPhone
 import com.ailauncher.app.domain.home.nova.NovaPlan
 import com.ailauncher.app.domain.home.nova.withNamesFromNova
 import com.ailauncher.app.domain.home.nova.withoutNames
 import com.ailauncher.app.domain.home.remove
-import com.ailauncher.app.domain.home.switchTo
+import com.ailauncher.app.domain.home.takeBack
 import com.ailauncher.app.domain.models.LauncherPage
 import com.ailauncher.app.domain.models.appStyle
 import com.ailauncher.app.domain.repository.InstalledAppsRepository
+import com.ailauncher.app.ui.home.HomeByTime
 import com.ailauncher.app.ui.home.HomeEditor
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -42,6 +42,8 @@ data class AddedLayout(
     val name: String,
     val layout: HomeLayout,
     val previousId: String,
+    /** The same, unless a moment of the day had its own layout open: then the one that comes back after it. */
+    val usualId: String,
     val newPages: List<String>,
     /** Shortcuts their apps no longer offer, so they aren't in the layout after all. */
     val lostShortcuts: Int,
@@ -61,6 +63,7 @@ class NovaImporter
         private val installedApps: InstalledAppsRepository,
         private val appLauncher: AppLauncher,
         private val editor: HomeEditor,
+        private val homeByTime: HomeByTime,
     ) {
         fun canPin(): Boolean = appLauncher.hasShortcutAccess()
 
@@ -110,10 +113,12 @@ class NovaImporter
         suspend fun add(plan: NovaPlan): AddedLayout? =
             // Shortcuts and layout go together, so nothing stops this halfway.
             withContext(NonCancellable + Dispatchers.Default) {
+                homeByTime.updateForPin()
                 val id = UUID.randomUUID().toString()
                 val baseName = AppLocales.wrap(context).getString(R.string.nova_layout_name)
                 var name = baseName
                 var previousId = HomeLayouts.MAIN
+                var usualId = HomeLayouts.MAIN
                 var layout = plan.layout
                 var lost = emptyList<HomeItem>()
                 val added =
@@ -121,6 +126,7 @@ class NovaImporter
                         editor.addMade(plan.layout) { all, missing ->
                             name = all.freeName(baseName)
                             previousId = all.activeId
+                            usualId = all.byMoment?.usualId ?: all.activeId
                             lost =
                                 plan.layout.zones
                                     .flatMap { plan.layout.items(it) }
@@ -132,7 +138,7 @@ class NovaImporter
                         Timber.w(e, "The imported layout could not be saved")
                         false
                     }
-                if (added) AddedLayout(id, name, layout, previousId, plan.newPages, lost.size, addNames(plan.names)) else null
+                if (added) AddedLayout(id, name, layout, previousId, usualId, plan.newPages, lost.size, addNames(plan.names)) else null
             }
 
         /**
@@ -148,8 +154,7 @@ class NovaImporter
                     editor.editAll { all ->
                         isChanged = added.isChangedIn(all)
                         if (isChanged) return@editAll null
-                        val without = all.delete(added.id)
-                        if (all.activeId == added.id) without?.switchTo(added.previousId) ?: without else without
+                        all.takeBack(added.id, added.previousId, added.usualId)
                     }
                     if (isChanged) return@withContext false
                     removeUnused(added.newPages)

@@ -18,11 +18,24 @@ data class NamedLayout(
     val layout: HomeLayout,
 )
 
+/**
+ * v20: a layout that is open because of the time of day (see domain/moments), and [usualId], the one
+ * that comes back when that moment is over. [pages]: the pages that are there only for this layout,
+ * since they were deleted while another one was open; they go away again with the moment.
+ */
+@Serializable data class ShownByMoment(
+    val momentId: String,
+    val layoutId: String,
+    val usualId: String,
+    val pages: Set<String> = emptySet(),
+)
+
 /** Every home layout on this phone. The main one has no name of its own and can't be deleted. */
 data class HomeLayouts(
     val main: HomeLayout,
     val saved: List<NamedLayout> = emptyList(),
     val activeId: String = MAIN,
+    val byMoment: ShownByMoment? = null,
 ) {
     /** The layout on screen, which is also the one being edited. */
     val active: HomeLayout get() = layout(activeId) ?: main
@@ -66,7 +79,30 @@ fun HomeLayouts.addAndOpen(
     layout: HomeLayout,
 ): HomeLayouts? {
     if (name.isBlank() || layout(id) != null) return null
-    return copy(saved = saved + NamedLayout(id, name.trim(), layout), activeId = id)
+    return copy(saved = saved + NamedLayout(id, name.trim(), layout)).switchTo(id)
+}
+
+/**
+ * Deletes the layout [id] that [addAndOpen] added, and brings back what it took the place of: [openId]
+ * was open then, and [usualId] is the same, or the one to come after the moment of that time.
+ */
+fun HomeLayouts.takeBack(
+    id: String,
+    openId: String,
+    usualId: String,
+): HomeLayouts? {
+    val left = delete(id) ?: return null
+
+    fun orMain(other: String) = if (left.layout(other) == null) HomeLayouts.MAIN else other
+    val moment = byMoment?.let { if (it.usualId == id) it.copy(usualId = orMain(usualId)) else it }
+    val open =
+        when {
+            activeId != id -> activeId
+            moment?.layoutId == id -> moment.usualId
+            moment?.layoutId == openId -> openId
+            else -> usualId
+        }
+    return left.copy(activeId = orMain(open), byMoment = moment)
 }
 
 /** [wanted], or with the first number that makes it a name no saved layout has. */
@@ -99,7 +135,11 @@ fun List<HomeLayout>.widgetIds(): Set<Int> =
     flatMap { layout -> layout.zones.flatMap { layout.items(it) } }
         .mapNotNullTo(mutableSetOf()) { (it.content as? HomeContent.Widget)?.widgetId }
 
-fun HomeLayouts.switchTo(id: String): HomeLayouts? = if (layout(id) == null) null else copy(activeId = id)
+/** Opened by hand. During a moment with a layout of its own, this is also the one that comes back after it. */
+fun HomeLayouts.switchTo(id: String): HomeLayouts? {
+    if (layout(id) == null) return null
+    return copy(activeId = id, byMoment = byMoment?.let { if (id == it.layoutId) it else it.copy(usualId = id) })
+}
 
 /**
  * The pages belong to the launcher, not to a layout, so one can be deleted while another layout
@@ -153,6 +193,7 @@ fun PagesSettings.rememberingPagesOf(phone: PagesSettings): PagesSettings {
 @Serializable data class StoredLayouts(
     val activeId: String = HomeLayouts.MAIN,
     val layouts: List<StoredLayout> = emptyList(),
+    val byMoment: ShownByMoment? = null,
 )
 
 @Serializable data class StoredLayout(

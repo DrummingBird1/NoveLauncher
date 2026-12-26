@@ -52,6 +52,7 @@ import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.domain.models.HiddenAppsSettings
 import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.domain.repository.InstalledAppsRepository
+import com.ailauncher.app.ui.home.HomeByTime
 import com.ailauncher.app.ui.home.HomeEditor
 import com.ailauncher.app.ui.widgets.LauncherWidgetHost
 import io.mockk.coEvery
@@ -102,7 +103,8 @@ class NovaImportPageTest {
         every { launcher.hasShortcutAccess() } returns false
         val host = mockk<LauncherWidgetHost>(relaxed = true)
         every { host.appWidgetIds } returns intArrayOf()
-        val importer = NovaImporter(context, repo, installed, launcher, HomeEditor(repo, host, launcher))
+        val editor = HomeEditor(repo, host, launcher)
+        val importer = NovaImporter(context, repo, installed, launcher, editor, HomeByTime(repo, mockk(relaxed = true), editor))
         viewModel = NovaImportViewModel(NovaBackupReader(context), importer)
 
         val registry =

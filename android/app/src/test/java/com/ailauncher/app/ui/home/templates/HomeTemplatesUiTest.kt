@@ -85,7 +85,7 @@ class HomeTemplatesUiTest {
         every { settings.securityFlow } returns flowOf(SecuritySettings(lockedAppPackages = setOf("social.2")))
         val ranked = mockk<GetRankedAppsUseCase>()
         coEvery { ranked.execute() } returns GetRankedAppsUseCase.Result(apps, emptyList(), true)
-        return HomeTemplatesViewModel(context, settings, ranked, home, IconCache(context))
+        return HomeTemplatesViewModel(context, settings, ranked, home, mockk(relaxed = true), IconCache(context))
     }
 
     private fun text(
@@ -125,6 +125,7 @@ class HomeTemplatesUiTest {
         rule.waitForIdle()
 
         assertEquals(1, completed)
+        coVerify(exactly = 0) { settings.editMoments(any()) }
         val home = saved.captured
         assertTrue(home.items("home").any { (it.content as? HomeContent.Block)?.block == HomeBlock.WEATHER })
         assertFalse(home.appsOnHome().any { it.packageName == "social.1" || it.packageName == "social.2" })
@@ -215,6 +216,7 @@ class HomeTemplatesUiTest {
     @Test fun `in the settings a yes saves the layout and then changes it`() {
         val after = applyInSettings()
         assertEquals(HomeLayouts.MAIN, after.activeId)
+        coVerify(exactly = 0) { settings.editMoments(any()) }
         assertTrue(after.active.items("home").any { (it.content as? HomeContent.Block)?.block == HomeBlock.AGENDA })
         assertFalse(after.active.appsOnHome().any { it.packageName == "mine" })
         assertEquals(listOf(beforeWork to mine), after.saved.map { it.name to it.layout })
