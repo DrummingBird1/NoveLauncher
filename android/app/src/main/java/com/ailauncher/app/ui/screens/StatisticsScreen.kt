@@ -47,6 +47,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.ailauncher.app.R
 import com.ailauncher.app.data.UsageStatsRepository
 import com.ailauncher.app.ui.openOutside
@@ -73,15 +76,19 @@ fun StatisticsScreen(
     var resetDone by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
-    LaunchedEffect(selectedRange) {
-        hasPermission = withContext(Dispatchers.Default) { usageStatsRepo.hasPermission() }
-        val cal = Calendar.getInstance()
-        when (selectedRange) {
-            StatsRange.DAY -> cal.add(Calendar.DAY_OF_YEAR, -1)
-            StatsRange.WEEK -> cal.add(Calendar.DAY_OF_YEAR, -7)
-            StatsRange.MONTH -> cal.add(Calendar.MONTH, -1)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(selectedRange, lifecycle) {
+        // Again on every return: the access is given on a page of the system's settings.
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            hasPermission = withContext(Dispatchers.Default) { usageStatsRepo.hasPermission() }
+            val cal = Calendar.getInstance()
+            when (selectedRange) {
+                StatsRange.DAY -> cal.add(Calendar.DAY_OF_YEAR, -1)
+                StatsRange.WEEK -> cal.add(Calendar.DAY_OF_YEAR, -7)
+                StatsRange.MONTH -> cal.add(Calendar.MONTH, -1)
+            }
+            topApps = usageStatsRepo.getRangeTotals(cal.timeInMillis, excludePackage = context.packageName).take(20)
         }
-        topApps = usageStatsRepo.getRangeTotals(cal.timeInMillis, excludePackage = context.packageName).take(20)
     }
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {

@@ -522,7 +522,7 @@
     <string name="action_resize_widget">Изменить размер виджета</string>
     <string name="search_copy_result">Копировать результат</string>
     <string name="search_copied">Скопировано: %1$s</string>
-    <string name="stats_permission_needed">Для статистики NoveLauncher нужен «Доступ к истории использования».</string>
+    <string name="stats_permission_needed">Для статистики и более точных подсказок NoveLauncher нужен «Доступ к истории использования».</string>
     <string name="stats_grant">Предоставить доступ</string>
     <string name="stats_reset_learning">Сбросить обучение подсказок</string>
     <string name="stats_reset_learning_done">Подсказки сброшены</string>

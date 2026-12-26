@@ -1,8 +1,12 @@
 package com.ailauncher.app.ui.screens
 
+import android.Manifest.permission.POST_NOTIFICATIONS
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -60,6 +64,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.ailauncher.app.R
 import com.ailauncher.app.data.backup.BackupManager
 import com.ailauncher.app.data.backup.DriveAuth
@@ -199,6 +204,19 @@ fun BackupSection(
     // The end of a restore is shown in a dialog: it changes the length of this very page, so a
     // line of text in it is easily out of view.
     var restoreResult by remember { mutableStateOf<String?>(null) }
+    var restored by remember { mutableStateOf(false) }
+
+    // Only a backup that fails by itself posts a notification, so this is asked for when one is
+    // scheduled. Whatever the answer is, the backup runs; without it a failure only shows on this page.
+    val mayNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    val askToNotify = { if (context.mustAskToNotify()) mayNotify.launch(POST_NOTIFICATIONS) }
+
+    fun closeRestoreResult() {
+        restoreResult = null
+        // The restored settings may have brought a schedule along.
+        if (restored && backup.activeSchedule != BackupSchedule.MANUAL) askToNotify()
+        restored = false
+    }
     var downloading by remember { mutableStateOf(false) }
     // null = not fetched yet. Fetched on demand: it's a network call.
     var driveBackups by remember { mutableStateOf<List<DriveClient.DriveFile>?>(null) }
@@ -235,6 +253,7 @@ fun BackupSection(
             val result = backupManager.restoreFromJson(content, password)
             encryptedWrongPassword = result.settings == ImportResult.WRONG_PASSWORD
             encryptedPending = content.takeIf { encryptedWrongPassword }
+            restored = result.settings.isRestored
             val message =
                 when (result.settings) {
                     ImportResult.OK -> restoredText
@@ -281,10 +300,10 @@ fun BackupSection(
 
     restoreResult?.let { message ->
         AlertDialog(
-            onDismissRequest = { restoreResult = null },
+            onDismissRequest = ::closeRestoreResult,
             title = { Text(stringResource(R.string.section_restore)) },
             text = { Text(message, Modifier.verticalScroll(rememberScrollState())) },
-            confirmButton = { TextButton(onClick = { restoreResult = null }) { Text(stringResource(R.string.action_ok)) } },
+            confirmButton = { TextButton(onClick = ::closeRestoreResult) { Text(stringResource(R.string.action_ok)) } },
         )
     }
 
@@ -395,7 +414,7 @@ fun BackupSection(
 
         item { SectionLabel(stringResource(R.string.backup_auto_section)) }
         item {
-            AutomaticBackup(backup, availableDestinations, onUpdate)
+            AutomaticBackup(backup, availableDestinations, askToNotify, onUpdate)
         }
 
         item { SectionLabel("NAS") }
@@ -529,12 +548,17 @@ private fun BackupCard(
     }
 }
 
+private fun Context.mustAskToNotify() =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        ContextCompat.checkSelfPermission(this, POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+
 /** How often a backup runs by itself, and where to. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AutomaticBackup(
     backup: BackupSettings,
     destinations: List<BackupDestination>,
+    askToNotify: () -> Unit,
     onUpdate: ((BackupSettings) -> BackupSettings) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -543,6 +567,7 @@ private fun AutomaticBackup(
                 FilterChip(
                     selected = backup.activeSchedule == schedule,
                     onClick = {
+                        if (schedule != BackupSchedule.MANUAL) askToNotify()
                         onUpdate {
                             it.copy(
                                 schedule = schedule,

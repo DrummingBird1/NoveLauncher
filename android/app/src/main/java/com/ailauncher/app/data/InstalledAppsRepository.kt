@@ -31,6 +31,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -67,12 +68,19 @@ class InstalledAppsRepository(
         val icons: IconState,
         val undressed: List<AppInfo>,
         val apps: List<AppInfo>,
+        val generation: Int,
     )
 
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
     private val userManager = context.getSystemService(UserManager::class.java)
 
     private val cache = AtomicReference<Snapshot?>(null)
+
+    /** Goes up with every change, so that a list whose reading began before one isn't taken for the list after it. */
+    private val generation = AtomicInteger()
+
+    private fun current(): Snapshot? = cache.get()?.takeIf { it.generation == generation.get() }
+
     private val refreshMutex = Mutex()
 
     private val _changes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -82,7 +90,7 @@ class InstalledAppsRepository(
     override val removed: SharedFlow<Pair<String, Long>> = _removed.asSharedFlow()
 
     private fun onSomethingChanged(packageName: String?) {
-        cache.set(null)
+        invalidate()
         // Drop the changed app's icons so an update doesn't keep showing the old one. When it
         // is an icon pack, any app may be wearing one of its icons.
         val wasPack = packageName != null && appIcons.forgetPack(packageName)
@@ -92,7 +100,7 @@ class InstalledAppsRepository(
 
     /** v20: refreshes the list if its icons show another date or other system colours than they should by now. */
     private fun onDateOrColorsMayHaveChanged() {
-        val shown = cache.get()
+        val shown = current()
         if (shown == null || appIcons.stateFor(shown.style) != shown.icons) _changes.tryEmit(Unit)
     }
 
@@ -209,19 +217,21 @@ class InstalledAppsRepository(
     }
 
     override fun invalidate() {
+        generation.incrementAndGet()
         cache.set(null)
     }
 
     override suspend fun getInstalledApps(style: AppStyle): List<AppInfo> {
         val icons = appIcons.stateFor(style)
-        cache.get()?.takeIf { it.icons == icons && it.style == style }?.let { return it.apps }
+        current()?.takeIf { it.icons == icons && it.style == style }?.let { return it.apps }
         return refreshMutex.withLock {
             // Check again inside the lock so concurrent callers don't both pay the walk.
-            val held = cache.get()?.takeIf { it.icons == icons }
+            val readFrom = generation.get()
+            val held = current()?.takeIf { it.icons == icons }
             if (held?.style == style) return@withLock held.apps
             val undressed = held?.undressed ?: computeFreshList(icons)
             val apps = withContext(Dispatchers.Default) { dressed(undressed, style.looks) }
-            cache.set(Snapshot(style, icons, undressed, apps))
+            cache.set(Snapshot(style, icons, undressed, apps, readFrom))
             apps
         }
     }
@@ -345,7 +355,9 @@ class InstalledAppsRepository(
             activityName = component.className,
             profile = profile,
             userSerial = serial,
-            iconVariant = icon.variant,
+            // An updated app is installed in another folder. Its icon could otherwise come from the disk as it
+            // was before: after an update while the launcher wasn't running, or during a reading of the list.
+            iconVariant = listOfNotNull(appInfo?.sourceDir?.hashCode()?.toString(16), icon.variant.ifEmpty { null }).joinToString(":"),
         )
     }
 
