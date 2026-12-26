@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -100,6 +101,7 @@ import com.ailauncher.app.ui.openLink
 import com.ailauncher.app.ui.openOutside
 import com.ailauncher.app.ui.search.QuickAction
 import com.ailauncher.app.ui.search.eventResults
+import com.ailauncher.app.ui.sideInsets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -261,7 +263,13 @@ fun GlobalSearchScreen(
     }
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background.copy(alpha = 0.97f)).clickable(onClick = onDismiss)) {
-        Column(Modifier.fillMaxSize().statusBarsPadding().padding(start = 16.dp, top = 16.dp, end = 16.dp)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .windowInsetsPadding(sideInsets())
+                .padding(start = 16.dp, top = 16.dp, end = 16.dp),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onDismiss) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.action_close)) }
                 Spacer(Modifier.width(8.dp))

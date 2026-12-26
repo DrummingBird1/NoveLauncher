@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
@@ -79,6 +80,7 @@ import com.ailauncher.app.ui.gestures.homeEmptySpace
 import com.ailauncher.app.ui.gestures.homeGestures
 import com.ailauncher.app.ui.gestures.rememberGridScroll
 import com.ailauncher.app.ui.screens.HOME_ROW_HEIGHT_DP
+import com.ailauncher.app.ui.sideInsets
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -101,9 +103,6 @@ internal fun rememberDockPages(zones: List<String>): DockPages {
 }
 
 private val DOTS_HEIGHT = 12.dp
-
-/** Below this height edit mode doesn't hold space open for an empty dock row. */
-private const val SHORT_SCREEN_DP = 500
 
 /**
  * v11: up to two dock rows. While editing both are open, so there is somewhere to drop.
@@ -174,6 +173,7 @@ fun PagesWithDock(
                 dockRows,
                 Modifier
                     .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(sideInsets())
                     .then(if (bottomInset) Modifier.navigationBarsPadding() else Modifier)
                     .height(rowHeight * dockRows + dots),
             )

@@ -16,10 +16,10 @@ import com.ailauncher.app.data.SettingsRepository
 import com.ailauncher.app.data.db.QuickItemsDao
 import com.ailauncher.app.domain.models.BackupDestination
 import com.ailauncher.app.domain.models.BackupSettings
-import com.ailauncher.app.domain.models.LockMethod
-import com.ailauncher.app.domain.models.LockScope
+import com.ailauncher.app.domain.models.LauncherSettings
 import com.ailauncher.app.domain.notes.QuickItems
 import com.ailauncher.app.domain.repository.ImportResult
+import com.ailauncher.app.domain.repository.LocksUnreadableException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
@@ -56,11 +56,13 @@ class BackupManager(
 
     /**
      * [notesLeftOut]: the backup says that it was made without the notes and tasks, see [BackupResult.Success].
+     * [zoneAppsLeftOut]: and without the apps of the Personal Zone.
      * [autoBackupOff]: it has a schedule, but the user has to turn automatic backup on here.
      */
     data class RestoreResult(
         val settings: ImportResult,
         val notesLeftOut: Boolean = false,
+        val zoneAppsLeftOut: Boolean = false,
         val autoBackupOff: Boolean = false,
     )
 
@@ -155,6 +157,8 @@ class BackupManager(
                         }
                     val stored = store(data)
                     if (stored is BackupResult.Success) stored.copy(notesLeftOut = items.leftOut) else stored
+                } catch (e: LocksUnreadableException) {
+                    BackupResult.Error(text(R.string.backup_error_locks_unreadable))
                 } catch (e: Exception) {
                     Timber.w(e, "Backup failed")
                     BackupResult.Error(text(R.string.backup_error_save))
@@ -172,8 +176,7 @@ class BackupManager(
     /** A file that anyone can read may not hold what the Personal Zone asks a PIN for. */
     private suspend fun quickItemsFor(password: String): QuickItems {
         val all = quickItems.forBackup()
-        val behindPin = settingsRepo.securityFlow.first().methodOf(LockScope.PERSONAL_ZONE) != LockMethod.NONE
-        return if (password.isEmpty() && behindPin) all.withoutContent() else all
+        return if (password.isEmpty() && settingsRepo.isZoneLockedForBackup()) all.withoutContent() else all
     }
 
     private fun nameOf(file: Uri): String =
@@ -229,14 +232,19 @@ class BackupManager(
         password: String = "",
     ): RestoreResult =
         withContext(Dispatchers.IO + NonCancellable) {
-            var notesLeftOut = false
+            var file = LauncherSettings()
             val settings =
-                settingsRepo.importAllSettingsEncrypted(content, password) { items ->
-                    quickItems.restore(items)
-                    notesLeftOut = items.leftOut
+                settingsRepo.importAllSettingsEncrypted(content, password) { restored ->
+                    quickItems.restore(restored.quickItems)
+                    file = restored
                 }
             val backup = settingsRepo.backupFlow.first()
-            RestoreResult(settings, notesLeftOut, autoBackupOff = settings.isRestored && backup.schedule != backup.activeSchedule)
+            RestoreResult(
+                settings,
+                notesLeftOut = file.quickItems.leftOut,
+                zoneAppsLeftOut = file.zoneAppsLeftOut,
+                autoBackupOff = settings.isRestored && backup.schedule != backup.activeSchedule,
+            )
         }
 
     private fun backupToDownloads(

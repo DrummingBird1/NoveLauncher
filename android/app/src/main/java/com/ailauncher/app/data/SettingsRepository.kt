@@ -8,11 +8,13 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.ailauncher.app.data.backup.AppsLeftOut
 import com.ailauncher.app.data.backup.BackupManager
 import com.ailauncher.app.data.icons.IconPictures
+import com.ailauncher.app.domain.backup.names
+import com.ailauncher.app.domain.backup.withZoneOf
+import com.ailauncher.app.domain.backup.withoutZone
 import com.ailauncher.app.domain.drawer.DrawerSettings
-import com.ailauncher.app.domain.drawer.withZoneOf
-import com.ailauncher.app.domain.drawer.withoutZone
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
@@ -44,6 +46,7 @@ import com.ailauncher.app.domain.moments.sanitized
 import com.ailauncher.app.domain.moments.withoutPagesOf
 import com.ailauncher.app.domain.notes.QuickItems
 import com.ailauncher.app.domain.repository.ImportResult
+import com.ailauncher.app.domain.repository.LocksUnreadableException
 import com.ailauncher.app.security.CredentialHash
 import com.ailauncher.app.security.SecureCrypto
 import kotlinx.coroutines.Dispatchers
@@ -96,6 +99,7 @@ class SettingsRepository(
 
         // v20: names of the LockScopes that are locked, in the clear, for the day the group itself can't be read.
         private val K_LOCKED_SCOPES = stringSetPreferencesKey("locked_scopes")
+
         private val K_WIDGETS = stringPreferencesKey("widgets")
         private val K_NEWS = stringPreferencesKey("news")
         private val K_HIDDEN = stringPreferencesKey("hidden_apps")
@@ -126,6 +130,7 @@ class SettingsRepository(
     }
 
     private val iconPictures by lazy { IconPictures(context) }
+    private val appsLeftOut = AppsLeftOut(context)
 
     private inline fun <reified T> flow(
         key: Preferences.Key<String>,
@@ -354,16 +359,6 @@ class SettingsRepository(
 
     private suspend fun dropUnusedPictures() = editAppLooks { it }
 
-    /** v20: names and pictures behind the Personal Zone's PIN aren't in a file that anyone can read. Those on this phone stay. */
-    private fun restoredLooks(
-        backup: LauncherSettings,
-        theirs: AppLooks,
-        onPhone: AppLooks,
-    ): AppLooks {
-        val leftOut = if (LockScope.PERSONAL_ZONE.name in backup.locksLeftOut) backup.hiddenApps.privateFolderPackages else emptySet()
-        return AppLooks(theirs.sanitized().looks + onPhone.looks.filter { it.app.packageName in leftOut })
-    }
-
     private fun decodeLooks(prefs: Preferences): AppLooks =
         prefs[K_LOOKS]?.let { runCatching { json.decodeFromString(AppLooks.serializer(), it) }.getOrNull() } ?: AppLooks()
 
@@ -430,25 +425,46 @@ class SettingsRepository(
      * exactly the same on-disk moment.
      */
     override suspend fun exportAllSettings(quickItems: QuickItems): String {
-        val all = buildExportSnapshot()
-        val locked = LockScope.entries.filter { all.security.methodOf(it) != LockMethod.NONE }
+        val prefs = dataStore.data.first()
+        val all = snapshot(prefs)
+        val locked = lockedForBackup(prefs)
         val behindPin = if (LockScope.PERSONAL_ZONE in locked) all.hiddenApps.privateFolderPackages else emptySet()
+        withContext(Dispatchers.IO) { appsLeftOut.add(behindPin) }
         val readable =
-            all.copy(
-                security = LockScope.entries.fold(all.security) { s, scope -> s.withoutLock(scope) },
-                locksLeftOut = locked.mapTo(linkedSetOf()) { it.name },
-                appLooks = all.appLooks?.withoutPackages(behindPin),
-                quickItems = quickItems,
-                drawer = all.drawer?.withoutZone(behindPin),
-            )
+            all
+                .copy(
+                    security = LockScope.entries.fold(all.security) { s, scope -> s.withoutLock(scope) },
+                    locksLeftOut = locked.mapTo(linkedSetOf()) { it.name },
+                    zoneAppsLeftOut = behindPin.isNotEmpty(),
+                    savedLayouts = all.savedLayouts?.let { savedLayouts.withoutZone(it, behindPin) },
+                    quickItems = quickItems,
+                ).withoutZone(behindPin)
         return encodeWithPictures(readable)
+    }
+
+    override suspend fun isZoneLockedForBackup(): Boolean = LockScope.PERSONAL_ZONE in lockedForBackup(dataStore.data.first())
+
+    /**
+     * v20: while the keystore gives no answer, a lock may look gone (see [withoutLostLocks]) that is
+     * back a moment later. A backup is for good, so then every lock that was noted counts, or all of them.
+     */
+    private suspend fun lockedForBackup(prefs: Preferences): List<LockScope> {
+        if (security.answers(prefs)) {
+            val now = securityInUse(security.storedOrNull(prefs), prefs)
+            return LockScope.entries.filter { now.methodOf(it) != LockMethod.NONE }
+        }
+        val noted = prefs[K_LOCKED_SCOPES] ?: return LockScope.entries
+        return LockScope.entries.filter { it.name in noted }
     }
 
     override suspend fun exportAllSettingsEncrypted(
         password: String,
         quickItems: QuickItems,
     ): String {
-        val all = buildExportSnapshot()
+        val prefs = dataStore.data.first()
+        // On a phone without a lock of its own they would be missing from the file, without a word.
+        if (!security.answers(prefs)) throw LocksUnreadableException()
+        val all = snapshot(prefs)
         // The user was asked for each code that is in use. Any other would leave without a word.
         val wanted = all.copy(security = all.security.withoutUnusedCodes(), quickItems = quickItems)
         return portableBackupCrypto.encrypt(encodeWithPictures(wanted), password)
@@ -460,9 +476,7 @@ class SettingsRepository(
         return json.encodeToString(LauncherSettings.serializer(), settings.copy(iconPictures = pictures))
     }
 
-    private suspend fun buildExportSnapshot(): LauncherSettings {
-        val prefs = dataStore.data.first()
-
+    private suspend fun snapshot(prefs: Preferences): LauncherSettings {
         fun <T> decode(
             key: Preferences.Key<String>,
             default: T,
@@ -508,9 +522,9 @@ class SettingsRepository(
      */
     override suspend fun importAllSettings(
         jsonStr: String,
-        restoreQuickItems: suspend (QuickItems) -> Unit,
+        restoreRest: suspend (LauncherSettings) -> Unit,
     ): ImportResult {
-        val s =
+        val file =
             try {
                 val content = json.parseToJsonElement(jsonStr).jsonObject
                 // Every field has a default, so any JSON object would decode, into a full reset.
@@ -521,7 +535,7 @@ class SettingsRepository(
             }
         return try {
             var result = ImportResult.OK
-            withContext(Dispatchers.IO) { iconPictures.restore(s.iconPictures) }
+            withContext(Dispatchers.IO) { iconPictures.restore(file.iconPictures) }
             dataStore.edit { prefs ->
                 fun <T> putJson(
                     key: Preferences.Key<String>,
@@ -530,6 +544,8 @@ class SettingsRepository(
                 ) {
                     prefs[key] = json.encodeToString(serializer, value)
                 }
+                val hiddenHere = storedHidden(prefs)
+                val s = if (LockScope.PERSONAL_ZONE.name in file.locksLeftOut) file.keepingZone(prefs, hiddenHere) else file
                 val home = s.homeLayout?.sanitized()
                 val here = homeLayouts(prefs)
                 // A backup from before 11 has no home grid. A grid the user arranged stays, with its
@@ -537,7 +553,6 @@ class SettingsRepository(
                 val keepsGrid = home == null && here != null && !here.main.isUntouched()
                 val pagesHere = storedPages(prefs)
                 val pages = (if (keepsGrid) s.pages.withPagesUsedBy(here.all, pagesHere) else s.pages).rememberingPagesOf(pagesHere)
-                val hiddenHere = storedHidden(prefs)
                 val keystoreAnswers = security.answers(prefs)
                 var zoneLocked = false
 
@@ -568,8 +583,7 @@ class SettingsRepository(
                 s.drawer?.let { theirs ->
                     // Lists of folders are keyed by id, and two of the same would crash them.
                     val drawer = theirs.copy(folders = theirs.folders.distinctBy { it.id })
-                    val zone = if (LockScope.PERSONAL_ZONE.name in s.locksLeftOut) hiddenHere.privateFolderPackages else emptySet()
-                    putJson(K_DRAWER, drawer.withZoneOf(storedDrawer(prefs), zone), DrawerSettings.serializer())
+                    putJson(K_DRAWER, drawer, DrawerSettings.serializer())
                 }
                 if (home != null) {
                     prefs.putHome(home)
@@ -593,16 +607,33 @@ class SettingsRepository(
                 if (saved != null) savedLayouts.replace(prefs, saved)
                 prefs.bringBackPages()
                 // A backup from before 20 says nothing about names and icons, so those here stay.
-                s.appLooks?.let { putJson(K_LOOKS, restoredLooks(s, it, decodeLooks(prefs)), AppLooks.serializer()) }
+                s.appLooks?.let { putJson(K_LOOKS, it.sanitized(), AppLooks.serializer()) }
                 // Last and inside this edit: if the notes fail, the settings stay as they were. The other way
                 // round (the store can't be written after this) leaves notes added, which a retry doesn't double.
-                restoreQuickItems(s.quickItems)
+                restoreRest(s)
             }
             dropUnusedPictures()
             result
         } catch (_: Exception) {
             ImportResult.INVALID
         }
+    }
+
+    /** v20: this backup had to leave the Personal Zone's apps out, so all that this phone knows about them stays. */
+    private suspend fun LauncherSettings.keepingZone(
+        prefs: Preferences,
+        hiddenHere: HiddenAppsSettings,
+    ): LauncherSettings {
+        val store = this@SettingsRepository.savedLayouts
+        // An app may have left the zone since. A file that names it was made after that, and is followed. One
+        // that doesn't may have left it out or had nothing to say: then what is here stays, so that nothing is lost.
+        val leftOut =
+            withContext(Dispatchers.IO) { appsLeftOut.read() }
+                .filterNot { app -> names(app) || savedLayouts?.let { store.names(it, app) } == true }
+        // An older backup still lists the zone, though it left the names and icons of its apps out.
+        val zone = hiddenHere.privateFolderPackages + hiddenApps.privateFolderPackages + leftOut
+        val here = snapshot(prefs)
+        return withZoneOf(here, zone).copy(savedLayouts = savedLayouts?.let { store.withZoneOf(it, here.savedLayouts, zone) })
     }
 
     private fun HomeLayout.isUntouched(): Boolean =
@@ -690,7 +721,7 @@ class SettingsRepository(
     override suspend fun importAllSettingsEncrypted(
         content: String,
         password: String,
-        restoreQuickItems: suspend (QuickItems) -> Unit,
+        restoreRest: suspend (LauncherSettings) -> Unit,
     ): ImportResult {
         val plain =
             if (com.ailauncher.app.security.PortableBackupCrypto
@@ -700,13 +731,16 @@ class SettingsRepository(
             } else {
                 content
             }
-        return importAllSettings(plain, restoreQuickItems)
+        return importAllSettings(plain, restoreRest)
     }
 
     /** Reset everything to defaults */
     override suspend fun resetAll() {
         dataStore.edit { it.clear() }
-        withContext(Dispatchers.IO) { iconPictures.deleteAll() }
+        withContext(Dispatchers.IO) {
+            iconPictures.deleteAll()
+            appsLeftOut.clear()
+        }
     }
 
     /** Increment crash counter for repair system */

@@ -433,7 +433,7 @@
     <string name="backup_nas_password_label">סיסמה (אופציונלי)</string>
     <string name="backup_encryption_section">הצפנה</string>
     <string name="backup_password_label">סיסמת גיבוי (אופציונלי)</string>
-    <string name="backup_password_hint">אם תוזן סיסמה, קובץ הגיבוי יוצפן. יש להזין את אותה סיסמה בעת שחזור. בלי סיסמה, קודי הנעילה לא נכללים בגיבוי.</string>
+    <string name="backup_password_hint">אם תוזן סיסמה, קובץ הגיבוי יוצפן. יש להזין את אותה סיסמה בעת שחזור. בלי סיסמה, קודי הנעילה לא נכללים בגיבוי. אם יש PIN לאזור האישי, גם האפליקציות שבו לא מוזכרות בגיבוי.</string>
     <string name="backup_local_retention_section">שמירת גיבויים מקומיים</string>
     <string name="backup_retention_label">כמות גיבויים לשמירה</string>
     <string name="backup_retention_unlimited">ללא הגבלה</string>

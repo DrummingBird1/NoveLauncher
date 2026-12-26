@@ -31,6 +31,9 @@ class QuickItemsViewModel
         /** What is being typed. Kept here, because the zone leaves the screen when it locks. */
         var draft by mutableStateOf("")
 
+        /** v20: which list is open, and so what [draft] will be. The card is rebuilt when the phone is turned. */
+        var showTasks by mutableStateOf(true)
+
         fun addNote(raw: String) {
             val text = sanitizeQuickItemText(raw) ?: return
             viewModelScope.launch { dao.insertNote(QuickNoteEntity(text = text, updatedAt = System.currentTimeMillis())) }

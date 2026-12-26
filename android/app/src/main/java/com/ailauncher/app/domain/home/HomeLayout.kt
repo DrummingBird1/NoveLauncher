@@ -44,6 +44,28 @@ fun AppRef.sameApp(other: AppRef): Boolean =
 fun List<AppRef>.distinctApps(): List<AppRef> = fold(emptyList()) { kept, app -> if (kept.any { it.sameApp(app) }) kept else kept + app }
 
 /**
+ * v20: these with [missing] added: each after the one it follows in [before], the order the user
+ * gave them, or at the end if the ones that are in both have been put in another order since.
+ */
+fun List<AppRef>.putBack(
+    missing: List<AppRef>,
+    before: List<AppRef>,
+): List<AppRef> {
+    fun List<AppRef>.has(app: AppRef) = any { it.sameApp(app) }
+    if (filter { before.has(it) } != before.filter { has(it) }) return (this + missing).distinctApps()
+    var next = 0
+    return before
+        .fold(this) { apps, app ->
+            val at = apps.indexOfFirst { it.sameApp(app) }
+            when {
+                at >= 0 -> apps.also { next = at + 1 }
+                missing.has(app) -> apps.take(next) + app + apps.drop(next++)
+                else -> apps
+            }
+        }.distinctApps()
+}
+
+/**
  * The installed app [this] points at, or null. Falls back to the same package in the same
  * profile (the app renamed its launcher activity), then to the personal copy when the
  * stored profile doesn't exist here (a restore on another device). [profileSerials] lists

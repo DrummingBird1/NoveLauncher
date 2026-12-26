@@ -384,7 +384,7 @@
     <string name="backup_nas_password_label">Пароль (необязательно)</string>
     <string name="backup_encryption_section">Шифрование</string>
     <string name="backup_password_label">Пароль резервной копии (необязательно)</string>
-    <string name="backup_password_hint">Если указан, файл резервной копии будет зашифрован. Для восстановления потребуется тот же пароль. Без пароля коды блокировки в копию не входят.</string>
+    <string name="backup_password_hint">Если указан, файл резервной копии будет зашифрован. Для восстановления потребуется тот же пароль. Без пароля коды блокировки в копию не входят. Если у личной зоны есть PIN, её приложения в копии тоже не упоминаются.</string>
     <string name="backup_local_retention_section">Хранение локальных резервных копий</string>
     <string name="backup_retention_label">Сколько копий хранить</string>
     <string name="backup_retention_unlimited">Без ограничений</string>

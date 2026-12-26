@@ -23,6 +23,9 @@ import com.ailauncher.app.domain.home.stackTarget
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.ui.gestures.GridScroll
 
+/** Below this height (a phone on its side) edit mode doesn't hold space open for an empty dock row. */
+internal const val SHORT_SCREEN_DP = 500
+
 /**
  * The grid of one page. While that page is on screen it takes the item that is dropped, also over
  * the dock: [onDrop] gets the place it was let go at, and [cell] whether the item would join

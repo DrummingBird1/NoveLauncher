@@ -197,9 +197,10 @@ class BackupSectionDriveRestoreTest {
     }
 
     @Test
-    fun `a restore of a backup without the notes says so`() {
+    fun `a restore of a backup without the notes and the zone's apps says so`() {
         coEvery { backupManager.downloadDriveBackup(driveFile) } returns BackupManager.DriveResult.Success("{}")
-        coEvery { backupManager.restoreFromJson("{}", "") } returns BackupManager.RestoreResult(ImportResult.OK, notesLeftOut = true)
+        coEvery { backupManager.restoreFromJson("{}", "") } returns
+            BackupManager.RestoreResult(ImportResult.OK, notesLeftOut = true, zoneAppsLeftOut = true)
         composeRule.setContent { BackupSection(BackupSettings(), backupManager, onUpdate = {}) }
 
         val show = ctx.getString(R.string.drive_restore_show)
@@ -208,7 +209,7 @@ class BackupSectionDriveRestoreTest {
         composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(driveFile.name))
         composeRule.onNodeWithText(driveFile.name).performClick()
         composeRule.waitForIdle()
-        for (text in listOf(R.string.restore_success, R.string.restore_notes_left_out)) {
+        for (text in listOf(R.string.restore_success, R.string.restore_notes_left_out, R.string.restore_zone_apps_left_out)) {
             composeRule.onNode(hasText(ctx.getString(text), substring = true) and hasAnyAncestor(isDialog())).assertExists()
         }
     }

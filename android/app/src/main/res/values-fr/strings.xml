@@ -384,7 +384,7 @@
     <string name="backup_nas_password_label">Mot de passe (facultatif)</string>
     <string name="backup_encryption_section">Chiffrement</string>
     <string name="backup_password_label">Mot de passe de sauvegarde (facultatif)</string>
-    <string name="backup_password_hint">Si renseigné, le fichier de sauvegarde sera chiffré. Le même mot de passe sera nécessaire pour le restaurer. Sans mot de passe, les codes de verrouillage ne sont pas inclus.</string>
+    <string name="backup_password_hint">Si renseigné, le fichier de sauvegarde sera chiffré. Le même mot de passe sera nécessaire pour le restaurer. Sans mot de passe, les codes de verrouillage ne sont pas inclus. Si l\'espace personnel a un PIN, ses applications n\'y sont pas mentionnées non plus.</string>
     <string name="backup_local_retention_section">Conservation des sauvegardes locales</string>
     <string name="backup_retention_label">Nombre de sauvegardes à conserver</string>
     <string name="backup_retention_unlimited">Illimité</string>

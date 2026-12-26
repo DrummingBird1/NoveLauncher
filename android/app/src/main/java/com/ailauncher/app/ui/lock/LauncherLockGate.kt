@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -42,6 +43,7 @@ import com.ailauncher.app.R
 import com.ailauncher.app.domain.models.LockMethod
 import com.ailauncher.app.domain.models.LockScope
 import com.ailauncher.app.security.AppLockManager
+import com.ailauncher.app.ui.sideInsets
 
 /**
  * v20: shows [content] only while the launcher is open. When it is locked, [content] is not
@@ -114,6 +116,7 @@ fun LauncherLockScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .systemBarsPadding()
+            .windowInsetsPadding(sideInsets())
             .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(32.dp)

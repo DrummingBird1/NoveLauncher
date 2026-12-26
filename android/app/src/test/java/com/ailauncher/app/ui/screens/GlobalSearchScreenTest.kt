@@ -31,6 +31,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.core.graphics.Insets
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.test.core.app.ApplicationProvider
@@ -54,6 +55,7 @@ import com.ailauncher.app.ui.LauncherActivity
 import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.LocalAppLauncher
 import com.ailauncher.app.ui.LocalIconCache
+import com.ailauncher.app.ui.cover
 import com.ailauncher.app.ui.coverBottom
 import com.ailauncher.app.ui.lock.CredentialPrompter
 import com.ailauncher.app.ui.search.QuickAction
@@ -367,6 +369,15 @@ class GlobalSearchScreenTest {
                 .toEpochMilli()
         val allDay = text(event.copy(begin = day, end = day + 86_400_000, allDay = true))
         assertTrue(allDay, "30" in allDay && allDay.endsWith(context.getString(R.string.agenda_all_day)))
+    }
+
+    @Test fun `on a phone held sideways the results are beside the navigation buttons, not under them`() {
+        search("m", until = "New message in Messages")
+        val results = { composeRule.onNodeWithTag("search_results", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot }
+        val before = results()
+        composeRule.cover(Insets.of(0, 0, 48, 0))
+        assertEquals(before.right - 48, results().right)
+        assertEquals(before.left, results().left)
     }
 
     @Test fun `the last result scrolls clear of the keyboard`() {
