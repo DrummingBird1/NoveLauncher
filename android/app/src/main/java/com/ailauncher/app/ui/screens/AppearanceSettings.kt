@@ -225,8 +225,11 @@ fun AppearanceSection(
 
         item { SectionLabel(stringResource(R.string.section_icons)) }
         item {
-            SwitchSetting(stringResource(R.string.icons_calendar_date), appearance.calendarDateIcons) {
-                onUpdate(appearance.copy(calendarDateIcons = it))
+            Column {
+                SwitchSetting(stringResource(R.string.icons_calendar_date), appearance.calendarDateIcons) {
+                    onUpdate(appearance.copy(calendarDateIcons = it))
+                }
+                Text(stringResource(R.string.icons_calendar_date_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
