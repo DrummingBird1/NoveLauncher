@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_notes_left_out">لم تُضمَّن ملاحظات ومهام المنطقة الشخصية في النسخة لأنها محمية برمز PIN. النسخة التي لها كلمة مرور تتضمنها أيضًا.</string>
+    <string name="backup_auto_notes_left_out">إذا كان للمنطقة الشخصية رمز PIN، فلن تتضمن النسخة ملاحظاتها ومهامها أيضًا.</string>
+    <string name="restore_notes_left_out">ملاحظات ومهام المنطقة الشخصية غير موجودة في هذه النسخة، لأنها كانت محمية برمز PIN عند إنشائها.</string>
+</resources>

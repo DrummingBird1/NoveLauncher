@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_notes_left_out">The notes and tasks in the personal zone were left out, because they\'re behind a PIN. A backup with a password holds them too.</string>
+    <string name="backup_auto_notes_left_out">If the personal zone has a PIN, its notes and tasks are left out too.</string>
+    <string name="restore_notes_left_out">The notes and tasks in the personal zone aren\'t in this backup, because they were behind a PIN when it was made.</string>
+</resources>

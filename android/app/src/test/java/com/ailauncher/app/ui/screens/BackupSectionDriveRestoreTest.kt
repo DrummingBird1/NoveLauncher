@@ -68,8 +68,8 @@ class BackupSectionDriveRestoreTest {
         every { backupManager.listLocalBackups() } returns emptyList()
         coEvery { backupManager.listDriveBackups() } returns BackupManager.DriveResult.Success(listOf(driveFile))
         coEvery { backupManager.downloadDriveBackup(driveFile) } returns BackupManager.DriveResult.Success(envelope)
-        coEvery { backupManager.restoreFromJson(envelope, any()) } returns ImportResult.WRONG_PASSWORD
-        coEvery { backupManager.restoreFromJson(envelope, "right-password") } returns ImportResult.OK
+        coEvery { backupManager.restoreFromJson(envelope, any()) } returns BackupManager.RestoreResult(ImportResult.WRONG_PASSWORD)
+        coEvery { backupManager.restoreFromJson(envelope, "right-password") } returns BackupManager.RestoreResult(ImportResult.OK)
     }
 
     @Test
@@ -114,7 +114,7 @@ class BackupSectionDriveRestoreTest {
     @Test
     fun `plain Drive backup restores without a password prompt`() {
         coEvery { backupManager.downloadDriveBackup(driveFile) } returns BackupManager.DriveResult.Success("""{"appearance":{}}""")
-        coEvery { backupManager.restoreFromJson("""{"appearance":{}}""", "") } returns ImportResult.OK
+        coEvery { backupManager.restoreFromJson("""{"appearance":{}}""", "") } returns BackupManager.RestoreResult(ImportResult.OK)
 
         composeRule.setContent {
             BackupSection(BackupSettings(), backupManager, onUpdate = {})
@@ -135,7 +135,7 @@ class BackupSectionDriveRestoreTest {
     @Test
     fun `a restore that could not bring the locks says so`() {
         coEvery { backupManager.downloadDriveBackup(driveFile) } returns BackupManager.DriveResult.Success("{}")
-        coEvery { backupManager.restoreFromJson("{}", "") } returns ImportResult.OK_SET_LOCKS_AGAIN
+        coEvery { backupManager.restoreFromJson("{}", "") } returns BackupManager.RestoreResult(ImportResult.OK_SET_LOCKS_AGAIN)
         composeRule.setContent { BackupSection(BackupSettings(), backupManager, onUpdate = {}) }
 
         val show = ctx.getString(R.string.drive_restore_show)
@@ -145,6 +145,41 @@ class BackupSectionDriveRestoreTest {
         composeRule.onNodeWithText(driveFile.name).performClick()
         composeRule.waitForIdle()
         composeRule.onNode(hasText(ctx.getString(R.string.restore_set_locks_again)) and hasAnyAncestor(isDialog())).assertExists()
+    }
+
+    @Test
+    fun `a restore of a backup without the notes says so`() {
+        coEvery { backupManager.downloadDriveBackup(driveFile) } returns BackupManager.DriveResult.Success("{}")
+        coEvery { backupManager.restoreFromJson("{}", "") } returns BackupManager.RestoreResult(ImportResult.OK, notesLeftOut = true)
+        composeRule.setContent { BackupSection(BackupSettings(), backupManager, onUpdate = {}) }
+
+        val show = ctx.getString(R.string.drive_restore_show)
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(show))
+        composeRule.onNodeWithText(show).performClick()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(driveFile.name))
+        composeRule.onNodeWithText(driveFile.name).performClick()
+        composeRule.waitForIdle()
+        for (text in listOf(R.string.restore_success, R.string.restore_notes_left_out)) {
+            composeRule.onNode(hasText(ctx.getString(text), substring = true) and hasAnyAncestor(isDialog())).assertExists()
+        }
+    }
+
+    @Test
+    fun `a backup that left the notes out says so`() {
+        var result: BackupManager.BackupResult = BackupManager.BackupResult.Success("mine.json", notesLeftOut = true)
+        coEvery { backupManager.backup(BackupDestination.LOCAL, "") } answers { result }
+        composeRule.setContent { BackupSection(BackupSettings(), backupManager, onUpdate = {}) }
+
+        val leftOut = hasText(ctx.getString(R.string.backup_notes_left_out), substring = true)
+        val local = ctx.getString(BackupDestination.LOCAL.displayNameRes)
+        composeRule.onNodeWithText(local).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNode(leftOut and hasText("mine.json", substring = true)).assertExists()
+
+        result = BackupManager.BackupResult.Success("mine.json")
+        composeRule.onNodeWithText(local).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNode(leftOut).assertDoesNotExist()
     }
 
     @Test
