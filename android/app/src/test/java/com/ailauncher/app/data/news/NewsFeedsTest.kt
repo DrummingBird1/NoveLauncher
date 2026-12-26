@@ -2,6 +2,7 @@ package com.ailauncher.app.data.news
 
 import com.ailauncher.app.domain.models.NewsSettings
 import com.ailauncher.app.domain.models.NewsSource
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -135,4 +136,20 @@ class NewsFeedsTest {
         val stored = NewsSettings(enabledSourceIds = setOf("cnn", "ynet"))
         assertEquals(listOf("ynet"), NewsSource.ALL_SOURCES.filter { it.id in stored.enabledSourceIds }.map { it.id })
     }
+
+    @Test fun `a slow source doesn't hold up the others`() =
+        runTest {
+            val feeds =
+                NewsFeeds(
+                    fetch = { source ->
+                        delay(if (source == one) 5_000 else 3_000)
+                        listOf(item(source.id))
+                    },
+                )
+
+            val list = feeds.load(listOf(one, two), 10)
+
+            assertEquals(5_000L, testScheduler.currentTime)
+            assertEquals(listOf("one", "two"), list.titles())
+        }
 }

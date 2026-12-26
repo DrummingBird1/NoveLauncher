@@ -568,7 +568,7 @@
     <string name="action_resize_widget">שינוי גודל הווידג\'ט</string>
     <string name="search_copy_result">העתק תוצאה</string>
     <string name="search_copied">הועתק: %1$s</string>
-    <string name="stats_permission_needed">סטטיסטיקות השימוש דורשות את הרשאת „גישה לנתוני שימוש” עבור NoveLauncher.</string>
+    <string name="stats_permission_needed">סטטיסטיקות השימוש והצעות מדויקות יותר דורשות את הרשאת „גישה לנתוני שימוש” עבור NoveLauncher.</string>
     <string name="stats_grant">הענק גישה</string>
     <string name="stats_reset_learning">אפס את מה שההצעות החכמות למדו</string>
     <string name="stats_reset_learning_done">ההצעות אופסו</string>

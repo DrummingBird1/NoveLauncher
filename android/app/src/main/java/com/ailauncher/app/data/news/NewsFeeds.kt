@@ -3,6 +3,9 @@ package com.ailauncher.app.data.news
 import com.ailauncher.app.domain.models.NewsSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
@@ -50,7 +53,10 @@ class NewsFeeds(
         val key = sources.joinToString(",") { it.id } + "|$maxArticles"
         if (!forceRefresh && key == loadedKey && now() - loadedAt < TTL_MS) return loaded
 
-        val answered = sources.filter { source -> fetchOrEmpty(source).also { if (it.isNotEmpty()) lastGood[source.id] = it }.isNotEmpty() }
+        // At the same time, so that a slow source doesn't hold up the others.
+        val answers = coroutineScope { sources.map { async { it to fetchOrEmpty(it) } }.awaitAll() }.filter { it.second.isNotEmpty() }
+        answers.forEach { (source, articles) -> lastGood[source.id] = articles }
+        val answered = answers.map { it.first }
         val shown = sources.flatMap { source -> lastGood[source.id].orEmpty().map { source to it } }.take(maxArticles)
         if (shown.isEmpty()) return null
         val list = NewsList(shown.map { it.second }, isStale = shown.any { (source, _) -> source !in answered })

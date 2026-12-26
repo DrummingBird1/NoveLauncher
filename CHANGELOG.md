@@ -41,6 +41,12 @@ All notable changes to NoveLauncher. Versions follow the app's
 
 ### Changed
 - A swipe with two fingers no longer counts as a swipe with one.
+- Home no longer opens the system's usage access page, nor asks to send
+  notifications, at every start. Usage access is asked for in the introduction and
+  on the Statistics page, notifications when automatic backup is turned on.
+- Returning to Home is lighter: the apps are ranked in the background.
+- A wallpaper picture is there when the launcher opens, instead of a moment later,
+  and news sources load at the same time.
 - A new icon: a house that is also the Hebrew letter bet, with a themed version, a
   matching splash screen, and a small icon for notifications and the Quick Settings tile.
 - The weekend follows the phone's region instead of being Friday and Saturday for
@@ -59,6 +65,9 @@ All notable changes to NoveLauncher. Versions follow the app's
   removes a lock that is set on the phone.
 
 ### Fixed
+- The weather is renewed while you use the phone, about every half hour, if the clock
+  is on the home screen; it stayed at that of the launcher's start.
+- An app that was updated while the launcher was closed shows its new icon.
 - The long-press menu of an app scrolls, so its last actions can be reached on a
   small screen.
 - NoveLauncher no longer offers an empty widget of its own that only showed an

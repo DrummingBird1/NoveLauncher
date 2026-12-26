@@ -28,8 +28,11 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
 import org.junit.Before
 import org.junit.Test
 
@@ -113,6 +116,21 @@ class GetRankedAppsUseCaseTest {
 
             verify { categoryProvider.rankApps(any(), any(), weekend, any()) }
         }
+
+    @Test
+    fun `apps are ranked off the caller's thread`() {
+        every { settingsRepo.appearanceFlow } returns flowOf(AppearanceSettings(showNotificationBadges = false))
+        var rankedOn: Thread? = null
+        every { categoryProvider.rankApps(any(), any(), any(), any()) } answers {
+            rankedOn = Thread.currentThread()
+            emptyList()
+        }
+
+        runBlocking { useCase.execute() }
+
+        assertNotNull(rankedOn)
+        assertNotSame(Thread.currentThread(), rankedOn)
+    }
 
     @Test
     fun `notification counts are zero when badges are turned off`() =

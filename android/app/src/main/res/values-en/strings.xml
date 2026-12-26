@@ -519,7 +519,7 @@
     <string name="action_resize_widget">Resize widget</string>
     <string name="search_copy_result">Copy result</string>
     <string name="search_copied">Copied %1$s</string>
-    <string name="stats_permission_needed">Usage statistics need the “Usage access” permission for NoveLauncher.</string>
+    <string name="stats_permission_needed">Usage statistics and better suggestions need the “Usage access” permission for NoveLauncher.</string>
     <string name="stats_grant">Grant access</string>
     <string name="stats_reset_learning">Reset what suggestions have learned</string>
     <string name="stats_reset_learning_done">Suggestions reset</string>

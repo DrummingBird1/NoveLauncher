@@ -208,7 +208,7 @@
         <p>These are all the connections NoveLauncher itself makes:</p>
         <table>
             <tr><th>Service</th><th>When</th><th>Data sent</th></tr>
-            <tr><td>Open-Meteo<br><code>api.open-meteo.com</code></td><td>When the launcher starts, for the weather line on the home screen</td><td>Your approximate latitude/longitude if you granted location permission; otherwise the coordinates of the default city</td></tr>
+            <tr><td>Open-Meteo<br><code>api.open-meteo.com</code></td><td>When the launcher starts and when you return to it, about every 30 minutes at most, while the clock with its weather line is on the home screen</td><td>Your approximate latitude/longitude if you granted location permission; otherwise the coordinates of the default city</td></tr>
             <tr><td>RSS news feeds<br>(the publishers you enable)</td><td>When the News page loads. By default ynet, Walla and Google News Israel are enabled; you can change them and add your own feeds</td><td>No personal data — a standard request for the feed</td></tr>
             <tr><td>Your NAS (opt-in)<br>the address you enter</td><td>When a backup to the NAS runs</td><td>Your backup file and the NAS username/password you entered, over HTTPS</td></tr>
             <tr><td>GitHub releases API (opt-in)<br><code>api.github.com</code></td><td>At most once a day while &quot;Check for updates automatically&quot; is on (off by default), or when you tap &quot;Check now&quot; in Settings → About</td><td>No personal data — the request names the app version in its User-Agent. The app only shows a link to the release; it never downloads or installs anything itself</td></tr>
