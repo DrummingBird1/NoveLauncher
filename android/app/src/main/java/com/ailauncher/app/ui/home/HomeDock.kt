@@ -300,10 +300,7 @@ private fun DockDots(
     }
 }
 
-/**
- * [content], moved sideways by [shift] of its width, or not placed at all where that is null. A layout of
- * its own: with a layout modifier, what isn't placed is still drawn and touched where it last was.
- */
+/** [content], moved sideways by [shift] of its width, or not placed at all where that is null. */
 @Composable
 private fun ShiftedBy(
     shift: () -> Float?,
