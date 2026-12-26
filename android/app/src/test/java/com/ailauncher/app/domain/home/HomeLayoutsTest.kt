@@ -19,6 +19,17 @@ class HomeLayoutsTest {
         assertEquals(one.main, two.active)
     }
 
+    @Test fun `a layout made elsewhere is added and opened, and the others stay`() {
+        val made = layoutWith("z")
+        val added = two.addAndOpen("n", " Nova ", made)!!
+        assertEquals(two.saved + NamedLayout("n", "Nova", made), added.saved)
+        assertEquals(made, added.active)
+        assertEquals(two, added.delete("n"))
+        assertNull(two.addAndOpen("w", "Taken", made))
+        assertNull(two.addAndOpen(HomeLayouts.MAIN, "Main", made))
+        assertNull(two.addAndOpen("n", " ", made))
+    }
+
     @Test fun `a blank name or a taken id is refused`() {
         assertNull(one.saveCopy("w", "  "))
         assertNull(two.saveCopy("w", "Again"))

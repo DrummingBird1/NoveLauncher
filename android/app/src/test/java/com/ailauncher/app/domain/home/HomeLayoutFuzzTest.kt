@@ -125,7 +125,15 @@ class HomeLayoutFuzzTest {
             repeat(200) { n ->
                 val id = (expected.keys + "gone").random(random)
                 val next =
-                    when (random.nextInt(8)) {
+                    when (random.nextInt(9)) {
+                        8 -> {
+                            val added = HomeLayout(columns = 4).add("home", content(random, 1_000 + n))!!
+                            layouts.addAndOpen("a$n", "Added $n", added)?.also {
+                                expected["a$n"] = added
+                                active = "a$n"
+                            }
+                        }
+
                         0 -> {
                             layouts.saveCopy("l$n", "Name $n")?.also { expected["l$n"] = expected.getValue(active) }
                         }

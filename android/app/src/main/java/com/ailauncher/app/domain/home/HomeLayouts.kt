@@ -54,6 +54,16 @@ fun HomeLayouts.saveCopy(
     return copy(saved = saved + NamedLayout(id, name.trim(), active))
 }
 
+/** Adds [layout], made elsewhere, under [name] and opens it. The others stay as they are. */
+fun HomeLayouts.addAndOpen(
+    id: String,
+    name: String,
+    layout: HomeLayout,
+): HomeLayouts? {
+    if (name.isBlank() || layout(id) != null) return null
+    return copy(saved = saved + NamedLayout(id, name.trim(), layout), activeId = id)
+}
+
 fun HomeLayouts.rename(
     id: String,
     name: String,
