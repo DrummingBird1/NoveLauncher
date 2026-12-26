@@ -13,19 +13,26 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
@@ -50,27 +57,47 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ailauncher.app.R
+import com.ailauncher.app.domain.drawer.DrawerList
+import com.ailauncher.app.domain.drawer.LetterSection
+import com.ailauncher.app.domain.drawer.drawerList
+import com.ailauncher.app.domain.drawer.moveFolder
+import com.ailauncher.app.domain.drawer.scriptOf
 import com.ailauncher.app.domain.models.AppCategory
 import com.ailauncher.app.domain.models.AppProfile
 import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.domain.models.SmartFolder
+import com.ailauncher.app.ui.KeyboardAsInset
 import com.ailauncher.app.ui.LauncherViewModel
+import com.ailauncher.app.ui.drawer.DrawerFolderCard
+import com.ailauncher.app.ui.drawer.DrawerFolderDialogs
+import com.ailauncher.app.ui.drawer.DrawerFolderDialogsState
+import com.ailauncher.app.ui.drawer.FolderPageButtons
+import com.ailauncher.app.ui.drawer.LETTER_STRIP_WIDTH
+import com.ailauncher.app.ui.drawer.LetterStrip
+import com.ailauncher.app.ui.drawer.SortMenu
+import com.ailauncher.app.ui.drawer.inFolder
+import com.ailauncher.app.ui.home.HomeApps
 import com.ailauncher.app.ui.launchApp
+import com.ailauncher.app.ui.listPadding
 import com.ailauncher.app.ui.theme.launcherFontFamily
 
 @Composable
 fun AppsScreen(
     viewModel: LauncherViewModel,
     gridColumns: Int,
+    bottomInset: Boolean = true,
 ) {
     val appState by viewModel.appState.collectAsState()
     val viewMode by viewModel.viewMode.collectAsState()
@@ -81,6 +108,11 @@ fun AppsScreen(
     var longPressTarget by remember { mutableStateOf<RankedApp?>(null) }
     // v10: Personal / Work filter, shown only when a work profile exists.
     var profileFilter by rememberSaveable { mutableStateOf(ProfileFilter.ALL) }
+    val drawer by viewModel.drawer.collectAsState()
+    val security by viewModel.security.collectAsState()
+    val folderDialogs = remember { DrawerFolderDialogsState() }
+    val homeApps = remember(appState.rankedApps, appState.profiles) { HomeApps(appState.rankedApps, viewModel.profileSerials()) }
+    val listPadding = listPadding(bottomInset)
 
     // v9: honour the SmartControl haptic setting on long-press (see HomeScreen).
     val smartControl by viewModel.smartControl.collectAsState()
@@ -99,7 +131,7 @@ fun AppsScreen(
             Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = PAGE_MARGIN),
     ) {
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -114,14 +146,30 @@ fun AppsScreen(
         // View mode toggle
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = stringResource(if (viewMode == LauncherViewModel.ViewMode.GRID) R.string.all_apps else R.string.smart_folders),
+                text =
+                    stringResource(
+                        when {
+                            viewMode == LauncherViewModel.ViewMode.GRID -> R.string.all_apps
+                            drawer.folders.isEmpty() && drawer.automaticFolders -> R.string.smart_folders
+                            else -> R.string.view_mode_folders
+                        },
+                    ),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
             )
+            if (viewMode == LauncherViewModel.ViewMode.GRID) {
+                SortMenu(drawer.sort) { sort -> viewModel.editDrawer { it.copy(sort = sort) } }
+            } else if (!security.isLayoutLocked) {
+                FolderPageButtons(
+                    automaticFolders = drawer.automaticFolders,
+                    onAutomaticFolders = { shown -> viewModel.editDrawer { it.copy(automaticFolders = shown) } },
+                    onNewFolder = { folderDialogs.naming = true },
+                )
+            }
             TextButton(onClick = { viewModel.toggleViewMode() }) {
                 Text(
                     text =
@@ -156,18 +204,43 @@ fun AppsScreen(
         } else {
             when (viewMode) {
                 LauncherViewModel.ViewMode.GRID -> {
-                    val apps =
-                        remember(appState.rankedApps, query, profileFilter) {
-                            viewModel.filteredApps().filter {
-                                when (profileFilter) {
-                                    ProfileFilter.ALL -> it.app.profile != AppProfile.PRIVATE
-                                    ProfileFilter.PERSONAL -> it.app.profile == AppProfile.PERSONAL || it.app.profile == AppProfile.CLONE
-                                    ProfileFilter.WORK -> it.app.profile == AppProfile.WORK
+                    val firstScript = scriptOf(LocalConfiguration.current.locales[0].language)
+                    val list =
+                        remember(appState.rankedApps, query, profileFilter, drawer.sort, firstScript) {
+                            val apps =
+                                viewModel.filteredApps().filter {
+                                    when (profileFilter) {
+                                        ProfileFilter.ALL -> {
+                                            it.app.profile != AppProfile.PRIVATE
+                                        }
+
+                                        ProfileFilter.PERSONAL -> {
+                                            it.app.profile == AppProfile.PERSONAL ||
+                                                it.app.profile == AppProfile.CLONE
+                                        }
+
+                                        ProfileFilter.WORK -> {
+                                            it.app.profile == AppProfile.WORK
+                                        }
+                                    }
                                 }
-                            }
+                            // What was searched for keeps the best match first.
+                            if (query.isBlank()) drawerList(apps, drawer.sort, firstScript) else DrawerList(apps)
                         }
+                    // Apps are keyed, so the grid would otherwise stay with the one it showed before.
+                    val gridState = rememberLazyGridState()
+                    val arrangement = "${drawer.sort} $profileFilter $query"
+                    var shownArrangement by rememberSaveable { mutableStateOf(arrangement) }
+                    LaunchedEffect(arrangement) {
+                        if (arrangement != shownArrangement) gridState.scrollToItem(0)
+                        shownArrangement = arrangement
+                    }
                     AppGrid(
-                        apps = apps,
+                        apps = list.apps,
+                        sections = list.sections,
+                        state = gridState,
+                        contentPadding = listPadding,
+                        haptic = smartControl.hapticFeedback,
                         gridColumns = gridColumns,
                         iconSizeDp = appearance.iconSizeDp,
                         fontSizeSp = appearance.fontSizeSp,
@@ -225,7 +298,30 @@ fun AppsScreen(
 
                 LauncherViewModel.ViewMode.CATEGORIES -> {
                     FolderView(
-                        folders = appState.smartFolders,
+                        folders = if (drawer.automaticFolders) appState.smartFolders else emptyList(),
+                        contentPadding = listPadding,
+                        ownFolders = {
+                            itemsIndexed(drawer.folders, key = { _, folder -> folder.id }) { i, folder ->
+                                DrawerFolderCard(
+                                    folder = folder,
+                                    apps = remember(homeApps, folder) { homeApps.inFolder(folder).map { it.second } },
+                                    iconSizeDp = appearance.folderIconSizeDp,
+                                    fontSizeSp = appearance.folderFontSizeSp,
+                                    font = appearance.folderFont,
+                                    editable = !security.isLayoutLocked,
+                                    isFirst = i == 0,
+                                    isLast = i == drawer.folders.lastIndex,
+                                    onOpen = { folderDialogs.opened = folder.id },
+                                    onMove = { by -> viewModel.editDrawer { it.moveFolder(folder.id, by) } },
+                                    onDelete = { folderDialogs.deleting = folder.id },
+                                )
+                            }
+                            if (drawer.folders.isEmpty() && !drawer.automaticFolders) {
+                                item(span = { GridItemSpan(maxLineSpan) }) {
+                                    Text(stringResource(R.string.drawer_no_folders), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        },
                         expandedFolder = appState.expandedFolder,
                         folderIconSizeDp = appearance.folderIconSizeDp,
                         folderFontSizeSp = appearance.folderFontSizeSp,
@@ -236,6 +332,31 @@ fun AppsScreen(
                 }
             }
         }
+    }
+
+    DrawerFolderDialogs(
+        state = folderDialogs,
+        drawer = drawer,
+        rankedApps = appState.rankedApps,
+        homeApps = homeApps,
+        editable = !security.isLayoutLocked,
+        onEdit = viewModel::editDrawer,
+    ) { app ->
+        HomeAppItem(
+            rankedApp = app,
+            iconSizeDp = appearance.iconSizeDp,
+            fontSizeSp = appearance.fontSizeSp,
+            iconShape = appearance.iconShape,
+            font = appearance.appFont,
+            onClick = {
+                folderDialogs.opened = null
+                launchApp(context, app.app)
+            },
+            onLongClick = {
+                folderDialogs.opened = null
+                longPressTarget = app
+            },
+        )
     }
 
     longPressTarget?.let { target ->
@@ -336,6 +457,8 @@ fun SearchBar(
     query: String,
     onQueryChange: (String) -> Unit,
 ) {
+    var focused by remember { mutableStateOf(false) }
+    KeyboardAsInset(focused)
     Box(
         modifier =
             Modifier
@@ -352,11 +475,12 @@ fun SearchBar(
             onValueChange = onQueryChange,
             textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp),
             singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
         )
     }
 }
 
+/** With [sections], the letters of the list run along the grid's end edge. */
 @Composable
 fun AppGrid(
     apps: List<RankedApp>,
@@ -369,32 +493,57 @@ fun AppGrid(
     onAppLongClick: ((RankedApp) -> Unit)? = null,
     header: (@Composable () -> Unit)? = null,
     footer: (@Composable () -> Unit)? = null,
+    sections: List<LetterSection> = emptyList(),
+    state: LazyGridState = rememberLazyGridState(),
+    contentPadding: PaddingValues = PaddingValues(),
+    haptic: Boolean = true,
 ) {
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(gridColumns),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxSize().testTag("apps_grid"),
-    ) {
-        // Only real content gets a row — an empty one still costs the grid's spacing.
-        header?.let { h -> item(span = { GridItemSpan(maxLineSpan) }, contentType = "header") { h() } }
-        // v10: AppInfo.key, not packageName — one package can have several
-        // launcher activities and can exist in more than one profile, and
-        // duplicate keys crash a Lazy grid.
-        items(apps, key = { it.app.key }) { rankedApp ->
-            HomeAppItem(
-                rankedApp = rankedApp,
-                iconSizeDp = iconSizeDp,
-                fontSizeSp = fontSizeSp,
-                iconShape = iconShape,
-                font = font,
-                onClick = { onAppClick(rankedApp) },
-                onLongClick = onAppLongClick?.let { cb -> { cb(rankedApp) } },
+    val hasLetters = sections.size > 1
+    Box(Modifier.fillMaxSize()) {
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(gridColumns),
+            state = state,
+            contentPadding = contentPadding,
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(end = if (hasLetters) LETTER_STRIP_WIDTH - PAGE_MARGIN else 0.dp)
+                    .testTag("apps_grid"),
+        ) {
+            // Only real content gets a row — an empty one still costs the grid's spacing.
+            header?.let { h -> item(span = { GridItemSpan(maxLineSpan) }, contentType = "header") { h() } }
+            // v10: AppInfo.key, not packageName — one package can have several
+            // launcher activities and can exist in more than one profile, and
+            // duplicate keys crash a Lazy grid.
+            items(apps, key = { it.app.key }, contentType = { "app" }) { rankedApp ->
+                HomeAppItem(
+                    rankedApp = rankedApp,
+                    iconSizeDp = iconSizeDp,
+                    fontSizeSp = fontSizeSp,
+                    iconShape = iconShape,
+                    font = font,
+                    onClick = { onAppClick(rankedApp) },
+                    onLongClick = onAppLongClick?.let { cb -> { cb(rankedApp) } },
+                )
+            }
+            footer?.let { f -> item(span = { GridItemSpan(maxLineSpan) }, contentType = "footer") { f() } }
+        }
+        if (hasLetters) {
+            LetterStrip(
+                sections = sections,
+                gridState = state,
+                itemsBefore = if (header != null) 1 else 0,
+                haptic = haptic,
+                // Out into the page's margin, to the very edge of the screen.
+                modifier = Modifier.offset(x = PAGE_MARGIN).padding(contentPadding),
             )
         }
-        footer?.let { f -> item(span = { GridItemSpan(maxLineSpan) }, contentType = "footer") { f() } }
     }
 }
+
+private val PAGE_MARGIN = 16.dp
 
 @Composable
 fun FolderView(
@@ -405,13 +554,17 @@ fun FolderView(
     folderFont: com.ailauncher.app.domain.models.LauncherFont,
     onFolderClick: (AppCategory?) -> Unit,
     onAppClick: (RankedApp) -> Unit,
+    contentPadding: PaddingValues = PaddingValues(),
+    ownFolders: LazyGridScope.() -> Unit = {},
 ) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
+        contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().testTag("apps_folders"),
     ) {
+        ownFolders()
         items(folders, key = { it.category.name }) { folder ->
             FolderCard(
                 folder = folder,
@@ -446,40 +599,7 @@ fun FolderCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(folder.category.displayNameRes),
-                    fontSize = fontSizeSp.sp,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontFamily = fontFamily,
-                )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    "${folder.apps.size}",
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontFamily = fontFamily,
-                )
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                folder.apps.take(4).forEach { app ->
-                    val icon = app.app.icon
-                    val bitmap =
-                        icon?.let { drw ->
-                            com.ailauncher.app.ui.LocalIconCache.current
-                                .getOrLoad(app.app.key) { drw }
-                        }
-                    if (bitmap != null) {
-                        Image(
-                            bitmap = bitmap,
-                            contentDescription = app.app.label,
-                            modifier = Modifier.size(iconSizeDp.dp).clip(RoundedCornerShape(8.dp)),
-                        )
-                    }
-                }
-            }
+            FolderSummary(stringResource(folder.category.displayNameRes), folder.apps, iconSizeDp, fontSizeSp, font)
             val reduceMotion = com.ailauncher.app.ui.LocalReduceMotion.current
             AnimatedVisibility(
                 visible = isExpanded,
@@ -521,6 +641,56 @@ fun FolderCard(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** The top of a folder's card: its name, how many apps it has and the first of them. */
+@Composable
+internal fun ColumnScope.FolderSummary(
+    name: String,
+    apps: List<RankedApp>,
+    iconSizeDp: Int,
+    fontSizeSp: Int,
+    font: com.ailauncher.app.domain.models.LauncherFont,
+    trailing: @Composable () -> Unit = {},
+) {
+    val fontFamily = launcherFontFamily(font)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = name,
+            fontSize = fontSizeSp.sp,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontFamily = fontFamily,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            "${apps.size}",
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontFamily = fontFamily,
+        )
+        trailing()
+    }
+    Spacer(modifier = Modifier.height(8.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        apps.take(4).forEach { app ->
+            val icon = app.app.icon
+            val bitmap =
+                icon?.let { drw ->
+                    com.ailauncher.app.ui.LocalIconCache.current
+                        .getOrLoad(app.app.key) { drw }
+                }
+            if (bitmap != null) {
+                Image(
+                    bitmap = bitmap,
+                    contentDescription = app.app.label,
+                    modifier = Modifier.size(iconSizeDp.dp).clip(RoundedCornerShape(8.dp)),
+                )
             }
         }
     }
