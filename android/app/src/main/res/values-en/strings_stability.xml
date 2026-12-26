@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nothing_opens_this">No app on this phone can open this</string>
+    <string name="news_no_sources">No news sources are turned on. You can choose them in Settings.</string>
+    <string name="section_weekend">Weekend</string>
+    <string name="weekend_description">Sets the days on which fewer work apps and more entertainment and games are suggested. Automatic follows the region set on the phone.</string>
+    <string name="weekend_automatic">Automatic</string>
+    <string name="weekend_friday_saturday">Friday and Saturday</string>
+    <string name="weekend_saturday_sunday">Saturday and Sunday</string>
+    <string name="weekend_friday">Friday only</string>
+    <string name="weekend_sunday">Sunday only</string>
+    <string name="hidden_apps_work_paused">Work apps are paused. Hidden apps that are only in the work profile appear here once it is turned on again.</string>
+    <string name="action_show_again">Show again</string>
+</resources>

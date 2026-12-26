@@ -11,8 +11,10 @@ import com.ailauncher.app.domain.models.LockScope
 import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.security.AppLockManager.Companion.asCode
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.joinAll
@@ -223,8 +225,9 @@ class AppLockManagerTest {
             assertEquals(LockMethod.NONE, locks.methodOf(LockScope.LAUNCHER))
         }
 
-    @Test fun `turning the launcher lock on leaves it open until the screen goes off`() =
+    @Test fun `turning the launcher lock on leaves an open launcher open until the screen goes off`() =
         runBlocking {
+            locks.unlockLauncher()
             locks.setLauncherLock(LockMethod.PIN, "1357")
             assertEquals(LockMethod.PIN, locks.methodOf(LockScope.LAUNCHER))
             assertFalse(locks.launcherLocked.value)
@@ -263,13 +266,14 @@ class AppLockManagerTest {
             assertNotEquals(relocks, locks.relocks.value)
         }
 
-    @Test fun `the zone opens with its PIN or with the app PIN`() =
+    @Test fun `the zone opens only with its own PIN`() =
         runBlocking {
+            // Anyone holding the phone can turn the app lock on when it is off, with a code of their own.
             locks.setAppLock(LockMethod.PIN, "2468")
             locks.setPersonalZonePin("8642")
 
             assertTrue(locks.verify(LockScope.PERSONAL_ZONE, "8642"))
-            assertTrue(locks.verify(LockScope.PERSONAL_ZONE, "2468"))
+            assertFalse(locks.verify(LockScope.PERSONAL_ZONE, "2468"))
             assertFalse(locks.verify(LockScope.APPS, "8642"))
         }
 
@@ -279,13 +283,56 @@ class AppLockManagerTest {
             locks.setPersonalZonePin("8642")
 
             repeat(4) { assertFalse(locks.verify(LockScope.PERSONAL_ZONE, "0000")) }
-            assertEquals(0L, locks.lockoutRemainingMs())
+            assertEquals(0L, locks.lockoutRemainingMs(LockScope.PERSONAL_ZONE))
 
             assertFalse(locks.verify(LockScope.PERSONAL_ZONE, "0000"))
-            assertTrue(locks.lockoutRemainingMs() > 0)
+            assertTrue(locks.lockoutRemainingMs(LockScope.PERSONAL_ZONE) > 0)
             assertFalse("the right code has to wait too", locks.verify(LockScope.PERSONAL_ZONE, "8642"))
 
             // The wait is kept across a restart of the app.
-            assertTrue(AppLockManager(context, repo).lockoutRemainingMs() > 0)
+            assertTrue(AppLockManager(context, repo).lockoutRemainingMs(LockScope.PERSONAL_ZONE) > 0)
+        }
+
+    @Test fun `wrong codes for one lock don't touch another`() =
+        runBlocking {
+            locks.setAppLock(LockMethod.PIN, "2468")
+            locks.setPersonalZonePin("8642")
+
+            repeat(4) { locks.verify(LockScope.PERSONAL_ZONE, "0000") }
+            assertTrue(locks.verify(LockScope.APPS, "2468"))
+            locks.verify(LockScope.PERSONAL_ZONE, "0000")
+
+            assertTrue("a right app PIN must not buy more guesses", locks.lockoutRemainingMs(LockScope.PERSONAL_ZONE) > 0)
+            assertEquals(0L, locks.lockoutRemainingMs(LockScope.APPS))
+        }
+
+    @Test fun `the phone's own lock ends the wait`() =
+        runBlocking {
+            locks.setPersonalZonePin("8642")
+            repeat(5) { locks.verify(LockScope.PERSONAL_ZONE, "0000") }
+
+            locks.forgetAttempts(LockScope.PERSONAL_ZONE)
+
+            assertTrue(locks.verify(LockScope.PERSONAL_ZONE, "8642"))
+        }
+
+    @Test fun `a clock that was moved back doesn't lock the user out for longer`() =
+        runBlocking {
+            locks.setPersonalZonePin("8642")
+            val nextYear = System.currentTimeMillis() + 365L * 24 * 60 * 60 * 1000
+            oldPrefs().edit().putLong("lockout_until_PERSONAL_ZONE", nextYear).commit()
+
+            assertTrue(AppLockManager(context, repo).verify(LockScope.PERSONAL_ZONE, "8642"))
+        }
+
+    @Test fun `the screen going off while a code is checked keeps the lock closed`() =
+        runBlocking {
+            locks.setLauncherLock(LockMethod.PIN, "1357")
+            locks.lockEverything()
+
+            val verdict = async(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) { locks.verify(LockScope.LAUNCHER, "1357") }
+            while (verdict.isActive) locks.lockEverything()
+
+            assertFalse(verdict.await())
         }
 }

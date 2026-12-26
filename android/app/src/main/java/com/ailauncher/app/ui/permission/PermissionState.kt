@@ -23,7 +23,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import timber.log.Timber
+import com.ailauncher.app.ui.openOutside
 
 /**
  * A runtime permission asked for in context. A switch asks at most once per install;
@@ -78,15 +78,8 @@ class PermissionState internal constructor(
         launcher?.launch(permission)
     }
 
-    private fun openAppSettings() {
-        try {
-            context.startActivity(
-                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
-            )
-        } catch (e: Exception) {
-            Timber.w(e, "Could not open the app's settings page")
-        }
-    }
+    private fun openAppSettings() =
+        context.openOutside(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
 
     private fun isGranted() = ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 

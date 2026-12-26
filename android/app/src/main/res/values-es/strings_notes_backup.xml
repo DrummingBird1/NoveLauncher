@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_notes_left_out">Las notas y tareas de la zona personal no se han incluido porque están protegidas con un PIN. Una copia con contraseña también las incluye.</string>
+    <string name="backup_auto_notes_left_out">Si la zona personal tiene un PIN, tampoco incluye sus notas y tareas.</string>
+    <string name="restore_notes_left_out">Las notas y tareas de la zona personal no están en esta copia, porque estaban protegidas con un PIN cuando se creó.</string>
+    <string name="backup_confirm_apps">La copia incluye el código del bloqueo de aplicaciones. Introdúcelo para continuar.</string>
+    <string name="backup_confirm_launcher">La copia incluye el código del bloqueo del launcher. Introdúcelo para continuar.</string>
+    <string name="backup_confirm_zone">La copia incluye el código de la zona personal, con sus notas y tareas. Introdúcelo para continuar.</string>
+    <string name="backup_error_password_again">Vuelve a escribir la contraseña de la copia y guarda otra vez. El archivo que se acaba de crear está vacío.</string>
+    <string name="restore_auto_backup_off">La copia automática está desactivada. Puedes activarla en esta página, después de comprobar el destino.</string>
+    <string name="locks_unreadable_now">Ahora no se pueden leer los bloqueos guardados, así que el cambio no se ha guardado. Inténtalo de nuevo en un momento. Si se repite, vuelve a elegir el método de bloqueo en Seguridad.</string>
+    <string name="restore_locks_unreadable">✓ Restaurado. Los códigos de los bloqueos de este teléfono no se pueden leer, así que los abre el bloqueo del propio teléfono. Puedes elegir códigos nuevos en Seguridad.</string>
+    <string name="personal_zone_pin_lost">El PIN guardado no se puede leer, así que esta zona se abre con el bloqueo del teléfono. Puedes elegir un PIN nuevo en los ajustes, en Seguridad.</string>
+</resources>

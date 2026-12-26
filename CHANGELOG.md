@@ -25,22 +25,46 @@ All notable changes to NoveLauncher. Versions follow the app's
   screen goes off.
 - **Backups to and from any file you choose**, also on Android 8 and 9.
 - **Automatic backup**: daily, weekly or monthly, to Downloads or a NAS.
+- **Notes and tasks are in the backup.** If the Personal Zone has a PIN, only a
+  backup with a password holds them, and the app says so.
 
 ### Changed
+- The weekend follows the phone's region instead of being Friday and Saturday for
+  everyone, and can be chosen in Settings → Appearance.
+- News stays on screen when a source doesn't answer, marked as not up to date.
+  CNN was removed: its feed is dead.
+- Installs from Google Play include all seven languages, so changing the app's
+  language works without a download.
 - The dock holds up to two rows and takes folders. The row of three buttons under
   the clock is gone; long-press empty space, or use the search bar's menu.
 - The old widget list and dock are converted on the first start. The layout is
   part of settings export and backup.
 - Changing or removing a lock asks for it first, also from the long-press menu.
+- A backup with a password asks for your lock codes first, because it holds them.
 - A backup without a password no longer holds lock codes. Restoring never opens or
   removes a lock that is set on the phone.
 
 ### Fixed
 - NoveLauncher no longer offers an empty widget of its own that only showed an
   error.
+- A crash when nothing on the phone could open a link, a number or a settings
+  screen. It says so now.
+- A damaged settings file no longer crashes the launcher at every start.
+- A work or private app that can't open no longer opens the personal copy instead,
+  and hiding a work copy no longer hides the personal app.
+- "Uninstall" in an app's menu and "Set as default" in the introduction work:
+  Android dropped both requests without a word.
+- Badges count what is new since the app was last opened, once per notification.
+  Suggestions count only when they stay on screen, and the analog clock rests in
+  the background.
+- Removing a shortcut of a work profile that is gone no longer breaks the
+  shortcuts of the personal app.
 - Lock codes work after restoring an encrypted backup on another phone. Codes
   from 10.x can't: after such a restore the app asks to set them again.
 - Restoring a backup from an older version keeps the pages you arranged.
+- A fault in the phone's key storage no longer opens every lock and forgets the
+  codes. The phone's own lock opens them until the codes can be read again, or a
+  new one is set.
 - A file that isn't a backup is refused instead of resetting every setting.
 - NAS backups: the address and the folder are joined correctly, a redirect no
   longer counts as success, and a missing folder is named.
