@@ -163,6 +163,7 @@ private fun EmbeddedNewsApp(
                 }
             },
             modifier = Modifier.fillMaxSize(),
+            onRelease = { it.destroy() },
         )
     }
 }

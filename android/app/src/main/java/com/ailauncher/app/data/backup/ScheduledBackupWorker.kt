@@ -70,8 +70,7 @@ class ScheduledBackupWorker
                         .build()
                 NotificationManagerCompat.from(applicationContext).notify(BACKUP_FAILURE_NOTIFICATION_ID, notification)
             } catch (_: SecurityException) {
-                // POST_NOTIFICATIONS not granted (API 33+, no runtime request flow yet) —
-                // same silent outcome as before this feature existed, not a regression.
+                // The user said no to notifications: the failure shows on the Backup page only.
             }
         }
 

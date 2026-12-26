@@ -7,6 +7,7 @@ import android.service.notification.StatusBarNotification
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.ailauncher.app.data.db.LauncherDatabase
+import com.ailauncher.app.data.db.NotificationDao
 import com.ailauncher.app.data.db.NotificationEntity
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -137,5 +138,27 @@ class LauncherNotificationListenerTest {
         post(notification(id = 1))
 
         assertEquals(1234L, runBlocking { dao.get("com.chat")?.lastOpenedTime })
+    }
+
+    @Test fun `clearing the whole shade counts once`() {
+        val all = (1..20).map { notification(id = it) }
+        all.forEach { shadowOf(listener).addActiveNotification(it) }
+        post(notification(id = 21))
+        var counts = 0
+        listener.notificationDao =
+            object : NotificationDao by dao {
+                override suspend fun getAppsWithUnread(): List<String> {
+                    counts++
+                    return dao.getAppsWithUnread()
+                }
+            }
+
+        (all + notification(id = 21)).forEach {
+            listener.cancelNotification(it.key)
+            listener.onNotificationRemoved(it)
+        }
+        runBlocking { withTimeout(10_000) { while (unreadOf("com.chat") != 0) delay(5) } }
+
+        assertEquals(1, counts)
     }
 }

@@ -1,8 +1,13 @@
 package com.ailauncher.app.data
 
+import android.Manifest
+import android.app.AppOpsManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
+import android.content.pm.PackageManager.PERMISSION_GRANTED
+import android.os.Process
+import androidx.core.content.ContextCompat
 import com.ailauncher.app.domain.models.UsageSnapshot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -24,18 +29,27 @@ class UsageStatsRepository(
     }
 
     /**
-     * Check if the user has granted PACKAGE_USAGE_STATS permission.
+     * Whether the user has granted usage access. v20: asks only that. It used to load a whole
+     * day of statistics to see whether there were any, on the main thread in each refresh.
      */
     fun hasPermission(): Boolean {
-        val manager = usageStatsManager ?: return false
-        val cal = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }
-        val stats =
-            manager.queryUsageStats(
-                UsageStatsManager.INTERVAL_DAILY,
-                cal.timeInMillis,
-                System.currentTimeMillis(),
-            )
-        return stats?.isNotEmpty() == true
+        val appOps = context.getSystemService(AppOpsManager::class.java) ?: return false
+
+        @Suppress("DEPRECATION")
+        return when (appOps.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)) {
+            AppOpsManager.MODE_ALLOWED -> {
+                true
+            }
+
+            AppOpsManager.MODE_DEFAULT -> {
+                ContextCompat.checkSelfPermission(context, Manifest.permission.PACKAGE_USAGE_STATS) ==
+                    PERMISSION_GRANTED
+            }
+
+            else -> {
+                false
+            }
+        }
     }
 
     /**
