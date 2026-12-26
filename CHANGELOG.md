@@ -29,6 +29,8 @@ All notable changes to NoveLauncher. Versions follow the app's
   backup with a password holds them, and the app says so.
 
 ### Changed
+- A new icon: a house that is also the Hebrew letter bet, with a themed version, a
+  matching splash screen, and a small icon for notifications and the Quick Settings tile.
 - The weekend follows the phone's region instead of being Friday and Saturday for
   everyone, and can be chosen in Settings → Appearance.
 - News stays on screen when a source doesn't answer, marked as not up to date.
