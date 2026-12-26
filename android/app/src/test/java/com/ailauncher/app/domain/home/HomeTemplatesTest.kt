@@ -183,6 +183,23 @@ class HomeTemplatesTest {
         assertEquals(5, after.dock.size)
     }
 
+    @Test fun `a full row on another page keeps its last icon in place`() {
+        val row =
+            (0 until 5).fold(HomeLayout(columns = 5, rows = 7)) { l, i ->
+                l.add(
+                    "custom_1",
+                    HomeContent.App(AppRef("a$i")),
+                    at =
+                        i to 6,
+                )!!
+            }
+        for (template in HomeTemplate.entries) {
+            val after = build(template, 7, from = row)
+            assertEquals("$template", row.items("custom_1"), after.items("custom_1"))
+            assertEquals("$template", after, after.sanitized())
+        }
+    }
+
     @Test fun `bands give way by importance and grow by it`() {
         val bands = listOf(Band(1, 2..3, HomeBlock.CLOCK), Band(3, 1..2, HomeBlock.WEATHER), Band(2, 1..1, HomeBlock.SEARCH))
         assertEquals(listOf(2, 0, 0), fitBands(bands, 2))

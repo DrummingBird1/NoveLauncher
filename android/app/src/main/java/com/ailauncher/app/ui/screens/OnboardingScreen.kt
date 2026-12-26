@@ -68,8 +68,6 @@ data class OnboardingStep(
 @Composable
 fun OnboardingScreen(
     onComplete: () -> Unit,
-    // v20: the last button; skipping goes straight to onComplete.
-    onFinish: () -> Unit = onComplete,
     // v20: the step that offers ready-made home screens, when there is something to choose.
     homeStep: (@Composable () -> Unit)? = null,
 ) {
@@ -234,7 +232,7 @@ fun OnboardingScreen(
             Button(
                 onClick = {
                     if (pagerState.currentPage == steps.lastIndex) {
-                        onFinish()
+                        onComplete()
                     } else {
                         scope.launch {
                             if (reduceMotion) {

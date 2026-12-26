@@ -132,8 +132,8 @@ fun templateApps(
 }
 
 /**
- * This layout with [template] in place of the home page and the dock. The user's other pages
- * stay, on a grid of the template's width if their items fit one, else on the current grid.
+ * This layout with [template] in place of the home page and the dock. The user's other pages stay
+ * as they are: the grid takes the template's width only if nothing on them has to move for it.
  */
 fun HomeLayout.withTemplate(
     template: HomeTemplate,
@@ -142,7 +142,8 @@ fun HomeLayout.withTemplate(
 ): HomeLayout {
     val home = LauncherPage.HOME.id
     val others = copy(pages = pages - home, dock = emptyList())
-    var result = (others.regrid(template.columns, rows) ?: others).withItems(home, emptyList())
+    val fits = others.pages.values.all { items -> items.all { it.x + it.spanX <= template.columns } }
+    var result = (if (fits) others.copy(columns = template.columns) else others).withItems(home, emptyList())
     val width = result.columns
 
     val dock = dockApps(template, apps, width)

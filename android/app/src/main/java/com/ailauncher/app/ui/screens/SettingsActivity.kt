@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,8 +47,10 @@ import com.ailauncher.app.domain.models.LockScope
 import com.ailauncher.app.domain.models.NewsSettings
 import com.ailauncher.app.domain.models.PagesSettings
 import com.ailauncher.app.domain.models.SecuritySettings
+import com.ailauncher.app.domain.models.SmartControlSettings
 import com.ailauncher.app.security.AppLockManager
 import com.ailauncher.app.security.BiometricHelper
+import com.ailauncher.app.ui.LocalReduceMotion
 import com.ailauncher.app.ui.home.templates.HomeTemplatesSection
 import com.ailauncher.app.ui.lock.AfterUnlock
 import com.ailauncher.app.ui.lock.CredentialPrompter
@@ -126,11 +129,10 @@ class SettingsActivity : FragmentActivity() {
                 SettingsPage.MAIN
             }
         setContent {
-            val appearance by settingsRepo.appearanceFlow.collectAsState(initial = AppearanceSettings())
             val security by settingsRepo.securityFlow.collectAsState(initial = null)
-            AILauncherTheme(appearance = appearance) {
+            SettingsTheme(settingsRepo) {
                 // Settings open from a shortcut too, past the home screen and its lock.
-                val launcherLock = security?.methodOf(LockScope.LAUNCHER) ?: return@AILauncherTheme
+                val launcherLock = security?.methodOf(LockScope.LAUNCHER) ?: return@SettingsTheme
                 LauncherLockGate(launcherLock, appLockManager, prompter) {
                     SettingsRoot(
                         SettingsDeps(
@@ -156,6 +158,19 @@ class SettingsActivity : FragmentActivity() {
 
     companion object {
         const val EXTRA_SHORTCUT_PAGE = "shortcut_page"
+    }
+}
+
+/** The user's look, and v20: "reduce motion", for everything in the settings. */
+@Composable
+internal fun SettingsTheme(
+    settingsRepo: SettingsRepository,
+    content: @Composable () -> Unit,
+) {
+    val appearance by settingsRepo.appearanceFlow.collectAsState(initial = AppearanceSettings())
+    val smartControl by settingsRepo.smartControlFlow.collectAsState(initial = SmartControlSettings())
+    AILauncherTheme(appearance = appearance) {
+        CompositionLocalProvider(LocalReduceMotion provides smartControl.reduceMotion, content = content)
     }
 }
 

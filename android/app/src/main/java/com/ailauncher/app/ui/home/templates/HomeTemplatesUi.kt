@@ -77,7 +77,10 @@ private fun HomeLayout.filledWith(
     resources: Resources,
 ) = withTemplate(template, source.apps) { resources.getString(it.label) }
 
-/** v20: the first run, with ready-made home screens to choose from. Skipping, or "standard", is the screen as it always was. */
+/**
+ * v20: the first run, with ready-made home screens to choose from. "Standard", which is what is there without a choice,
+ * is the screen as it always was. Skipping the rest of the steps keeps a choice that was made.
+ */
 @Composable
 fun FirstRun(
     onComplete: () -> Unit,
@@ -85,26 +88,28 @@ fun FirstRun(
 ) {
     val offered by viewModel.offered.collectAsStateWithLifecycle()
     val source by viewModel.source.collectAsStateWithLifecycle()
-    val chosen by viewModel.chosen.collectAsStateWithLifecycle()
+    // The last step leaves for the system's settings, where Android may end this process: the steps come back, so must the
+    // choice. By name, because an update of the app in between may rename the class.
+    var chosenName by rememberSaveable { mutableStateOf<String?>(null) }
+    val chosen = HomeTemplate.entries.find { it.name == chosenName }
     val rows = homeRowsFor(LocalConfiguration.current)
     val resources = LocalContext.current.resources
     val standard = remember(rows) { migrateHome(PagesSettings(), emptyList(), HomeLayout.DEFAULT_COLUMNS, rows, emptySet()).layout }
+    val build = { template: HomeTemplate, apps: TemplateSource -> HomeLayout(rows = standard.rows).filledWith(template, apps, resources) }
     val layout =
         remember(chosen, source, standard, resources) {
-            val template = chosen
             val apps = source
-            if (template == null || apps == null) null else HomeLayout(rows = standard.rows).filledWith(template, apps, resources)
+            if (chosen == null || apps == null) null else build(chosen, apps)
         }
     OnboardingScreen(
-        onComplete = onComplete,
-        onFinish = { viewModel.start(layout, onComplete) },
+        onComplete = { viewModel.start(chosen, build, onComplete) },
         homeStep =
             if (offered) {
                 {
                     TemplatePicker(
                         choices = listOf(null) + HomeTemplate.entries,
                         chosen = chosen,
-                        onChoose = { viewModel.chosen.value = it },
+                        onChoose = { chosenName = it?.name },
                         layout = layout ?: standard,
                         source = source,
                         viewModel = viewModel,

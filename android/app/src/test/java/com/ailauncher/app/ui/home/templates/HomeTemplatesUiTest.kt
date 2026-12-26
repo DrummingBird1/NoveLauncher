@@ -3,8 +3,10 @@ package com.ailauncher.app.ui.home.templates
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.annotation.StringRes
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -133,14 +135,41 @@ class HomeTemplatesUiTest {
         coVerify(exactly = 0) { settings.saveHomeLayout(any()) }
     }
 
-    @Test fun `skipping saves nothing, whatever was tapped`() {
+    @Test fun `skipping before a choice saves nothing`() {
         firstRun(viewModel())
         next(3)
-        rule.onNodeWithTag("template_CALM").performScrollTo().performClick()
         rule.onNodeWithText(text(R.string.action_skip)).performClick()
         rule.waitForIdle()
         assertEquals(1, completed)
         coVerify(exactly = 0) { settings.saveHomeLayout(any()) }
+    }
+
+    @Test fun `skipping the rest keeps the home that was chosen`() {
+        val saved = slot<HomeLayout>()
+        coEvery { settings.saveHomeLayout(capture(saved)) } returns Unit
+        firstRun(viewModel())
+        next(3)
+        rule.onNodeWithTag("template_WORK").performScrollTo().performClick()
+        next(1)
+        rule.onNodeWithText(text(R.string.action_skip)).performClick()
+        rule.waitUntil(5_000) { completed == 1 }
+        assertTrue(saved.captured.items("home").any { (it.content as? HomeContent.Block)?.block == HomeBlock.AGENDA })
+    }
+
+    @Test fun `the choice outlives the process, like the step`() {
+        val saved = slot<HomeLayout>()
+        coEvery { settings.saveHomeLayout(capture(saved)) } returns Unit
+        val restoration = StateRestorationTester(rule)
+        // A new process has a new view model, whose apps are still to be loaded.
+        restoration.setContent { FirstRun(onComplete = { completed++ }, viewModel = remember { viewModel() }) }
+        rule.waitForIdle()
+        next(3)
+        rule.onNodeWithTag("template_WORK").performScrollTo().performClick()
+        next(3)
+        restoration.emulateSavedInstanceStateRestore()
+        rule.onNodeWithTag("onboarding_finish").performClick()
+        rule.waitUntil(5_000) { completed == 1 }
+        assertTrue(saved.captured.items("home").any { (it.content as? HomeContent.Block)?.block == HomeBlock.AGENDA })
     }
 
     @Test fun `someone who has a screen, or widgets from before, is not offered another`() {

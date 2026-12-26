@@ -23,9 +23,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
@@ -64,22 +64,26 @@ class HomeTemplatesViewModel
 
         /** The first run offers a choice only to someone with nothing to lose: no layout and no widgets from before. */
         val offered: StateFlow<Boolean> =
-            flow { emit(settings.homeLayoutFlow.first() == null && settings.widgetsFlow.first().isEmpty()) }
-                .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+            flow { emit(hasNothingToLose()) }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+        private suspend fun hasNothingToLose() = settings.homeLayoutFlow.first() == null && settings.widgetsFlow.first().isEmpty()
 
         val use24Hour: StateFlow<Boolean> =
             settings.appearanceFlow.map { it.clock.use24Hour }.stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
-        /** Null is the screen the launcher builds by itself. */
-        val chosen = MutableStateFlow<HomeTemplate?>(null)
-
-        /** Ends the first run with [layout] on the home screen, or with none so that the launcher builds its own. */
+        /**
+         * Ends the first run with [template] on the home screen, or with nothing so that the launcher builds its own.
+         * The apps may still be loading, after Android ended the process on the last step.
+         */
         fun start(
-            layout: HomeLayout?,
+            template: HomeTemplate?,
+            build: (HomeTemplate, TemplateSource) -> HomeLayout,
             then: () -> Unit,
         ) {
             viewModelScope.launch {
-                if (layout != null && offered.value) settings.saveHomeLayout(layout)
+                if (template != null && hasNothingToLose()) {
+                    settings.saveHomeLayout(build(template, source.filterNotNull().first()))
+                }
                 then()
             }
         }
