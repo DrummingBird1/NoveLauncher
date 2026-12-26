@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -111,7 +112,9 @@ fun rememberCodeEntry(
     onRight: () -> Unit,
 ): CodeEntry {
     val scope = rememberCoroutineScope()
-    val entry = remember(check) { CodeEntry(check, scope, onRight) }
+    // The entry outlives recompositions, and the state that onRight changes may be a new one by then.
+    val currentOnRight by rememberUpdatedState(onRight)
+    val entry = remember(check) { CodeEntry(check, scope) { currentOnRight() } }
     LaunchedEffect(entry, entry.attempts) { entry.followWait() }
     return entry
 }
@@ -193,3 +196,16 @@ fun CodeDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
+
+/** Before a code is chosen on a phone with no lock of its own: a forgotten code can't be replaced. */
+@Composable
+fun NoPhoneLockWarning(
+    onDismiss: () -> Unit,
+    onContinue: () -> Unit,
+) = AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text(stringResource(R.string.lock_no_phone_lock_title)) },
+    text = { Text(stringResource(R.string.lock_no_phone_lock_message)) },
+    confirmButton = { TextButton(onClick = onContinue) { Text(stringResource(R.string.action_continue)) } },
+    dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+)

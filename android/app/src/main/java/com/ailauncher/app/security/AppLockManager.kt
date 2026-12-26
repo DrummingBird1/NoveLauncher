@@ -20,9 +20,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicLong
 
 /**
  * The app lock, the launcher lock and the Personal Zone PIN.
@@ -58,56 +55,56 @@ class AppLockManager(
 
     // ── Wrong attempts ───────────────────────────────────────────────
 
+    /** Wrong codes in a row for one lock, and when the next one counts. */
+    private data class Attempts(
+        val wrong: Int = 0,
+        val waitUntil: Long = 0L,
+    )
+
+    // One counter per lock: knowing the code of one must not buy more guesses at another.
     // Persisted, so force-stopping the app doesn't reset the growing wait between guesses.
-    private val failedAttempts = AtomicInteger(0)
-    private val lockoutUntil = AtomicLong(0L)
-    private val lockoutHydrated = AtomicBoolean(false)
+    private val attempts = ConcurrentHashMap<LockScope, Attempts>()
 
     // Reading the preferences sets up the keystore the first time: never on the main thread.
-    private fun hydrateLockoutIfNeeded() {
-        if (lockoutHydrated.compareAndSet(false, true)) {
+    private fun attemptsOf(scope: LockScope): Attempts =
+        attempts.getOrPut(scope) {
             runCatching {
-                failedAttempts.set(securePrefs.getInt(ATTEMPTS_KEY, 0))
-                lockoutUntil.set(securePrefs.getLong(LOCKOUT_UNTIL_KEY, 0L))
-            }
+                Attempts(securePrefs.getInt(ATTEMPTS_KEY + scope, 0), securePrefs.getLong(LOCKOUT_UNTIL_KEY + scope, 0L))
+            }.getOrDefault(Attempts())
         }
-    }
 
-    private fun persistLockout() {
+    private fun saveAttempts(
+        scope: LockScope,
+        value: Attempts,
+    ) {
+        attempts[scope] = value
         runCatching {
             securePrefs
                 .edit()
-                .putInt(ATTEMPTS_KEY, failedAttempts.get())
-                .putLong(LOCKOUT_UNTIL_KEY, lockoutUntil.get())
+                .putInt(ATTEMPTS_KEY + scope, value.wrong)
+                .putLong(LOCKOUT_UNTIL_KEY + scope, value.waitUntil)
                 .apply()
         }
     }
 
-    /** Milliseconds until the next attempt counts, 0 when there is no wait. */
-    suspend fun lockoutRemainingMs(): Long =
+    /** Milliseconds until the next attempt at [scope] counts, 0 when there is no wait. */
+    suspend fun lockoutRemainingMs(scope: LockScope): Long =
         withContext(Dispatchers.IO) {
-            hydrateLockoutIfNeeded()
-            (lockoutUntil.get() - System.currentTimeMillis()).coerceAtLeast(0L)
+            val left = attemptsOf(scope).waitUntil - System.currentTimeMillis()
+            // Longer than any wait we set: the phone's clock was moved back since.
+            if (left > LONGEST_LOCKOUT_MS) 0L else left.coerceAtLeast(0L)
         }
 
-    private suspend fun recordFailure() =
+    private suspend fun recordFailure(scope: LockScope) =
         withContext(Dispatchers.IO) {
-            hydrateLockoutIfNeeded()
-            val attempts = failedAttempts.incrementAndGet()
-            if (attempts >= MAX_ATTEMPTS) {
-                val backoff = LOCKOUT_DURATION_MS * (1 shl (attempts - MAX_ATTEMPTS).coerceAtMost(5))
-                lockoutUntil.set(System.currentTimeMillis() + backoff)
-            }
-            persistLockout()
+            val wrong = attemptsOf(scope).wrong + 1
+            val doublings = (wrong - MAX_ATTEMPTS).coerceAtMost(MAX_DOUBLINGS)
+            val wait = if (doublings < 0) 0L else System.currentTimeMillis() + (LOCKOUT_DURATION_MS shl doublings)
+            saveAttempts(scope, Attempts(wrong, wait))
         }
 
-    private suspend fun recordSuccess() =
-        withContext(Dispatchers.IO) {
-            lockoutHydrated.set(true)
-            failedAttempts.set(0)
-            lockoutUntil.set(0L)
-            persistLockout()
-        }
+    /** The right code, or the phone's own lock: the count of wrong ones starts over. */
+    suspend fun forgetAttempts(scope: LockScope) = withContext(Dispatchers.IO) { saveAttempts(scope, Attempts()) }
 
     // ── Locking again ────────────────────────────────────────────────
 
@@ -223,34 +220,39 @@ class AppLockManager(
         scope: LockScope,
         code: String,
     ): Boolean {
-        if (lockoutRemainingMs() > 0) return false
+        val relocksBefore = relocks.value
+        if (lockoutRemainingMs(scope) > 0) return false
         val sec = security()
-        val slots =
-            when (scope) {
-                LockScope.APPS -> listOfNotNull(appSlot(sec.appLockMethod))
-
-                LockScope.LAUNCHER -> listOfNotNull(launcherSlot(sec.methodOf(LockScope.LAUNCHER)))
-
-                // The app PIN opens the zone too, as it always has.
-                LockScope.PERSONAL_ZONE -> listOfNotNull(Slot.ZONE_PIN, Slot.APP_PIN.takeIf { sec.appLockMethod == LockMethod.PIN })
+        val stored = slotOf(scope, sec)?.read?.invoke(sec).orEmpty()
+        val upgraded =
+            withContext(Dispatchers.Default) {
+                when {
+                    !CredentialHash.matches(code, stored, ::deviceSalt) -> null
+                    CredentialHash.isCurrent(stored) -> stored
+                    else -> CredentialHash.create(code)
+                }
             }
-        for (slot in slots) {
-            val stored = slot.read(sec)
-            val upgraded =
-                withContext(Dispatchers.Default) {
-                    when {
-                        !CredentialHash.matches(code, stored, ::deviceSalt) -> null
-                        CredentialHash.isCurrent(stored) -> stored
-                        else -> CredentialHash.create(code)
-                    }
-                } ?: continue
-            if (upgraded != stored) edit { if (slot.read(it) == stored) slot.write(it, upgraded) else it }
-            recordSuccess()
-            return true
+        if (upgraded == null) {
+            recordFailure(scope)
+            return false
         }
-        recordFailure()
-        return false
+        if (upgraded != stored) {
+            edit { s -> slotOf(scope, s)?.takeIf { it.read(s) == stored }?.write?.invoke(s, upgraded) ?: s }
+        }
+        forgetAttempts(scope)
+        // The screen went off while this was checked: everything locked again after the code was typed.
+        return relocks.value == relocksBefore
     }
+
+    private fun slotOf(
+        scope: LockScope,
+        sec: SecuritySettings,
+    ): Slot? =
+        when (scope) {
+            LockScope.APPS -> appSlot(sec.appLockMethod)
+            LockScope.LAUNCHER -> launcherSlot(sec.methodOf(LockScope.LAUNCHER))
+            LockScope.PERSONAL_ZONE -> Slot.ZONE_PIN
+        }
 
     private fun appSlot(method: LockMethod): Slot? =
         when (method) {
@@ -283,7 +285,7 @@ class AppLockManager(
         changeAllowedUntil[scope] = System.currentTimeMillis() + UNLOCK_DURATION_MS
     }
 
-    /** Leaving Settings: the next change asks again. */
+    /** Leaving Settings or the home screen: the next change asks again. */
     fun forgetChangePermission() = changeAllowedUntil.clear()
 
     /** False, with nothing changed, when [scope] is locked and wasn't opened first. */
@@ -377,10 +379,12 @@ class AppLockManager(
 
         private const val UNLOCK_DURATION_MS = 5 * 60 * 1000L
         private const val MAX_ATTEMPTS = 5
-        private const val LOCKOUT_DURATION_MS = 30_000L // grows after repeated trips
+        private const val LOCKOUT_DURATION_MS = 30_000L // doubles with every wrong code after that
+        private const val MAX_DOUBLINGS = 5
+        private const val LONGEST_LOCKOUT_MS = LOCKOUT_DURATION_MS shl MAX_DOUBLINGS
         private const val SECURE_PREFS = "secure_lock_prefs"
         private const val SALT_KEY = "salt"
-        private const val ATTEMPTS_KEY = "failed_attempts"
-        private const val LOCKOUT_UNTIL_KEY = "lockout_until"
+        private const val ATTEMPTS_KEY = "failed_attempts_"
+        private const val LOCKOUT_UNTIL_KEY = "lockout_until_"
     }
 }
