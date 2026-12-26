@@ -36,6 +36,10 @@ class CredentialPrompter(
         val onCancelled: () -> Unit,
     )
 
+    private companion object {
+        val METHODS_WITH_CODE = setOf(LockMethod.PIN, LockMethod.PASSWORD, LockMethod.PATTERN)
+    }
+
     private var pending by mutableStateOf<Pending?>(null)
 
     val hasPhoneLock: Boolean get() = biometrics.hasPhoneLock()
@@ -80,6 +84,22 @@ class CredentialPrompter(
             ask(scope, locks.methodOf(scope), message, phoneLock = true, onCancelled) {
                 locks.allowChanges(scope)
                 activity.lifecycleScope.launch { action() }
+            }
+        }
+    }
+
+    /**
+     * Runs [action] once every lock that has a code was opened. A backup with a password takes the
+     * codes along, and whoever chose that password could then guess them without any waiting time.
+     */
+    fun beforeTakingCodes(action: () -> Unit) {
+        activity.lifecycleScope.launch {
+            val next = LockScope.entries.firstOrNull { locks.methodOf(it) in METHODS_WITH_CODE && !locks.mayChange(it) }
+            when (next) {
+                null -> action()
+                LockScope.APPS -> beforeChange(next, message = R.string.backup_confirm_apps) { beforeTakingCodes(action) }
+                LockScope.LAUNCHER -> beforeChange(next, message = R.string.backup_confirm_launcher) { beforeTakingCodes(action) }
+                LockScope.PERSONAL_ZONE -> beforeChange(next, message = R.string.backup_confirm_zone) { beforeTakingCodes(action) }
             }
         }
     }

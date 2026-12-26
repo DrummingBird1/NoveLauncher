@@ -54,10 +54,14 @@ class BackupManager(
         ) : BackupResult()
     }
 
-    /** [notesLeftOut]: the backup says that it was made without the notes and tasks, see [BackupResult.Success]. */
+    /**
+     * [notesLeftOut]: the backup says that it was made without the notes and tasks, see [BackupResult.Success].
+     * [autoBackupOff]: it has a schedule, but the user has to turn automatic backup on here.
+     */
     data class RestoreResult(
         val settings: ImportResult,
         val notesLeftOut: Boolean = false,
+        val autoBackupOff: Boolean = false,
     )
 
     /** One of the app's own files in Downloads. A file saved anywhere else is picked by the user. */
@@ -230,7 +234,9 @@ class BackupManager(
                     quickItems.restore(items)
                     notesLeftOut = items.leftOut
                 }
-            RestoreResult(settings, notesLeftOut)
+            val restored = settings == ImportResult.OK || settings == ImportResult.OK_SET_LOCKS_AGAIN
+            val backup = settingsRepo.backupFlow.first()
+            RestoreResult(settings, notesLeftOut, autoBackupOff = restored && backup.schedule != backup.activeSchedule)
         }
 
     private fun backupToDownloads(

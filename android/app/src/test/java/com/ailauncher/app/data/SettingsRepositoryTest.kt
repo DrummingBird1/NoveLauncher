@@ -274,6 +274,16 @@ class SettingsRepositoryTest {
             assertEquals("not json", ds.data.first()[stringPreferencesKey("home_layout_unreadable")])
         }
 
+    @Test fun `restoring a pre-11 backup keeps an unreadable grid aside`() =
+        runBlocking {
+            val old = repo.exportAllSettings().replace(Regex(",\\s*\"homeLayout\": null"), "")
+            ds.edit { it[stringPreferencesKey("home_layout")] = "not json" }
+
+            assertEquals(ImportResult.OK, repo.importAllSettings(old))
+
+            assertEquals("not json", ds.data.first()[stringPreferencesKey("home_layout_unreadable")])
+        }
+
     @Test fun `an unreadable grid with no previous one is empty, not null`() =
         runBlocking {
             ds.edit { it[stringPreferencesKey("home_layout")] = "not json" }
