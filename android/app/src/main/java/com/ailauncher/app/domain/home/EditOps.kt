@@ -91,6 +91,9 @@ fun isSquarelyOnCell(
 
 private const val SQUARE_DROP = 0.25f
 
+/** Whether [pageId] has the search block, and with it a button for the home menu. */
+fun HomeLayout.hasSearchBlock(pageId: String): Boolean = items(pageId).any { (it.content as? HomeContent.Block)?.block == HomeBlock.SEARCH }
+
 /** The other single-cell icon at [x], [y] that [id] could be dropped into. */
 fun HomeLayout.folderTarget(
     id: Long,
@@ -161,12 +164,8 @@ fun HomeLayout.withoutApp(
     return copy(pages = pages.mapValues { clean(it.value) }, dock = clean(dock)).sanitized()
 }
 
-/** Forgets every page not in [keep]; also returns the widget ids that went with them. */
-fun HomeLayout.withoutPagesExcept(keep: Set<String>): Pair<HomeLayout, List<Int>> {
-    val (kept, dropped) = pages.entries.partition { it.key in keep }
-    val widgetIds = dropped.flatMap { it.value }.mapNotNull { (it.content as? HomeContent.Widget)?.widgetId }
-    return copy(pages = kept.associate { it.key to it.value }) to widgetIds
-}
+/** Forgets every page not in [keep]. */
+fun HomeLayout.withoutPagesExcept(keep: Set<String>): HomeLayout = copy(pages = pages.filterKeys { it in keep })
 
 /** Puts each app not already on [zone] into the next free cell, as many as fit. */
 fun HomeLayout.addApps(

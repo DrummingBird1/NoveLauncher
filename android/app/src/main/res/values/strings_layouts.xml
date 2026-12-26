@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- v20: undo and saved layouts -->
+    <string name="edit_undo">ביטול השינוי האחרון</string>
+    <string name="edit_more">אפשרויות נוספות</string>
+    <string name="layouts_title">פריסות שמורות</string>
+    <string name="layouts_hint">כל שינוי במסך הבית נשמר בפריסה הפתוחה.</string>
+    <string name="layout_main">הפריסה הראשית</string>
+    <string name="layout_save">שמירת עותק של הפריסה הפתוחה</string>
+    <string name="layout_name">שם הפריסה</string>
+    <string name="layout_new_name">פריסה %1$d</string>
+    <string name="layout_rename">שינוי השם של %1$s</string>
+    <string name="layout_delete">מחיקת %1$s</string>
+    <string name="layout_delete_title">למחוק את %1$s?</string>
+    <string name="layout_delete_message">הסידור שנשמר בפריסה הזאת יימחק. האפליקציות עצמן נשארות בטלפון.</string>
+    <string name="layout_delete_confirm">מחיקה</string>
+    <string name="labels_section">שמות מתחת לסמלים</string>
+    <string name="labels_hide_home">הסתרת השמות במסך הבית</string>
+    <string name="labels_hide_dock">הסתרת השמות ב-Dock</string>
+    <string name="labels_hide_folders">הסתרת השמות בתוך תיקיות</string>
+</resources>

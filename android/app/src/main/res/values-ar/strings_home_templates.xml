@@ -5,7 +5,7 @@
     <string name="settings_sub_home_templates">أربعة تنسيقات تُملأ بتطبيقاتك</string>
     <string name="templates_title">كيف ستبدو الشاشة الرئيسية؟</string>
     <string name="templates_desc">هذه معاينة بتطبيقاتك. يمكن تغيير كل شيء لاحقًا.</string>
-    <string name="templates_settings_desc">يحل الاختيار محل الصفحة الرئيسية والشريط السفلي. تبقى الصفحات الأخرى، وتُحفظ الشاشة الحالية لتتمكن من الرجوع إليها.</string>
+    <string name="templates_settings_desc">يحل الاختيار محل الصفحة الرئيسية والشريط السفلي في التخطيط المفتوح. تبقى الصفحات الأخرى. يُحفظ التخطيط كاملًا أولًا ويمكن الرجوع إليه: ضغطة مطوّلة على الشاشة الرئيسية ثم \"التخطيطات المحفوظة\".</string>
     <string name="template_standard">عادي</string>
     <string name="template_standard_desc">الساعة والبحث والتطبيقات المقترحة. أضِف الباقي بنفسك.</string>
     <string name="template_calm">هادئ</string>
@@ -19,9 +19,8 @@
     <string name="template_preview">معاينة: %1$s</string>
     <string name="templates_locked">التنسيق مقفل. يمكن إلغاء القفل من إعدادات الأمان.</string>
     <string name="templates_apply">استخدام هذه الشاشة</string>
-    <string name="templates_kept">الشاشات السابقة</string>
-    <string name="templates_restore">استعادة</string>
+    <string name="templates_before">قبل «%1$s»</string>
     <string name="templates_confirm_title">هل تريد استبدال الشاشة الرئيسية؟</string>
-    <string name="templates_confirm_text">ستُحفظ الشاشة الحالية ضمن \"الشاشات السابقة\" ويمكن استعادتها من هناك.</string>
+    <string name="templates_confirm_text">سيُحفظ التخطيط الحالي باسم %1$s. للرجوع إليه: ضغطة مطوّلة على الشاشة الرئيسية ثم \"التخطيطات المحفوظة\".</string>
     <string name="templates_replace">استبدال</string>
 </resources>

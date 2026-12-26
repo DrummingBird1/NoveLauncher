@@ -1,0 +1,170 @@
+package com.ailauncher.app.ui.home
+
+import android.appwidget.AppWidgetHost
+import com.ailauncher.app.data.SettingsRepository
+import com.ailauncher.app.data.launcher.AppLauncher
+import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.HomeLayouts
+import com.ailauncher.app.domain.home.UndoSteps
+import com.ailauncher.app.domain.home.editActive
+import com.ailauncher.app.domain.home.editEach
+import com.ailauncher.app.domain.home.shortcutIds
+import com.ailauncher.app.domain.home.shortcuts
+import com.ailauncher.app.domain.home.widgetIds
+import com.ailauncher.app.domain.home.withoutApp
+import com.ailauncher.app.domain.home.withoutPagesExcept
+import com.ailauncher.app.domain.models.LauncherPage
+import com.ailauncher.app.ui.widgets.LauncherWidgetHost
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import timber.log.Timber
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * v20: how the launcher changes its home layouts: one edit at a time, each on the freshly
+ * stored ones. A widget's id and a shortcut's pin go back to the system only once no layout
+ * uses them, since a copied layout shares them with the one it was copied from, and no undo step.
+ */
+@Singleton
+class HomeEditor
+    @Inject
+    constructor(
+        private val settings: SettingsRepository,
+        private val widgetHost: AppWidgetHost,
+        private val appLauncher: AppLauncher,
+    ) {
+        private val mutex = Mutex()
+        private var recording = false
+        private var undoSteps = UndoSteps()
+            set(value) {
+                field = value
+                _canUndo.value = value.layouts.isNotEmpty()
+            }
+        private val _canUndo = MutableStateFlow(false)
+        val canUndo: StateFlow<Boolean> = _canUndo.asStateFlow()
+
+        /**
+         * Edits the layout on screen. False when [change] refused, or there is no layout yet.
+         * Edits with the same [gesture] are undone together.
+         */
+        suspend fun edit(
+            gesture: Any? = null,
+            change: (HomeLayout) -> HomeLayout?,
+        ): Boolean = mutex.withLock { store({ old, new -> stepsAfter(old, new, gesture) }) { it.editActive(change) } }
+
+        suspend fun editAll(change: (HomeLayouts) -> HomeLayouts?): Boolean =
+            mutex.withLock { store({ old, new -> stepsAfter(old, new) }, change) }
+
+        private fun stepsAfter(
+            old: HomeLayouts,
+            new: HomeLayouts,
+            gesture: Any? = null,
+        ) = if (recording && old.activeId == new.activeId) undoSteps.after(old.active, new.active, gesture) else UndoSteps()
+
+        /** An editing session begins or ends. Its undo steps end with it. */
+        suspend fun recordUndo(record: Boolean) {
+            mutex.withLock {
+                recording = record
+                if (!record) dropSteps()
+            }
+        }
+
+        private suspend fun dropSteps() = store({ _, _ -> UndoSteps() }) { it }
+
+        suspend fun undo() {
+            mutex.withLock {
+                var left = UndoSteps()
+                val done =
+                    store({ _, _ -> left }) { all ->
+                        all.editActive { now ->
+                            undoSteps.back(now)?.let { (previous, steps) ->
+                                left = steps
+                                previous
+                            }
+                        }
+                    }
+                // Something else changed the layout, like a restored backup: there is no way back past that.
+                if (!done) dropSteps()
+            }
+        }
+
+        private suspend fun store(
+            steps: (old: HomeLayouts, new: HomeLayouts) -> UndoSteps,
+            change: (HomeLayouts) -> HomeLayouts?,
+        ): Boolean {
+            var before: HomeLayouts? = null
+            var after: HomeLayouts? = null
+            settings.editHomeLayouts { current ->
+                before = current
+                change(current).also { after = it }
+            }
+            val old = before ?: return false
+            val new = after ?: return false
+            val held = old.all + undoSteps.layouts
+            undoSteps = steps(old, new)
+            giveBack(held, new.all + undoSteps.layouts)
+            return true
+        }
+
+        private fun giveBack(
+            before: List<HomeLayout>,
+            after: List<HomeLayout>,
+        ) {
+            (before.widgetIds() - after.widgetIds()).forEach(::releaseWidget)
+            (before.flatMap { it.shortcuts() } - after.flatMap { it.shortcuts() }.toSet())
+                .map { it.packageName to it.userSerial }
+                .distinct()
+                .forEach { (packageName, serial) ->
+                    appLauncher.keepPinned(packageName, serial, after.flatMap { it.shortcutIds(packageName, serial) }.distinct())
+                }
+        }
+
+        suspend fun forgetApp(
+            packageName: String,
+            userSerial: Long,
+        ) = mutex.withLock {
+            val change = { layout: HomeLayout -> layout.withoutApp(packageName, userSerial) }
+            store({ _, _ -> undoSteps.map(change) }) { it.editEach(change) }
+        }
+
+        /** Takes the open layout's things off pages that were deleted. The other layouts keep theirs, see withPagesOf. */
+        suspend fun forgetDeletedPages() {
+            mutex.withLock {
+                // Never from defaults: that would read as "every custom page was deleted".
+                val pages = settings.storedPagesFlow.first() ?: return
+                val keep = (pages.enabledPages + pages.customPages).mapTo(hashSetOf(LauncherPage.HOME.id)) { it.id }
+                val change = { layout: HomeLayout -> layout.withoutPagesExcept(keep) }
+                store({ _, _ -> undoSteps.map(change) }) { it.editActive(change) }
+            }
+        }
+
+        fun releaseWidget(widgetId: Int) {
+            try {
+                widgetHost.deleteAppWidgetId(widgetId)
+            } catch (e: Exception) {
+                Timber.w(e, "deleteAppWidgetId failed")
+            }
+        }
+
+        /**
+         * Gives back the widget ids that nothing uses: left behind by a restored backup, a reset, or
+         * an add that was cut short. For the launcher's start. Waits for the first layout, which is
+         * built from the ids of the versions before 11, and leaves alone what is being added now.
+         */
+        suspend fun reclaimWidgets() {
+            settings.homeLayoutsFlow.filterNotNull().first()
+            mutex.withLock {
+                undoSteps = UndoSteps()
+                val used = settings.storedWidgetIds() ?: return
+                val adding = (widgetHost as? LauncherWidgetHost)?.beingAdded.orEmpty()
+                val held = runCatching { widgetHost.appWidgetIds.toSet() }.getOrDefault(emptySet())
+                (held - used - adding).forEach(::releaseWidget)
+            }
+        }
+    }

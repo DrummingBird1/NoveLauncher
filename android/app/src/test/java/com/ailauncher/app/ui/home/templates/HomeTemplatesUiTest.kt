@@ -20,9 +20,11 @@ import com.ailauncher.app.domain.home.AppRef
 import com.ailauncher.app.domain.home.HomeBlock
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
-import com.ailauncher.app.domain.home.KeptHome
+import com.ailauncher.app.domain.home.HomeLayouts
+import com.ailauncher.app.domain.home.NamedLayout
 import com.ailauncher.app.domain.home.add
 import com.ailauncher.app.domain.home.appsOnHome
+import com.ailauncher.app.domain.home.freeName
 import com.ailauncher.app.domain.models.AppCategory
 import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.domain.models.AppearanceSettings
@@ -32,6 +34,7 @@ import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.domain.models.WidgetSlot
 import com.ailauncher.app.domain.repository.SettingsRepository
 import com.ailauncher.app.domain.usecases.GetRankedAppsUseCase
+import com.ailauncher.app.ui.home.HomeEditor
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -56,6 +59,7 @@ class HomeTemplatesUiTest {
 
     private val context get() = ApplicationProvider.getApplicationContext<Application>()
     private val settings = mockk<SettingsRepository>(relaxed = true)
+    private val home = mockk<HomeEditor>()
     private var completed = 0
 
     private val apps =
@@ -71,17 +75,17 @@ class HomeTemplatesUiTest {
     private fun viewModel(
         layout: HomeLayout? = null,
         widgets: List<WidgetSlot> = emptyList(),
-        kept: List<KeptHome> = emptyList(),
+        layouts: HomeLayouts? = layout?.let { HomeLayouts(it) },
     ): HomeTemplatesViewModel {
         every { settings.homeLayoutFlow } returns flowOf(layout)
         every { settings.widgetsFlow } returns flowOf(widgets)
-        every { settings.keptHomesFlow } returns flowOf(kept)
+        every { settings.homeLayoutsFlow } returns flowOf(layouts)
         every { settings.appearanceFlow } returns flowOf(AppearanceSettings())
         every { settings.hiddenAppsFlow } returns flowOf(HiddenAppsSettings(hiddenPackages = setOf("social.1")))
         every { settings.securityFlow } returns flowOf(SecuritySettings(lockedAppPackages = setOf("social.2")))
         val ranked = mockk<GetRankedAppsUseCase>()
         coEvery { ranked.execute() } returns GetRankedAppsUseCase.Result(apps, emptyList(), true)
-        return HomeTemplatesViewModel(context, settings, ranked, IconCache(context))
+        return HomeTemplatesViewModel(context, settings, ranked, home, IconCache(context))
     }
 
     private fun text(
@@ -184,45 +188,47 @@ class HomeTemplatesUiTest {
         rule.onNodeWithTag("onboarding_finish").assertExists()
     }
 
-    @Test fun `in the settings nothing is replaced without a yes`() {
-        val change = slot<(HomeLayout) -> HomeLayout>()
-        coEvery { settings.replaceHomeLayout(capture(change)) } returns Unit
-        val viewModel = viewModel(layout = mine)
+    private fun applyInSettings(saved: List<NamedLayout> = emptyList()): HomeLayouts {
+        val change = slot<(HomeLayouts) -> HomeLayouts?>()
+        coEvery { home.editAll(capture(change)) } returns true
+        val all = HomeLayouts(mine, saved)
+        val viewModel = viewModel(layout = mine, layouts = all)
         rule.setContent { HomeTemplatesSection(layoutLocked = false, viewModel = viewModel) }
         waitForPreview(R.string.template_calm)
 
         rule.onNodeWithTag("template_apply").performScrollTo().performClick()
         rule.onNodeWithText(text(R.string.action_cancel)).performClick()
         rule.waitForIdle()
-        coVerify(exactly = 0) { settings.replaceHomeLayout(any()) }
+        coVerify(exactly = 0) { home.editAll(any()) }
 
         rule.onNodeWithTag("template_WORK").performScrollTo().performClick()
         waitForPreview(R.string.template_work)
         rule.onNodeWithTag("template_apply").performScrollTo().performClick()
+        rule.onNodeWithText(rule.activity.getString(R.string.templates_confirm_text, all.freeName(beforeWork))).assertExists()
         rule.onNodeWithText(text(R.string.templates_replace)).performClick()
         rule.waitForIdle()
-        val result = change.captured(mine)
-        assertTrue(result.items("home").any { (it.content as? HomeContent.Block)?.block == HomeBlock.AGENDA })
-        assertFalse(result.appsOnHome().any { it.packageName == "mine" })
+        return change.captured(all)!!
     }
 
-    @Test fun `a previous screen can be brought back`() {
-        val change = slot<(HomeLayout) -> HomeLayout>()
-        coEvery { settings.replaceHomeLayout(capture(change)) } returns Unit
-        val viewModel = viewModel(layout = HomeLayout(), kept = listOf(KeptHome(1_000, mine)))
-        rule.setContent { HomeTemplatesSection(layoutLocked = false, viewModel = viewModel) }
-        waitForPreview(R.string.template_calm)
-        rule.onNodeWithText(text(R.string.templates_restore)).performScrollTo().performClick()
-        rule.onNodeWithText(text(R.string.templates_replace)).performClick()
-        rule.waitForIdle()
-        assertEquals(mine, change.captured(HomeLayout()))
+    private val beforeWork get() = rule.activity.getString(R.string.templates_before, text(R.string.template_work))
+
+    @Test fun `in the settings a yes saves the layout and then changes it`() {
+        val after = applyInSettings()
+        assertEquals(HomeLayouts.MAIN, after.activeId)
+        assertTrue(after.active.items("home").any { (it.content as? HomeContent.Block)?.block == HomeBlock.AGENDA })
+        assertFalse(after.active.appsOnHome().any { it.packageName == "mine" })
+        assertEquals(listOf(beforeWork to mine), after.saved.map { it.name to it.layout })
+    }
+
+    @Test fun `the name says which one it is when there is one like it`() {
+        val after = applyInSettings(listOf(NamedLayout("w", beforeWork, HomeLayout())))
+        assertEquals(listOf(beforeWork, "$beforeWork 2"), after.saved.map { it.name })
     }
 
     @Test fun `a locked layout stays`() {
-        val viewModel = viewModel(layout = mine, kept = listOf(KeptHome(1_000, mine)))
+        val viewModel = viewModel(layout = mine)
         rule.setContent { HomeTemplatesSection(layoutLocked = true, viewModel = viewModel) }
         waitForPreview(R.string.template_calm)
         rule.onNodeWithTag("template_apply").performScrollTo().assertIsNotEnabled()
-        rule.onNodeWithText(text(R.string.templates_restore)).performScrollTo().assertIsNotEnabled()
     }
 }

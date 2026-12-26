@@ -1,0 +1,343 @@
+package com.ailauncher.app.ui.home
+
+import android.app.Application
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.test.core.app.ApplicationProvider
+import com.ailauncher.app.data.SettingsRepository
+import com.ailauncher.app.data.launcher.AppLauncher
+import com.ailauncher.app.domain.home.AppRef
+import com.ailauncher.app.domain.home.HomeContent
+import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.HomeLayouts
+import com.ailauncher.app.domain.home.HomeTemplate
+import com.ailauncher.app.domain.home.TemplateApps
+import com.ailauncher.app.domain.home.add
+import com.ailauncher.app.domain.home.delete
+import com.ailauncher.app.domain.home.editActiveKeepingCopy
+import com.ailauncher.app.domain.home.remove
+import com.ailauncher.app.domain.home.replaceContent
+import com.ailauncher.app.domain.home.saveCopy
+import com.ailauncher.app.domain.home.switchTo
+import com.ailauncher.app.domain.home.withTemplate
+import com.ailauncher.app.domain.models.LauncherPage
+import com.ailauncher.app.domain.models.PagesSettings
+import com.ailauncher.app.ui.widgets.LauncherWidgetHost
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+
+/** When a widget id or a shortcut's pin goes back to the system, against a real settings store. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33], application = Application::class)
+class HomeEditorTest {
+    @get:Rule val tmp = TemporaryFolder()
+
+    private lateinit var scope: CoroutineScope
+    private lateinit var store: DataStore<Preferences>
+    private lateinit var repo: SettingsRepository
+    private lateinit var editor: HomeEditor
+
+    private val released = mutableListOf<Int>()
+    private val host = mockk<LauncherWidgetHost>()
+    private val launcher = mockk<AppLauncher>(relaxed = true)
+
+    // Items 1 and 2: a widget and a shortcut. Item 3: an app on a page of its own.
+    private val grid =
+        HomeLayout()
+            .add("home", HomeContent.Widget(5, "p/w"), 2, 2)!!
+            .add("home", HomeContent.Shortcut("chrome", "s1", "Site"))!!
+            .add("home", HomeContent.App(AppRef("a")))!!
+
+    @Before fun setUp() {
+        scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+        store = PreferenceDataStoreFactory.create(scope = scope) { File(tmp.root, "s.preferences_pb") }
+        repo = SettingsRepository(ApplicationProvider.getApplicationContext(), store)
+        editor = HomeEditor(repo, host, launcher)
+        every { host.deleteAppWidgetId(any()) } answers { released += firstArg<Int>() }
+        every { host.beingAdded } returns emptySet()
+        every { host.appWidgetIds } returns intArrayOf()
+    }
+
+    @After fun tearDown() = scope.cancel()
+
+    @Test fun `removing a widget and a shortcut gives both back`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            assertTrue(editor.edit { it.remove(1) })
+            assertEquals(listOf(5), released)
+            assertTrue(editor.edit { it.remove(2) })
+            verify(exactly = 1) { launcher.keepPinned("chrome", 0, emptyList()) }
+        }
+
+    @Test fun `what another layout uses is kept until the last one lets go`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            editor.editAll { it.saveCopy("w", "Work") }
+            editor.edit { it.remove(1)?.remove(2) }
+            assertEquals(emptyList<Int>(), released)
+            verify(exactly = 0) { launcher.keepPinned(any(), any(), any()) }
+
+            editor.editAll { it.delete("w") }
+            assertEquals(listOf(5), released)
+            verify { launcher.keepPinned("chrome", 0, emptyList()) }
+        }
+
+    @Test fun `putting a new widget in an old one's place gives the old id back`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            editor.edit { it.replaceContent(1, HomeContent.Widget(6)) }
+            assertEquals(listOf(5), released)
+        }
+
+    @Test fun `two items with one id after a restore give it back with the second`() =
+        runBlocking {
+            repo.saveHomeLayout(grid.add("home", HomeContent.Widget(5, "p/w"))!!)
+            editor.edit { it.remove(1) }
+            assertEquals(emptyList<Int>(), released)
+            editor.edit { it.remove(4) }
+            assertEquals(listOf(5), released)
+        }
+
+    @Test fun `a refused edit gives nothing back`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            assertFalse(editor.edit { null })
+            assertFalse(editor.edit { it.remove(99) })
+            assertEquals(emptyList<Int>(), released)
+        }
+
+    @Test fun `a deleted page takes its things from the open layout only`() =
+        runBlocking {
+            val page = LauncherPage("custom_1", "Work", "tab", isBuiltIn = false)
+            repo.savePages(PagesSettings(enabledPages = listOf(LauncherPage.HOME, page), customPages = listOf(page)))
+            repo.saveHomeLayout(HomeLayout().add("custom_1", HomeContent.Widget(7))!!)
+            editor.editAll { it.saveCopy("w", "Work") }
+
+            repo.savePages(PagesSettings(enabledPages = listOf(LauncherPage.HOME)))
+            editor.forgetDeletedPages()
+            val layouts = repo.homeLayoutsFlow.first()!!
+            assertEquals(emptyList<Any>(), layouts.main.items("custom_1"))
+            assertEquals(1, layouts.layout("w")!!.items("custom_1").size)
+            assertEquals(emptyList<Int>(), released)
+
+            editor.editAll { it.switchTo("w") }
+            editor.forgetDeletedPages()
+            assertEquals(
+                1,
+                repo.homeLayoutFlow
+                    .first()!!
+                    .items("custom_1")
+                    .size,
+            )
+        }
+
+    @Test fun `what an undo step has is given back when the editing ends`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            editor.recordUndo(true)
+            editor.edit { it.remove(1)?.remove(2) }
+            assertEquals(emptyList<Int>(), released)
+            verify(exactly = 0) { launcher.keepPinned(any(), any(), any()) }
+            assertTrue(editor.canUndo.value)
+
+            editor.recordUndo(false)
+            assertEquals(listOf(5), released)
+            verify { launcher.keepPinned("chrome", 0, emptyList()) }
+            assertFalse(editor.canUndo.value)
+        }
+
+    @Test fun `undo brings a removed widget back with its id`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            editor.recordUndo(true)
+            editor.edit { it.remove(1) }
+            editor.undo()
+            assertEquals(grid, repo.homeLayoutFlow.first())
+            editor.recordUndo(false)
+            assertEquals(emptyList<Int>(), released)
+        }
+
+    @Test fun `undoing an add gives the new widget's id back`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            editor.recordUndo(true)
+            editor.edit { it.add("home", HomeContent.Widget(6)) }
+            editor.undo()
+            assertEquals(listOf(6), released)
+            assertFalse(editor.canUndo.value)
+        }
+
+    @Test fun `without an editing session there is nothing to undo`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            editor.edit { it.remove(3) }
+            assertFalse(editor.canUndo.value)
+            editor.undo()
+            assertEquals(
+                2,
+                repo.homeLayoutFlow
+                    .first()!!
+                    .items("home")
+                    .size,
+            )
+        }
+
+    @Test fun `undo doesn't cross into another layout`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            editor.recordUndo(true)
+            editor.edit { it.remove(1) }
+            editor.editAll { it.saveCopy("w", "Work") }
+            assertTrue(editor.canUndo.value)
+            editor.editAll { it.switchTo("w") }
+            assertFalse(editor.canUndo.value)
+            assertEquals(listOf(5), released)
+        }
+
+    @Test fun `undo leaves alone a layout that was restored meanwhile`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            editor.recordUndo(true)
+            editor.edit { it.remove(1) }
+            repo.saveHomeLayout(HomeLayout())
+            editor.undo()
+            assertEquals(HomeLayout(), repo.homeLayoutFlow.first())
+            assertFalse(editor.canUndo.value)
+            assertEquals(listOf(5), released)
+        }
+
+    @Test fun `undo doesn't bring back an app that was uninstalled`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            editor.recordUndo(true)
+            editor.edit { it.remove(3) }
+            editor.edit { it.remove(1) }
+            editor.forgetApp("a", 0)
+            editor.undo()
+            assertEquals(
+                listOf(1L, 2L),
+                repo.homeLayoutFlow
+                    .first()!!
+                    .items("home")
+                    .map { it.id },
+            )
+            assertFalse(editor.canUndo.value)
+        }
+
+    @Test fun `ids that nothing uses are reclaimed at start`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            editor.editAll { it.saveCopy("w", "Work")!!.switchTo("w") }
+            editor.edit { it.replaceContent(1, HomeContent.Widget(6)) }
+            editor.editAll { it.switchTo(HomeLayouts.MAIN) }
+            every { host.appWidgetIds } returns intArrayOf(5, 6, 8, 9)
+            every { host.beingAdded } returns setOf(9)
+
+            editor.reclaimWidgets()
+            assertEquals(listOf(8), released)
+        }
+
+    @Test fun `a layout that can't be read keeps its widgets`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            store.edit {
+                it[stringPreferencesKey("home_layouts_saved")] =
+                    """{"layouts":[{"id":"x","name":"New","layout":{"pages":{"home":[{"content":{"type":"new","widgetId":8}}]}}}]}"""
+            }
+            every { host.appWidgetIds } returns intArrayOf(5, 8)
+            editor.reclaimWidgets()
+            assertEquals(emptyList<Int>(), released)
+        }
+
+    @Test fun `ids of a layout that an import replaced are reclaimed`() =
+        runBlocking {
+            repo.saveHomeLayout(HomeLayout())
+            val other = repo.exportAllSettings()
+            repo.saveHomeLayout(grid)
+            repo.importAllSettings(other)
+            every { host.appWidgetIds } returns intArrayOf(5)
+            editor.reclaimWidgets()
+            assertEquals(listOf(5), released)
+        }
+
+    @Test fun `nothing is reclaimed before the first layout is built from the old widgets`() =
+        runBlocking {
+            every { host.appWidgetIds } returns intArrayOf(5, 8)
+            val job = scope.launch { editor.reclaimWidgets() }
+            delay(200)
+            assertEquals(emptyList<Int>(), released)
+
+            repo.saveHomeLayout(grid)
+            job.join()
+            assertEquals(listOf(8), released)
+        }
+
+    private suspend fun applyReadyMadeHome() =
+        editor.editAll { all ->
+            all.editActiveKeepingCopy(
+                "before",
+                "Before Calm",
+            ) { it.withTemplate(HomeTemplate.CALM, TemplateApps(emptyList(), emptyMap())) { "" } }
+        }
+
+    @Test fun `a ready-made home keeps what only the layout before it has`() =
+        runBlocking {
+            val other = HomeContent.Shortcut("chrome", "s2", "Other")
+            repo.saveHomeLayout(grid.add("custom_1", other)!!.add("custom_1", HomeContent.Widget(7))!!)
+            assertTrue(applyReadyMadeHome())
+
+            // Taken off the other page, which the ready-made home left in place.
+            editor.edit { layout -> layout.items("custom_1").fold(layout) { l, item -> l.remove(item.id)!! } }
+            assertEquals(emptyList<Int>(), released)
+            verify(exactly = 0) { launcher.keepPinned(any(), any(), any()) }
+
+            editor.editAll { it.delete("before") }
+            assertEquals(setOf(5, 7), released.toSet())
+            verify(exactly = 1) { launcher.keepPinned("chrome", 0, emptyList()) }
+        }
+
+    @Test fun `an uninstalled app leaves the layout saved before a ready-made home too`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            applyReadyMadeHome()
+            editor.forgetApp("a", 0)
+            editor.editAll { it.switchTo("before") }
+            assertEquals(grid.remove(3), repo.homeLayoutFlow.first())
+        }
+
+    @Test fun `one undo takes a ready-made home back`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            editor.recordUndo(true)
+            applyReadyMadeHome()
+            assertTrue(repo.homeLayoutFlow.first() != grid)
+            editor.undo()
+            // The counter stays ahead, so that an id is never given twice.
+            assertEquals(grid, repo.homeLayoutFlow.first()!!.copy(nextId = grid.nextId))
+            assertFalse(editor.canUndo.value)
+        }
+}

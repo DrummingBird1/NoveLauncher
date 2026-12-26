@@ -1,7 +1,7 @@
 package com.ailauncher.app.domain.repository
 
 import com.ailauncher.app.domain.home.HomeLayout
-import com.ailauncher.app.domain.home.KeptHome
+import com.ailauncher.app.domain.home.HomeLayouts
 import com.ailauncher.app.domain.models.AdaptiveDisplaySettings
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.BackupSettings
@@ -47,19 +47,23 @@ interface SettingsRepository {
     val repairFlow: Flow<RepairSettings>
     val onboardingFlow: Flow<OnboardingState>
 
-    /** v11: the home grid; null until one has been saved. */
+    /** v20: the main home grid and the saved ones; null until one has been saved. */
+    val homeLayoutsFlow: Flow<HomeLayouts?>
+
+    /** v11: the home grid; null until one has been saved. v20: the active one. */
     val homeLayoutFlow: Flow<HomeLayout?>
 
+    /** Replaces the main layout. */
     suspend fun saveHomeLayout(layout: HomeLayout)
 
-    /** v11: reads and writes the grid in one step. Null from [change], or no grid yet, writes nothing. */
+    /** v11: reads and writes the active grid in one step. Null from [change], or no grid yet, writes nothing. */
     suspend fun editHomeLayout(change: (HomeLayout) -> HomeLayout?)
 
-    /** v20: home screens that [replaceHomeLayout] put aside, newest first. On this phone only, not in backups. */
-    val keptHomesFlow: Flow<List<KeptHome>>
+    /** v20: the same for all layouts. Opening one brings back the pages it has things on. */
+    suspend fun editHomeLayouts(change: (HomeLayouts) -> HomeLayouts?)
 
-    /** v20: puts another screen in place of the one the user has, and keeps the old one in the same write. */
-    suspend fun replaceHomeLayout(change: (HomeLayout) -> HomeLayout)
+    /** v20: every widget id a stored layout has, also one that can't be read; null before the first layout. */
+    suspend fun storedWidgetIds(): Set<Int>?
 
     suspend fun saveAppearance(s: AppearanceSettings)
 

@@ -191,7 +191,10 @@ class BlockCardsTest {
     @Test fun `a screen reader hears an hour and a day as one`() {
         rule.setContent { WholeForecast(forecast(), true) {} }
         rule.onNode(hasText(degrees(22.0)) and hasText(":00", substring = true)).assertExists()
-        rule.onAllNodes(hasText(degrees(1.0), substring = true) and hasContentDescription(text(R.string.weather_clear))).assertCountEquals(2)
+        rule
+            .onAllNodes(
+                hasText(degrees(1.0), substring = true) and hasContentDescription(text(R.string.weather_clear)),
+            ).assertCountEquals(2)
     }
 
     @Test fun `on the card the whole weather is one stop`() {

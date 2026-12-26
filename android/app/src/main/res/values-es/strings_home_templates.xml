@@ -5,7 +5,7 @@
     <string name="settings_sub_home_templates">Cuatro diseños con tus apps</string>
     <string name="templates_title">¿Cómo será la pantalla de inicio?</string>
     <string name="templates_desc">Es una vista previa con tus apps. Todo se puede cambiar después.</string>
-    <string name="templates_settings_desc">Al elegir una se sustituyen la página de inicio y el dock. Las demás páginas se quedan, y la pantalla actual se guarda para poder volver a ella.</string>
+    <string name="templates_settings_desc">Al elegir una se sustituyen la página de inicio y el dock del diseño abierto. Las demás páginas se quedan. Antes se guarda el diseño completo, para poder volver a él: pulsación larga en la pantalla de inicio y luego «Diseños guardados».</string>
     <string name="template_standard">Estándar</string>
     <string name="template_standard_desc">Reloj, búsqueda y apps recomendadas. Lo demás lo añades tú.</string>
     <string name="template_calm">Tranquila</string>
@@ -19,9 +19,8 @@
     <string name="template_preview">Vista previa: %1$s</string>
     <string name="templates_locked">El diseño está bloqueado. Se puede desbloquear en los ajustes de seguridad.</string>
     <string name="templates_apply">Usar esta pantalla</string>
-    <string name="templates_kept">Pantallas anteriores</string>
-    <string name="templates_restore">Restaurar</string>
+    <string name="templates_before">Antes de «%1$s»</string>
     <string name="templates_confirm_title">¿Sustituir la pantalla de inicio?</string>
-    <string name="templates_confirm_text">La pantalla actual se guardará en «Pantallas anteriores», desde donde se puede restaurar.</string>
+    <string name="templates_confirm_text">El diseño actual se guardará como %1$s. Para volver a él: pulsación larga en la pantalla de inicio y luego «Diseños guardados».</string>
     <string name="templates_replace">Sustituir</string>
 </resources>

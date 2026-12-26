@@ -65,11 +65,9 @@ class EditOpsTest {
         assertEquals(2, layout.withoutApp("a", 0).items(page).size)
     }
 
-    @Test fun `deleted pages report their widgets`() {
+    @Test fun `deleted pages go with what was on them`() {
         val layout = two.add("custom_1", HomeContent.Widget(5), 2, 2)!!
-        val (kept, widgets) = layout.withoutPagesExcept(setOf(page))
-        assertEquals(setOf(page), kept.pages.keys)
-        assertEquals(listOf(5), widgets)
+        assertEquals(setOf(page), layout.withoutPagesExcept(setOf(page)).pages.keys)
     }
 
     @Test fun `adding apps skips the ones already there and stops when full`() {
@@ -152,6 +150,12 @@ class EditOpsTest {
         val sizes = sizesUpTo(4, 2)
         assertEquals(4 to 2, sizes.first())
         assertEquals(true, sizes.indexOf(4 to 1) < sizes.indexOf(1 to 2))
+    }
+
+    @Test fun `a search block on another page is no way to this page's menu`() {
+        val layout = two.add("custom_1", HomeContent.Block(HomeBlock.SEARCH), 5, 1)!!
+        assertEquals(true, layout.hasSearchBlock("custom_1"))
+        assertEquals(false, layout.hasSearchBlock("home"))
     }
 
     @Test fun `missing blocks are the ones on no page`() {

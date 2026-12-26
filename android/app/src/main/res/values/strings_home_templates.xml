@@ -5,7 +5,7 @@
     <string name="settings_sub_home_templates">ארבעה סידורים, עם האפליקציות שבמכשיר</string>
     <string name="templates_title">איך ייראה מסך הבית?</string>
     <string name="templates_desc">זו תצוגה עם האפליקציות שלך. אפשר לשנות כל דבר גם אחר כך.</string>
-    <string name="templates_settings_desc">בחירה כאן מחליפה את מסך הבית ואת ה־Dock. שאר העמודים נשארים, והמסך הנוכחי נשמר ואפשר לחזור אליו.</string>
+    <string name="templates_settings_desc">בחירה כאן מחליפה את מסך הבית ואת ה־Dock בפריסה הפתוחה. שאר העמודים נשארים. לפני ההחלפה כל הפריסה נשמרת, ואפשר לחזור אליה: לחיצה ארוכה על מסך הבית ואז „פריסות שמורות”.</string>
     <string name="template_standard">רגיל</string>
     <string name="template_standard_desc">שעון, חיפוש והאפליקציות המומלצות. את השאר אפשר להוסיף לבד.</string>
     <string name="template_calm">רגוע</string>
@@ -19,9 +19,8 @@
     <string name="template_preview">תצוגה מקדימה: %1$s</string>
     <string name="templates_locked">סידור המסך נעול. אפשר לבטל את הנעילה בהגדרות האבטחה.</string>
     <string name="templates_apply">בחירה במסך הזה</string>
-    <string name="templates_kept">מסכים קודמים</string>
-    <string name="templates_restore">שחזור</string>
+    <string name="templates_before">לפני „%1$s”</string>
     <string name="templates_confirm_title">להחליף את מסך הבית?</string>
-    <string name="templates_confirm_text">המסך הנוכחי יישמר ברשימת המסכים הקודמים, ואפשר יהיה לשחזר אותו משם.</string>
+    <string name="templates_confirm_text">הפריסה הנוכחית תישמר בשם %1$s. כדי לחזור אליה: לחיצה ארוכה על מסך הבית ואז „פריסות שמורות”.</string>
     <string name="templates_replace">החלפה</string>
 </resources>

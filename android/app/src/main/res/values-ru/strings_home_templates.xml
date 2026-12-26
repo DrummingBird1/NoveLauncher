@@ -5,7 +5,7 @@
     <string name="settings_sub_home_templates">Четыре варианта с вашими приложениями</string>
     <string name="templates_title">Каким будет главный экран?</string>
     <string name="templates_desc">Это предпросмотр с вашими приложениями. Всё можно изменить и потом.</string>
-    <string name="templates_settings_desc">Выбранный вариант заменит главную страницу и док. Остальные страницы останутся, а текущий экран сохранится, и к нему можно вернуться.</string>
+    <string name="templates_settings_desc">Выбранный вариант заменит главную страницу и док в открытой раскладке. Остальные страницы останутся. Сначала вся раскладка сохранится, и к ней можно вернуться: долгое нажатие на главном экране, затем «Сохранённые раскладки».</string>
     <string name="template_standard">Обычный</string>
     <string name="template_standard_desc">Часы, поиск и рекомендации. Остальное можно добавить самостоятельно.</string>
     <string name="template_calm">Спокойный</string>
@@ -19,9 +19,8 @@
     <string name="template_preview">Предпросмотр: %1$s</string>
     <string name="templates_locked">Расположение заблокировано. Блокировку можно снять в настройках безопасности.</string>
     <string name="templates_apply">Выбрать этот экран</string>
-    <string name="templates_kept">Прежние экраны</string>
-    <string name="templates_restore">Вернуть</string>
+    <string name="templates_before">До «%1$s»</string>
     <string name="templates_confirm_title">Заменить главный экран?</string>
-    <string name="templates_confirm_text">Текущий экран сохранится в списке «Прежние экраны», откуда его можно вернуть.</string>
+    <string name="templates_confirm_text">Текущая раскладка сохранится под именем %1$s. Чтобы вернуться к ней: долгое нажатие на главном экране, затем «Сохранённые раскладки».</string>
     <string name="templates_replace">Заменить</string>
 </resources>

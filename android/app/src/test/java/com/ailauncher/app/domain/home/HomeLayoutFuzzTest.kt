@@ -60,7 +60,25 @@ class HomeLayoutFuzzTest {
                         }
 
                         6 -> {
-                            item?.let { layout.drop(it.id, zone, x, y, random.nextBoolean(), "New") }
+                            item?.let {
+                                val page = DrawnGrid(0f, 0f, 1000f, 1500f, layout.rows)
+                                val dock = DrawnGrid(0f, 1500f, 1000f, 300f, random.nextInt(1, HomeLayout.DOCK_ROWS + 1))
+                                val left = random.nextInt(-500, 1500).toFloat()
+                                val top = random.nextInt(-500, 2500).toFloat()
+                                val to =
+                                    layout.landing(
+                                        it,
+                                        left,
+                                        top,
+                                        100f,
+                                        "second",
+                                        page,
+                                        dock.takeIf { random.nextBoolean() },
+                                        random.nextBoolean(),
+                                    )
+                                assertTrue("seed $seed: $to", to.x in 0 until layout.columns && to.y in 0 until layout.rowsIn(to.zone))
+                                layout.drop(it.id, to.zone, to.x, to.y, to.squarely, "New")
+                            }
                         }
 
                         7 -> {
@@ -92,6 +110,107 @@ class HomeLayoutFuzzTest {
                 assertSound(layout, trace)
                 assertEquals(trace, expected, layout.all().flatMap { things(it.content) }.toSet())
                 assertEquals("$trace\nsomething is there twice", expected.size, layout.all().sumOf { things(it.content).size })
+            }
+        }
+    }
+
+    @Test fun `random work with several layouts never touches one that isn't open`() {
+        repeat(200) { seed ->
+            val random = Random(seed)
+            var layouts = HomeLayouts(HomeLayout())
+            // What each layout should be, kept separately from the code under test.
+            val expected = mutableMapOf(HomeLayouts.MAIN to layouts.main)
+            var active = HomeLayouts.MAIN
+
+            repeat(200) { n ->
+                val id = (expected.keys + "gone").random(random)
+                val next =
+                    when (random.nextInt(8)) {
+                        0 -> {
+                            layouts.saveCopy("l$n", "Name $n")?.also { expected["l$n"] = expected.getValue(active) }
+                        }
+
+                        1 -> {
+                            layouts.delete(id)?.also {
+                                expected -= id
+                                if (active == id) active = HomeLayouts.MAIN
+                            }
+                        }
+
+                        2, 3 -> {
+                            layouts.switchTo(id)?.also { active = id }
+                        }
+
+                        4 -> {
+                            layouts.rename(id, "Other $n")
+                        }
+
+                        5 -> {
+                            val app = "app.${random.nextInt(n + 1)}"
+                            layouts.editEach { it.withoutApp(app, 0) }.also { expected.replaceAll { _, l -> l.withoutApp(app, 0) } }
+                        }
+
+                        else -> {
+                            val content = content(random, n)
+                            val change = { layout: HomeLayout ->
+                                val gone = layout.items("home").randomOrNull(Random(n))
+                                if (gone != null && n % 3 == 0) layout.remove(gone.id) else layout.add("home", content)
+                            }
+                            layouts.editActive(change)?.also { expected[active] = change(expected.getValue(active))!! }
+                        }
+                    }
+                if (next != null) layouts = next
+
+                assertEquals("seed $seed step $n", expected.keys, layouts.saved.mapTo(mutableSetOf(HomeLayouts.MAIN)) { it.id })
+                assertEquals("seed $seed step $n", expected.size, layouts.all.size)
+                assertEquals("seed $seed step $n", expected.getValue(active), layouts.active)
+                expected.forEach { (key, layout) -> assertEquals("seed $seed step $n: $key", layout, layouts.layout(key)) }
+                layouts.all.forEach { assertSound(it, "seed $seed step $n") }
+                val widgets =
+                    expected.values
+                        .flatMap { it.all() }
+                        .flatMap { things(it.content) }
+                        .filter { it.startsWith("widget.") }
+                assertEquals("seed $seed step $n", widgets.toSet(), layouts.all.widgetIds().mapTo(mutableSetOf()) { "widget.$it" })
+            }
+        }
+    }
+
+    @Test fun `undo goes back through random edits one by one`() {
+        repeat(200) { seed ->
+            val random = Random(seed)
+            var layout = HomeLayout()
+            var steps = UndoSteps()
+            // The layouts to go back to, kept separately from the code under test.
+            var expected = emptyList<HomeLayout>()
+
+            repeat(150) { n ->
+                val trace = "seed $seed step $n"
+                val item = layout.all().randomOrNull(random)
+                val x = random.nextInt(layout.columns)
+                val y = random.nextInt(layout.rows)
+                if (random.nextInt(4) == 0) {
+                    val back = steps.back(layout)
+                    assertEquals(trace, expected.lastOrNull()?.copy(nextId = layout.nextId), back?.first)
+                    if (back != null) {
+                        layout = back.first
+                        steps = back.second
+                        expected = expected.dropLast(1)
+                    }
+                } else {
+                    val next =
+                        when (random.nextInt(5)) {
+                            0, 1 -> layout.add(zones.random(random), content(random, n))
+                            2 -> item?.let { layout.remove(it.id) }
+                            3 -> item?.let { layout.drop(it.id, zones.random(random), x, y, random.nextBoolean(), "New") }
+                            else -> item?.let { layout.resize(it.id, x, y) }
+                        } ?: return@repeat
+                    if (next.copy(nextId = layout.nextId) != layout) expected = (expected + layout).takeLast(UndoSteps.MAX_STEPS)
+                    steps = steps.after(layout, next)
+                    layout = next
+                }
+                assertEquals(trace, expected.size, steps.layouts.size)
+                assertSound(layout, trace)
             }
         }
     }

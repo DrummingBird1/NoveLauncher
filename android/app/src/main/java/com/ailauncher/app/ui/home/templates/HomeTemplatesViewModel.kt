@@ -11,14 +11,16 @@ import androidx.lifecycle.viewModelScope
 import com.ailauncher.app.data.IconCache
 import com.ailauncher.app.domain.home.AppRole
 import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.HomeLayouts
 import com.ailauncher.app.domain.home.HomeTemplate
-import com.ailauncher.app.domain.home.KeptHome
 import com.ailauncher.app.domain.home.TemplateApps
+import com.ailauncher.app.domain.home.editActiveKeepingCopy
 import com.ailauncher.app.domain.home.templateApps
 import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.domain.repository.SettingsRepository
 import com.ailauncher.app.domain.usecases.GetRankedAppsUseCase
 import com.ailauncher.app.ui.home.HomeApps
+import com.ailauncher.app.ui.home.HomeEditor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +35,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.UUID
 import javax.inject.Inject
 
 /** v20: the user's apps, as the ready-made screens and their previews need them. */
@@ -53,14 +56,14 @@ class HomeTemplatesViewModel
         @ApplicationContext private val context: Context,
         private val settings: SettingsRepository,
         private val getRankedApps: GetRankedAppsUseCase,
+        private val home: HomeEditor,
         val icons: IconCache,
     ) : ViewModel() {
         /** Null while loading. Loaded again on return from another app: usage access, just granted, changes the order. */
         val source: StateFlow<TemplateSource?> =
             flow { emit(load()) }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
 
-        val current: StateFlow<HomeLayout?> = settings.homeLayoutFlow.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-        val kept: StateFlow<List<KeptHome>> = settings.keptHomesFlow.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        val layouts: StateFlow<HomeLayouts?> = settings.homeLayoutsFlow.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
         /** The first run offers a choice only to someone with nothing to lose: no layout and no widgets from before. */
         val offered: StateFlow<Boolean> =
@@ -88,8 +91,14 @@ class HomeTemplatesViewModel
             }
         }
 
-        fun replace(change: (HomeLayout) -> HomeLayout) {
-            viewModelScope.launch { withContext(NonCancellable) { settings.replaceHomeLayout(change) } }
+        /** Changes the open layout, after saving it as it is now under [name]. In one edit, so there is never one without the other. */
+        fun replace(
+            name: String,
+            change: (HomeLayout) -> HomeLayout,
+        ) {
+            viewModelScope.launch {
+                withContext(NonCancellable) { home.editAll { it.editActiveKeepingCopy(UUID.randomUUID().toString(), name, change) } }
+            }
         }
 
         private suspend fun load(): TemplateSource {

@@ -14,6 +14,13 @@ All notable changes to NoveLauncher. Versions follow the app's
   and remove in edit mode; several pages; the grid size can be changed.
 - **Folders you make yourself**, by dragging one app onto another, plus
   "Suggest folders", which proposes groups that you edit before they are made.
+- **Battery, music, weather and agenda blocks** for the home screen. Music needs
+  notification access and the agenda needs the calendar; each is asked for only
+  when its block is used, and what they read stays on the phone. A calendar or
+  player that is locked, hidden or in the private folder shows nothing there.
+- **Four ready-made home screens** (Calm, Work, Family, Everything), in the
+  introduction and in the settings. In the settings, the layout you had is saved
+  under a name first, and "Saved layouts" takes you back to it.
 - **Its own widget list** with previews and sizes; widgets resize in both
   directions.
 - **Pin requests**: other apps can add shortcuts and widgets to the home screen.
@@ -50,6 +57,10 @@ All notable changes to NoveLauncher. Versions follow the app's
 - A crash when nothing on the phone could open a link, a number or a settings
   screen. It says so now.
 - A damaged settings file no longer crashes the launcher at every start.
+- An item that this version doesn't know, from a newer one, no longer makes the
+  whole home screen or a backup unreadable. Only that item is left out.
+- The minus of a temperature below zero stays on its left in Hebrew and Arabic.
+- "Reduce motion" holds in the settings too.
 - A work or private app that can't open no longer opens the personal copy instead,
   and hiding a work copy no longer hides the personal app.
 - "Uninstall" in an app's menu and "Set as default" in the introduction work:

@@ -11,9 +11,10 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.ailauncher.app.data.backup.BackupManager
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
-import com.ailauncher.app.domain.home.KeptHome
-import com.ailauncher.app.domain.home.keeping
+import com.ailauncher.app.domain.home.HomeLayouts
+import com.ailauncher.app.domain.home.editActive
 import com.ailauncher.app.domain.home.sanitized
+import com.ailauncher.app.domain.home.withPagesOf
 import com.ailauncher.app.domain.models.AdaptiveDisplaySettings
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.BackupDestination
@@ -95,9 +96,8 @@ class SettingsRepository(
         private val K_HOME = stringPreferencesKey("home_layout")
         private val K_HOME_PREVIOUS = stringPreferencesKey("home_layout_previous")
         private val K_HOME_UNREADABLE = stringPreferencesKey("home_layout_unreadable")
-
-        // v20: screens replaced by a ready-made one. See KeptHome.
-        private val K_HOMES_KEPT = stringPreferencesKey("home_layouts_kept")
+        private val HOME_KEYS = listOf(K_HOME, K_HOME_PREVIOUS, SavedLayoutsStore.KEY)
+        private val WIDGET_ID = Regex("\"widgetId\"\\s*:\\s*(\\d+)")
 
         private val USER_INFO = Regex("^([a-zA-Z]+://)?.*@")
 
@@ -216,18 +216,24 @@ class SettingsRepository(
     override val repairFlow: Flow<RepairSettings> = flow(K_REPAIR, RepairSettings())
     override val onboardingFlow: Flow<OnboardingState> = flow(K_ONBOARDING, OnboardingState())
 
+    private val savedLayouts = SavedLayoutsStore(json)
+
+    override val homeLayoutsFlow: Flow<HomeLayouts?> =
+        dataStore.data
+            .distinctUntilChanged { a, b -> HOME_KEYS.all { a[it] == b[it] } }
+            .map(::homeLayouts)
+
+    override val homeLayoutFlow: Flow<HomeLayout?> = homeLayoutsFlow.map { it?.active }.distinctUntilChanged()
+
     /**
      * v11: null until a layout has ever been saved (the launcher then builds one from the
      * old settings). A stored value that can't be decoded falls back to the previous one,
      * then to an empty grid — never back to null, which would rebuild over it.
      */
-    override val homeLayoutFlow: Flow<HomeLayout?> =
-        dataStore.data
-            .map { it[K_HOME] to it[K_HOME_PREVIOUS] }
-            .distinctUntilChanged()
-            .map { (current, previous) ->
-                if (current == null) null else decodeHome(current) ?: decodeHome(previous) ?: HomeLayout()
-            }
+    private fun homeLayouts(prefs: Preferences): HomeLayouts? {
+        val stored = prefs[K_HOME] ?: return null
+        return savedLayouts.layouts(prefs, main = decodeHome(stored) ?: decodeHome(prefs[K_HOME_PREVIOUS]) ?: HomeLayout())
+    }
 
     private fun decodeHome(raw: String?): HomeLayout? =
         raw?.let { runCatching { json.decodeFromString(HomeLayout.serializer(), it).sanitized() }.getOrNull() }
@@ -243,36 +249,37 @@ class SettingsRepository(
         dataStore.edit { it.putHome(layout) }
     }
 
-    override suspend fun editHomeLayout(change: (HomeLayout) -> HomeLayout?) = editHomeLayout(keep = false, change)
+    override suspend fun editHomeLayout(change: (HomeLayout) -> HomeLayout?) = editHomeLayouts { it.editActive(change) }
 
-    private suspend fun editHomeLayout(
-        keep: Boolean,
-        change: (HomeLayout) -> HomeLayout?,
-    ) {
+    override suspend fun editHomeLayouts(change: (HomeLayouts) -> HomeLayouts?) {
         dataStore.edit { prefs ->
-            val stored = prefs[K_HOME] ?: return@edit
-            // The same fallbacks as homeLayoutFlow, so an edit starts from what is shown.
-            val current = decodeHome(stored) ?: decodeHome(prefs[K_HOME_PREVIOUS]) ?: HomeLayout()
-            val next = change(current)
-            if (next == null || next == current) return@edit
-            if (keep) {
-                val kept = decodeKeptHomes(prefs[K_HOMES_KEPT]).keeping(current, System.currentTimeMillis())
-                prefs[K_HOMES_KEPT] = json.encodeToString(ListSerializer(KeptHome.serializer()), kept)
-            }
-            prefs.putHome(next)
+            // The same fallbacks as homeLayoutsFlow, so an edit starts from what is shown.
+            val current = homeLayouts(prefs) ?: return@edit
+            val next = change(current) ?: return@edit
+            if (next.main != current.main) prefs.putHome(next.main)
+            if (next.saved != current.saved || next.activeId != current.activeId) savedLayouts.save(prefs, next)
+            if (next.activeId != current.activeId) prefs.bringBackPages()
         }
     }
 
-    override val keptHomesFlow: Flow<List<KeptHome>> =
-        dataStore.data
-            .map { it[K_HOMES_KEPT] }
-            .distinctUntilChanged()
-            .map(::decodeKeptHomes)
+    override suspend fun storedWidgetIds(): Set<Int>? {
+        val prefs = dataStore.data.first()
+        val home = prefs[K_HOME] ?: return null
+        // The previous main layout counts only while it stands in for one that can't be read.
+        val previous = if (decodeHome(home) == null) prefs[K_HOME_PREVIOUS] else null
+        val stored = listOf(home, previous, prefs[K_HOME_UNREADABLE], prefs[SavedLayoutsStore.KEY], prefs[SavedLayoutsStore.UNREADABLE])
+        // Read from the text, so that a layout from a newer version keeps its widgets too.
+        return stored.filterNotNull().flatMap { text -> WIDGET_ID.findAll(text).mapNotNull { it.groupValues[1].toIntOrNull() } }.toSet()
+    }
 
-    override suspend fun replaceHomeLayout(change: (HomeLayout) -> HomeLayout) = editHomeLayout(keep = true, change)
-
-    private fun decodeKeptHomes(raw: String?): List<KeptHome> =
-        raw?.let { runCatching { json.decodeFromString(ListSerializer(KeptHome.serializer()), it) }.getOrNull() }.orEmpty()
+    /** The active layout may have things on a page that was deleted while another one was open. */
+    private fun MutablePreferences.bringBackPages() {
+        val active = homeLayouts(this)?.active ?: return
+        val raw = this[K_PAGES]
+        val pages = if (raw == null) PagesSettings() else runCatching { json.decodeFromString<PagesSettings>(raw) }.getOrNull() ?: return
+        val next = pages.withPagesOf(active)
+        if (next != pages) this[K_PAGES] = json.encodeToString(PagesSettings.serializer(), next)
+    }
 
     override suspend fun saveAppearance(s: AppearanceSettings) = save(K_APPEARANCE, s)
 
@@ -371,6 +378,7 @@ class SettingsRepository(
                 repair = decode(K_REPAIR, RepairSettings(), RepairSettings.serializer()),
                 onboarding = decode(K_ONBOARDING, OnboardingState(), OnboardingState.serializer()),
                 homeLayout = decodeHome(prefs[K_HOME]) ?: decodeHome(prefs[K_HOME_PREVIOUS]),
+                savedLayouts = savedLayouts.stored(prefs),
             )
         return full
     }
@@ -405,11 +413,11 @@ class SettingsRepository(
                     prefs[key] = json.encodeToString(serializer, value)
                 }
                 val home = s.homeLayout?.sanitized()
-                val grid = prefs[K_HOME]?.let { decodeHome(it) ?: decodeHome(prefs[K_HOME_PREVIOUS]) ?: HomeLayout() }
+                val here = homeLayouts(prefs)
                 // A backup from before 11 has no home grid. A grid the user arranged stays, with its
                 // pages; one holding only the built-in blocks is rebuilt from the restored dock and widgets.
-                val keepsGrid = home == null && grid != null && !grid.isUntouched()
-                val pages = if (keepsGrid) s.pages.withPagesUsedBy(grid, storedPages(prefs)) else s.pages
+                val keepsGrid = home == null && here != null && !here.main.isUntouched()
+                val pages = if (keepsGrid) s.pages.withPagesUsedBy(here.all, storedPages(prefs)) else s.pages
                 val keystoreAnswers = security.answers(prefs)
                 var zoneLocked = false
 
@@ -443,6 +451,10 @@ class SettingsRepository(
                     prefs.remove(K_HOME)
                     prefs.remove(K_HOME_PREVIOUS)
                 }
+                // v20: a backup from before saved layouts leaves the ones on this phone, and opens the main one it brought.
+                val saved = s.savedLayouts ?: savedLayouts.stored(prefs)?.takeUnless { keepsGrid }?.copy(activeId = HomeLayouts.MAIN)
+                if (saved != null) savedLayouts.replace(prefs, saved)
+                prefs.bringBackPages()
                 // Last and inside this edit: if the notes fail, the settings stay as they were. The other way
                 // round (the store can't be written after this) leaves notes added, which a retry doesn't double.
                 restoreQuickItems(s.quickItems)
@@ -467,13 +479,13 @@ class SettingsRepository(
             privateFolderPackages = privateFolderPackages + other.privateFolderPackages,
         )
 
-    /** These pages, and those of [current] that hold something in [grid]: a page that is gone takes its items along. */
+    /** These pages, and those of [current] that hold something in one of [grids]: a page that is gone takes its items along. */
     private fun PagesSettings.withPagesUsedBy(
-        grid: HomeLayout,
+        grids: List<HomeLayout>,
         current: PagesSettings,
     ): PagesSettings {
         val here = (enabledPages + customPages).mapTo(hashSetOf()) { it.id }
-        val used = grid.pages.filterValues { it.isNotEmpty() }.keys - here
+        val used = grids.flatMap { it.pages.filterValues { items -> items.isNotEmpty() }.keys } - here
 
         fun List<LauncherPage>.used() = filter { !it.isBuiltIn && it.id in used }
         return copy(enabledPages = enabledPages + current.enabledPages.used(), customPages = customPages + current.customPages.used())

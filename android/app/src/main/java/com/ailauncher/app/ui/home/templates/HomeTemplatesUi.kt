@@ -1,7 +1,6 @@
 package com.ailauncher.app.ui.home.templates
 
 import android.content.res.Resources
-import android.text.format.DateUtils
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -42,7 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ailauncher.app.R
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeTemplate
-import com.ailauncher.app.domain.home.KeptHome
+import com.ailauncher.app.domain.home.freeName
 import com.ailauncher.app.domain.home.migrateHome
 import com.ailauncher.app.domain.home.withTemplate
 import com.ailauncher.app.domain.models.PagesSettings
@@ -128,13 +126,12 @@ fun HomeTemplatesSection(
     viewModel: HomeTemplatesViewModel = hiltViewModel(),
 ) {
     val source by viewModel.source.collectAsStateWithLifecycle()
-    val current by viewModel.current.collectAsStateWithLifecycle()
-    val kept by viewModel.kept.collectAsStateWithLifecycle()
+    val layouts by viewModel.layouts.collectAsStateWithLifecycle()
     val resources = LocalContext.current.resources
     var template by rememberSaveable { mutableStateOf(HomeTemplate.CALM) }
-    // What a confirmed replacement does; null when nothing is being asked.
-    var confirming by remember { mutableStateOf<((HomeLayout) -> HomeLayout)?>(null) }
+    var confirming by remember { mutableStateOf(false) }
     val apps = source
+    val current = layouts?.active
     val layout = remember(template, apps, current, resources) { apps?.let { current?.filledWith(template, it, resources) } }
 
     Column(
@@ -160,51 +157,25 @@ fun HomeTemplatesSection(
         }
         Button(
             enabled = !layoutLocked && apps != null && layout != null,
-            onClick = { confirming = { now -> now.filledWith(template, requireNotNull(apps), resources) } },
+            onClick = { confirming = true },
             modifier = Modifier.testTag("template_apply"),
         ) { Text(stringResource(R.string.templates_apply)) }
-
-        if (kept.isNotEmpty()) {
-            Text(
-                stringResource(R.string.templates_kept),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            )
-            kept.forEach { KeptRow(it, enabled = !layoutLocked) { confirming = { _ -> it.layout } } }
-        }
     }
 
-    confirming?.let { change ->
+    if (confirming && apps != null) {
+        val name = stringResource(R.string.templates_before, stringResource(template.title))
         AlertDialog(
-            onDismissRequest = { confirming = null },
+            onDismissRequest = { confirming = false },
             title = { Text(stringResource(R.string.templates_confirm_title)) },
-            text = { Text(stringResource(R.string.templates_confirm_text)) },
+            text = { Text(stringResource(R.string.templates_confirm_text, layouts?.freeName(name) ?: name)) },
             confirmButton = {
                 TextButton(onClick = {
-                    viewModel.replace(change)
-                    confirming = null
+                    viewModel.replace(name) { it.filledWith(template, apps, resources) }
+                    confirming = false
                 }) { Text(stringResource(R.string.templates_replace)) }
             },
-            dismissButton = { TextButton(onClick = { confirming = null }) { Text(stringResource(R.string.action_cancel)) } },
+            dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
-    }
-}
-
-@Composable
-private fun KeptRow(
-    kept: KeptHome,
-    enabled: Boolean,
-    onRestore: () -> Unit,
-) {
-    val context = LocalContext.current
-    val date =
-        remember(kept.keptAt, context) {
-            DateUtils.formatDateTime(context, kept.keptAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME)
-        }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(date, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
-        TextButton(onClick = onRestore, enabled = enabled) { Text(stringResource(R.string.templates_restore)) }
     }
 }
 

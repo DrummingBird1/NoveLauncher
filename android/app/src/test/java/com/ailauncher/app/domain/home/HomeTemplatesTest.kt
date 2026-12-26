@@ -7,7 +7,6 @@ import com.ailauncher.app.domain.models.LauncherPage
 import com.ailauncher.app.domain.models.RankedApp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -207,16 +206,5 @@ class HomeTemplatesTest {
         assertEquals(listOf(2, 1, 1), fitBands(bands, 4))
         assertEquals(listOf(3, 1, 1), fitBands(bands, 5))
         assertEquals(listOf(3, 2, 1), fitBands(bands, 9))
-    }
-
-    @Test fun `kept screens are newest first, without repeats, and not without end`() {
-        val screens = (0 until 12).map { HomeLayout(nextId = it.toLong()) }
-        val kept = screens.foldIndexed(emptyList<KeptHome>()) { i, list, layout -> list.keeping(layout, i.toLong()) }
-        assertEquals(10, kept.size)
-        assertEquals(screens.last(), kept.first().layout)
-        val again = kept.keeping(screens[5], 99)
-        assertEquals(10, again.size)
-        assertEquals(KeptHome(99, screens[5]), again.first())
-        assertNotNull(again.singleOrNull { it.layout == screens[5] })
     }
 }
