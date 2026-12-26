@@ -4,6 +4,7 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
+import android.os.CancellationSignal
 import android.util.Xml
 import com.ailauncher.app.domain.home.nova.NovaBackup
 import com.ailauncher.app.domain.home.nova.NovaGrid
@@ -11,8 +12,12 @@ import com.ailauncher.app.domain.home.nova.NovaRow
 import com.ailauncher.app.domain.home.nova.novaTarget
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.xmlpull.v1.XmlPullParser
 import java.io.ByteArrayOutputStream
@@ -54,12 +59,13 @@ class NovaBackupReader
                     val database = File(folder, "import.db")
                     val input = context.contentResolver.openInputStream(uri) ?: refuse("no content")
                     val grid = input.use { unpack(CountedInput(it, MAX_FILE_BYTES, checkCancelled), database) }
-                    readDatabase(database, checkCancelled).copy(grid = grid)
+                    stoppable { stop -> readDatabase(database, checkCancelled, stop) }.copy(grid = grid)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: NovaFileException) {
                     throw e
                 } catch (e: Exception) {
+                    ensureActive()
                     // Not the cause and not its message: both can quote the file.
                     throw NovaFileException(e.javaClass.simpleName)
                 } finally {
@@ -67,6 +73,24 @@ class NovaBackupReader
                     inUse -= folder.name
                 }
             }
+
+        /** A query runs inside SQLite, where only its signal can stop it, so that is watched from the side. */
+        private suspend fun <T> CoroutineScope.stoppable(work: (CancellationSignal) -> T): T {
+            val stop = CancellationSignal()
+            val watcher =
+                launch(start = CoroutineStart.UNDISPATCHED) {
+                    try {
+                        awaitCancellation()
+                    } finally {
+                        stop.cancel()
+                    }
+                }
+            return try {
+                work(stop)
+            } finally {
+                watcher.cancel()
+            }
+        }
 
         private fun newFolder(): File {
             val parent = File(context.cacheDir, FOLDER)
@@ -167,6 +191,7 @@ class NovaBackupReader
         private fun readDatabase(
             file: File,
             checkCancelled: () -> Unit,
+            stop: CancellationSignal,
         ): NovaBackup {
             // For writing, although nothing is written: a database in write-ahead mode can't be opened
             // read-only without the side file, which isn't in the backup. This is our own copy anyway.
@@ -175,15 +200,16 @@ class NovaBackupReader
             return SQLiteDatabase.openDatabase(file.path, null, flags) { }.use { db ->
                 db.execSQL("PRAGMA trusted_schema=OFF")
                 db.execSQL("PRAGMA cell_size_check=ON")
-                val columns = db.columnsOf(TABLE)
+                val columns = db.columnsOf(TABLE, stop)
                 if (!columns.containsAll(REQUIRED_COLUMNS)) refuse("no table")
-                NovaBackup(rows = db.readRows(columns, checkCancelled), screenOrder = db.readScreenOrder())
+                NovaBackup(rows = db.readRows(columns, checkCancelled, stop), screenOrder = db.readScreenOrder(stop))
             }
         }
 
         private fun SQLiteDatabase.readRows(
             columns: Set<String>,
             checkCancelled: () -> Unit,
+            stop: CancellationSignal,
         ): List<NovaRow> {
             fun number(name: String) = if (name.lowercase() in columns) numberIn(name) else "NULL"
 
@@ -197,26 +223,26 @@ class NovaBackupReader
                 "NULL"
             }
             val title = if ("title" in columns) "CASE WHEN typeof(title)='text' THEN substr(title,1,$MAX_NAME) END" else "NULL"
-            val id = if ("_id" in columns) numberIn("_id") else "rowid"
             val wanted =
-                listOf(id, number("container"), number("itemType"), number("cellX"), number("cellY"), number("screen")) +
+                listOf(number("_id"), number("container"), number("itemType"), number("cellX"), number("cellY"), number("screen")) +
                     listOf(number("spanX"), number("spanY"), title, text("intent", MAX_INTENT_BYTES)) +
                     listOf(text("appWidgetProvider", MAX_PROVIDER_BYTES), number("profileId"), number("rank"))
             val rows = mutableListOf<NovaRow>()
-            rawQuery("SELECT ${wanted.joinToString()} FROM $TABLE LIMIT ${MAX_ROWS + 1}", null).use { cursor ->
+            rawQuery("SELECT ${wanted.joinToString()} FROM $TABLE LIMIT ${MAX_ROWS + 1}", null, stop).use { cursor ->
                 while (cursor.moveToNext()) {
                     checkCancelled()
                     if (cursor.position == MAX_ROWS) refuse("too many rows")
-                    cursor.readRow()?.let { rows += it }
+                    cursor.readRow(hasId = "_id" in columns)?.let { rows += it }
                 }
             }
             return rows
         }
 
         /** Null for a row that doesn't say what it is on, which Nova can't show either. */
-        private fun Cursor.readRow(): NovaRow? =
+        private fun Cursor.readRow(hasId: Boolean): NovaRow? =
             NovaRow(
-                id = longAt(0) ?: 0,
+                // Never SQLite's own rowid: the file can have a column of that name, with code in it.
+                id = if (hasId) longAt(0) ?: 0 else position + 1L,
                 container = longAt(1) ?: return null,
                 type = longAt(2)?.toInt(),
                 x = doubleAt(3) ?: Double.NaN,
@@ -232,10 +258,10 @@ class NovaBackupReader
             )
 
         /** Older versions keep the order of the screens in a table of its own. */
-        private fun SQLiteDatabase.readScreenOrder(): List<Long> {
-            if (!columnsOf(SCREENS_TABLE).containsAll(listOf("_id", "screenrank"))) return emptyList()
+        private fun SQLiteDatabase.readScreenOrder(stop: CancellationSignal): List<Long> {
+            if (!columnsOf(SCREENS_TABLE, stop).containsAll(listOf("_id", "screenrank"))) return emptyList()
             val query = "SELECT ${numberIn("_id")} FROM $SCREENS_TABLE ORDER BY ${numberIn("screenRank")} LIMIT $MAX_SCREENS"
-            return rawQuery(query, null).use { cursor ->
+            return rawQuery(query, null, stop).use { cursor ->
                 generateSequence { if (cursor.moveToNext()) cursor.longAt(0) ?: -1 else null }.toList()
             }
         }
@@ -244,13 +270,16 @@ class NovaBackupReader
          * The columns of a real table, in lower case. None for a view or a virtual table, which can
          * run code of the file's choosing, and without the generated ones, for the same reason.
          */
-        private fun SQLiteDatabase.columnsOf(table: String): Set<String> {
+        private fun SQLiteDatabase.columnsOf(
+            table: String,
+            stop: CancellationSignal,
+        ): Set<String> {
             val real =
-                rawQuery("SELECT substr(sql,1,13) FROM sqlite_master WHERE type='table' AND name=?", arrayOf(table)).use {
+                rawQuery("SELECT substr(sql,1,13) FROM sqlite_master WHERE type='table' AND name=?", arrayOf(table), stop).use {
                     it.moveToFirst() && it.getString(0).orEmpty().startsWith("CREATE TABLE ", ignoreCase = true)
                 }
             if (!real) return emptySet()
-            return rawQuery("PRAGMA table_info($table)", null).use { cursor ->
+            return rawQuery("PRAGMA table_info($table)", null, stop).use { cursor ->
                 val name = cursor.getColumnIndexOrThrow("name")
                 generateSequence { if (cursor.moveToNext()) cursor.getString(name).lowercase() else null }.toSet()
             }

@@ -138,6 +138,21 @@ class NovaBackupReaderTest {
         )
     }
 
+    @Test fun `a generated column never runs, not even one named rowid`() {
+        // A value that shows if it was read.
+        val trap = "GENERATED ALWAYS AS (abs(-777)) VIRTUAL"
+        for ((id, value) in listOf("" to "", "_id INTEGER, " to "4, ")) {
+            val database =
+                database(
+                    "CREATE TABLE favorites (${id}itemType, container, cellX, cellY, intent, rowid $trap, title $trap)",
+                    "INSERT INTO favorites VALUES (${value}0, -100, 0, 0, '${intentOf("a.b")}')",
+                )
+            val row = read(zipOf(database)).rows.single()
+            assertEquals(if (id.isEmpty()) 1L else 4L, row.id)
+            assertEquals("", row.title)
+        }
+    }
+
     @Test fun `values of the wrong type cost only themselves`() {
         val columns = "(_id, title, intent, container, screen, cellX, cellY, itemType, profileId)"
         val backup =
