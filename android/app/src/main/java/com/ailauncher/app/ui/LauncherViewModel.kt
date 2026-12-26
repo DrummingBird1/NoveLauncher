@@ -227,7 +227,8 @@ class LauncherViewModel
                 settingsRepo.appearanceFlow,
                 settingsRepo.onboardingFlow,
                 launcherLock.filterNotNull(),
-                followedTime.filter { it },
+                // Someone who doesn't use it doesn't wait for it.
+                combine(followedTime, settingsRepo.momentsFlow) { followed, moments -> followed || !moments.enabled }.filter { it },
             ) { _, _, _, _ -> true }
                 .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
