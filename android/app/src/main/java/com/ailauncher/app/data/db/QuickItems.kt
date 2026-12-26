@@ -5,6 +5,10 @@ import androidx.room.Entity
 import androidx.room.Insert
 import androidx.room.PrimaryKey
 import androidx.room.Query
+import androidx.room.Transaction
+import com.ailauncher.app.domain.notes.QuickItem
+import com.ailauncher.app.domain.notes.QuickItems
+import com.ailauncher.app.domain.notes.missingFrom
 import kotlinx.coroutines.flow.Flow
 
 /** v11: a free-text note from the Personal Zone card. User-created data, not a cache. */
@@ -53,4 +57,32 @@ interface QuickItemsDao {
 
     @Query("DELETE FROM quick_task WHERE done = 1")
     suspend fun clearDoneTasks()
+
+    @Query("SELECT * FROM quick_note")
+    suspend fun notes(): List<QuickNoteEntity>
+
+    @Query("SELECT * FROM quick_task")
+    suspend fun tasks(): List<QuickTaskEntity>
+
+    @Insert
+    suspend fun insertNotes(notes: List<QuickNoteEntity>)
+
+    @Insert
+    suspend fun insertTasks(tasks: List<QuickTaskEntity>)
+
+    /** v20: everything, as a backup holds it. */
+    @Transaction
+    suspend fun forBackup(): QuickItems =
+        QuickItems(
+            notes = notes().map { QuickItem(it.text, it.updatedAt) },
+            tasks = tasks().map { QuickItem(it.text, it.createdAt, it.done) },
+        )
+
+    /** v20: adds what a backup has and this phone doesn't. Nothing here is changed or deleted. */
+    @Transaction
+    suspend fun restore(backup: QuickItems) {
+        val here = forBackup()
+        insertNotes(backup.notes.missingFrom(here.notes).map { QuickNoteEntity(text = it.text, updatedAt = it.time) })
+        insertTasks(backup.tasks.missingFrom(here.tasks).map { QuickTaskEntity(text = it.text, done = it.done, createdAt = it.time) })
+    }
 }
