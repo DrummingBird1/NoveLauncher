@@ -43,6 +43,10 @@ class WidgetHostController(
     private val onWidgetReady: (widgetId: Int, spanX: Int, spanY: Int, provider: String, target: WidgetTarget) -> Unit,
 ) {
     private var pendingId = AppWidgetManager.INVALID_APPWIDGET_ID
+
+    /** v20: between the steps of adding a widget; a system dialog or the widget's own setup may be open. */
+    val isAdding: Boolean get() = pendingId != AppWidgetManager.INVALID_APPWIDGET_ID
+
     private var pendingSpanX = 1
     private var pendingSpanY = 1
     private var pendingTarget = WidgetTarget(LauncherPage.HOME.id)

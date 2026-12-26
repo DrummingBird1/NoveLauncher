@@ -26,6 +26,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.fragment.app.FragmentActivity
 import com.ailauncher.app.AppLocales
@@ -38,6 +39,7 @@ import com.ailauncher.app.data.backup.BackupManager
 import com.ailauncher.app.data.iconpack.IconPackManager
 import com.ailauncher.app.data.ml.SuggestionFeedbackRepository
 import com.ailauncher.app.data.update.UpdateChecker
+import com.ailauncher.app.domain.home.HomeLayouts
 import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.domain.models.AppProfile
 import com.ailauncher.app.domain.models.AppearanceSettings
@@ -49,9 +51,11 @@ import com.ailauncher.app.domain.models.PagesSettings
 import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.domain.models.SmartControlSettings
 import com.ailauncher.app.domain.models.appStyle
+import com.ailauncher.app.domain.ranking.Weekend
 import com.ailauncher.app.security.AppLockManager
 import com.ailauncher.app.security.BiometricHelper
 import com.ailauncher.app.ui.LocalReduceMotion
+import com.ailauncher.app.ui.home.HomeByTime
 import com.ailauncher.app.ui.home.templates.HomeTemplatesSection
 import com.ailauncher.app.ui.lock.AfterUnlock
 import com.ailauncher.app.ui.lock.CredentialPrompter
@@ -102,6 +106,8 @@ class SettingsActivity : FragmentActivity() {
 
     @Inject lateinit var installedAppsRepo: InstalledAppsRepository
 
+    @Inject lateinit var homeByTime: HomeByTime
+
     // Below Android 13 the in-app language is applied here, per Activity (Pitfall #12).
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLocales.attach(this, newBase))
@@ -147,6 +153,7 @@ class SettingsActivity : FragmentActivity() {
                             updateChecker,
                             feedbackRepo,
                             installedAppsRepo,
+                            homeByTime,
                         ),
                         initialPage = initialPage,
                         onBack = { finish() },
@@ -195,6 +202,7 @@ enum class SettingsPage {
     GESTURES,
     JEWISH_CALENDAR, // v10
     HOME_TEMPLATES, // v20
+    MOMENTS, // v20
 }
 
 /** v10: everything the settings pages need from Hilt, in one parameter. */
@@ -209,13 +217,26 @@ class SettingsDeps(
     val updateChecker: UpdateChecker,
     val feedbackRepo: SuggestionFeedbackRepository,
     val installedAppsRepo: InstalledAppsRepository,
+    val homeByTime: HomeByTime,
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsRoot(
     deps: SettingsDeps,
     initialPage: SettingsPage = SettingsPage.MAIN,
+    onBack: () -> Unit,
+) {
+    val smartControl by deps.settingsRepo.smartControlFlow.collectAsState(initial = null)
+    CompositionLocalProvider(LocalReduceMotion provides (smartControl?.reduceMotion == true)) {
+        SettingsPages(deps, initialPage, onBack)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsPages(
+    deps: SettingsDeps,
+    initialPage: SettingsPage,
     onBack: () -> Unit,
 ) {
     val settingsRepo = deps.settingsRepo
@@ -280,6 +301,7 @@ fun SettingsRoot(
                 SettingsPage.GESTURES -> R.string.settings_gestures
                 SettingsPage.JEWISH_CALENDAR -> R.string.settings_jewish_calendar
                 SettingsPage.HOME_TEMPLATES -> R.string.settings_home_templates
+                SettingsPage.MOMENTS -> R.string.moments_title
             },
         )
 
@@ -409,6 +431,23 @@ fun SettingsRoot(
 
                 SettingsPage.HOME_TEMPLATES -> {
                     HomeTemplatesSection(layoutLocked = security.isLayoutLocked)
+                }
+
+                SettingsPage.MOMENTS -> {
+                    val moments by settingsRepo.momentsFlow.collectAsState(initial = null)
+                    val layouts by settingsRepo.homeLayoutsFlow.collectAsState(initial = null)
+                    val mainName = stringResource(R.string.layout_main)
+                    val saved = layouts?.saved.orEmpty().map { LayoutChoice(it.id, it.name) }
+                    moments?.let { stored ->
+                        MomentsSection(
+                            settings = stored,
+                            layouts = if (saved.isEmpty()) saved else listOf(LayoutChoice(HomeLayouts.MAIN, mainName)) + saved,
+                            weekend = Weekend.days(smartControl.weekend, AppLocales.phoneLocale(LocalContext.current)),
+                            shabbatMode = appearance.jewishCalendar.let { if (it.isUsed) it.shabbatMode else null },
+                            onOpenShabbatSettings = { currentPage = SettingsPage.JEWISH_CALENDAR },
+                            onPin = { id -> scope.launch { deps.homeByTime.pin(id) } },
+                        ) { change -> scope.launch { settingsRepo.editMoments(change) } }
+                    }
                 }
             }
         }

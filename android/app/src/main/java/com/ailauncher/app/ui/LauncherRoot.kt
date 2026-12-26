@@ -151,7 +151,10 @@ fun LauncherRoot(
     LaunchedEffect(homeRequest) {
         if (homeRequest == null) return@LaunchedEffect
         showGlobalSearch = false
-        viewModel.setHomeEditing(false)
+        viewModel.setHomeEditing(false) {
+            // v20: the edit mode that was left open kept the home screen from following the time on the way here.
+            if (homeRequest.cameBack) viewModel.followTime(busy = activity.isAddingWidget)
+        }
         try {
             if (homeRequest.animate && !reduceMotion) {
                 pagerState.animateScrollToPage(defaultIndex)
