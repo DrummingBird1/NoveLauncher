@@ -25,6 +25,7 @@ import com.ailauncher.app.domain.models.RepairSettings
 import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.domain.models.SmartControlSettings
 import com.ailauncher.app.domain.models.WidgetSlot
+import com.ailauncher.app.domain.notes.QuickItems
 import com.ailauncher.app.domain.repository.ImportResult
 import com.ailauncher.app.security.CredentialHash
 import com.ailauncher.app.security.SecureCrypto
@@ -257,19 +258,23 @@ class SettingsRepository(
      * security). With one read, everything in the exported JSON describes
      * exactly the same on-disk moment.
      */
-    override suspend fun exportAllSettings(): String {
+    override suspend fun exportAllSettings(quickItems: QuickItems): String {
         val all = buildExportSnapshot()
         val locked = LockScope.entries.filter { all.security.methodOf(it) != LockMethod.NONE }
         val readable =
             all.copy(
                 security = LockScope.entries.fold(all.security) { s, scope -> s.withoutLock(scope) },
                 locksLeftOut = locked.mapTo(linkedSetOf()) { it.name },
+                quickItems = quickItems,
             )
         return json.encodeToString(LauncherSettings.serializer(), readable)
     }
 
-    override suspend fun exportAllSettingsEncrypted(password: String): String {
-        val plain = json.encodeToString(LauncherSettings.serializer(), buildExportSnapshot())
+    override suspend fun exportAllSettingsEncrypted(
+        password: String,
+        quickItems: QuickItems,
+    ): String {
+        val plain = json.encodeToString(LauncherSettings.serializer(), buildExportSnapshot().copy(quickItems = quickItems))
         return portableBackupCrypto.encrypt(plain, password)
     }
 
@@ -314,7 +319,10 @@ class SettingsRepository(
      * 11 sequential save() calls left users in a half-imported state on any mid-flight
      * failure.
      */
-    override suspend fun importAllSettings(jsonStr: String): ImportResult {
+    override suspend fun importAllSettings(
+        jsonStr: String,
+        restoreQuickItems: suspend (QuickItems) -> Unit,
+    ): ImportResult {
         val s =
             try {
                 val content = json.parseToJsonElement(jsonStr).jsonObject
@@ -364,6 +372,8 @@ class SettingsRepository(
                     prefs.remove(K_HOME)
                     prefs.remove(K_HOME_PREVIOUS)
                 }
+                // Last and inside this edit: if the notes fail, the settings stay as they were.
+                restoreQuickItems(s.quickItems)
             }
             if (setLocksAgain) ImportResult.OK_SET_LOCKS_AGAIN else ImportResult.OK
         } catch (_: Exception) {
@@ -442,6 +452,7 @@ class SettingsRepository(
     override suspend fun importAllSettingsEncrypted(
         content: String,
         password: String,
+        restoreQuickItems: suspend (QuickItems) -> Unit,
     ): ImportResult {
         val plain =
             if (com.ailauncher.app.security.PortableBackupCrypto
@@ -451,7 +462,7 @@ class SettingsRepository(
             } else {
                 content
             }
-        return importAllSettings(plain)
+        return importAllSettings(plain, restoreQuickItems)
     }
 
     /** Reset everything to defaults */

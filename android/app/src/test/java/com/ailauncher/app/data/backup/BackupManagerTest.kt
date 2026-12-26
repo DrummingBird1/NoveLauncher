@@ -4,17 +4,27 @@ import android.app.Application
 import android.content.Context
 import android.net.Uri
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.ListenableWorker
 import androidx.work.WorkerParameters
 import com.ailauncher.app.R
 import com.ailauncher.app.data.SettingsRepository
+import com.ailauncher.app.data.db.LauncherDatabase
+import com.ailauncher.app.data.db.QuickItemsDao
+import com.ailauncher.app.data.db.QuickNoteEntity
+import com.ailauncher.app.data.db.QuickTaskEntity
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.BackupDestination
 import com.ailauncher.app.domain.models.BackupSchedule
 import com.ailauncher.app.domain.models.BackupSettings
+import com.ailauncher.app.domain.models.SecuritySettings
+import com.ailauncher.app.domain.notes.QuickItem
+import com.ailauncher.app.domain.notes.QuickItems
 import com.ailauncher.app.domain.repository.ImportResult
+import com.ailauncher.app.security.CredentialHash
 import com.ailauncher.app.security.PortableBackupCrypto
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
@@ -44,7 +54,7 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** v20: chosen files, the NAS and the scheduled backup. */
+/** v20: chosen files, the NAS, the scheduled backup, and the notes and tasks. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class BackupManagerTest {
@@ -55,16 +65,20 @@ class BackupManagerTest {
     private val asked = mutableListOf<URL>()
     private lateinit var scope: CoroutineScope
     private lateinit var repo: SettingsRepository
+    private lateinit var db: LauncherDatabase
     private lateinit var manager: BackupManager
+
+    private val notes: QuickItemsDao get() = db.quickItemsDao()
 
     @Before fun setUp() {
         server.start()
         scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
         val store = PreferenceDataStoreFactory.create(scope = scope) { File(tmp.root, "b_${System.nanoTime()}.preferences_pb") }
         repo = SettingsRepository(ctx, store)
+        db = Room.inMemoryDatabaseBuilder(ctx, LauncherDatabase::class.java).allowMainThreadQueries().build()
         // The manager only talks https; the test server answers in its place.
         manager =
-            BackupManager(ctx, repo, connect = { url ->
+            BackupManager(ctx, repo, notes, connect = { url ->
                 asked += url
                 server.url(url.file).toUrl().openConnection() as HttpURLConnection
             })
@@ -72,6 +86,7 @@ class BackupManagerTest {
 
     @After fun tearDown() {
         scope.cancel()
+        db.close()
         server.shutdown()
     }
 
@@ -151,9 +166,112 @@ class BackupManagerTest {
 
                 repo.saveAppearance(AppearanceSettings(iconSizeDp = 40))
                 shadowOf(ctx.contentResolver).registerInputStream(file, ByteArrayInputStream(out.toByteArray()))
-                assertEquals(ImportResult.OK, manager.restoreFromJson(manager.read(file)!!, password))
+                assertEquals(BackupManager.RestoreResult(ImportResult.OK), manager.restoreFromJson(manager.read(file)!!, password))
                 assertEquals(72, repo.appearanceFlow.first().iconSizeDp)
             }
+        }
+
+    private val written =
+        QuickItems(
+            notes = listOf(QuickItem("wifi code", 10), QuickItem("gift ideas", 20)),
+            tasks = listOf(QuickItem("milk", 30, done = true), QuickItem("bread", 40)),
+        )
+
+    private suspend fun writeNotes() {
+        notes.insertNotes(written.notes.map { QuickNoteEntity(text = it.text, updatedAt = it.time) })
+        notes.insertTasks(written.tasks.map { QuickTaskEntity(text = it.text, done = it.done, createdAt = it.time) })
+    }
+
+    private fun clearNotes() = db.clearAllTables()
+
+    private suspend fun lockZone() = repo.saveSecurity(SecuritySettings(personalZonePin = CredentialHash.create("8642")))
+
+    /** The result of a backup to a file, and what the file holds. */
+    private suspend fun backUp(password: String = ""): Pair<BackupManager.BackupResult, String> {
+        val file = Uri.parse("content://files/notes.json")
+        val out = ByteArrayOutputStream()
+        shadowOf(ctx.contentResolver).registerOutputStream(file, out)
+        return manager.backupTo(file, password) to out.toString("UTF-8")
+    }
+
+    @Test fun `notes and tasks come back on an empty phone, and only once`() =
+        runBlocking {
+            writeNotes()
+            val (result, file) = backUp()
+            assertEquals(BackupManager.BackupResult.Success("notes.json"), result)
+
+            clearNotes()
+            repeat(2) {
+                assertEquals(BackupManager.RestoreResult(ImportResult.OK), manager.restoreFromJson(file))
+                assertEquals(written, notes.forBackup())
+            }
+        }
+
+    @Test fun `a restore keeps what was written, ticked or typed again since`() =
+        runBlocking {
+            writeNotes()
+            val (_, file) = backUp()
+            notes.deleteNote(notes.notes().first().id)
+            notes.setTaskDone(notes.tasks().last().id, true)
+            notes.insertNote(QuickNoteEntity(text = "new here", updatedAt = 50))
+
+            manager.restoreFromJson(file)
+            assertEquals(listOf("gift ideas", "new here", "wifi code"), notes.notes().map { it.text })
+            assertEquals(listOf("milk" to true, "bread" to true), notes.tasks().map { it.text to it.done })
+        }
+
+    @Test fun `a readable backup leaves out what is behind the zone's PIN, and both sides hear of it`() =
+        runBlocking {
+            writeNotes()
+            lockZone()
+            val (result, file) = backUp()
+            assertEquals(BackupManager.BackupResult.Success("notes.json", notesLeftOut = true), result)
+            (written.notes + written.tasks).forEach { assertFalse("${it.text} is in the backup", file.contains(it.text)) }
+
+            assertEquals(BackupManager.RestoreResult(ImportResult.OK, notesLeftOut = true), manager.restoreFromJson(file))
+            assertEquals("the ones on the phone stay", written, notes.forBackup())
+        }
+
+    @Test fun `a PIN with nothing behind it is not worth a word`() =
+        runBlocking {
+            lockZone()
+            val (result, file) = backUp()
+            assertEquals(BackupManager.BackupResult.Success("notes.json"), result)
+            assertEquals(BackupManager.RestoreResult(ImportResult.OK), manager.restoreFromJson(file))
+        }
+
+    @Test fun `an encrypted backup holds the notes behind the PIN too`() =
+        runBlocking {
+            writeNotes()
+            lockZone()
+            val (result, file) = backUp("pw")
+            assertEquals(BackupManager.BackupResult.Success("notes.json"), result)
+            assertFalse(file.contains("wifi code"))
+
+            clearNotes()
+            assertEquals(BackupManager.RestoreResult(ImportResult.WRONG_PASSWORD), manager.restoreFromJson(file, "other"))
+            assertEquals(QuickItems(), notes.forBackup())
+            assertEquals(BackupManager.RestoreResult(ImportResult.OK), manager.restoreFromJson(file, "pw"))
+            assertEquals(written, notes.forBackup())
+        }
+
+    @Test fun `a backup from before notes were in it restores and leaves them alone`() =
+        runBlocking {
+            writeNotes()
+            val old = repo.exportAllSettings().replace(Regex(",\\s*\"quickItems\": \\{[^}]*\\}"), "")
+            assertFalse(old.contains("quickItems"))
+            assertEquals(BackupManager.RestoreResult(ImportResult.OK), manager.restoreFromJson(old))
+            assertEquals(written, notes.forBackup())
+        }
+
+    @Test fun `when the notes can't be restored, the settings stay as they were`() =
+        runBlocking {
+            repo.saveAppearance(AppearanceSettings(iconSizeDp = 72))
+            val (_, file) = backUp()
+            repo.saveAppearance(AppearanceSettings(iconSizeDp = 40))
+            val broken = mockk<QuickItemsDao> { coEvery { restore(any()) } throws IllegalStateException("disk full") }
+            assertEquals(BackupManager.RestoreResult(ImportResult.INVALID), BackupManager(ctx, repo, broken).restoreFromJson(file))
+            assertEquals(40, repo.appearanceFlow.first().iconSizeDp)
         }
 
     @Test fun `a huge file is not read into memory`() =

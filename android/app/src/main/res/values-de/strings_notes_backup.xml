@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_notes_left_out">Die Notizen und Aufgaben im persönlichen Bereich wurden ausgelassen, weil sie durch eine PIN geschützt sind. Eine Sicherung mit Passwort enthält auch sie.</string>
+    <string name="backup_auto_notes_left_out">Hat der persönliche Bereich eine PIN, fehlen auch seine Notizen und Aufgaben.</string>
+    <string name="restore_notes_left_out">Die Notizen und Aufgaben aus dem persönlichen Bereich fehlen in dieser Sicherung, weil sie bei deren Erstellung durch eine PIN geschützt waren.</string>
+</resources>
