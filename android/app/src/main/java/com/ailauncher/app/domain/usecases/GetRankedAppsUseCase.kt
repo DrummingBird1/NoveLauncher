@@ -15,11 +15,11 @@ import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.domain.models.SmartFolder
 import com.ailauncher.app.domain.models.appStyle
 import com.ailauncher.app.domain.models.sortKey
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /**
  * v7 FIX #7: Now correctly injects NotificationDao + AppPredictionEngine.

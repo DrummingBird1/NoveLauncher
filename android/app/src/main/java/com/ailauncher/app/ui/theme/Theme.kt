@@ -142,19 +142,17 @@ fun AILauncherTheme(
     // Material You: pulled from the system wallpaper on API 31+. Only makes sense
     // when the user isn't already asking for a specific custom palette, and only
     // where the platform actually provides it.
-    val canUseDynamicColor =
-        appearance.useDynamicColor && !appearance.useCustomColors &&
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val wantsDynamicColor = appearance.useDynamicColor && !appearance.useCustomColors
 
     val context = LocalContext.current
     // The configuration is a key because the system's colours change with the wallpaper.
     val configuration = LocalConfiguration.current
     val colorScheme =
-        remember(appearance, isDark, canUseDynamicColor, context, configuration) {
-            when {
-                !canUseDynamicColor -> buildPresetColorScheme(appearance, isDark)
-                isDark -> dynamicDarkColorScheme(context)
-                else -> dynamicLightColorScheme(context)
+        remember(appearance, isDark, context, configuration) {
+            if (wantsDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            } else {
+                buildPresetColorScheme(appearance, isDark)
             }
         }
 

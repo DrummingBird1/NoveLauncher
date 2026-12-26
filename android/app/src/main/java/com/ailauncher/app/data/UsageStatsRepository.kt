@@ -37,9 +37,18 @@ class UsageStatsRepository(
 
         @Suppress("DEPRECATION")
         return when (appOps.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)) {
-            AppOpsManager.MODE_ALLOWED -> true
-            AppOpsManager.MODE_DEFAULT -> ContextCompat.checkSelfPermission(context, Manifest.permission.PACKAGE_USAGE_STATS) == PERMISSION_GRANTED
-            else -> false
+            AppOpsManager.MODE_ALLOWED -> {
+                true
+            }
+
+            AppOpsManager.MODE_DEFAULT -> {
+                ContextCompat.checkSelfPermission(context, Manifest.permission.PACKAGE_USAGE_STATS) ==
+                    PERMISSION_GRANTED
+            }
+
+            else -> {
+                false
+            }
         }
     }
 
