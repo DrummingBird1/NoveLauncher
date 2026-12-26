@@ -16,6 +16,9 @@
     <string name="nova_page">Страница %1$d</string>
     <string name="nova_dock">Док</string>
     <string name="nova_picture">%1$s, элементов: %2$d</string>
+    <string name="nova_ready">Предпросмотр готов. Пока ничего не изменилось.</string>
+    <string name="nova_sides_turned">Лево и право поменяны местами по сравнению с файлом</string>
+    <string name="nova_sides_same">Лево и право как в файле</string>
     <string name="nova_swap">Поменять лево и право</string>
     <string name="nova_swap_hint">Если предпросмотр выглядит как зеркальное отражение экрана Nova, поменяйте стороны.</string>
     <string name="nova_what_comes">Что переносится</string>

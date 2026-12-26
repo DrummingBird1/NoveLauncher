@@ -16,6 +16,9 @@
     <string name="nova_page">עמוד %1$d</string>
     <string name="nova_dock">Dock</string>
     <string name="nova_picture">%1$s, פריטים: %2$d</string>
+    <string name="nova_ready">התצוגה המקדימה מוכנה. עדיין שום דבר לא השתנה.</string>
+    <string name="nova_sides_turned">ימין ושמאל הפוכים לעומת הקובץ</string>
+    <string name="nova_sides_same">ימין ושמאל כמו בקובץ</string>
     <string name="nova_swap">החלפת ימין ושמאל</string>
     <string name="nova_swap_hint">אם התצוגה נראית כמו תמונת מראה של המסך ב-Nova, אפשר להחליף צדדים.</string>
     <string name="nova_what_comes">מה עובר</string>

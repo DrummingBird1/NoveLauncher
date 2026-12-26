@@ -315,8 +315,31 @@ class NovaImportTest {
         assertEquals("two of them", leftOut, plan(row, phone = two).report.leftOut)
         val clones = withWork.copy(profiles = listOf(work, ProfileState(AppProfile.CLONE, 95, isQuietModeEnabled = false)))
         assertEquals("cloned apps too", leftOut, plan(row, phone = clones).report.leftOut)
-        val widget = widget(0.0, 0.0, 2.0, 2.0).copy(target = NovaTarget(isOtherProfile = true))
+        val widget = widget(0.0, 0.0, 2.0, 2.0).copy(target = NovaTarget(profile = 10))
         assertEquals("a work widget", leftOut, plan(widget, phone = withWork).report.leftOut)
+    }
+
+    @Test fun `a second user of the phone gets their own apps, whatever their number is`() {
+        val second =
+            phone.copy(
+                apps = listOf(installed("app.a", serial = 10), installed("app.b", serial = 10), installed("app.b", AppProfile.WORK, 11)),
+                profiles = listOf(ProfileState(AppProfile.WORK, 11, isQuietModeEnabled = false)),
+                ownSerial = 10,
+            )
+        val a = app('a', 0.0, 0.0).copy(profile = 10, target = target("app.a").copy(profile = 10))
+        val plan = plan(a, app('b', 1.0, 0.0).copy(profile = 11), widget(0.0, 2.0, 2.0, 2.0).copy(profile = 10), phone = second)
+        val apps = plan.layout.items("home").mapNotNull { (it.content as? HomeContent.App)?.app }
+        assertEquals(setOf(AppRef("app.a", "app.a.Main", 10), AppRef("app.b", "app.b.Main", 11)), apps.toSet())
+        assertEquals(1, plan.report.widgets)
+        assertEquals(emptyMap<NovaSkip, Int>(), plan.report.leftOut)
+    }
+
+    @Test fun `the launcher's own icon is not called a missing app`() {
+        val here = phone.copy(ownPackage = "this.launcher")
+        val own = app('a', 0.0, 0.0).copy(target = target("this.launcher"))
+        val report = plan(own, own.copy(id = 900, type = 1), phone = here).report
+        assertEquals(mapOf(NovaSkip.UNKNOWN to 2), report.leftOut)
+        assertTrue(report.missingApps.isEmpty())
     }
 
     @Test fun `an app whose activity was renamed is still found`() {

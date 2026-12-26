@@ -138,6 +138,19 @@ class NovaImporterTest {
             verify(exactly = 0) { launcher.keepPinned(any(), any(), any()) }
         }
 
+    @Test fun `a locked home screen keeps the imported layout too`() =
+        runBlocking {
+            repo.saveHomeLayout(present)
+            val added = importer.add(plan)!!
+            val before = layouts()
+            repo.saveSecurity(SecuritySettings(isLayoutLocked = true))
+            assertEquals(false, importer.undo(added))
+            assertEquals(before, layouts())
+            repo.saveSecurity(SecuritySettings())
+            assertEquals(true, importer.undo(added))
+            assertEquals(HomeLayouts(present), layouts())
+        }
+
     @Test fun `hidden apps, the pages after Home and the taken page ids are passed on`() =
         runBlocking {
             repo.saveHomeLayout(HomeLayout().add("away", HomeContent.App(AppRef("a")))!!)
@@ -147,6 +160,7 @@ class NovaImporterTest {
             repo.savePages(PagesSettings(enabledPages = listOf(own("before"), LauncherPage.HOME, LauncherPage.APPS, own("after"))))
             val phone = importer.phone()
             assertEquals(setOf("h", "p"), phone.hidden)
+            assertEquals(ApplicationProvider.getApplicationContext<Application>().packageName, phone.ownPackage)
             assertEquals(listOf("home", "after"), phone.pages)
             assertEquals(true, phone.takenPages.containsAll(listOf("before", "away", "after")))
         }

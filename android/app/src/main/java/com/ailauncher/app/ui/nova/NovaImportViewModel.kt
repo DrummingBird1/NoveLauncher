@@ -20,6 +20,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import timber.log.Timber
@@ -44,6 +46,7 @@ sealed interface NovaImportState {
     data class Done(
         val added: AddedLayout,
         val hasWidgets: Boolean,
+        val isLocked: Boolean = false,
     ) : NovaImportState
 }
 
@@ -58,6 +61,9 @@ class NovaImportViewModel
         private val _state = MutableStateFlow<NovaImportState>(NovaImportState.Start())
         val state: StateFlow<NovaImportState> = _state.asStateFlow()
         private var reading: Job? = null
+
+        /** One change to the preview at a time, so that none is lost. */
+        private val changing = Mutex()
 
         fun canPin(): Boolean = importer.canPin()
 
@@ -101,18 +107,50 @@ class NovaImportViewModel
         }
 
         fun swapSides() {
-            val shown = _state.value as? NovaImportState.Preview ?: return
             viewModelScope.launch {
-                val plan = plan(shown.backup, shown.phone, !shown.mirror)
-                _state.compareAndSet(shown, shown.copy(mirror = !shown.mirror, plan = plan))
+                changing.withLock {
+                    val shown = _state.value as? NovaImportState.Preview ?: return@withLock
+                    val plan = plan(shown.backup, shown.phone, !shown.mirror)
+                    _state.compareAndSet(shown, shown.copy(mirror = !shown.mirror, plan = plan))
+                }
             }
+        }
+
+        /** The page is in front again. The lock, the hidden apps or the home app may have changed meanwhile. */
+        fun refresh() {
+            viewModelScope.launch {
+                changing.withLock {
+                    when (val shown = _state.value) {
+                        is NovaImportState.Preview -> {
+                            if (!shown.isAdding) _state.compareAndSet(shown, refreshed(shown))
+                        }
+
+                        is NovaImportState.Done -> {
+                            _state.compareAndSet(shown, shown.copy(isLocked = importer.isLocked()))
+                        }
+
+                        else -> {}
+                    }
+                }
+            }
+        }
+
+        private suspend fun refreshed(shown: NovaImportState.Preview): NovaImportState {
+            val phone = importer.phone()
+            val plan = plan(shown.backup, phone, shown.mirror)
+            if (plan.isEmpty) return NovaImportState.Start(R.string.nova_error_empty)
+            return shown.copy(phone = phone, plan = plan, isLocked = importer.isLocked())
         }
 
         fun add() {
             val shown = _state.value as? NovaImportState.Preview ?: return
-            if (shown.isAdding || shown.isLocked) return
+            if (shown.isAdding) return
             _state.value = shown.copy(isAdding = true)
             viewModelScope.launch {
+                if (importer.isLocked()) {
+                    _state.value = shown.copy(isLocked = true)
+                    return@launch
+                }
                 val added = importer.add(shown.plan)
                 _state.value =
                     if (added == null) {
@@ -125,7 +163,10 @@ class NovaImportViewModel
 
         fun undo() {
             val done = _state.value as? NovaImportState.Done ?: return
-            viewModelScope.launch { if (importer.undo(done.added)) _state.compareAndSet(done, NovaImportState.Start()) }
+            viewModelScope.launch {
+                val next = if (importer.undo(done.added)) NovaImportState.Start() else done.copy(isLocked = importer.isLocked())
+                _state.compareAndSet(done, next)
+            }
         }
 
         private suspend fun plan(

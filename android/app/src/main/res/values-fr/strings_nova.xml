@@ -16,6 +16,9 @@
     <string name="nova_page">Page %1$d</string>
     <string name="nova_dock">Dock</string>
     <string name="nova_picture">%1$s, éléments : %2$d</string>
+    <string name="nova_ready">L\'aperçu est prêt. Rien n\'a encore changé.</string>
+    <string name="nova_sides_turned">Gauche et droite inversées par rapport au fichier</string>
+    <string name="nova_sides_same">Gauche et droite comme dans le fichier</string>
     <string name="nova_swap">Inverser gauche et droite</string>
     <string name="nova_swap_hint">Si l\'aperçu ressemble à une image en miroir de votre écran Nova, inversez les côtés.</string>
     <string name="nova_what_comes">Ce qui est repris</string>

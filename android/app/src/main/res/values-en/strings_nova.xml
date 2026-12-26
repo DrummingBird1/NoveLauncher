@@ -16,6 +16,9 @@
     <string name="nova_page">Page %1$d</string>
     <string name="nova_dock">Dock</string>
     <string name="nova_picture">%1$s, items: %2$d</string>
+    <string name="nova_ready">The preview is ready. Nothing has changed yet.</string>
+    <string name="nova_sides_turned">Left and right are turned around from the file</string>
+    <string name="nova_sides_same">Left and right are as in the file</string>
     <string name="nova_swap">Swap left and right</string>
     <string name="nova_swap_hint">If the preview looks like a mirror image of your Nova screen, swap the sides.</string>
     <string name="nova_what_comes">What comes along</string>

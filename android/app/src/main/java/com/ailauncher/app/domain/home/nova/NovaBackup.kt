@@ -38,17 +38,15 @@ data class NovaRow(
     val provider: String = "",
     val profile: Long = -1,
     val rank: Long = 0,
-) {
-    /** Not the personal copy of the app. */
-    val isOtherProfile: Boolean get() = profile > 0 || target.isOtherProfile
-}
+)
 
 /** The few things in an intent's text that say what an icon opens. */
 data class NovaTarget(
     val packageName: String = "",
     val className: String = "",
     val shortcutId: String = "",
-    val isOtherProfile: Boolean = false,
+    /** The number of the profile it opens in, or -1. */
+    val profile: Long = -1,
     /** For a smart folder: the number its apps are kept under. */
     val folder: Long? = null,
     /** It opens the app itself: no address, and no action but the launcher's own. */
@@ -77,7 +75,7 @@ fun novaTarget(intent: String): NovaTarget {
         packageName = packageName,
         className = className,
         shortcutId = fields["S.shortcut_id"].orEmpty(),
-        isOtherProfile = (fields["l.profile"]?.toLongOrNull() ?: 0) > 0,
+        profile = fields["l.profile"]?.toLongOrNull() ?: -1,
         folder = className.takeIf { packageName == NOVA_PACKAGE }?.substringAfter(SMART_FOLDER, "")?.toLongOrNull(),
         isPlain =
             intent.substring(0, start).let { it.isEmpty() || it == "intent:" } &&

@@ -38,6 +38,10 @@ data class NovaPhone(
     val takenPages: Set<String> = emptySet(),
     /** For a folder that has no name in Nova. */
     val folderName: String = "",
+    /** This launcher. It isn't among [apps], and its icon has no place on its own home screen. */
+    val ownPackage: String? = null,
+    /** The number of the user it runs for. Only the phone's first user has 0. */
+    val ownSerial: Long = 0,
 )
 
 /** Why something in the backup is not in the new layout. */
@@ -343,12 +347,22 @@ private class NovaPlanner(
         val target = row.target
         return when {
             row.type == TYPE_WIDGET || row.type == TYPE_CUSTOM_WIDGET -> widget(row)
+
             row.type != TYPE_APP && row.type != TYPE_OLD_SHORTCUT && row.type != TYPE_SHORTCUT -> skip(NovaSkip.UNKNOWN)
+
             target.packageName == NOVA_PACKAGE -> skip(NovaSkip.NOVA_ACTION)
+
+            // It is installed, so it must not be listed as missing.
+            target.packageName == phone.ownPackage && !row.isOtherProfile() -> skip(NovaSkip.UNKNOWN)
+
             target.shortcutId.isNotEmpty() -> shortcut(row)
+
             row.type == TYPE_SHORTCUT -> skip(NovaSkip.SHORTCUT)
+
             row.type == TYPE_OLD_SHORTCUT -> oldShortcut(row)
+
             target.packageName.isEmpty() -> skip(NovaSkip.UNKNOWN)
+
             else -> app(row)
         }
     }
@@ -364,7 +378,7 @@ private class NovaPlanner(
                 HomeContent.App(app.ref)
             }
 
-            row.isOtherProfile -> {
+            row.isOtherProfile() -> {
                 skip(NovaSkip.OTHER_PROFILE)
             }
 
@@ -390,10 +404,13 @@ private class NovaPlanner(
             ?: skip(NovaSkip.LINK)
     }
 
+    /** Not the personal copy of the app. */
+    private fun NovaRow.isOtherProfile(): Boolean = listOf(profile, target.profile).any { it > 0 && it != phone.ownSerial }
+
     /** The apps of the profile [row] is from. A work app is never replaced with the personal copy. */
     private fun appsFor(row: NovaRow): List<AppInfo> =
         when {
-            !row.isOtherProfile -> phone.apps.filter { it.profile == AppProfile.PERSONAL }
+            !row.isOtherProfile() -> phone.apps.filter { it.profile == AppProfile.PERSONAL }
             workSerial != null -> phone.apps.filter { it.profile == AppProfile.WORK && it.userSerial == workSerial }
             else -> emptyList()
         }
@@ -407,7 +424,7 @@ private class NovaPlanner(
             packageName in phone.hidden -> skip(NovaSkip.HIDDEN)
 
             // A widget doesn't remember its profile, so the personal one would come back in its place.
-            row.isOtherProfile -> skip(NovaSkip.OTHER_PROFILE)
+            row.isOtherProfile() -> skip(NovaSkip.OTHER_PROFILE)
 
             provider !in phone.widgets -> skip(NovaSkip.WIDGET)
 
@@ -431,7 +448,7 @@ private class NovaPlanner(
                 )
             }
 
-            row.isOtherProfile -> {
+            row.isOtherProfile() -> {
                 skip(NovaSkip.OTHER_PROFILE)
             }
 

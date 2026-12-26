@@ -16,6 +16,9 @@
     <string name="nova_page">الصفحة %1$d</string>
     <string name="nova_dock">الشريط السفلي</string>
     <string name="nova_picture">%1$s، العناصر: %2$d</string>
+    <string name="nova_ready">المعاينة جاهزة. لم يتغير أي شيء بعد.</string>
+    <string name="nova_sides_turned">اليمين واليسار معكوسان مقارنةً بالملف</string>
+    <string name="nova_sides_same">اليمين واليسار كما في الملف</string>
     <string name="nova_swap">تبديل اليمين واليسار</string>
     <string name="nova_swap_hint">إذا بدت المعاينة كصورة معكوسة لشاشة Nova، يمكن تبديل الجانبين.</string>
     <string name="nova_what_comes">ما سيُنقل</string>

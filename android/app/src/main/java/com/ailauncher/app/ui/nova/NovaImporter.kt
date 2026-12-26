@@ -2,6 +2,8 @@ package com.ailauncher.app.ui.nova
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.os.Process
+import android.os.UserManager
 import com.ailauncher.app.AppLocales
 import com.ailauncher.app.R
 import com.ailauncher.app.data.SettingsRepository
@@ -81,6 +83,8 @@ class NovaImporter
                                 .map { it.id },
                     takenPages = ((pages.enabledPages + pages.customPages).map { it.id } + layouts.flatMap { it.pages.keys }).toSet(),
                     folderName = AppLocales.wrap(context).getString(R.string.folder_default_name),
+                    ownPackage = context.packageName,
+                    ownSerial = context.getSystemService(UserManager::class.java).getSerialNumberForUser(Process.myUserHandle()),
                 )
             }
 
@@ -118,10 +122,11 @@ class NovaImporter
 
         /**
          * Back to how it was before [add]: the layout goes, and so do the pages that were made for
-         * it. False if that couldn't be saved.
+         * it. False if the home layout is locked or that couldn't be saved.
          */
         suspend fun undo(added: AddedLayout): Boolean =
             withContext(NonCancellable + Dispatchers.Default) {
+                if (isLocked()) return@withContext false
                 try {
                     editor.editAll { all ->
                         val without = all.delete(added.id)

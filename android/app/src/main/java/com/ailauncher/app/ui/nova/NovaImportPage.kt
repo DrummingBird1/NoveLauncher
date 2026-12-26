@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,6 +34,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -43,6 +48,9 @@ import com.ailauncher.app.domain.home.nova.NovaSkip
 import com.ailauncher.app.ui.screens.SectionLabel
 
 private const val MAX_NAMES = 30
+
+/** Read out by a screen reader when it appears, since the button that led to it is gone. */
+private val Spoken = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
 
 /** v20: Settings → Backup → Import from Nova: pick the file, look at it, add it as a new layout. */
 @Composable
@@ -56,6 +64,7 @@ fun NovaImportPage(
     var canPin by remember { mutableStateOf(true) }
     LifecycleResumeEffect(viewModel) {
         canPin = viewModel.canPin()
+        viewModel.refresh()
         onPauseOrDispose { }
     }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -89,7 +98,7 @@ fun NovaImportPage(
                     }
                 }
                 val error = if (noPicker) R.string.nova_error_picker else shown.error
-                if (error != null) item { Text(stringResource(error), color = MaterialTheme.colorScheme.error) }
+                if (error != null) item { Text(stringResource(error), Spoken, color = MaterialTheme.colorScheme.error) }
             }
 
             NovaImportState.Reading -> {
@@ -97,7 +106,7 @@ fun NovaImportPage(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(Modifier.size(24.dp))
                         Spacer(Modifier.width(16.dp))
-                        Text(stringResource(R.string.nova_reading))
+                        Text(stringResource(R.string.nova_reading), Spoken)
                     }
                 }
                 item { OutlinedButton(viewModel::startOver) { Text(stringResource(R.string.action_cancel)) } }
@@ -108,21 +117,22 @@ fun NovaImportPage(
             }
 
             is NovaImportState.Done -> {
-                item { Text(stringResource(R.string.nova_done, shown.added.name), style = MaterialTheme.typography.titleMedium) }
+                item { Text(stringResource(R.string.nova_done, shown.added.name), Spoken, style = MaterialTheme.typography.titleMedium) }
                 item { Text(stringResource(R.string.nova_done_back, stringResource(R.string.layouts_title))) }
                 if (shown.hasWidgets) item { Text(stringResource(R.string.nova_done_widgets)) }
                 if (shown.added.lostShortcuts > 0) {
                     item { Text(stringResource(R.string.nova_done_shortcuts, shown.added.lostShortcuts)) }
                 }
+                if (shown.isLocked) item { Locked() }
                 item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = {
                                 viewModel.startOver()
                                 onDone()
                             },
                         ) { Text(stringResource(R.string.nova_finish)) }
-                        TextButton(viewModel::undo) { Text(stringResource(R.string.nova_undo)) }
+                        TextButton(viewModel::undo, enabled = !shown.isLocked) { Text(stringResource(R.string.nova_undo)) }
                     }
                 }
             }
@@ -135,9 +145,12 @@ private fun LazyListScope.preview(
     viewModel: NovaImportViewModel,
 ) {
     val plan = shown.plan
+    item { Text(stringResource(R.string.nova_ready), Spoken) }
     item { NovaPreview(plan.layout, shown.phone.apps) }
     item {
-        OutlinedButton(viewModel::swapSides, enabled = !shown.isAdding) {
+        // The picture says nothing about its sides to a screen reader, so the button does.
+        val sides = stringResource(if (shown.mirror) R.string.nova_sides_turned else R.string.nova_sides_same)
+        OutlinedButton(viewModel::swapSides, Modifier.semantics { stateDescription = sides }, enabled = !shown.isAdding) {
             Icon(Icons.Rounded.SwapHoriz, null)
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.nova_swap))
@@ -164,9 +177,9 @@ private fun LazyListScope.preview(
         }
     }
     item { Hint(R.string.nova_present_stays) }
-    if (shown.isLocked) item { Text(stringResource(R.string.pin_locked), color = MaterialTheme.colorScheme.error) }
+    if (shown.isLocked) item { Locked() }
     item {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(viewModel::add, enabled = !shown.isAdding && !shown.isLocked) { Text(stringResource(R.string.nova_add)) }
             TextButton(viewModel::startOver, enabled = !shown.isAdding) { Text(stringResource(R.string.action_cancel)) }
         }
@@ -201,6 +214,9 @@ private fun textOf(reason: NovaSkip): Int =
         NovaSkip.NO_ROOM -> R.string.nova_skip_no_room
         NovaSkip.UNKNOWN -> R.string.nova_skip_unknown
     }
+
+@Composable
+private fun Locked() = Text(stringResource(R.string.pin_locked), Spoken, color = MaterialTheme.colorScheme.error)
 
 @Composable
 private fun Hint(

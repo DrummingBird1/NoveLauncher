@@ -14,9 +14,9 @@ class NovaBackupTest {
         assertEquals("com.example.app", target.packageName)
         assertEquals("com.example.app.ui.Main", target.className)
         assertTrue(target.isPlain)
-        assertFalse(target.isOtherProfile)
+        assertEquals(0L, target.profile)
         assertEquals("org.other.Main", novaTarget("${launch}component=com.example.app/org.other.Main;end").className)
-        assertTrue(novaTarget("${launch}component=a.b/.C;l.profile=10;end").isOtherProfile)
+        assertEquals(10L, novaTarget("${launch}component=a.b/.C;l.profile=10;end").profile)
     }
 
     @Test fun `an app shortcut gives its package and id`() {

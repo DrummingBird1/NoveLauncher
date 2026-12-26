@@ -7,8 +7,17 @@ import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -18,6 +27,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.app.ActivityOptionsCompat
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
@@ -36,6 +47,8 @@ import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
 import com.ailauncher.app.domain.models.AppCategory
 import com.ailauncher.app.domain.models.AppInfo
+import com.ailauncher.app.domain.models.HiddenAppsSettings
+import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.domain.repository.InstalledAppsRepository
 import com.ailauncher.app.ui.home.HomeEditor
 import com.ailauncher.app.ui.widgets.LauncherWidgetHost
@@ -73,6 +86,8 @@ class NovaImportPageTest {
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private lateinit var repo: SettingsRepository
     private lateinit var picked: File
+    private lateinit var viewModel: NovaImportViewModel
+    private var isOpen by mutableStateOf(true)
 
     @Before fun setUp() {
         repo = SettingsRepository(context, PreferenceDataStoreFactory.create(scope = scope) { File(tmp.root, "s.preferences_pb") })
@@ -86,7 +101,7 @@ class NovaImportPageTest {
         val host = mockk<LauncherWidgetHost>(relaxed = true)
         every { host.appWidgetIds } returns intArrayOf()
         val importer = NovaImporter(context, repo, installed, launcher, HomeEditor(repo, host, launcher))
-        val viewModel = NovaImportViewModel(NovaBackupReader(context), importer)
+        viewModel = NovaImportViewModel(NovaBackupReader(context), importer)
 
         val registry =
             object : ActivityResultRegistry() {
@@ -108,7 +123,7 @@ class NovaImportPageTest {
                 LocalActivityResultRegistryOwner provides owner,
                 LocalLayoutDirection provides LayoutDirection.Rtl,
             ) {
-                NovaImportPage(viewModel, onDone = {})
+                if (isOpen) NovaImportPage(viewModel, onDone = {})
             }
         }
     }
@@ -185,6 +200,81 @@ class NovaImportPageTest {
         compose.onNodeWithText(text(R.string.action_cancel)).performClick()
         waitFor(text(R.string.nova_pick))
         assertEquals(HomeLayouts(HomeLayout()), layouts())
+    }
+
+    /** To another page of the settings and back. The view model stays, as it does in the activity. */
+    private fun away(change: suspend () -> Unit) {
+        isOpen = false
+        compose.waitForIdle()
+        runBlocking { change() }
+        isOpen = true
+    }
+
+    private fun waitUntil(isTrue: (NovaImportState) -> Boolean) =
+        compose.waitUntil(10_000) {
+            compose.waitForIdle()
+            isTrue(viewModel.state.value)
+        }
+
+    @Test fun `what changed while the page was away counts`() {
+        pick(homeRow(1, "a", 0, 0), homeRow(2, "b", 1, 0))
+        waitFor(text(R.string.nova_swap))
+        away {
+            repo.saveSecurity(SecuritySettings(isLayoutLocked = true))
+            repo.saveHiddenApps(HiddenAppsSettings(hiddenPackages = setOf("b")))
+        }
+        waitUntil { it is NovaImportState.Preview && it.isLocked && it.plan.report.apps == 1 }
+        scrollTo(text(R.string.nova_add))
+        compose.onNodeWithText(text(R.string.nova_add)).assertIsNotEnabled()
+        away { repo.saveSecurity(SecuritySettings()) }
+        waitUntil { it is NovaImportState.Preview && !it.isLocked }
+        scrollTo(text(R.string.nova_add))
+        compose.onNodeWithText(text(R.string.nova_add)).performClick()
+        waitFor(text(R.string.nova_undo))
+
+        away { repo.saveSecurity(SecuritySettings(isLayoutLocked = true)) }
+        waitFor(text(R.string.pin_locked))
+        compose.onNodeWithText(text(R.string.nova_undo)).assertIsNotEnabled()
+        assertEquals(setOf("a"), layouts().active.places().keys)
+    }
+
+    @Test fun `with everything hidden by now there is nothing to add`() {
+        pick(homeRow(1, "a", 0, 0))
+        waitFor(text(R.string.nova_swap))
+        away { repo.saveHiddenApps(HiddenAppsSettings(hiddenPackages = setOf("a"))) }
+        waitFor(text(R.string.nova_error_empty))
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w320dp-h1600dp")
+    fun `the second button has room for its text next to a long one`() {
+        pick(homeRow(1, "a", 0, 0))
+        waitFor(text(R.string.nova_swap))
+        scrollTo(text(R.string.action_cancel))
+        val lines = mutableListOf<TextLayoutResult>()
+        compose
+            .onNodeWithText(text(R.string.action_cancel), useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(lines) }
+        assertEquals(1, lines.single().lineCount)
+    }
+
+    @Test fun `a screen reader hears each step and which side is which`() {
+        val spoken = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+
+        fun side(id: Int) = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, text(id))
+        pick("DROP TABLE favorites")
+        waitFor(text(R.string.nova_error_file))
+        compose.onNodeWithText(text(R.string.nova_error_file)).assert(spoken)
+        pick(homeRow(1, "a", 0, 0))
+        waitFor(text(R.string.nova_swap))
+        compose.onNodeWithText(text(R.string.nova_ready)).assert(spoken)
+        compose.onNodeWithText(text(R.string.nova_swap)).assert(side(R.string.nova_sides_turned)).performClick()
+        waitUntil { it is NovaImportState.Preview && !it.mirror }
+        compose.onNodeWithText(text(R.string.nova_swap)).assert(side(R.string.nova_sides_same))
+        scrollTo(text(R.string.nova_add))
+        compose.onNodeWithText(text(R.string.nova_add)).performClick()
+        waitFor(text(R.string.nova_undo))
+        compose.onNodeWithText(text(R.string.nova_done, "Nova")).assert(spoken)
     }
 
     @Test fun `a file that can't be read and one with nothing to bring say so`() {

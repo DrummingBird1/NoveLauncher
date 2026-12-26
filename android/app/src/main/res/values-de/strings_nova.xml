@@ -16,6 +16,9 @@
     <string name="nova_page">Seite %1$d</string>
     <string name="nova_dock">Dock</string>
     <string name="nova_picture">%1$s, Elemente: %2$d</string>
+    <string name="nova_ready">Die Vorschau ist fertig. Bisher hat sich nichts geändert.</string>
+    <string name="nova_sides_turned">Links und rechts sind gegenüber der Datei vertauscht</string>
+    <string name="nova_sides_same">Links und rechts wie in der Datei</string>
     <string name="nova_swap">Links und rechts tauschen</string>
     <string name="nova_swap_hint">Wenn die Vorschau wie ein Spiegelbild deines Nova-Bildschirms aussieht, tausche die Seiten.</string>
     <string name="nova_what_comes">Was mitkommt</string>
