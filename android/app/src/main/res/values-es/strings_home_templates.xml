@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v20: ready-made home screens, in the first run and in the settings. -->
+<resources>
+    <string name="settings_home_templates">Pantallas de inicio listas</string>
+    <string name="settings_sub_home_templates">Cuatro diseños con tus apps</string>
+    <string name="templates_title">¿Cómo será la pantalla de inicio?</string>
+    <string name="templates_desc">Es una vista previa con tus apps. Todo se puede cambiar después.</string>
+    <string name="templates_settings_desc">Al elegir una se sustituyen la página de inicio y el dock del diseño abierto. Las demás páginas se quedan. Antes se guarda el diseño completo, para poder volver a él: pulsación larga en la pantalla de inicio y luego «Diseños guardados».</string>
+    <string name="template_standard">Estándar</string>
+    <string name="template_standard_desc">Reloj, búsqueda y apps recomendadas. Lo demás lo añades tú.</string>
+    <string name="template_calm">Tranquila</string>
+    <string name="template_calm_desc">Un reloj grande, la búsqueda y unas pocas apps. Nada más.</string>
+    <string name="template_work">Trabajo</string>
+    <string name="template_work_desc">La agenda del día a la vista y, debajo, las apps de trabajo.</string>
+    <string name="template_family">Familia</string>
+    <string name="template_family_desc">El tiempo, los planes y las apps para estar en contacto, con iconos espaciados.</string>
+    <string name="template_everything">Todo a mano</string>
+    <string name="template_everything_desc">Toda la información en una pantalla y una carpeta para cada tipo de app.</string>
+    <string name="template_preview">Vista previa: %1$s</string>
+    <string name="templates_locked">El diseño está bloqueado. Se puede desbloquear en los ajustes de seguridad.</string>
+    <string name="templates_apply">Usar esta pantalla</string>
+    <string name="templates_before">Antes de «%1$s»</string>
+    <string name="templates_confirm_title">¿Sustituir la pantalla de inicio?</string>
+    <string name="templates_confirm_text">El diseño actual se guardará como %1$s. Para volver a él: pulsación larga en la pantalla de inicio y luego «Diseños guardados».</string>
+    <string name="templates_replace">Sustituir</string>
+</resources>

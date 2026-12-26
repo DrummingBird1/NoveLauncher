@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v20: ready-made home screens, in the first run and in the settings. -->
+<resources>
+    <string name="settings_home_templates">Écrans d\'accueil prêts à l\'emploi</string>
+    <string name="settings_sub_home_templates">Quatre dispositions, avec vos applis</string>
+    <string name="templates_title">À quoi ressemblera l\'écran d\'accueil ?</string>
+    <string name="templates_desc">Voici un aperçu avec vos applis. Tout reste modifiable ensuite.</string>
+    <string name="templates_settings_desc">Le choix remplace la page d\'accueil et le dock de la disposition ouverte. Les autres pages restent. Toute la disposition est d\'abord enregistrée, pour pouvoir y revenir : appui long sur l\'écran d\'accueil, puis « Dispositions enregistrées ».</string>
+    <string name="template_standard">Standard</string>
+    <string name="template_standard_desc">Horloge, recherche et applis recommandées. Le reste s\'ajoute à la main.</string>
+    <string name="template_calm">Calme</string>
+    <string name="template_calm_desc">Une grande horloge, la recherche et quelques applis. Rien d\'autre.</string>
+    <string name="template_work">Travail</string>
+    <string name="template_work_desc">L\'agenda du jour bien en vue, les applis de travail en dessous.</string>
+    <string name="template_family">Famille</string>
+    <string name="template_family_desc">Météo, projets et applis pour garder le contact, avec des icônes espacées.</string>
+    <string name="template_everything">Tout sous la main</string>
+    <string name="template_everything_desc">Toutes les infos sur un écran, et un dossier par type d\'appli.</string>
+    <string name="template_preview">Aperçu : %1$s</string>
+    <string name="templates_locked">La disposition est verrouillée. Elle peut être déverrouillée dans les réglages de sécurité.</string>
+    <string name="templates_apply">Utiliser cet écran</string>
+    <string name="templates_before">Avant « %1$s »</string>
+    <string name="templates_confirm_title">Remplacer l\'écran d\'accueil ?</string>
+    <string name="templates_confirm_text">La disposition actuelle sera enregistrée sous le nom %1$s. Pour y revenir : appui long sur l\'écran d\'accueil, puis « Dispositions enregistrées ».</string>
+    <string name="templates_replace">Remplacer</string>
+</resources>

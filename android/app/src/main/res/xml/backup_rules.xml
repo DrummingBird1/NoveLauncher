@@ -17,8 +17,8 @@
                         leaks usage patterns AND immediately gets stale.
       - secure_lock_prefs / secure_lock_prefs_fallback — PBKDF2 salt. Per-install
                         by design (see AppLockManager.getOrCreateSalt).
-      - location_permission — whether this install already asked for location.
-                        Permissions don't transfer, so neither should this.
+      - location_permission, calendar_permission — whether this install already
+                        asked. Permissions don't transfer, so neither should this.
       - datastore/corrupt/ — copies of settings files that could not be read
                         (see SettingsStore.kt). Of no use on another device.
 -->
@@ -28,6 +28,7 @@
     <exclude domain="sharedpref" path="secure_lock_prefs.xml" />
     <exclude domain="sharedpref" path="secure_lock_prefs_fallback.xml" />
     <exclude domain="sharedpref" path="location_permission.xml" />
+    <exclude domain="sharedpref" path="calendar_permission.xml" />
     <exclude domain="file" path="datastore/corrupt" />
     <exclude domain="database" path="launcher.db" />
     <exclude domain="database" path="launcher.db-journal" />

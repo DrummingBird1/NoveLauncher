@@ -27,13 +27,14 @@ import com.ailauncher.app.BuildConfig
 import com.ailauncher.app.R
 import com.ailauncher.app.data.IconCache
 import com.ailauncher.app.data.launcher.AppLauncher
+import com.ailauncher.app.domain.home.GuardedApps
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.security.AppLockManager
 import com.ailauncher.app.security.BiometricHelper
+import com.ailauncher.app.ui.home.templates.FirstRun
 import com.ailauncher.app.ui.lock.CredentialPrompter
 import com.ailauncher.app.ui.lock.LauncherLockGate
-import com.ailauncher.app.ui.screens.OnboardingScreen
 import com.ailauncher.app.ui.screens.WhatsNewDialog
 import com.ailauncher.app.ui.theme.AILauncherTheme
 import com.ailauncher.app.ui.widgets.WidgetHostController
@@ -121,7 +122,7 @@ class LauncherActivity : FragmentActivity() {
                         if (settingsReady && lock != null) {
                             SideEffect { splash.onFirstScreen() }
                             if (!onboarding.completed) {
-                                OnboardingScreen(onComplete = { vm.completeOnboarding() })
+                                FirstRun(onComplete = { vm.completeOnboarding() })
                             } else {
                                 LauncherLockGate(lock, appLockManager, prompter) {
                                     LauncherRoot(viewModel = vm, activity = this@LauncherActivity)
@@ -259,6 +260,12 @@ class LauncherActivity : FragmentActivity() {
                 sayCouldNotOpen(R.string.shortcut_unavailable)
             }
         }
+
+    /** v20: a page opened from a home block (a calendar event, battery use), behind the lock of the app that shows it. */
+    fun openWithLockCheck(intent: Intent) {
+        val vm = viewModel ?: return
+        openBehindLock(intent, GuardedApps(vm.hiddenApps.value, vm.security.value), ::withAppUnlocked)
+    }
 
     private fun sayCouldNotOpen(
         @StringRes message: Int,

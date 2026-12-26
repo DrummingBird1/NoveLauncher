@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v20: ready-made home screens, in the first run and in the settings. -->
+<resources>
+    <string name="settings_home_templates">Ready-made home screens</string>
+    <string name="settings_sub_home_templates">Four layouts, filled with your apps</string>
+    <string name="templates_title">How should the home screen look?</string>
+    <string name="templates_desc">This is a preview with your own apps. Everything can still be changed later.</string>
+    <string name="templates_settings_desc">Choosing one replaces the home page and the dock of the open layout. Other pages stay. The whole layout is saved first, so you can go back to it: long-press the home screen, then \"Saved layouts\".</string>
+    <string name="template_standard">Standard</string>
+    <string name="template_standard_desc">Clock, search and recommended apps. Add the rest yourself.</string>
+    <string name="template_calm">Calm</string>
+    <string name="template_calm_desc">A big clock, search and a few apps. Nothing else.</string>
+    <string name="template_work">Work</string>
+    <string name="template_work_desc">The day\'s agenda up front, with work apps under it.</string>
+    <string name="template_family">Family</string>
+    <string name="template_family_desc">Weather, plans and the apps for staying in touch, with roomy icons.</string>
+    <string name="template_everything">Everything at hand</string>
+    <string name="template_everything_desc">All the information on one screen, and a folder for every kind of app.</string>
+    <string name="template_preview">Preview: %1$s</string>
+    <string name="templates_locked">The layout is locked. It can be unlocked in the security settings.</string>
+    <string name="templates_apply">Use this screen</string>
+    <string name="templates_before">Before %1$s</string>
+    <string name="templates_confirm_title">Replace the home screen?</string>
+    <string name="templates_confirm_text">The present layout will be saved as \"%1$s\". To go back to it: long-press the home screen, then \"Saved layouts\".</string>
+    <string name="templates_replace">Replace</string>
+</resources>

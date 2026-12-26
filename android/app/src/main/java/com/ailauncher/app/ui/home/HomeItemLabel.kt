@@ -6,8 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import com.ailauncher.app.R
-import com.ailauncher.app.domain.home.HomeBlock
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.models.HiddenAppsSettings
 
@@ -80,13 +78,7 @@ fun homeItemLabel(
         }
 
         is HomeContent.Block -> {
-            stringResource(
-                when (content.block) {
-                    HomeBlock.CLOCK -> R.string.block_clock
-                    HomeBlock.SEARCH -> R.string.action_search
-                    HomeBlock.SUGGESTIONS -> R.string.recommended_now
-                },
-            )
+            stringResource(content.block.label)
         }
     }
 }

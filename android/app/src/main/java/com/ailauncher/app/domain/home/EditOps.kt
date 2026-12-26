@@ -223,8 +223,8 @@ fun sizesUpTo(
 val HomeBlock.defaultRows: Int
     get() =
         when (this) {
-            HomeBlock.SEARCH -> 1
-            HomeBlock.CLOCK, HomeBlock.SUGGESTIONS -> 2
+            HomeBlock.SEARCH, HomeBlock.BATTERY -> 1
+            HomeBlock.CLOCK, HomeBlock.SUGGESTIONS, HomeBlock.MUSIC, HomeBlock.WEATHER, HomeBlock.AGENDA -> 2
         }
 
 /** Built-in blocks that are on no page. */

@@ -59,6 +59,17 @@ fun HomeLayouts.saveCopy(
     return copy(saved = saved + NamedLayout(id, name.trim(), active))
 }
 
+/** [wanted], or with the first number that makes it a name no saved layout has. */
+fun HomeLayouts.freeName(wanted: String): String =
+    (sequenceOf(wanted) + generateSequence(2) { it + 1 }.map { "$wanted $it" }).first { name -> saved.none { it.name == name } }
+
+/** For a change that takes away much of the active layout: first saves it as it is, under [name] or that with a number. */
+fun HomeLayouts.editActiveKeepingCopy(
+    copyId: String,
+    name: String,
+    change: (HomeLayout) -> HomeLayout?,
+): HomeLayouts? = saveCopy(copyId, freeName(name.trim()))?.editActive(change)
+
 fun HomeLayouts.rename(
     id: String,
     name: String,

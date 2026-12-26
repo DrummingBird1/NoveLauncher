@@ -35,7 +35,7 @@ import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.domain.models.sortKey
 import com.ailauncher.app.ui.LocalIconCache
 
-private val FolderGroup.label: Int
+internal val FolderGroup.label: Int
     get() =
         when (this) {
             FolderGroup.COMMUNICATION -> R.string.folder_group_communication

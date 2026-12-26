@@ -94,14 +94,25 @@ class SavedLayoutsTest {
     @Test fun `a saved layout that can't be read is left out and stays in the store`() =
         runBlocking {
             saveWork()
-            val broken = """{"id":"x","name":"Future","layout":{"pages":{"home":[{"id":1,"x":0,"y":0,"content":{"type":"new"}}]}}}"""
+            val broken = """{"id":"x","name":"Future","layout":"new"}"""
             store.edit { it[savedKey] = it[savedKey]!!.replaceFirst("\"layouts\": [", "\"layouts\": [$broken,") }
             assertEquals(listOf("w"), layouts().saved.map { it.id })
 
             repo.editHomeLayouts { all -> all.rename("w", "Office")!!.editActive { it.remove(1) } }
             repo.editHomeLayouts { it.delete("w") }
             assertEquals(emptyList<String>(), layouts().saved.map { it.id })
-            assertTrue(store.data.first()[savedKey]!!.contains("\"type\": \"new\""))
+            assertTrue(store.data.first()[savedKey]!!.contains("\"layout\": \"new\""))
+        }
+
+    @Test fun `an unknown item in a saved layout costs only itself`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            val items =
+                """{"id":1,"x":0,"y":0,"content":{"type":"new"}},""" +
+                    """{"id":2,"x":1,"y":0,"content":{"type":"app","app":{"packageName":"b"}}}"""
+            store.edit { it[savedKey] = """{"activeId":"w","layouts":[{"id":"w","name":"Work","layout":{"pages":{"home":[$items]}}}]}""" }
+            assertEquals("w", layouts().activeId)
+            assertEquals(listOf(HomeContent.App(AppRef("b"))), layouts().active.items("home").map { it.content })
         }
 
     @Test fun `an open layout that can't be read gives way to the main one`() =
