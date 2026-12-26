@@ -30,6 +30,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -180,6 +181,31 @@ class BackupSectionDriveRestoreTest {
         composeRule.onNodeWithText(local).performClick()
         composeRule.waitForIdle()
         composeRule.onNode(leftOut).assertDoesNotExist()
+    }
+
+    @Test
+    fun `only a backup with a password waits for the Personal Zone's PIN`() {
+        coEvery { backupManager.backup(any(), any()) } returns BackupManager.BackupResult.Success("mine.json")
+        var waiting: (() -> Unit)? = null
+        composeRule.setContent { BackupSection(BackupSettings(), backupManager, beforeFullBackup = { waiting = it }, onUpdate = {}) }
+
+        val local = ctx.getString(BackupDestination.LOCAL.displayNameRes)
+        composeRule.onNodeWithText(local).performClick()
+        composeRule.waitForIdle()
+        coVerify(exactly = 1) { backupManager.backup(BackupDestination.LOCAL, "") }
+        assertNull(waiting)
+
+        val label = ctx.getString(R.string.backup_password_label)
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(label))
+        composeRule.onNode(hasSetTextAction() and hasText(label)).performTextInput("secret")
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(local))
+        composeRule.onNodeWithText(local).performClick()
+        composeRule.waitForIdle()
+        coVerify(exactly = 0) { backupManager.backup(any(), "secret") }
+
+        composeRule.runOnIdle { waiting!!() }
+        composeRule.waitForIdle()
+        coVerify(exactly = 1) { backupManager.backup(BackupDestination.LOCAL, "secret") }
     }
 
     @Test

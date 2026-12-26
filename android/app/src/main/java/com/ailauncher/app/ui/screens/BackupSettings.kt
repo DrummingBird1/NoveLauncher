@@ -77,6 +77,8 @@ import kotlinx.coroutines.launch
 fun BackupSection(
     backup: BackupSettings,
     backupManager: BackupManager,
+    // A backup with a password holds the notes behind the Personal Zone's PIN, so that PIN comes first.
+    beforeFullBackup: (action: () -> Unit) -> Unit = { it() },
     onUpdate: ((BackupSettings) -> BackupSettings) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -165,6 +167,8 @@ fun BackupSection(
             working = false
         }
     }
+
+    fun whenAllowed(action: () -> Unit) = if (backupPassword.isEmpty()) action() else beforeFullBackup(action)
 
     // The file picker can outlive this screen (rotation, the launcher lock), and the password is
     // never written to the saved state. Then the file must not quietly come out unencrypted.
@@ -294,21 +298,25 @@ fun BackupSection(
                 },
                 stringResource(dest.displayNameRes),
             ) {
-                runBackup {
-                    backupManager.backup(dest, backupPassword).also {
-                        // A fetched Drive list no longer has the newest backup.
-                        if (dest == BackupDestination.GOOGLE_DRIVE) driveBackups = null
+                whenAllowed {
+                    runBackup {
+                        backupManager.backup(dest, backupPassword).also {
+                            // A fetched Drive list no longer has the newest backup.
+                            if (dest == BackupDestination.GOOGLE_DRIVE) driveBackups = null
+                        }
                     }
                 }
             }
         }
         item {
             BackupCard(Icons.Rounded.Save, stringResource(R.string.backup_to_file)) {
-                fileNeedsPassword = backupPassword.isNotEmpty()
-                try {
-                    saveToFile.launch(backupManager.newFileName())
-                } catch (_: ActivityNotFoundException) {
-                    status = resources.getString(R.string.backup_status_error, saveError)
+                whenAllowed {
+                    fileNeedsPassword = backupPassword.isNotEmpty()
+                    try {
+                        saveToFile.launch(backupManager.newFileName())
+                    } catch (_: ActivityNotFoundException) {
+                        status = resources.getString(R.string.backup_status_error, saveError)
+                    }
                 }
             }
         }
