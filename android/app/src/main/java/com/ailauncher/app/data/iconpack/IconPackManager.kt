@@ -61,7 +61,7 @@ class IconPackManager
 
         /** The pack's appfilter.xml, read once; empty when the pack is missing or has none. */
         private fun filterOf(pack: String): AppFilter =
-            filters.getOrPut(pack) { readXml(pack, "appfilter", ::parseAppFilter) ?: AppFilter() }
+            filters.computeIfAbsent(pack) { readXml(pack, "appfilter", ::parseAppFilter) ?: AppFilter() }
 
         /**
          * The icon [pack] has for [component], with its name, or null if it has none. With a [day]

@@ -16,6 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 
 /**
  * Exercises the disk-persistence round trip added in v9.3 — see IconCache's
@@ -60,6 +61,40 @@ class IconCacheTest {
 
             assertNotNull(result)
             assertFalse("preload should have warmed the memory cache; loader must not run", loaderCalled)
+        }
+
+    private fun drawsAgain(
+        cache: IconCache,
+        key: String,
+    ): Boolean {
+        var drawn = false
+        cache.getOrLoad(key) { testDrawable().also { drawn = true } }
+        return drawn
+    }
+
+    @Test
+    fun `icons read ahead are there without another look at the disk`() =
+        runTest {
+            newCache().getOrLoad("mail/mail.Main#0") { testDrawable() }
+            val restarted = newCache()
+            restarted.readAhead()
+            val context = ApplicationProvider.getApplicationContext<Application>()
+            File(context.cacheDir, "icon_cache").listFiles()!!.forEach { it.delete() }
+
+            restarted.preloadFromDisk(listOf("mail/mail.Main#0"))
+            assertFalse(drawsAgain(restarted, "mail/mail.Main#0"))
+        }
+
+    @Test
+    fun `an icon that changed after it was read ahead is drawn again`() =
+        runTest {
+            newCache().getOrLoad("mail/mail.Main#0") { testDrawable() }
+            val restarted = newCache()
+            restarted.readAhead()
+            restarted.invalidatePackage("mail")
+
+            restarted.preloadFromDisk(listOf("mail/mail.Main#0"))
+            assertTrue(drawsAgain(restarted, "mail/mail.Main#0"))
         }
 
     @Test

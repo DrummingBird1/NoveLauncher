@@ -16,6 +16,7 @@ import com.ailauncher.app.domain.models.SmartFolder
 import com.ailauncher.app.domain.models.appStyle
 import com.ailauncher.app.domain.models.sortKey
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -59,8 +60,10 @@ class GetRankedAppsUseCase
             withContext(Dispatchers.Default) {
                 val hasPermission = usageStatsRepo.hasPermission()
                 val appearance = settingsRepo.appearanceFlow.first()
+                // v20: beside the apps, since neither needs the other.
+                val usage = async { if (hasPermission) usageStatsRepo.getUsageSnapshots() else emptyMap() }
                 val apps = installedAppsRepo.getInstalledApps(appearance.appStyle(settingsRepo.appLooksFlow.first()))
-                val snapshots = if (hasPermission) usageStatsRepo.getUsageSnapshots() else emptyMap()
+                val snapshots = usage.await()
 
                 // Get notification counts (v7 — feature #15). Suppressed entirely while
                 // badges are off or snoozed — or, v10, while Shabbat mode is active —

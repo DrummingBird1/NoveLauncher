@@ -12,8 +12,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -85,6 +88,9 @@ class IconCache
                 }
             }
 
+        /** How many icons fit in memory. */
+        private val capacity = maxBytes / (ICON_PX * ICON_PX * 4)
+
         private val diskCacheDir = File(context.cacheDir, "icon_cache")
 
         // internal + var so a Robolectric test can swap in a scope backed by a
@@ -111,6 +117,35 @@ class IconCache
             return bitmap
         }
 
+        /** v20: see [readAhead]. By file name, because a file doesn't tell its key. */
+        @Volatile private var saved: Deferred<Map<String, ImageBitmap>>? = null
+
+        /**
+         * v20: reads the saved icons while the list of apps is still being built. [trimDisk] leaves
+         * only icons in use, so nearly all of them are wanted by the [preloadFromDisk] that follows.
+         */
+        fun readAhead() {
+            if (cache.size() > 0) return
+            saved =
+                ioScope.async {
+                    val files = diskCacheDir.listFiles().orEmpty().take(capacity)
+                    buildMap {
+                        for (file in files) {
+                            ensureActive()
+                            read(file)?.let { put(file.name, it) }
+                        }
+                    }
+                }
+        }
+
+        private fun forgetReadAhead() {
+            saved?.cancel()
+            saved = null
+        }
+
+        private fun read(file: File): ImageBitmap? =
+            runCatching { BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap() }.getOrNull()
+
         /**
          * Warms the in-memory cache from disk for any of [keys] not already
          * resident. Must be called from a coroutine (suspend), never from a
@@ -121,14 +156,14 @@ class IconCache
         suspend fun preloadFromDisk(keys: List<String>) =
             withContext(Dispatchers.IO) {
                 if (!diskCacheDir.isDirectory) return@withContext
+                val early = saved?.let { reading -> runCatching { reading.await() }.getOrNull() }.orEmpty()
+                ensureActive()
+                saved = null
                 for (key in keys) {
                     if (cache.get(key) != null) continue
                     val file = diskFile(key)
-                    if (!file.isFile) continue
-                    val bitmap =
-                        runCatching { BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap() }
-                            .getOrNull() ?: continue
-                    cache.put(key, bitmap)
+                    val bitmap = early[file.name] ?: if (file.isFile) read(file) else null
+                    if (bitmap != null) cache.put(key, bitmap)
                 }
             }
 
@@ -167,12 +202,14 @@ class IconCache
 
         /** Drop everything. Call after an icon-pack swap or theme change that affects icons. */
         fun invalidateAll() {
+            forgetReadAhead()
             cache.evictAll()
             ioScope.launch { runCatching { diskCacheDir.listFiles()?.forEach { it.delete() } } }
         }
 
         /** Drop one cached entry. */
         fun invalidate(key: String) {
+            forgetReadAhead()
             cache.remove(key)
             ioScope.launch { runCatching { diskFile(key).delete() } }
         }
@@ -182,6 +219,7 @@ class IconCache
          * activities, in every profile — e.g. after an app update.
          */
         fun invalidatePackage(packageName: String) {
+            forgetReadAhead()
             cache
                 .snapshot()
                 .keys

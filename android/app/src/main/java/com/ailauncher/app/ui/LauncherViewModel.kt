@@ -321,6 +321,7 @@ class LauncherViewModel
         }
 
         init {
+            iconCache.readAhead()
             refreshInternal()
             // v9: periodic refresh is no longer kicked off here. The launcher Activity
             // owns the lifecycle gate via repeatOnLifecycle(STARTED) — see
