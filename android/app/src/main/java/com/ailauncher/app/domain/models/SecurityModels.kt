@@ -2,6 +2,9 @@ package com.ailauncher.app.domain.models
 
 import androidx.annotation.StringRes
 import com.ailauncher.app.R
+import com.ailauncher.app.domain.gestures.GestureAction
+import com.ailauncher.app.domain.gestures.HomeGesture
+import com.ailauncher.app.domain.gestures.IconSwipe
 import kotlinx.serialization.Serializable
 
 /**
@@ -153,4 +156,9 @@ private val NO_LOCKS = SecuritySettings()
     // v10: opt-in. Asks GitHub's public API for the latest release at most once a
     // day; the only data sent is the request itself (IP + User-Agent).
     val checkForUpdates: Boolean = false,
+    // v20: what each home-screen gesture does (GestureTable.kt). Null until it is first changed:
+    // the three switches above decide until then, so an update or an old backup changes nothing.
+    val gestures: Map<HomeGesture, GestureAction>? = null,
+    // v20: apps whose icon on the home screen has a swipe up of its own.
+    val iconSwipes: List<IconSwipe> = emptyList(),
 )

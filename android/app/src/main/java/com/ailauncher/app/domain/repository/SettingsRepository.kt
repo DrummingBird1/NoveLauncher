@@ -72,6 +72,9 @@ interface SettingsRepository {
 
     suspend fun saveSmartControl(s: SmartControlSettings)
 
+    /** v20: reads and writes in one step. */
+    suspend fun editSmartControl(change: (SmartControlSettings) -> SmartControlSettings)
+
     suspend fun saveAdaptiveDisplay(s: AdaptiveDisplaySettings)
 
     suspend fun saveRepair(s: RepairSettings)
