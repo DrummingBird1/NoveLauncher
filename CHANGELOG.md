@@ -25,6 +25,8 @@ All notable changes to NoveLauncher. Versions follow the app's
   screen goes off.
 - **Backups to and from any file you choose**, also on Android 8 and 9.
 - **Automatic backup**: daily, weekly or monthly, to Downloads or a NAS.
+- **Import a home screen from a Nova Launcher backup** (Nova 7 and later): preview
+  it, then add it as a new layout. The present home screen stays as it was.
 
 ### Changed
 - The dock holds up to two rows and takes folders. The row of three buttons under
