@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- v20: the home screen by time of day -->
+    <string name="moments_title">מסך הבית לפי הזמן</string>
+    <string name="moments_note">מסך הבית וההמלצות משתנים לפי השעה והיום. ההחלפה נעשית רק בחזרה למסך הבית, והכול מחושב בטלפון.</string>
+    <string name="moments_show_now">מה להציג</string>
+    <string name="moments_automatic">אוטומטי</string>
+    <string name="moments_list">מצבים</string>
+    <string name="moments_add">הוספת מצב</string>
+    <string name="moments_name">שם</string>
+    <string name="moments_from">מ־%1$s</string>
+    <string name="moments_until">עד %1$s</string>
+    <string name="moments_all_day">כל היום</string>
+    <string name="moments_every_day">כל יום</string>
+    <string name="moments_no_day">בלי ימים</string>
+    <string name="moments_layout">פריסת מסך הבית</string>
+    <string name="moments_layout_same">הפריסה הראשית</string>
+    <string name="moments_layout_hint">אחרי שמירת פריסה נוספת במסך הבית, אפשר לבחור אותה כאן.</string>
+    <string name="moments_suggest">להציע קודם</string>
+    <string name="moments_delete">מחיקת המצב</string>
+    <string name="moments_shabbat_when">לפי זמני שבת וחג</string>
+    <string name="moments_shabbat_off">המצב הזה פועל רק כשמצב שבת מופעל.</string>
+    <string name="moment_kind_morning">בוקר</string>
+    <string name="moment_kind_work">עבודה</string>
+    <string name="moment_kind_evening">ערב</string>
+    <string name="moment_kind_shabbat">שבת וחג</string>
+    <string name="moment_kind_own">מצב חדש</string>
+</resources>

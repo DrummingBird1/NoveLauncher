@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- v20: the home screen by time of day -->
+    <string name="moments_title">Écran d’accueil selon l’heure</string>
+    <string name="moments_note">L’écran d’accueil et ses suggestions suivent l’heure et le jour. Le changement ne se fait qu’au retour sur l’écran d’accueil, et tout est calculé sur le téléphone.</string>
+    <string name="moments_show_now">Afficher</string>
+    <string name="moments_automatic">Automatique</string>
+    <string name="moments_list">Moments</string>
+    <string name="moments_add">Ajouter un moment</string>
+    <string name="moments_name">Nom</string>
+    <string name="moments_from">De %1$s</string>
+    <string name="moments_until">À %1$s</string>
+    <string name="moments_all_day">Toute la journée</string>
+    <string name="moments_every_day">Tous les jours</string>
+    <string name="moments_no_day">Aucun jour</string>
+    <string name="moments_layout">Disposition de l’accueil</string>
+    <string name="moments_layout_same">Disposition principale</string>
+    <string name="moments_layout_hint">Enregistrez une autre disposition sur l’écran d’accueil pour la choisir ici.</string>
+    <string name="moments_suggest">Suggérer d’abord</string>
+    <string name="moments_delete">Supprimer ce moment</string>
+    <string name="moments_shabbat_when">Selon les horaires du Chabbat et des fêtes</string>
+    <string name="moments_shabbat_off">Ce moment ne fonctionne que si le mode Chabbat est activé.</string>
+    <string name="moment_kind_morning">Matin</string>
+    <string name="moment_kind_work">Travail</string>
+    <string name="moment_kind_evening">Soir</string>
+    <string name="moment_kind_shabbat">Chabbat et fêtes</string>
+    <string name="moment_kind_own">Nouveau moment</string>
+</resources>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- v20: the home screen by time of day -->
+    <string name="moments_title">Pantalla de inicio según la hora</string>
+    <string name="moments_note">La pantalla de inicio y sus sugerencias siguen la hora y el día. Solo cambia al volver a la pantalla de inicio, y todo se calcula en el teléfono.</string>
+    <string name="moments_show_now">Mostrar</string>
+    <string name="moments_automatic">Automático</string>
+    <string name="moments_list">Momentos</string>
+    <string name="moments_add">Añadir un momento</string>
+    <string name="moments_name">Nombre</string>
+    <string name="moments_from">Desde las %1$s</string>
+    <string name="moments_until">Hasta las %1$s</string>
+    <string name="moments_all_day">Todo el día</string>
+    <string name="moments_every_day">Todos los días</string>
+    <string name="moments_no_day">Ningún día</string>
+    <string name="moments_layout">Diseño de inicio</string>
+    <string name="moments_layout_same">Diseño principal</string>
+    <string name="moments_layout_hint">Guarda otro diseño en la pantalla de inicio para elegirlo aquí.</string>
+    <string name="moments_suggest">Sugerir primero</string>
+    <string name="moments_delete">Eliminar este momento</string>
+    <string name="moments_shabbat_when">Según los horarios de Shabat y fiestas</string>
+    <string name="moments_shabbat_off">Este momento solo funciona con el modo Shabat activado.</string>
+    <string name="moment_kind_morning">Mañana</string>
+    <string name="moment_kind_work">Trabajo</string>
+    <string name="moment_kind_evening">Noche</string>
+    <string name="moment_kind_shabbat">Shabat y fiestas</string>
+    <string name="moment_kind_own">Momento nuevo</string>
+</resources>

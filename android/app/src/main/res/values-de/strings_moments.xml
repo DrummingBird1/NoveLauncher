@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- v20: the home screen by time of day -->
+    <string name="moments_title">Startbildschirm nach Tageszeit</string>
+    <string name="moments_note">Startbildschirm und Vorschläge richten sich nach Uhrzeit und Tag. Gewechselt wird nur bei der Rückkehr zum Startbildschirm, und alles wird auf dem Telefon berechnet.</string>
+    <string name="moments_show_now">Anzeigen</string>
+    <string name="moments_automatic">Automatisch</string>
+    <string name="moments_list">Tageszeiten</string>
+    <string name="moments_add">Tageszeit hinzufügen</string>
+    <string name="moments_name">Name</string>
+    <string name="moments_from">Von %1$s</string>
+    <string name="moments_until">Bis %1$s</string>
+    <string name="moments_all_day">Ganztägig</string>
+    <string name="moments_every_day">Jeden Tag</string>
+    <string name="moments_no_day">Keine Tage</string>
+    <string name="moments_layout">Layout des Startbildschirms</string>
+    <string name="moments_layout_same">Hauptlayout</string>
+    <string name="moments_layout_hint">Speichere auf dem Startbildschirm ein weiteres Layout, um es hier zu wählen.</string>
+    <string name="moments_suggest">Zuerst vorschlagen</string>
+    <string name="moments_delete">Diese Tageszeit löschen</string>
+    <string name="moments_shabbat_when">Nach den Zeiten von Schabbat und Feiertagen</string>
+    <string name="moments_shabbat_off">Funktioniert nur, wenn der Schabbat-Modus eingeschaltet ist.</string>
+    <string name="moment_kind_morning">Morgen</string>
+    <string name="moment_kind_work">Arbeit</string>
+    <string name="moment_kind_evening">Abend</string>
+    <string name="moment_kind_shabbat">Schabbat und Feiertage</string>
+    <string name="moment_kind_own">Neue Tageszeit</string>
+</resources>
