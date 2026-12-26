@@ -9,12 +9,15 @@ import android.provider.AlarmClock
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTextExactly
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -25,6 +28,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.core.view.WindowInsetsCompat
+import androidx.fragment.app.FragmentActivity
 import androidx.test.core.app.ApplicationProvider
 import com.ailauncher.app.R
 import com.ailauncher.app.data.launcher.AppLauncher
@@ -32,23 +36,32 @@ import com.ailauncher.app.domain.models.AppCategory
 import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.domain.models.HiddenAppsSettings
 import com.ailauncher.app.domain.models.LockMethod
+import com.ailauncher.app.domain.models.LockScope
 import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.domain.search.SearchMatcher
+import com.ailauncher.app.security.AppLockManager
+import com.ailauncher.app.security.BiometricHelper
+import com.ailauncher.app.ui.InLauncher
 import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.LocalAppLauncher
 import com.ailauncher.app.ui.LocalIconCache
 import com.ailauncher.app.ui.coverBottom
+import com.ailauncher.app.ui.lock.CredentialPrompter
 import com.ailauncher.app.ui.search.QuickAction
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.slot
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -58,6 +71,8 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [33], application = Application::class, qualifiers = "w360dp-h640dp")
 class GlobalSearchScreenTest {
+    // The v2 rule: in the older one an effect goes on in the background thread it waited for, and what it
+    // writes from there is sometimes not drawn.
     @get:Rule val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     private val context: Context = ApplicationProvider.getApplicationContext()
@@ -66,7 +81,12 @@ class GlobalSearchScreenTest {
     private val appLauncher = mockk<AppLauncher>()
     private val viewModel = mockk<LauncherViewModel>()
     private val apps = listOf(app("Messages"), app("Mail"), app("Bank"))
-    private var dismissed = false
+    private val state = MutableStateFlow(LauncherViewModel.AppListState(isLoading = false, rankedApps = apps))
+    private val locks = mockk<AppLockManager>()
+    private val biometrics = mockk<BiometricHelper>()
+    private val prompter =
+        CredentialPrompter(Robolectric.buildActivity(FragmentActivity::class.java).setup().get(), locks, biometrics)
+    private var dismissed by mutableStateOf(false)
 
     private fun app(label: String) =
         RankedApp(
@@ -86,7 +106,7 @@ class GlobalSearchScreenTest {
             .build()
 
     @Before fun setUp() {
-        every { viewModel.appState } returns MutableStateFlow(LauncherViewModel.AppListState(isLoading = false, rankedApps = apps))
+        every { viewModel.appState } returns state
         every { viewModel.hiddenApps } returns hidden
         every { viewModel.security } returns security
         every { viewModel.searchApps(any(), any()) } answers {
@@ -97,6 +117,7 @@ class GlobalSearchScreenTest {
             firstArg<List<AppInfo>>().map { it to shortcut("New message in ${it.label}") }
         }
         every { appLauncher.badgedShortcutIcon(any()) } returns null
+        coEvery { locks.isAppLocked(any()) } returns false
     }
 
     /** Types [query] and waits for [until] to be on screen: shortcuts and actions arrive a moment after the apps. */
@@ -105,17 +126,28 @@ class GlobalSearchScreenTest {
         until: String,
     ) {
         composeRule.setContent {
-            CompositionLocalProvider(LocalIconCache provides mockk(relaxed = true), LocalAppLauncher provides appLauncher) {
-                GlobalSearchScreen(viewModel, onDismiss = { dismissed = true })
+            InLauncher(composeRule.activity, mockk { every { prompter } returns this@GlobalSearchScreenTest.prompter }) {
+                CompositionLocalProvider(LocalIconCache provides mockk(relaxed = true), LocalAppLauncher provides appLauncher) {
+                    if (!dismissed) GlobalSearchScreen(viewModel, onDismiss = { dismissed = true })
+                }
             }
         }
         composeRule.onNode(hasSetTextAction()).performTextInput(query)
+        waitFor(until)
+    }
+
+    private fun waitFor(text: String) {
         composeRule.waitUntil(5_000) {
             composeRule.mainClock.advanceTimeBy(200)
-            composeRule.onAllNodesWithText(until).fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.waitForIdle()
     }
+
+    private fun installSettings() =
+        shadowOf(context.packageManager).addResolveInfoForIntent(Intent(Settings.ACTION_BLUETOOTH_SETTINGS), activityInfo("settings"))
+
+    private fun opened() = shadowOf(composeRule.activity).nextStartedActivity?.action
 
     private fun top(row: SemanticsMatcher) = composeRule.onNode(row).getBoundsInRoot().top
 
@@ -138,15 +170,45 @@ class GlobalSearchScreenTest {
         assertNotFound("New message in Bank")
     }
 
+    @Test fun `shortcuts are found once the apps are there, without typing again`() {
+        state.value = LauncherViewModel.AppListState(isLoading = true)
+        search("new message", until = context.getString(R.string.search_google_for, "new message"))
+        assertNotFound("New message in Mail")
+
+        state.value = LauncherViewModel.AppListState(isLoading = false, rankedApps = apps)
+        waitFor("New message in Mail")
+    }
+
     @Test fun `a quick action opens the system's page and closes search`() {
-        val page = Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
-        shadowOf(context.packageManager).addResolveInfoForIntent(page, activityInfo("settings"))
+        installSettings()
+        val bluetooth = context.getString(R.string.search_action_bluetooth)
+        search("headph", until = bluetooth)
+        composeRule.onNodeWithText(bluetooth).performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(Settings.ACTION_BLUETOOTH_SETTINGS, opened())
+        assertTrue(dismissed)
+    }
+
+    // By fingerprint: Robolectric never goes idle while a code's text field has focus in a dialog.
+    @Test fun `a quick action into a locked app opens only once its lock was opened`() {
+        installSettings()
+        coEvery { locks.isAppLocked("settings") } returns true
+        coEvery { locks.methodOf(LockScope.APPS) } returns LockMethod.FINGERPRINT
+        coEvery { locks.forgetAttempts(any()) } returns Unit
+        every { locks.grantAppUnlock("settings") } returns Unit
+        every { biometrics.hasPhoneLock() } returns true
+        every { biometrics.canUseBiometrics() } returns true
+        val recognised = slot<() -> Unit>()
+        every { biometrics.authenticate(any(), any(), any(), any(), capture(recognised), any()) } returns Unit
         val bluetooth = context.getString(R.string.search_action_bluetooth)
         search("headph", until = bluetooth)
         composeRule.onNodeWithText(bluetooth).performClick()
 
-        assertEquals(Settings.ACTION_BLUETOOTH_SETTINGS, shadowOf(composeRule.activity).nextStartedActivity.action)
-        assertTrue(dismissed)
+        composeRule.waitForIdle()
+        assertNull(opened())
+        recognised.captured()
+        assertEquals(Settings.ACTION_BLUETOOTH_SETTINGS, opened())
     }
 
     @Test fun `an action this phone has no way to do is not offered`() {

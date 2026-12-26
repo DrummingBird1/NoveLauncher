@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.ailauncher.app.R
+import com.ailauncher.app.ui.findLauncherActivity
 import com.ailauncher.app.ui.openOutside
 import com.ailauncher.app.ui.sayNothingOpens
 import timber.log.Timber
@@ -53,13 +54,20 @@ enum class QuickAction(
         }
 
     fun run(context: Context) {
-        if (this != FLASHLIGHT) return intent(context)?.let { context.openOutside(it) } ?: context.sayNothingOpens()
+        if (this != FLASHLIGHT) return open(context)
         try {
             toggleFlashlight(context)
         } catch (e: Exception) {
             Timber.w(e, "The flashlight could not be reached")
             sayUnavailable(context)
         }
+    }
+
+    /** Behind the lock of the app that opens: a locked Settings or clock asks for its code here too. */
+    private fun open(context: Context) {
+        val page = intent(context)
+        val app = page?.resolveActivity(context.packageManager)?.packageName ?: return context.sayNothingOpens()
+        context.findLauncherActivity()?.prompter?.beforeOpening(app) { context.openOutside(page) }
     }
 
     /** The first of the ways to do it that this phone has. */

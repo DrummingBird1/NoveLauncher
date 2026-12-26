@@ -15,16 +15,23 @@ import com.ailauncher.app.domain.models.SecuritySettings
 /**
  * How well [query] matches the best of [names], or 0. Stricter than for apps, where a guess at a
  * typo is welcome: these rows would otherwise crowd the list, most of all after one or two letters.
+ * Nor do two consonants say enough to go by the sound, and many a Hebrew word has no more than that.
  */
 fun nameScore(
     query: String,
     names: List<String>,
 ): Int {
-    val least = if (SearchMatcher.normalize(query).length < 3) WORD_START else SOUNDS_ALIKE
+    val least =
+        when {
+            SearchMatcher.normalize(query).length < 3 -> WORD_START
+            SearchMatcher.phoneticKey(query).length < 3 -> SAME_LETTERS
+            else -> SOUNDS_ALIKE
+        }
     return names.maxOfOrNull { SearchMatcher.score(query, it) }?.takeIf { it >= least } ?: 0
 }
 
 private const val WORD_START = 90
+private const val SAME_LETTERS = 75
 private const val SOUNDS_ALIKE = 58
 
 /**

@@ -66,6 +66,19 @@ class SearchSourcesTest {
         assertTrue(nameScore("ssa", names) > 0)
     }
 
+    @Test fun `a word of two consonants does not match everything that sounds like it`() {
+        val alarm = listOf("התראה חדשה בשעון המעורר", "alarm", "שעון מעורר")
+        val timer = listOf("טיימר חדש", "timer")
+        val saver = listOf("חיסכון בסוללה", "battery saver")
+
+        assertEquals("a message", 0, nameScore("הודעה", alarm + timer))
+        listOf("ביט", "בית", "וואט").forEach { assertEquals(it, 0, nameScore(it, saver)) }
+        assertEquals("on the way to photos", 0, nameScore("תמו", timer))
+        // Three do go by the sound, and letters that are in the name always count.
+        assertTrue(nameScore("טימר", timer) > 0)
+        assertTrue(nameScore("עון", alarm) > 0)
+    }
+
     @Test fun `a guess at a typo is not enough here`() {
         assertTrue(SearchMatcher.score("meszage", "New message") > 0)
         assertEquals(0, nameScore("meszage", listOf("New message")))

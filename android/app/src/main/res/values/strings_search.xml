@@ -4,7 +4,7 @@
     <string name="search_type_shortcut">קיצור דרך</string>
     <string name="search_type_action">פעולה</string>
     <string name="search_action_wifi">רשת Wi-Fi</string>
-    <string name="search_action_wifi_words">wifi,wi-fi,ווייפיי,וויי פיי,אינטרנט,רשת אלחוטית</string>
+    <string name="search_action_wifi_words">wifi,wi-fi,ווייפיי,וויפי,וויי פיי,אינטרנט,רשת אלחוטית</string>
     <string name="search_action_bluetooth">Bluetooth</string>
     <string name="search_action_bluetooth_words">בלוטות,בלוטוס,אוזניות</string>
     <string name="search_action_flashlight">פנס</string>

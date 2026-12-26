@@ -169,12 +169,13 @@ fun GlobalSearchScreen(
     val focusRequester = remember { FocusRequester() }
     KeyboardAsInset()
 
-    // v20: read once for as long as search is open, not for every letter.
+    // v20: read when the list of apps changes, not for every letter.
     val appLauncher = LocalAppLauncher.current
+    val appState by viewModel.appState.collectAsState()
     val hidden by viewModel.hiddenApps.collectAsState()
     val security by viewModel.security.collectAsState()
-    val shortcuts by produceState(emptyList<Pair<AppInfo, ShortcutInfo>>(), hidden, security) {
-        val apps = appsWithSearchableShortcuts(viewModel.appState.value.rankedApps, hidden, security)
+    val shortcuts by produceState(emptyList<Pair<AppInfo, ShortcutInfo>>(), appState.rankedApps, hidden, security) {
+        val apps = appsWithSearchableShortcuts(appState.rankedApps, hidden, security)
         value = withContext(Dispatchers.IO) { appLauncher.shortcutsOf(apps) }
     }
     val quickActions by produceState(emptyList<QuickAction>()) {
