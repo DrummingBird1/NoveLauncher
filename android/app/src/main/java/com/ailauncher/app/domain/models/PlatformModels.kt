@@ -43,7 +43,10 @@ import kotlinx.serialization.Serializable
     // the UI checks to distinguish "never backed up" from "succeeded."
     val lastBackupSuccess: Boolean = true,
     val maxLocalBackupsToKeep: Int = 10, // 0 = unlimited, no pruning
-)
+) {
+    /** How often a backup really runs by itself. */
+    val activeSchedule: BackupSchedule get() = if (autoBackupEnabled) schedule else BackupSchedule.MANUAL
+}
 
 @Serializable enum class ScreenType(
     @StringRes val displayNameRes: Int,

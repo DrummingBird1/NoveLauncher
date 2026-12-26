@@ -18,16 +18,33 @@ All notable changes to NoveLauncher. Versions follow the app's
   directions.
 - **Pin requests**: other apps can add shortcuts and widgets to the home screen.
 - Screen readers can move, resize and remove items without dragging.
+- **A launcher lock that locks.** Off by default: a PIN, a password or a
+  fingerprint is asked for after the screen was off. The phone's own lock opens
+  it if you forget the code. Until now the setting was there but did nothing.
+- **A PIN for the Personal Zone** can be set, and the zone closes again when the
+  screen goes off.
+- **Backups to and from any file you choose**, also on Android 8 and 9.
+- **Automatic backup**: daily, weekly or monthly, to Downloads or a NAS.
 
 ### Changed
 - The dock holds up to two rows and takes folders. The row of three buttons under
   the clock is gone; long-press empty space, or use the search bar's menu.
 - The old widget list and dock are converted on the first start. The layout is
   part of settings export and backup.
+- Changing or removing a lock asks for it first, also from the long-press menu.
+- A backup without a password no longer holds lock codes. Restoring never opens or
+  removes a lock that is set on the phone.
 
 ### Fixed
 - NoveLauncher no longer offers an empty widget of its own that only showed an
   error.
+- Lock codes work after restoring an encrypted backup on another phone. Codes
+  from 10.x can't: after such a restore the app asks to set them again.
+- Restoring a backup from an older version keeps the pages you arranged.
+- A file that isn't a backup is refused instead of resetting every setting.
+- NAS backups: the address and the folder are joined correctly, a redirect no
+  longer counts as success, and a missing folder is named.
+- Typing a NAS address quickly no longer loses letters.
 - Editing a full grid keeps every row on screen.
 - A grid of ten or eleven rows on a phone held upright shrinks its cells to fit
   instead of starting to scroll.

@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.StrictMode
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import com.ailauncher.app.data.backup.ScheduledBackupWorker
 import com.ailauncher.app.security.AppLockManager
 import dagger.hilt.android.HiltAndroidApp
 import io.sentry.android.core.SentryAndroid
@@ -52,6 +53,18 @@ class AILauncherApp :
         applyConfiguredLanguage()
         createNotificationChannels()
         lockWhenScreenTurnsOff()
+        followBackupSchedule()
+    }
+
+    /** v20: until 10.x nothing ever called the scheduler, so an automatic backup never ran. */
+    private fun followBackupSchedule() {
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                ScheduledBackupWorker.follow(this@AILauncherApp, settingsRepoProvider.get().backupFlow)
+            } catch (e: Exception) {
+                Timber.w(e, "Could not follow the backup schedule")
+            }
+        }
     }
 
     /**

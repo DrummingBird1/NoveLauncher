@@ -1,12 +1,16 @@
 package com.ailauncher.app.ui.screens
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,12 +24,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -33,39 +40,44 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ailauncher.app.R
-import com.ailauncher.app.data.SettingsRepository
 import com.ailauncher.app.data.backup.BackupManager
 import com.ailauncher.app.data.backup.DriveAuth
 import com.ailauncher.app.data.backup.DriveClient
 import com.ailauncher.app.domain.models.BackupDestination
+import com.ailauncher.app.domain.models.BackupSchedule
 import com.ailauncher.app.domain.models.BackupSettings
+import com.ailauncher.app.domain.repository.ImportResult
 import com.ailauncher.app.security.PortableBackupCrypto
 import kotlinx.coroutines.launch
 
 /**
  * v9: extracted from SettingsActivity.kt. BACKUP SettingsPage — destinations,
- * NAS config (address + path + credentials), restore list.
+ * automatic backup, NAS config (address + path + credentials), restore list.
  */
 @Composable
 fun BackupSection(
     backup: BackupSettings,
     backupManager: BackupManager,
-    settingsRepo: SettingsRepository,
-    onUpdate: (BackupSettings) -> Unit,
+    onUpdate: ((BackupSettings) -> BackupSettings) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -73,6 +85,8 @@ fun BackupSection(
     var status by remember { mutableStateOf<String?>(null) }
     val backingUpText = stringResource(R.string.backup_status_in_progress)
     val restoredText = stringResource(R.string.restore_success)
+    val setLocksAgainText = stringResource(R.string.restore_set_locks_again)
+    val badFileText = stringResource(R.string.restore_error_file)
 
     // Not persisted (not part of BackupSettings) — entered fresh per action, same
     // as any password prompt. Blank = today's plain-JSON behavior, unchanged.
@@ -84,10 +98,16 @@ fun BackupSection(
 
     // OneDrive/Box are declared in BackupDestination but backupManager.backup() always
     // returns an error for them until Microsoft/Box OAuth is wired up — don't offer an
-    // option that can never succeed. Same for Drive without Play services.
+    // option that can never succeed. Same for Drive without Play services, and for
+    // Downloads before Android 10 (a chosen file works everywhere).
     val availableDestinations =
         BackupDestination.entries.filter {
-            it == BackupDestination.LOCAL || it == BackupDestination.NAS || (it == BackupDestination.GOOGLE_DRIVE && playServices)
+            when (it) {
+                BackupDestination.LOCAL -> BackupManager.canUseDownloads
+                BackupDestination.NAS -> true
+                BackupDestination.GOOGLE_DRIVE -> playServices
+                BackupDestination.ONEDRIVE, BackupDestination.BOX -> false
+            }
         }
 
     val dateFormat = remember { java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()) }
@@ -122,9 +142,39 @@ fun BackupSection(
             }.addOnFailureListener { e -> status = resources.getString(R.string.drive_connect_failed, e.message ?: "") }
     }
 
-    // Restore results show inside the Restore section — the backup [status] line
-    // sits at the top of the page, out of view when a restore is tapped.
-    var restoreStatus by remember { mutableStateOf<String?>(null) }
+    var working by remember { mutableStateOf(false) }
+
+    fun runBackup(save: suspend () -> BackupManager.BackupResult) {
+        if (working) return
+        working = true
+        status = backingUpText
+        scope.launch {
+            status =
+                when (val result = save()) {
+                    is BackupManager.BackupResult.Success -> resources.getString(R.string.backup_status_success, result.path)
+                    is BackupManager.BackupResult.Error -> resources.getString(R.string.backup_status_error, result.message)
+                }
+            working = false
+        }
+    }
+
+    // The file picker can outlive this screen (rotation, the launcher lock), and the password is
+    // never written to the saved state. Then the file must not quietly come out unencrypted.
+    var fileNeedsPassword by rememberSaveable { mutableStateOf(false) }
+    val saveError = stringResource(R.string.backup_error_save)
+    val saveToFile =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { file ->
+            when {
+                file == null -> Unit
+                fileNeedsPassword && backupPassword.isEmpty() -> status = resources.getString(R.string.backup_status_error, saveError)
+                else -> runBackup { backupManager.backupTo(file, backupPassword) }
+            }
+        }
+
+    // The end of a restore is shown in a dialog: it changes the length of this very page, so a
+    // line of text in it is easily out of view.
+    var restoreResult by remember { mutableStateOf<String?>(null) }
+    var downloading by remember { mutableStateOf(false) }
     // null = not fetched yet. Fetched on demand: it's a network call.
     var driveBackups by remember { mutableStateOf<List<DriveClient.DriveFile>?>(null) }
     var driveLoading by remember { mutableStateOf(false) }
@@ -138,7 +188,7 @@ fun BackupSection(
             driveLoading = true
             when (val r = backupManager.listDriveBackups()) {
                 is BackupManager.DriveResult.Success -> driveBackups = r.value
-                is BackupManager.DriveResult.Error -> restoreStatus = resources.getString(R.string.backup_status_error, r.message)
+                is BackupManager.DriveResult.Error -> restoreResult = resources.getString(R.string.backup_status_error, r.message)
             }
             driveLoading = false
         }
@@ -153,38 +203,55 @@ fun BackupSection(
         scope.launch {
             val encrypted = PortableBackupCrypto.isEncrypted(content)
             if (encrypted && password.isEmpty()) {
-                restoreStatus = null
                 encryptedWrongPassword = false
                 encryptedPending = content
                 return@launch
             }
-            when (val r = backupManager.restoreFromJson(content, password)) {
-                is BackupManager.BackupResult.Success -> {
-                    encryptedPending = null
-                    restoreStatus = restoredText
+            val result = backupManager.restoreFromJson(content, password)
+            encryptedWrongPassword = result == ImportResult.WRONG_PASSWORD
+            encryptedPending = content.takeIf { encryptedWrongPassword }
+            restoreResult =
+                when (result) {
+                    ImportResult.OK -> restoredText
+                    ImportResult.OK_SET_LOCKS_AGAIN -> setLocksAgainText
+                    ImportResult.WRONG_PASSWORD -> null
+                    ImportResult.INVALID -> resources.getString(R.string.backup_status_error, badFileText)
                 }
+        }
+    }
 
-                is BackupManager.BackupResult.Error -> {
-                    if (encrypted) {
-                        restoreStatus = null
-                        encryptedWrongPassword = true
-                        encryptedPending = content
-                    } else {
-                        restoreStatus = resources.getString(R.string.backup_status_error, r.message)
-                    }
-                }
+    fun restoreFromFile(file: Uri) {
+        scope.launch {
+            val content = backupManager.read(file)
+            if (content == null) {
+                restoreResult = resources.getString(R.string.backup_status_error, badFileText)
+            } else {
+                restoreContent(content, backupPassword)
             }
         }
     }
 
+    val chooseFile =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { file -> file?.let(::restoreFromFile) }
+
     fun restoreFromDrive(file: DriveClient.DriveFile) {
         scope.launch {
-            restoreStatus = downloadingText
+            downloading = true
             when (val r = backupManager.downloadDriveBackup(file)) {
                 is BackupManager.DriveResult.Success -> restoreContent(r.value, backupPassword)
-                is BackupManager.DriveResult.Error -> restoreStatus = resources.getString(R.string.backup_status_error, r.message)
+                is BackupManager.DriveResult.Error -> restoreResult = resources.getString(R.string.backup_status_error, r.message)
             }
+            downloading = false
         }
+    }
+
+    restoreResult?.let { message ->
+        AlertDialog(
+            onDismissRequest = { restoreResult = null },
+            title = { Text(stringResource(R.string.section_restore)) },
+            text = { Text(message) },
+            confirmButton = { TextButton(onClick = { restoreResult = null }) { Text(stringResource(R.string.action_ok)) } },
+        )
     }
 
     encryptedPending?.let { content ->
@@ -210,43 +277,29 @@ fun BackupSection(
             }
         }
         items(availableDestinations) { dest ->
-            Card(
-                Modifier.fillMaxWidth().clickable {
-                    scope.launch {
-                        status = backingUpText
-                        val result = backupManager.backup(dest, backupPassword)
-                        status =
-                            when (result) {
-                                is BackupManager.BackupResult.Success -> resources.getString(R.string.backup_status_success, result.path)
-                                is BackupManager.BackupResult.Error -> resources.getString(R.string.backup_status_error, result.message)
-                            }
+            BackupCard(
+                when (dest) {
+                    BackupDestination.LOCAL -> Icons.Rounded.PhoneAndroid
+                    BackupDestination.NAS -> Icons.Rounded.Dns
+                    else -> Icons.Rounded.Cloud
+                },
+                stringResource(dest.displayNameRes),
+            ) {
+                runBackup {
+                    backupManager.backup(dest, backupPassword).also {
                         // A fetched Drive list no longer has the newest backup.
                         if (dest == BackupDestination.GOOGLE_DRIVE) driveBackups = null
-                        onUpdate(
-                            backup.copy(
-                                lastBackupTimestamp = System.currentTimeMillis(),
-                                lastBackupSuccess = result is BackupManager.BackupResult.Success,
-                            ),
-                        )
                     }
-                },
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-            ) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        if (dest == BackupDestination.LOCAL) {
-                            Icons.Rounded.PhoneAndroid
-                        } else if (dest == BackupDestination.NAS) {
-                            Icons.Rounded.Dns
-                        } else {
-                            Icons.Rounded.Cloud
-                        },
-                        null,
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Text(stringResource(dest.displayNameRes), color = MaterialTheme.colorScheme.onSurface)
+                }
+            }
+        }
+        item {
+            BackupCard(Icons.Rounded.Save, stringResource(R.string.backup_to_file)) {
+                fileNeedsPassword = backupPassword.isNotEmpty()
+                try {
+                    saveToFile.launch(backupManager.newFileName())
+                } catch (_: ActivityNotFoundException) {
+                    status = resources.getString(R.string.backup_status_error, saveError)
                 }
             }
         }
@@ -302,31 +355,27 @@ fun BackupSection(
             )
         }
 
+        item { SectionLabel(stringResource(R.string.backup_auto_section)) }
+        item {
+            AutomaticBackup(backup, availableDestinations, onUpdate)
+        }
+
         item { SectionLabel("NAS") }
         item {
-            OutlinedTextField(value = backup.nasAddress, onValueChange = {
-                onUpdate(backup.copy(nasAddress = it))
-            }, label = { Text(stringResource(R.string.nas_address_label)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            StoredTextField(backup.nasAddress, stringResource(R.string.nas_address_label)) { v -> onUpdate { it.copy(nasAddress = v) } }
         }
         item {
-            OutlinedTextField(value = backup.nasPath, onValueChange = {
-                onUpdate(backup.copy(nasPath = it))
-            }, label = { Text(stringResource(R.string.nas_path_label)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            StoredTextField(backup.nasPath, stringResource(R.string.nas_path_label)) { v -> onUpdate { it.copy(nasPath = v) } }
         }
         item {
-            OutlinedTextField(value = backup.nasUsername, onValueChange = {
-                onUpdate(backup.copy(nasUsername = it))
-            }, label = { Text(stringResource(R.string.backup_nas_username_label)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            StoredTextField(backup.nasUsername, stringResource(R.string.backup_nas_username_label)) { v ->
+                onUpdate { it.copy(nasUsername = v) }
+            }
         }
         item {
-            OutlinedTextField(
-                value = backup.nasPassword,
-                onValueChange = { onUpdate(backup.copy(nasPassword = it)) },
-                label = { Text(stringResource(R.string.backup_nas_password_label)) },
-                visualTransformation = PasswordVisualTransformation(),
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-            )
+            StoredTextField(backup.nasPassword, stringResource(R.string.backup_nas_password_label), secret = true) { v ->
+                onUpdate { it.copy(nasPassword = v) }
+            }
         }
 
         item { SectionLabel(stringResource(R.string.backup_local_retention_section)) }
@@ -343,7 +392,7 @@ fun BackupSection(
                 0f..30f,
                 keepLabel,
                 steps = 29,
-            ) { onUpdate(backup.copy(maxLocalBackupsToKeep = it.toInt())) }
+            ) { keep -> onUpdate { it.copy(maxLocalBackupsToKeep = keep.toInt()) } }
         }
 
         item { SectionLabel(stringResource(R.string.section_restore)) }
@@ -352,23 +401,30 @@ fun BackupSection(
             item { Text(stringResource(R.string.backup_dest_local), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         item {
-            val files = remember { backupManager.listLocalBackups() }
+            val files = remember(backup.lastBackupTimestamp) { backupManager.listLocalBackups() }
             if (files.isEmpty()) {
                 Text(stringResource(R.string.no_backups), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    files.take(5).forEach { backup ->
-                        RestoreFileCard(backup.displayName) {
-                            scope.launch {
-                                restoreStatus =
-                                    when (val r = backupManager.restoreFromLocal(backup, backupPassword)) {
-                                        is BackupManager.BackupResult.Success -> restoredText
-                                        is BackupManager.BackupResult.Error -> resources.getString(R.string.backup_status_error, r.message)
-                                    }
-                            }
-                        }
-                    }
+                    files.take(5).forEach { file -> RestoreFileCard(file.displayName) { restoreFromFile(file.uri) } }
                 }
+            }
+        }
+        item {
+            // Any type: file managers and messengers rarely keep "application/json".
+            OutlinedButton(
+                onClick = {
+                    try {
+                        chooseFile.launch(arrayOf("*/*"))
+                    } catch (_: ActivityNotFoundException) {
+                        restoreResult = resources.getString(R.string.backup_status_error, badFileText)
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(Icons.Rounded.FolderOpen, null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.restore_from_file))
             }
         }
         if (driveRestore) {
@@ -412,8 +468,96 @@ fun BackupSection(
                 }
             }
         }
-        restoreStatus?.let { item { Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.secondary) } }
+        if (downloading) item { Text(downloadingText, fontSize = 13.sp, color = MaterialTheme.colorScheme.secondary) }
     }
+}
+
+@Composable
+private fun BackupCard(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    Card(
+        Modifier.fillMaxWidth().clickable(onClick = onClick),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(12.dp))
+            Text(label, color = MaterialTheme.colorScheme.onSurface)
+        }
+    }
+}
+
+/** How often a backup runs by itself, and where to. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AutomaticBackup(
+    backup: BackupSettings,
+    destinations: List<BackupDestination>,
+    onUpdate: ((BackupSettings) -> BackupSettings) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BackupSchedule.entries.forEach { schedule ->
+                FilterChip(
+                    selected = backup.activeSchedule == schedule,
+                    onClick = {
+                        onUpdate {
+                            it.copy(
+                                schedule = schedule,
+                                autoBackupEnabled = schedule != BackupSchedule.MANUAL,
+                                autoBackupDestination = it.autoBackupDestination.takeIf { d -> d in destinations } ?: destinations.first(),
+                            )
+                        }
+                    },
+                    label = { Text(stringResource(schedule.displayNameRes)) },
+                )
+            }
+        }
+        if (backup.activeSchedule != BackupSchedule.MANUAL) {
+            Text(stringResource(R.string.backup_auto_destination), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                destinations.forEach { destination ->
+                    FilterChip(
+                        selected = backup.autoBackupDestination == destination,
+                        onClick = { onUpdate { it.copy(autoBackupDestination = destination) } },
+                        label = { Text(stringResource(destination.displayNameRes)) },
+                    )
+                }
+            }
+            Text(stringResource(R.string.backup_auto_note), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/**
+ * A text setting saved as it is typed. The field shows what was typed, not what has been saved so
+ * far: saving takes longer than the next key, and following it lost letters.
+ */
+@Composable
+private fun StoredTextField(
+    stored: String,
+    label: String,
+    secret: Boolean = false,
+    onChange: (String) -> Unit,
+) {
+    var text by remember { mutableStateOf(stored) }
+    var focused by remember { mutableStateOf(false) }
+    LaunchedEffect(stored, focused) { if (!focused) text = stored }
+    OutlinedTextField(
+        value = text,
+        onValueChange = {
+            text = it
+            onChange(it)
+        },
+        label = { Text(label) },
+        visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
+        modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
+        singleLine = true,
+    )
 }
 
 @Composable

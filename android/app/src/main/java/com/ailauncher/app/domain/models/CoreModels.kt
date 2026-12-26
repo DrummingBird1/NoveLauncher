@@ -108,4 +108,6 @@ data class UsageSnapshot(
     val onboarding: OnboardingState = OnboardingState(),
     // v11: null in backups made before the home grid existed.
     val homeLayout: HomeLayout? = null,
+    // v20: names of the LockScopes that were locked but whose codes this backup doesn't hold.
+    val locksLeftOut: Set<String> = emptySet(),
 )

@@ -384,7 +384,7 @@
     <string name="backup_nas_password_label">Пароль (необязательно)</string>
     <string name="backup_encryption_section">Шифрование</string>
     <string name="backup_password_label">Пароль резервной копии (необязательно)</string>
-    <string name="backup_password_hint">Если указан, файл резервной копии будет зашифрован. Для восстановления потребуется тот же пароль.</string>
+    <string name="backup_password_hint">Если указан, файл резервной копии будет зашифрован. Для восстановления потребуется тот же пароль. Без пароля коды блокировки в копию не входят.</string>
     <string name="backup_local_retention_section">Хранение локальных резервных копий</string>
     <string name="backup_retention_label">Сколько копий хранить</string>
     <string name="backup_retention_unlimited">Без ограничений</string>
@@ -419,6 +419,16 @@
     <string name="restore_password_title">Зашифрованная резервная копия</string>
     <string name="restore_password_message">Эта резервная копия защищена паролем. Введите пароль, с которым она была создана.</string>
     <string name="restore_password_wrong">Неверный пароль</string>
+    <string name="backup_to_file">Сохранить в файл</string>
+    <string name="backup_error_save">Не удалось сохранить файл</string>
+    <string name="backup_auto_section">Автоматическое копирование</string>
+    <string name="backup_auto_destination">Куда сохранять</string>
+    <string name="backup_auto_note">У автоматической копии нет пароля, поэтому коды блокировки в неё не входят.</string>
+    <string name="backup_error_nas_address">Неверный адрес NAS</string>
+    <string name="backup_error_nas_folder">Папки %1$s нет на NAS. Создайте её и повторите попытку.</string>
+    <string name="restore_from_file">Выбрать файл резервной копии</string>
+    <string name="restore_error_file">Файл не читается или не является резервной копией этого лаунчера</string>
+    <string name="restore_set_locks_again">✓ Восстановлено. В этой копии нет кодов блокировки. Задайте блокировки заново в разделе «Безопасность».</string>
     <string name="profile_toggle_failed">Не удалось изменить профиль — NoveLauncher должен быть главным экраном по умолчанию</string>
     <string name="toast_app_not_found">Не удалось открыть приложение</string>
     <string name="gesture_lock_setup_title">Двойное касание для блокировки</string>

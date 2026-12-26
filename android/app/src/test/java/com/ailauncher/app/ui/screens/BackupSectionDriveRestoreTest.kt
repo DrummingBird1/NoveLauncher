@@ -2,6 +2,9 @@ package com.ailauncher.app.ui.screens
 
 import android.app.Application
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollAction
@@ -13,18 +16,20 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import com.ailauncher.app.R
-import com.ailauncher.app.data.SettingsRepository
 import com.ailauncher.app.data.backup.BackupManager
 import com.ailauncher.app.data.backup.DriveClient
 import com.ailauncher.app.domain.models.BackupDestination
 import com.ailauncher.app.domain.models.BackupSettings
+import com.ailauncher.app.domain.repository.ImportResult
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -63,14 +68,14 @@ class BackupSectionDriveRestoreTest {
         every { backupManager.listLocalBackups() } returns emptyList()
         coEvery { backupManager.listDriveBackups() } returns BackupManager.DriveResult.Success(listOf(driveFile))
         coEvery { backupManager.downloadDriveBackup(driveFile) } returns BackupManager.DriveResult.Success(envelope)
-        coEvery { backupManager.restoreFromJson(envelope, any()) } returns BackupManager.BackupResult.Error("Invalid format")
-        coEvery { backupManager.restoreFromJson(envelope, "right-password") } returns BackupManager.BackupResult.Success("OK")
+        coEvery { backupManager.restoreFromJson(envelope, any()) } returns ImportResult.WRONG_PASSWORD
+        coEvery { backupManager.restoreFromJson(envelope, "right-password") } returns ImportResult.OK
     }
 
     @Test
     fun `encrypted Drive backup asks for its password and restores with it`() {
         composeRule.setContent {
-            BackupSection(BackupSettings(), backupManager, mockk<SettingsRepository>(relaxed = true), onUpdate = {})
+            BackupSection(BackupSettings(), backupManager, onUpdate = {})
         }
 
         val show = ctx.getString(R.string.drive_restore_show)
@@ -103,17 +108,16 @@ class BackupSectionDriveRestoreTest {
             "dialog should close after a successful restore",
             composeRule.onAllNodesWithText(ctx.getString(R.string.restore_password_title)).fetchSemanticsNodes().isEmpty(),
         )
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(ctx.getString(R.string.restore_success)))
         composeRule.onNodeWithText(ctx.getString(R.string.restore_success)).assertExists()
     }
 
     @Test
     fun `plain Drive backup restores without a password prompt`() {
         coEvery { backupManager.downloadDriveBackup(driveFile) } returns BackupManager.DriveResult.Success("""{"appearance":{}}""")
-        coEvery { backupManager.restoreFromJson("""{"appearance":{}}""", "") } returns BackupManager.BackupResult.Success("OK")
+        coEvery { backupManager.restoreFromJson("""{"appearance":{}}""", "") } returns ImportResult.OK
 
         composeRule.setContent {
-            BackupSection(BackupSettings(), backupManager, mockk<SettingsRepository>(relaxed = true), onUpdate = {})
+            BackupSection(BackupSettings(), backupManager, onUpdate = {})
         }
 
         val show = ctx.getString(R.string.drive_restore_show)
@@ -129,9 +133,44 @@ class BackupSectionDriveRestoreTest {
     }
 
     @Test
+    fun `a restore that could not bring the locks says so`() {
+        coEvery { backupManager.downloadDriveBackup(driveFile) } returns BackupManager.DriveResult.Success("{}")
+        coEvery { backupManager.restoreFromJson("{}", "") } returns ImportResult.OK_SET_LOCKS_AGAIN
+        composeRule.setContent { BackupSection(BackupSettings(), backupManager, onUpdate = {}) }
+
+        val show = ctx.getString(R.string.drive_restore_show)
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(show))
+        composeRule.onNodeWithText(show).performClick()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(driveFile.name))
+        composeRule.onNodeWithText(driveFile.name).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNode(hasText(ctx.getString(R.string.restore_set_locks_again)) and hasAnyAncestor(isDialog())).assertExists()
+    }
+
+    @Test
+    fun `typing a NAS address keeps every letter while saving lags behind`() {
+        var saved by mutableStateOf(BackupSettings())
+        val waiting = mutableListOf<(BackupSettings) -> BackupSettings>()
+        composeRule.setContent { BackupSection(saved, backupManager, onUpdate = { waiting += it }) }
+
+        val label = ctx.getString(R.string.nas_address_label)
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(label))
+        val field = composeRule.onNode(hasSetTextAction() and hasText(label))
+        field.performClick()
+        field.performTextInput("h")
+        field.performTextInput("t")
+        saved = waiting.removeAt(0)(saved) // the first letter is saved only now
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("ht").performTextInput("tps")
+        composeRule.onNodeWithText("https").assertExists()
+        waiting.forEach { saved = it(saved) }
+        assertEquals("https", saved.nasAddress)
+    }
+
+    @Test
     fun `Drive is offered with Google Play services`() {
         composeRule.setContent {
-            BackupSection(BackupSettings(), backupManager, mockk<SettingsRepository>(relaxed = true), onUpdate = {})
+            BackupSection(BackupSettings(), backupManager, onUpdate = {})
         }
 
         // Control for the test below: both sit on the first screen when Drive is offered.
@@ -144,7 +183,7 @@ class BackupSectionDriveRestoreTest {
         every { backupManager.isDriveAvailable() } returns false
 
         composeRule.setContent {
-            BackupSection(BackupSettings(), backupManager, mockk<SettingsRepository>(relaxed = true), onUpdate = {})
+            BackupSection(BackupSettings(), backupManager, onUpdate = {})
         }
 
         // Destinations: Local and NAS stay, Drive and its account card are gone.

@@ -384,7 +384,7 @@
     <string name="backup_nas_password_label">كلمة المرور (اختياري)</string>
     <string name="backup_encryption_section">التشفير</string>
     <string name="backup_password_label">كلمة مرور النسخ الاحتياطي (اختياري)</string>
-    <string name="backup_password_hint">إذا تم إدخالها، سيتم تشفير ملف النسخ الاحتياطي. ستحتاج إلى نفس كلمة المرور لاستعادته.</string>
+    <string name="backup_password_hint">إذا تم إدخالها، سيتم تشفير ملف النسخ الاحتياطي. ستحتاج إلى نفس كلمة المرور لاستعادته. بدون كلمة مرور، لا تُحفظ رموز القفل في النسخة.</string>
     <string name="backup_local_retention_section">الاحتفاظ بالنسخ الاحتياطية المحلية</string>
     <string name="backup_retention_label">عدد النسخ الاحتياطية للاحتفاظ بها</string>
     <string name="backup_retention_unlimited">غير محدود</string>
@@ -419,6 +419,16 @@
     <string name="restore_password_title">نسخة احتياطية مشفّرة</string>
     <string name="restore_password_message">هذه النسخة الاحتياطية محمية بكلمة مرور. أدخل كلمة المرور التي أُنشئت بها.</string>
     <string name="restore_password_wrong">كلمة مرور خاطئة</string>
+    <string name="backup_to_file">حفظ في ملف</string>
+    <string name="backup_error_save">تعذّر حفظ الملف</string>
+    <string name="backup_auto_section">نسخ احتياطي تلقائي</string>
+    <string name="backup_auto_destination">مكان الحفظ</string>
+    <string name="backup_auto_note">النسخة التلقائية بلا كلمة مرور، لذلك لا تتضمن رموز القفل.</string>
+    <string name="backup_error_nas_address">عنوان NAS غير صالح</string>
+    <string name="backup_error_nas_folder">المجلد %1$s غير موجود على NAS. أنشئه هناك وحاول مرة أخرى.</string>
+    <string name="restore_from_file">اختيار ملف نسخة احتياطية</string>
+    <string name="restore_error_file">تعذّرت قراءة الملف، أو أنه ليس نسخة احتياطية من هذا المشغّل</string>
+    <string name="restore_set_locks_again">✓ تمت الاستعادة. رموز القفل غير موجودة في هذه النسخة. اضبط الأقفال من جديد في صفحة الأمان.</string>
     <string name="profile_toggle_failed">تعذّر تغيير الملف الشخصي — يجب تعيين NoveLauncher كتطبيق الشاشة الرئيسية الافتراضي</string>
     <string name="toast_app_not_found">تعذّر فتح التطبيق</string>
     <string name="gesture_lock_setup_title">النقر المزدوج للقفل</string>

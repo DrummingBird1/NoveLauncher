@@ -59,6 +59,9 @@ fun LauncherLockGate(
     val locked by locks.launcherLocked.collectAsState()
     val saved = rememberSaveableStateHolder()
     if (method == LockMethod.NONE || !locked) {
+        // No lock means open. So one that is set or restored now doesn't shut the user out of
+        // the page they are on; it closes when the screen goes off.
+        if (method == LockMethod.NONE) LaunchedEffect(locked) { locks.unlockLauncher() }
         saved.SaveableStateProvider("open", content)
         return
     }

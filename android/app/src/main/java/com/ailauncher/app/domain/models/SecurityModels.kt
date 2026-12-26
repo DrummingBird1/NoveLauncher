@@ -33,6 +33,9 @@ enum class LockScope {
     PERSONAL_ZONE,
 }
 
+/** Used only as the starting point of [SecuritySettings.withoutLock]. */
+private val NO_LOCKS = SecuritySettings()
+
 @Serializable data class SecuritySettings(
     val appLockMethod: LockMethod = LockMethod.NONE,
     val appLockPin: String = "",
@@ -75,6 +78,62 @@ enum class LockScope {
                 LockMethod.PIN.takeUnless { personalZonePin.isEmpty() }
             }
         } ?: LockMethod.NONE
+
+    /** The stored code that opens [scope]; empty when it has none (no lock, biometrics, an old raw pattern). */
+    fun codeOf(scope: LockScope): String =
+        when (methodOf(scope)) {
+            LockMethod.PIN -> {
+                when (scope) {
+                    LockScope.APPS -> appLockPin
+                    LockScope.LAUNCHER -> launcherLockPin
+                    LockScope.PERSONAL_ZONE -> personalZonePin
+                }
+            }
+
+            LockMethod.PASSWORD -> {
+                if (scope == LockScope.APPS) appLockPassword else launcherLockPassword
+            }
+
+            LockMethod.PATTERN -> {
+                appLockPatternHash
+            }
+
+            else -> {
+                ""
+            }
+        }
+
+    /** The whole lock of [scope], its method and every code, as it is in [other]. */
+    fun withLockOf(
+        scope: LockScope,
+        other: SecuritySettings,
+    ): SecuritySettings =
+        when (scope) {
+            LockScope.APPS -> {
+                copy(
+                    appLockMethod = other.appLockMethod,
+                    appLockPin = other.appLockPin,
+                    appLockPassword = other.appLockPassword,
+                    appLockPattern = other.appLockPattern,
+                    appLockPatternHash = other.appLockPatternHash,
+                )
+            }
+
+            LockScope.LAUNCHER -> {
+                copy(
+                    launcherLockEnabled = other.launcherLockEnabled,
+                    launcherLockMethod = other.launcherLockMethod,
+                    launcherLockPin = other.launcherLockPin,
+                    launcherLockPassword = other.launcherLockPassword,
+                )
+            }
+
+            LockScope.PERSONAL_ZONE -> {
+                copy(personalZonePin = other.personalZonePin)
+            }
+        }
+
+    fun withoutLock(scope: LockScope): SecuritySettings = withLockOf(scope, NO_LOCKS)
 }
 
 @Serializable data class HiddenAppsSettings(
