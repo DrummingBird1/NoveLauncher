@@ -45,6 +45,7 @@ import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.freeSpot
 import com.ailauncher.app.domain.home.ref
 import com.ailauncher.app.domain.models.AppProfile
+import com.ailauncher.app.domain.models.LockScope
 import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.LocalAppLauncher
@@ -158,8 +159,15 @@ fun AppActionsSheet(
                     onDismiss()
                 }
             }
-            ActionRow(Icons.Rounded.Lock, stringResource(R.string.action_toggle_lock)) {
-                viewModel.toggleAppLock(app.packageName)
+            val locked = app.packageName in security.lockedAppPackages
+            ActionRow(Icons.Rounded.Lock, stringResource(if (locked) R.string.action_remove_lock else R.string.action_lock_app)) {
+                if (locked) {
+                    context.findLauncherActivity()?.prompter?.beforeChange(LockScope.APPS) {
+                        viewModel.setAppLocked(app.packageName, false)
+                    }
+                } else {
+                    viewModel.setAppLocked(app.packageName, true)
+                }
                 onDismiss()
             }
             ActionRow(Icons.Rounded.Info, stringResource(R.string.action_app_info)) {

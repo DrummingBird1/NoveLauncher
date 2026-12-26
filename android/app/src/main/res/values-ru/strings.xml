@@ -34,7 +34,6 @@
 
     <string name="action_hide_app">Скрыть приложение</string>
     <string name="action_move_private">В личную зону</string>
-    <string name="action_toggle_lock">Блокировка</string>
     <string name="action_app_info">О приложении</string>
     <string name="action_uninstall">Удалить</string>
 
@@ -42,7 +41,6 @@
     <string name="auth_required_subtitle">Подтвердите свою личность</string>
     <string name="auth_prompt_pin">Введите PIN</string>
     <string name="auth_prompt_password">Введите пароль</string>
-    <string name="auth_wrong">Неверный код</string>
 
     <string name="news_error_loading">Ошибка загрузки новостей</string>
 
@@ -59,7 +57,6 @@
     <string name="view_mode_folders">Папки</string>
     <string name="view_mode_list">Список</string>
 
-    <string name="launcher_lock_title">Блокировка лаунчера</string>
     <string name="auth_app_locked_with_pin">Это приложение заблокировано. Введите PIN:</string>
     <string name="auth_app_locked_with_password">Это приложение заблокировано. Введите пароль:</string>
     <string name="auth_wrong_try_again">Неверно, попробуйте ещё раз</string>
@@ -190,7 +187,6 @@
     <string name="about_copyright">© 2026 NoveLauncher. Все права защищены.</string>
     <string name="about_contact_email_subject">Запрос в NoveLauncher</string>
 
-    <string name="security_method_label">Метод: %1$s</string>
     <string name="security_choose_apps">Выберите приложения для блокировки</string>
     <string name="security_locked_count">Заблокировано: %1$d</string>
     <string name="security_isolation_notice">Блокировка приложений и приватная папка — это сдерживающая мера, а не безопасная песочница: «заблокированное» приложение всё ещё доступно через недавние приложения, уведомления, другой лаунчер или ADB. Для настоящей изоляции чувствительных приложений рассмотрите встроенный в Android рабочий профиль (Work Profile).</string>
@@ -609,4 +605,20 @@
     <string name="action_shorter">Сделать ниже</string>
     <string name="page_delete_title">Удалить эту страницу?</string>
     <string name="page_delete_message">Всё на ней будет убрано с главного экрана.</string>
+
+    <!-- v20: locks -->
+    <string name="action_unlock">Разблокировать</string>
+    <string name="action_continue">Продолжить</string>
+    <string name="action_change_pin">Изменить PIN</string>
+    <string name="action_lock_app">Заблокировать приложение</string>
+    <string name="action_remove_lock">Снять блокировку</string>
+    <string name="lock_use_phone_lock">Блокировка телефона</string>
+    <string name="lock_wait">Слишком много попыток. Повторите через %1$s</string>
+    <string name="lock_confirm_change">Подтвердите текущую блокировку, чтобы изменить её</string>
+    <string name="lock_no_biometrics">На этом телефоне не настроены отпечаток или лицо</string>
+    <string name="lock_choose_method_first">Способ блокировки ещё не выбран. Выберите его в разделе Настройки > Безопасность</string>
+    <string name="lock_no_phone_lock_title">На телефоне нет блокировки экрана</string>
+    <string name="lock_no_phone_lock_message">Если вы забудете код, убрать его можно будет только очисткой данных приложения, а это удалит и главный экран, и настройки.</string>
+    <string name="launcher_lock_note">Лаунчер просит разблокировку после каждого выключения экрана и после перезапуска. Если вы забыли код, войти можно через блокировку телефона.</string>
+    <string name="personal_zone_pin_note">PIN открывает личную зону и список скрытых приложений в настройках.</string>
 </resources>

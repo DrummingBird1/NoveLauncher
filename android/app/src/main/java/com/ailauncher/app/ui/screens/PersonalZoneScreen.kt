@@ -26,14 +26,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,27 +40,35 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ailauncher.app.R
+import com.ailauncher.app.domain.models.LockMethod
+import com.ailauncher.app.domain.models.LockScope
 import com.ailauncher.app.domain.models.sortKey
 import com.ailauncher.app.ui.LauncherViewModel
+import com.ailauncher.app.ui.findLauncherActivity
 import com.ailauncher.app.ui.launchApp
-import kotlinx.coroutines.launch
+import com.ailauncher.app.ui.lock.CodeCheck
+import com.ailauncher.app.ui.lock.CodeField
+import com.ailauncher.app.ui.lock.NoPhoneLockWarning
+import com.ailauncher.app.ui.lock.rememberCodeEntry
 
 @Composable
 fun PersonalZoneScreen(viewModel: LauncherViewModel) {
     val security by viewModel.security.collectAsState()
     val hidden by viewModel.hiddenApps.collectAsState()
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val locks = viewModel.appLockManager
+    val prompter = context.findLauncherActivity()?.prompter
 
-    var isUnlocked by remember { mutableStateOf(false) }
-    var pinInput by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
+    // Open until the screen goes off, not for as long as the page happens to stay in memory.
+    val relocks by locks.relocks.collectAsState()
+    var isUnlocked by remember(relocks) { mutableStateOf(false) }
+    var choosingPin by remember { mutableStateOf(false) }
+    var warnNoPhoneLock by remember { mutableStateOf(false) }
 
     val privateApps =
         remember(hidden) {
@@ -79,9 +86,30 @@ fun PersonalZoneScreen(viewModel: LauncherViewModel) {
                 }.sortedBy { it.second.sortKey() }
         }
 
-    val wrongCodeText = stringResource(R.string.auth_wrong)
+    val hasPin = security.methodOf(LockScope.PERSONAL_ZONE) != LockMethod.NONE
 
-    if (!isUnlocked && security.personalZonePin.isNotEmpty()) {
+    if (warnNoPhoneLock) {
+        NoPhoneLockWarning(onDismiss = { warnNoPhoneLock = false }) {
+            warnNoPhoneLock = false
+            choosingPin = true
+        }
+    }
+    if (choosingPin) {
+        PinDialog(onDismiss = { choosingPin = false }) { pin ->
+            prompter?.beforeChange(LockScope.PERSONAL_ZONE) {
+                isUnlocked = true
+                locks.setPersonalZonePin(pin)
+                choosingPin = false
+            }
+        }
+    }
+
+    if (!isUnlocked && hasPin) {
+        val check =
+            remember(locks) {
+                CodeCheck({ locks.verify(LockScope.PERSONAL_ZONE, it) }, { locks.lockoutRemainingMs(LockScope.PERSONAL_ZONE) })
+            }
+        val entry = rememberCodeEntry(check) { isUnlocked = true }
         // Lock screen
         Column(
             Modifier.fillMaxSize().statusBarsPadding().padding(32.dp),
@@ -98,32 +126,18 @@ fun PersonalZoneScreen(viewModel: LauncherViewModel) {
             )
             Text(stringResource(R.string.personal_zone_enter_pin), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(24.dp))
-            error?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
-                Spacer(Modifier.height(8.dp))
-            }
-            OutlinedTextField(
-                value = pinInput,
-                onValueChange = { pinInput = it },
-                label = { Text(stringResource(R.string.security_method_pin)) },
-                visualTransformation = PasswordVisualTransformation(),
-                singleLine = true,
-                modifier = Modifier.width(200.dp),
-            )
+            CodeField(entry, LockMethod.PIN, Modifier.width(240.dp))
             Spacer(Modifier.height(16.dp))
-            Button(onClick = {
-                scope.launch {
-                    if (viewModel.appLockManager.verifyPersonalZonePin(pinInput) ||
-                        viewModel.appLockManager.verifyPin(pinInput)
-                    ) {
-                        isUnlocked = true
-                        error = null
-                    } else {
-                        error = wrongCodeText
-                        pinInput = ""
-                    }
+            Button(onClick = { entry.submit() }, enabled = entry.canSubmit, shape = RoundedCornerShape(16.dp)) {
+                Text(stringResource(R.string.action_enter))
+            }
+            if (prompter?.hasPhoneLock == true) {
+                TextButton(
+                    onClick = { prompter.askPhoneLock(LockScope.PERSONAL_ZONE, R.string.personal_zone_title) { isUnlocked = true } },
+                ) {
+                    Text(stringResource(R.string.lock_use_phone_lock))
                 }
-            }, shape = RoundedCornerShape(16.dp)) { Text(stringResource(R.string.action_enter)) }
+            }
         }
     } else {
         // Unlocked — show private apps
@@ -137,13 +151,13 @@ fun PersonalZoneScreen(viewModel: LauncherViewModel) {
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Spacer(Modifier.weight(1f))
-                if (security.personalZonePin.isNotEmpty()) {
-                    IconButton(onClick = {
-                        isUnlocked = false
-                        pinInput = ""
-                    }) {
+                if (hasPin) {
+                    IconButton(onClick = { isUnlocked = false }) {
                         Icon(Icons.Rounded.Lock, stringResource(R.string.action_lock), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                } else {
+                    val setPin = { if (prompter?.hasPhoneLock == true) choosingPin = true else warnNoPhoneLock = true }
+                    TextButton(onClick = setPin) { Text(stringResource(R.string.dialog_set_pin)) }
                 }
             }
             Spacer(Modifier.height(16.dp))

@@ -7,6 +7,7 @@ import androidx.annotation.StringRes
 import com.ailauncher.app.AppLocales
 import com.ailauncher.app.R
 import com.ailauncher.app.domain.models.LockMethod
+import com.ailauncher.app.domain.models.LockScope
 import com.ailauncher.app.security.AppLockManager
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -15,11 +16,9 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Quick Settings Tile: "Lock NoveLauncher now". Expires the unlock grace
- * period immediately (AppLockManager.revokeLauncherUnlock) rather than
- * toggling launcherLockMethod on/off — that field also carries which
- * credential type is configured, so flipping it to NONE would silently
- * disable the user's chosen lock instead of just re-prompting for it.
+ * Quick Settings Tile: "Lock NoveLauncher now". Locks the launcher that is
+ * already set up to lock (AppLockManager.lockLauncher). It never turns the lock
+ * itself on or off: the tile can be pressed by anyone holding the phone.
  */
 @AndroidEntryPoint
 class LockLauncherTileService : TileService() {
@@ -34,18 +33,18 @@ class LockLauncherTileService : TileService() {
     override fun onClick() {
         super.onClick()
         scope.launch {
-            if (appLockManager.getLauncherLockMethod() == LockMethod.NONE) {
+            if (appLockManager.methodOf(LockScope.LAUNCHER) == LockMethod.NONE) {
                 showToast(R.string.qs_tile_no_lock_configured)
                 return@launch
             }
-            appLockManager.revokeLauncherUnlock()
+            appLockManager.lockLauncher()
             showToast(R.string.qs_tile_locked)
         }
     }
 
     private fun refreshTile() {
         scope.launch {
-            val hasLock = appLockManager.getLauncherLockMethod() != LockMethod.NONE
+            val hasLock = appLockManager.methodOf(LockScope.LAUNCHER) != LockMethod.NONE
             qsTile?.apply {
                 state = if (hasLock) Tile.STATE_INACTIVE else Tile.STATE_UNAVAILABLE
                 updateTile()

@@ -34,7 +34,6 @@
 
     <string name="action_hide_app">Masquer l\'application</string>
     <string name="action_move_private">Déplacer vers l\'espace personnel</string>
-    <string name="action_toggle_lock">Basculer le verrouillage</string>
     <string name="action_app_info">Infos de l\'appli</string>
     <string name="action_uninstall">Désinstaller</string>
 
@@ -42,7 +41,6 @@
     <string name="auth_required_subtitle">Vérifiez votre identité</string>
     <string name="auth_prompt_pin">Entrez votre PIN</string>
     <string name="auth_prompt_password">Entrez votre mot de passe</string>
-    <string name="auth_wrong">Code incorrect</string>
 
     <string name="news_error_loading">Erreur lors du chargement</string>
 
@@ -59,7 +57,6 @@
     <string name="view_mode_folders">Dossiers</string>
     <string name="view_mode_list">Liste</string>
 
-    <string name="launcher_lock_title">Verrouillage du lanceur</string>
     <string name="auth_app_locked_with_pin">Cette application est verrouillée. Entrez votre PIN :</string>
     <string name="auth_app_locked_with_password">Cette application est verrouillée. Entrez votre mot de passe :</string>
     <string name="auth_wrong_try_again">Incorrect, réessayez</string>
@@ -190,7 +187,6 @@
     <string name="about_copyright">© 2026 NoveLauncher. Tous droits réservés.</string>
     <string name="about_contact_email_subject">Demande NoveLauncher</string>
 
-    <string name="security_method_label">Méthode : %1$s</string>
     <string name="security_choose_apps">Choisir les applis à verrouiller</string>
     <string name="security_locked_count">%1$d verrouillée(s)</string>
     <string name="security_isolation_notice">Le verrouillage d\'applications et le dossier privé sont dissuasifs, pas un bac à sable sécurisé — une application « verrouillée » reste accessible via les applications récentes, les notifications, un autre launcher ou ADB. Pour une isolation réelle des applications sensibles, envisagez le profil professionnel (Work Profile) intégré à Android.</string>
@@ -394,7 +390,7 @@
     <string name="backup_retention_unlimited">Illimité</string>
     <string name="backup_retention_count">%1$d dernières</string>
     <string name="qs_tile_label">Verrouiller NoveLauncher</string>
-    <string name="qs_tile_no_lock_configured">Aucun verrouillage du launcher configuré dans Réglages > Sécurité</string>
+    <string name="qs_tile_no_lock_configured">Aucun verrouillage du launcher configuré dans Paramètres > Sécurité</string>
     <string name="qs_tile_locked">Launcher verrouillé</string>
     <string name="section_notifications">Notifications</string>
     <string name="appearance_show_badges">Afficher les badges de notification sur les icônes</string>
@@ -608,4 +604,20 @@
     <string name="action_shorter">Réduire en hauteur</string>
     <string name="page_delete_title">Supprimer cette page ?</string>
     <string name="page_delete_message">Tout ce qu\'elle contient sera retiré de l\'écran d\'accueil.</string>
+
+    <!-- v20: locks -->
+    <string name="action_unlock">Déverrouiller</string>
+    <string name="action_continue">Continuer</string>
+    <string name="action_change_pin">Modifier le PIN</string>
+    <string name="action_lock_app">Verrouiller l\'application</string>
+    <string name="action_remove_lock">Retirer le verrouillage</string>
+    <string name="lock_use_phone_lock">Utiliser le verrouillage du téléphone</string>
+    <string name="lock_wait">Trop de tentatives. Réessayez dans %1$s</string>
+    <string name="lock_confirm_change">Confirmez le verrouillage actuel avant de le modifier</string>
+    <string name="lock_no_biometrics">Aucune empreinte ni aucun visage n\'est configuré sur ce téléphone</string>
+    <string name="lock_choose_method_first">Aucune méthode de verrouillage n\'est choisie. Choisissez-en une dans Paramètres > Sécurité</string>
+    <string name="lock_no_phone_lock_title">Ce téléphone n\'a pas de verrouillage d\'écran</string>
+    <string name="lock_no_phone_lock_message">Si vous oubliez le code, le seul moyen de le retirer est d\'effacer les données de l\'application, ce qui efface aussi votre écran d\'accueil et vos paramètres.</string>
+    <string name="launcher_lock_note">Le lanceur demande à être déverrouillé après chaque extinction de l\'écran et après un redémarrage. En cas d\'oubli du code, le verrouillage du téléphone permet d\'entrer.</string>
+    <string name="personal_zone_pin_note">Le PIN ouvre l\'espace personnel, ainsi que la liste des applications masquées dans les paramètres.</string>
 </resources>

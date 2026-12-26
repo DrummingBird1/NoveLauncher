@@ -34,7 +34,6 @@
 
     <string name="action_hide_app">Hide app</string>
     <string name="action_move_private">Move to personal zone</string>
-    <string name="action_toggle_lock">Toggle lock</string>
     <string name="action_app_info">App info</string>
     <string name="action_uninstall">Uninstall</string>
 
@@ -42,7 +41,6 @@
     <string name="auth_required_subtitle">Verify your identity</string>
     <string name="auth_prompt_pin">Enter PIN</string>
     <string name="auth_prompt_password">Enter password</string>
-    <string name="auth_wrong">Wrong code</string>
 
     <string name="news_error_loading">Error loading news</string>
 
@@ -59,7 +57,6 @@
     <string name="view_mode_folders">Folders</string>
     <string name="view_mode_list">List</string>
 
-    <string name="launcher_lock_title">Launcher lock</string>
     <string name="auth_app_locked_with_pin">This app is locked. Enter PIN:</string>
     <string name="auth_app_locked_with_password">This app is locked. Enter password:</string>
     <string name="auth_wrong_try_again">Wrong, try again</string>
@@ -190,7 +187,6 @@
     <string name="about_copyright">© 2026 NoveLauncher. All rights reserved.</string>
     <string name="about_contact_email_subject">NoveLauncher inquiry</string>
 
-    <string name="security_method_label">Method: %1$s</string>
     <string name="security_choose_apps">Choose apps to lock</string>
     <string name="security_locked_count">%1$d locked</string>
     <string name="security_isolation_notice">App lock and the private folder are a deterrent, not a secure sandbox — a "locked" app is still reachable from recents, notifications, another launcher, or ADB. For real isolation of sensitive apps, consider Android\'s built-in Work Profile.</string>
@@ -607,4 +603,20 @@
     <string name="action_shorter">Make shorter</string>
     <string name="page_delete_title">Delete this page?</string>
     <string name="page_delete_message">Everything on it will be removed from the home screen.</string>
+
+    <!-- v20: locks -->
+    <string name="action_unlock">Unlock</string>
+    <string name="action_continue">Continue</string>
+    <string name="action_change_pin">Change PIN</string>
+    <string name="action_lock_app">Lock app</string>
+    <string name="action_remove_lock">Remove lock</string>
+    <string name="lock_use_phone_lock">Use phone lock</string>
+    <string name="lock_wait">Too many attempts. Try again in %1$s</string>
+    <string name="lock_confirm_change">Confirm the current lock before changing it</string>
+    <string name="lock_no_biometrics">No fingerprint or face is set up on this phone</string>
+    <string name="lock_choose_method_first">No lock method is set yet. Choose one in Settings > Security</string>
+    <string name="lock_no_phone_lock_title">This phone has no screen lock</string>
+    <string name="lock_no_phone_lock_message">If you forget the code, the only way to remove it is to clear the app\'s data, which also erases your home screen and settings.</string>
+    <string name="launcher_lock_note">The launcher asks to unlock every time the screen was off and after a restart. If you forget the code, your phone\'s own lock opens it.</string>
+    <string name="personal_zone_pin_note">The PIN opens the personal zone, and the list of hidden apps in Settings.</string>
 </resources>

@@ -36,7 +36,7 @@ on:
   push:
     branches: [ main ]
   pull_request:
-    branches: [ main, agent/claude-home-v11 ]  # v11 stages merge here first
+    branches: [ main, agent/claude-habayta-20 ]  # the stages of 20.0 merge there first
   workflow_dispatch:  # allow running manually from the Actions tab
 
 # Cancel earlier runs for the same branch when a newer push arrives — avoids

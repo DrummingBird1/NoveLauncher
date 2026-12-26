@@ -2,7 +2,6 @@ package com.ailauncher.app.ui.screens
 
 import android.content.Context
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
@@ -21,11 +20,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.fragment.app.FragmentActivity
 import com.ailauncher.app.AppLocales
 import com.ailauncher.app.R
 import com.ailauncher.app.data.JewishCalendarService
@@ -38,10 +38,15 @@ import com.ailauncher.app.data.update.UpdateChecker
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.BackupSettings
 import com.ailauncher.app.domain.models.HiddenAppsSettings
+import com.ailauncher.app.domain.models.LockScope
 import com.ailauncher.app.domain.models.NewsSettings
 import com.ailauncher.app.domain.models.PagesSettings
 import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.security.AppLockManager
+import com.ailauncher.app.security.BiometricHelper
+import com.ailauncher.app.ui.lock.AfterUnlock
+import com.ailauncher.app.ui.lock.CredentialPrompter
+import com.ailauncher.app.ui.lock.LauncherLockGate
 import com.ailauncher.app.ui.theme.AILauncherTheme
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
@@ -63,10 +68,14 @@ import javax.inject.Inject
  * than process-wide. With injection, all settings views share state correctly.
  */
 @dagger.hilt.android.AndroidEntryPoint
-class SettingsActivity : ComponentActivity() {
+class SettingsActivity : FragmentActivity() {
     @Inject lateinit var settingsRepo: SettingsRepository
 
     @Inject lateinit var appLockManager: AppLockManager
+
+    @Inject lateinit var biometricHelper: BiometricHelper
+
+    private val prompter by lazy { CredentialPrompter(this, appLockManager, biometricHelper) }
 
     @Inject lateinit var backupManager: BackupManager
 
@@ -90,6 +99,12 @@ class SettingsActivity : ComponentActivity() {
         AppLocales.onResume(this)
     }
 
+    override fun onStop() {
+        super.onStop()
+        // The phone may be in other hands when Settings comes back: the next change of a lock asks again.
+        if (!isChangingConfigurations) appLockManager.forgetChangePermission()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -103,21 +118,28 @@ class SettingsActivity : ComponentActivity() {
             }
         setContent {
             val appearance by settingsRepo.appearanceFlow.collectAsState(initial = AppearanceSettings())
+            val security by settingsRepo.securityFlow.collectAsState(initial = null)
             AILauncherTheme(appearance = appearance) {
-                SettingsRoot(
-                    SettingsDeps(
-                        settingsRepo,
-                        appLockManager,
-                        backupManager,
-                        usageStatsRepo,
-                        iconPackManager,
-                        jewishCalendar,
-                        updateChecker,
-                        feedbackRepo,
-                    ),
-                    initialPage = initialPage,
-                    onBack = { finish() },
-                )
+                // Settings open from a shortcut too, past the home screen and its lock.
+                val launcherLock = security?.methodOf(LockScope.LAUNCHER) ?: return@AILauncherTheme
+                LauncherLockGate(launcherLock, appLockManager, prompter) {
+                    SettingsRoot(
+                        SettingsDeps(
+                            settingsRepo,
+                            appLockManager,
+                            prompter,
+                            backupManager,
+                            usageStatsRepo,
+                            iconPackManager,
+                            jewishCalendar,
+                            updateChecker,
+                            feedbackRepo,
+                        ),
+                        initialPage = initialPage,
+                        onBack = { finish() },
+                    )
+                    prompter.Dialogs()
+                }
             }
         }
     }
@@ -152,6 +174,7 @@ enum class SettingsPage {
 class SettingsDeps(
     val settingsRepo: SettingsRepository,
     val appLockManager: AppLockManager,
+    val prompter: CredentialPrompter,
     val backupManager: BackupManager,
     val usageStatsRepo: UsageStatsRepository,
     val iconPackManager: IconPackManager,
@@ -168,7 +191,7 @@ fun SettingsRoot(
     onBack: () -> Unit,
 ) {
     val settingsRepo = deps.settingsRepo
-    var currentPage by remember { mutableStateOf(initialPage) }
+    var currentPage by rememberSaveable { mutableStateOf(initialPage) }
     val scope = rememberCoroutineScope()
 
     // v10: system back walks up one level, same as the toolbar arrow.
@@ -292,11 +315,11 @@ fun SettingsRoot(
                 }
 
                 SettingsPage.SECURITY -> {
-                    SecuritySection(security, deps.appLockManager, settingsRepo) { currentPage = it }
+                    SecuritySection(security, deps.appLockManager, deps.prompter) { currentPage = it }
                 }
 
                 SettingsPage.APP_LOCK_LIST -> {
-                    AppLockListSection(security, deps.appLockManager)
+                    AppLockListSection(security, deps.appLockManager, deps.prompter)
                 }
 
                 SettingsPage.NEWS_SOURCES -> {
@@ -304,7 +327,16 @@ fun SettingsRoot(
                 }
 
                 SettingsPage.HIDDEN_APPS -> {
-                    HiddenAppsSection(hidden) { scope.launch { settingsRepo.saveHiddenApps(it) } }
+                    // The list names the apps in the Personal Zone and can take them out of it.
+                    AfterUnlock(
+                        LockScope.PERSONAL_ZONE,
+                        deps.appLockManager,
+                        deps.prompter,
+                        R.string.personal_zone_enter_pin,
+                        onCancelled = { goUp() },
+                    ) {
+                        HiddenAppsSection(hidden) { scope.launch { settingsRepo.saveHiddenApps(it) } }
+                    }
                 }
 
                 SettingsPage.WALLPAPER -> {

@@ -34,7 +34,6 @@
 
     <string name="action_hide_app">Ocultar app</string>
     <string name="action_move_private">Mover a zona personal</string>
-    <string name="action_toggle_lock">Alternar bloqueo</string>
     <string name="action_app_info">Info de la app</string>
     <string name="action_uninstall">Desinstalar</string>
 
@@ -42,7 +41,6 @@
     <string name="auth_required_subtitle">Verifica tu identidad</string>
     <string name="auth_prompt_pin">Introduce el PIN</string>
     <string name="auth_prompt_password">Introduce la contraseña</string>
-    <string name="auth_wrong">Código incorrecto</string>
 
     <string name="news_error_loading">Error al cargar noticias</string>
 
@@ -59,7 +57,6 @@
     <string name="view_mode_folders">Carpetas</string>
     <string name="view_mode_list">Lista</string>
 
-    <string name="launcher_lock_title">Bloqueo del launcher</string>
     <string name="auth_app_locked_with_pin">Esta app está bloqueada. Introduce el PIN:</string>
     <string name="auth_app_locked_with_password">Esta app está bloqueada. Introduce la contraseña:</string>
     <string name="auth_wrong_try_again">Incorrecto, inténtalo de nuevo</string>
@@ -190,7 +187,6 @@
     <string name="about_copyright">© 2026 NoveLauncher. Todos los derechos reservados.</string>
     <string name="about_contact_email_subject">Consulta sobre NoveLauncher</string>
 
-    <string name="security_method_label">Método: %1$s</string>
     <string name="security_choose_apps">Elegir apps a bloquear</string>
     <string name="security_locked_count">%1$d bloqueadas</string>
     <string name="security_isolation_notice">El bloqueo de apps y la carpeta privada son disuasorios, no un espacio aislado seguro — una app "bloqueada" sigue siendo accesible desde recientes, notificaciones, otro launcher o ADB. Para un aislamiento real de apps sensibles, considera el Perfil de trabajo integrado de Android.</string>
@@ -608,4 +604,20 @@
     <string name="action_shorter">Hacer más bajo</string>
     <string name="page_delete_title">¿Eliminar esta página?</string>
     <string name="page_delete_message">Todo lo que contiene se quitará de la pantalla de inicio.</string>
+
+    <!-- v20: locks -->
+    <string name="action_unlock">Desbloquear</string>
+    <string name="action_continue">Continuar</string>
+    <string name="action_change_pin">Cambiar PIN</string>
+    <string name="action_lock_app">Bloquear la app</string>
+    <string name="action_remove_lock">Quitar el bloqueo</string>
+    <string name="lock_use_phone_lock">Usar el bloqueo del teléfono</string>
+    <string name="lock_wait">Demasiados intentos. Prueba de nuevo en %1$s</string>
+    <string name="lock_confirm_change">Confirma el bloqueo actual antes de cambiarlo</string>
+    <string name="lock_no_biometrics">Este teléfono no tiene huella ni rostro configurados</string>
+    <string name="lock_choose_method_first">Aún no hay un método de bloqueo. Elige uno en Ajustes > Seguridad</string>
+    <string name="lock_no_phone_lock_title">Este teléfono no tiene bloqueo de pantalla</string>
+    <string name="lock_no_phone_lock_message">Si olvidas el código, la única forma de quitarlo es borrar los datos de la app, y eso borra también tu pantalla de inicio y los ajustes.</string>
+    <string name="launcher_lock_note">El launcher pide desbloquearlo cada vez que se apagó la pantalla y tras reiniciarse. Si olvidas el código, puedes entrar con el bloqueo del teléfono.</string>
+    <string name="personal_zone_pin_note">El PIN abre la zona personal y la lista de apps ocultas en los ajustes.</string>
 </resources>

@@ -16,6 +16,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.ailauncher.app.BuildConfig
 import com.ailauncher.app.R
 import com.ailauncher.app.data.SettingsRepository
+import com.ailauncher.app.domain.models.LockMethod
 import com.ailauncher.app.domain.models.OnboardingState
 import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.security.AppLockManager
@@ -105,8 +106,8 @@ class LauncherFlowTest {
     fun lockedApp_promptsForPin_andOnlyTheRightPinUnlocks() {
         val target = "com.android.settings"
         runBlocking {
-            appLockManager.setAppLockPin("2468")
-            appLockManager.toggleAppLock(target)
+            appLockManager.setAppLock(LockMethod.PIN, "2468")
+            appLockManager.setAppLocked(target, true)
             assertTrue(appLockManager.isAppLocked(target))
         }
 
@@ -125,6 +126,28 @@ class LauncherFlowTest {
         composeRule.onNodeWithText(context.getString(R.string.action_ok)).performClick()
         waitForLocked(target, locked = false)
         runBlocking { assertFalse("the right PIN unlocks for the grace period", appLockManager.isAppLocked(target)) }
+    }
+
+    @Test
+    fun lockedLauncher_showsNothingOfHome_untilTheRightPin() {
+        val home = context.getString(R.string.recommended_now)
+        val unlock = context.getString(R.string.action_unlock)
+        waitForText(home)
+
+        runBlocking { appLockManager.setLauncherLock(LockMethod.PIN, "1357") }
+        appLockManager.lockEverything()
+        waitForText(unlock)
+        composeRule.onNodeWithText(home).assertDoesNotExist()
+
+        val field = composeRule.onNode(hasSetTextAction())
+        field.performTextInput("1111")
+        composeRule.onNodeWithText(unlock).performClick()
+        waitForText(context.getString(R.string.auth_wrong_try_again))
+        composeRule.onNodeWithText(home).assertDoesNotExist()
+
+        field.performTextInput("1357")
+        composeRule.onNodeWithText(unlock).performClick()
+        waitForText(home)
     }
 
     private companion object {

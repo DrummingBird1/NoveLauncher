@@ -21,6 +21,18 @@ import kotlinx.serialization.Serializable
     FACE(R.string.lock_method_face),
 }
 
+/** What a code protects. Proving one of them opens only that one. */
+enum class LockScope {
+    /** The apps chosen in Settings, Security. */
+    APPS,
+
+    /** The whole launcher. */
+    LAUNCHER,
+
+    /** The Personal Zone page and the list of apps in it. */
+    PERSONAL_ZONE,
+}
+
 @Serializable data class SecuritySettings(
     val appLockMethod: LockMethod = LockMethod.NONE,
     val appLockPin: String = "",
@@ -32,11 +44,38 @@ import kotlinx.serialization.Serializable
     val appLockPatternHash: String = "",
     val lockedAppPackages: Set<String> = emptySet(),
     val isLayoutLocked: Boolean = false,
+    // v20: the launcher lock is on. Versions before 20 let the user pick a method that was
+    // never asked for, so a method stored by one of them doesn't start locking by surprise.
+    val launcherLockEnabled: Boolean = false,
     val launcherLockMethod: LockMethod = LockMethod.NONE,
     val launcherLockPin: String = "",
     val launcherLockPassword: String = "",
     val personalZonePin: String = "",
-)
+) {
+    /** How [scope] is locked now. A method whose code is missing locks nothing: no answer could open it. */
+    fun methodOf(scope: LockScope): LockMethod =
+        when (scope) {
+            LockScope.APPS -> {
+                appLockMethod.takeUnless {
+                    (it == LockMethod.PIN && appLockPin.isEmpty()) ||
+                        (it == LockMethod.PASSWORD && appLockPassword.isEmpty()) ||
+                        (it == LockMethod.PATTERN && appLockPatternHash.isEmpty() && appLockPattern.isEmpty())
+                }
+            }
+
+            LockScope.LAUNCHER -> {
+                launcherLockMethod.takeUnless {
+                    !launcherLockEnabled ||
+                        (it == LockMethod.PIN && launcherLockPin.isEmpty()) ||
+                        (it == LockMethod.PASSWORD && launcherLockPassword.isEmpty())
+                }
+            }
+
+            LockScope.PERSONAL_ZONE -> {
+                LockMethod.PIN.takeUnless { personalZonePin.isEmpty() }
+            }
+        } ?: LockMethod.NONE
+}
 
 @Serializable data class HiddenAppsSettings(
     val hiddenPackages: Set<String> = emptySet(),
