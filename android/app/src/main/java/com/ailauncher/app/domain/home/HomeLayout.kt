@@ -65,6 +65,18 @@ fun AppRef.resolve(
 
     /** A search bar that opens global search. */
     SEARCH,
+
+    /** v20: level, charging and time to full. */
+    BATTERY,
+
+    /** v20: what is playing, with previous, play and next. */
+    MUSIC,
+
+    /** v20: the weather now, in the next hours and in the next days. */
+    WEATHER,
+
+    /** v20: today's and tomorrow's calendar events. */
+    AGENDA,
 }
 
 @Serializable sealed interface HomeContent {

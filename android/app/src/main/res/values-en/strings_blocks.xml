@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v20: the information blocks on the home screen (battery, music, weather, agenda). -->
+<resources>
+    <string name="block_battery">Battery</string>
+    <string name="block_music">Music</string>
+    <string name="block_weather">Weather</string>
+    <string name="block_agenda">Agenda</string>
+    <string name="battery_full">Fully charged</string>
+    <string name="battery_full_in_hours">Full in %1$d hr %2$d min</string>
+    <string name="battery_full_in_minutes">Full in %1$d min</string>
+    <string name="battery_charging">Charging</string>
+    <string name="battery_low">Battery low</string>
+    <string name="battery_on_battery">Not charging</string>
+    <string name="music_needs_access">Tap to allow notification access and see what is playing.</string>
+    <string name="music_silence">Nothing playing</string>
+    <string name="music_previous">Previous track</string>
+    <string name="music_next">Next track</string>
+    <string name="music_play">Play</string>
+    <string name="music_pause">Pause</string>
+    <string name="weather_high_low">↑%1$s ↓%2$s</string>
+    <string name="weather_updated">Updated %1$s</string>
+    <string name="weather_unavailable">No forecast right now. It will load when there is a connection.</string>
+    <string name="agenda_needs_access">Tap to allow the calendar and see today and tomorrow.</string>
+    <string name="agenda_needs_settings">No calendar access. Tap to open the system settings.</string>
+    <string name="agenda_private">Events are hidden because the calendar app is locked or hidden.</string>
+    <string name="agenda_empty">Nothing planned today or tomorrow</string>
+    <string name="agenda_today">Today</string>
+    <string name="agenda_tomorrow">Tomorrow</string>
+    <string name="agenda_all_day">All day</string>
+    <string name="agenda_until">Until %1$s</string>
+    <string name="agenda_untitled">Untitled event</string>
+    <plurals name="agenda_events">
+        <item quantity="one">%1$d event today and tomorrow</item>
+        <item quantity="other">%1$d events today and tomorrow</item>
+    </plurals>
+    <plurals name="agenda_more">
+        <item quantity="one">and %1$d more</item>
+        <item quantity="other">and %1$d more</item>
+    </plurals>
+</resources>

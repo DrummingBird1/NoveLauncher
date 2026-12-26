@@ -2,6 +2,7 @@ package com.ailauncher.app.ui.screens
 
 import android.appwidget.AppWidgetManager
 import android.content.Intent
+import android.content.res.Configuration
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
@@ -114,6 +115,9 @@ import com.ailauncher.app.ui.home.MIN_CELL_HEIGHT
 import com.ailauncher.app.ui.home.MissingItem
 import com.ailauncher.app.ui.home.SearchBlock
 import com.ailauncher.app.ui.home.ShortcutTile
+import com.ailauncher.app.ui.home.blocks.LiveBlock
+import com.ailauncher.app.ui.home.blocks.rememberCalendarPermission
+import com.ailauncher.app.ui.home.label
 import com.ailauncher.app.ui.home.scaleDownToFit
 import com.ailauncher.app.ui.launchApp
 import com.ailauncher.app.ui.location.DefaultCityNote
@@ -124,6 +128,10 @@ import com.ailauncher.app.ui.widgets.WidgetPickerDialog
 /** Status bar, dock and navigation bar, to work out how many rows fit. */
 private const val RESERVED_HEIGHT_DP = 200
 internal const val HOME_ROW_HEIGHT_DP = 80
+
+/** How many grid rows suit this screen, held upright. */
+internal fun homeRowsFor(configuration: Configuration): Int =
+    (maxOf(configuration.screenHeightDp, configuration.screenWidthDp) - RESERVED_HEIGHT_DP) / HOME_ROW_HEIGHT_DP
 
 /** Below this height edit mode doesn't hold space open for an empty dock row. */
 private const val SHORT_SCREEN_DP = 500
@@ -207,13 +215,22 @@ fun HomeScreen(
         longPressTarget = null
     }
 
+    // v20: the calendar is asked for once its block is really on a page; it may not have fitted.
+    val calendar = rememberCalendarPermission()
+    var askForCalendar by remember { mutableStateOf(false) }
+    LaunchedEffect(askForCalendar, layout) {
+        if (askForCalendar && layout?.missingBlocks()?.contains(HomeBlock.AGENDA) == false) {
+            askForCalendar = false
+            if (!calendar.blocked) calendar.request()
+        }
+    }
+
     // The first launch of 11 builds the grid for this screen's size.
     val configuration = LocalConfiguration.current
     LaunchedEffect(layout == null) {
         if (layout == null) {
             val manager = AppWidgetManager.getInstance(context)
-            val rows = (maxOf(configuration.screenHeightDp, configuration.screenWidthDp) - RESERVED_HEIGHT_DP) / HOME_ROW_HEIGHT_DP
-            viewModel.ensureHomeLayout(HomeLayout.DEFAULT_COLUMNS, rows) { id ->
+            viewModel.ensureHomeLayout(HomeLayout.DEFAULT_COLUMNS, homeRowsFor(configuration)) { id ->
                 manager
                     .getAppWidgetInfo(id)
                     ?.provider
@@ -381,6 +398,16 @@ fun HomeScreen(
                                 }
                             }
                         }
+
+                        HomeBlock.BATTERY, HomeBlock.MUSIC, HomeBlock.WEATHER, HomeBlock.AGENDA -> {
+                            LiveBlock(
+                                block = content.block,
+                                use24Hour = appearance.clock.use24Hour,
+                                hidden = hidden,
+                                lockedPackages = security.lockedAppPackages,
+                                onLongClick = if (security.isLayoutLocked) null else ({ viewModel.setHomeEditing(true) }),
+                            )
+                        }
                     }
                 }
             }
@@ -474,13 +501,7 @@ fun HomeScreen(
             }
 
             is HomeContent.Block -> {
-                stringResource(
-                    when (content.block) {
-                        HomeBlock.CLOCK -> R.string.block_clock
-                        HomeBlock.SEARCH -> R.string.action_search
-                        HomeBlock.SUGGESTIONS -> R.string.recommended_now
-                    },
-                )
+                stringResource(content.block.label)
             }
         }
 
@@ -583,7 +604,10 @@ fun HomeScreen(
                     viewModel.widgetToReplace = null
                     pickingWidget = true
                 },
-                onAddBlock = { viewModel.addBlock(it, pageId) },
+                onAddBlock = {
+                    viewModel.addBlock(it, pageId)
+                    askForCalendar = it == HomeBlock.AGENDA
+                },
                 onGridSize = { sizingGrid = true },
                 onDone = { viewModel.setHomeEditing(false) },
             )

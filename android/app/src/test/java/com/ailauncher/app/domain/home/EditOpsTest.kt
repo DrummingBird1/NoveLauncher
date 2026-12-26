@@ -156,6 +156,6 @@ class EditOpsTest {
 
     @Test fun `missing blocks are the ones on no page`() {
         val layout = two.add("custom_1", HomeContent.Block(HomeBlock.SEARCH), 5, 1)!!
-        assertEquals(listOf(HomeBlock.CLOCK, HomeBlock.SUGGESTIONS), layout.missingBlocks())
+        assertEquals(HomeBlock.entries - HomeBlock.SEARCH, layout.missingBlocks())
     }
 }

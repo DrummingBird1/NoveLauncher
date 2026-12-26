@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v20: the information blocks on the home screen (battery, music, weather, agenda). -->
+<resources>
+    <string name="block_battery">Batería</string>
+    <string name="block_music">Música</string>
+    <string name="block_weather">El tiempo</string>
+    <string name="block_agenda">Agenda</string>
+    <string name="battery_full">Carga completa</string>
+    <string name="battery_full_in_hours">Completa en %1$d h %2$d min</string>
+    <string name="battery_full_in_minutes">Completa en %1$d min</string>
+    <string name="battery_charging">Cargando</string>
+    <string name="battery_low">Batería baja</string>
+    <string name="battery_on_battery">Sin cargar</string>
+    <string name="music_needs_access">Toca para permitir el acceso a las notificaciones y ver qué suena.</string>
+    <string name="music_silence">No se está reproduciendo nada</string>
+    <string name="music_previous">Pista anterior</string>
+    <string name="music_next">Pista siguiente</string>
+    <string name="music_play">Reproducir</string>
+    <string name="music_pause">Pausar</string>
+    <string name="weather_high_low">↑%1$s ↓%2$s</string>
+    <string name="weather_updated">Actualizado: %1$s</string>
+    <string name="weather_unavailable">No hay pronóstico por ahora. Se cargará cuando haya conexión.</string>
+    <string name="agenda_needs_access">Toca para permitir el calendario y ver hoy y mañana.</string>
+    <string name="agenda_needs_settings">Sin acceso al calendario. Toca para abrir los ajustes del sistema.</string>
+    <string name="agenda_private">Eventos ocultos: la app de calendario está bloqueada u oculta.</string>
+    <string name="agenda_empty">Nada previsto para hoy ni mañana</string>
+    <string name="agenda_today">Hoy</string>
+    <string name="agenda_tomorrow">Mañana</string>
+    <string name="agenda_all_day">Todo el día</string>
+    <string name="agenda_until">Hasta las %1$s</string>
+    <string name="agenda_untitled">Evento sin título</string>
+    <plurals name="agenda_events">
+        <item quantity="one">%1$d evento hoy y mañana</item>
+        <item quantity="many">%1$d eventos hoy y mañana</item>
+        <item quantity="other">%1$d eventos hoy y mañana</item>
+    </plurals>
+    <plurals name="agenda_more">
+        <item quantity="one">y %1$d más</item>
+        <item quantity="many">y %1$d más</item>
+        <item quantity="other">y %1$d más</item>
+    </plurals>
+</resources>

@@ -1,6 +1,5 @@
 package com.ailauncher.app.data.api
 
-import android.annotation.SuppressLint
 import android.content.Context
 import androidx.annotation.StringRes
 import com.ailauncher.app.R
@@ -10,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.net.HttpURLConnection
@@ -92,49 +92,64 @@ class WeatherService
         /** Whether [fetchWeather] will use the device's approximate location rather than the default city. */
         fun hasLocation(): Boolean = CoarseLocation.isGranted(context)
 
-        @SuppressLint("MissingPermission")
         suspend fun fetchWeather(
             lat: Double? = null,
             lon: Double? = null,
         ): WeatherData? =
             withContext(Dispatchers.IO) {
-                val coords = if (lat != null && lon != null) lat to lon else CoarseLocation.lastKnownOrDefault(context)
-
                 try {
-                    val urlStr =
-                        "$baseUrl/v1/forecast?" +
-                            "latitude=${coords.first}&longitude=${coords.second}" +
-                            "&current=temperature_2m,weather_code,wind_speed_10m,is_day" +
-                            "&timezone=auto"
+                    val root = request(lat, lon, "&current=temperature_2m,weather_code,wind_speed_10m,is_day") ?: return@withContext null
+                    val current = root["current"]?.jsonObject ?: return@withContext null
 
-                    val conn = URL(urlStr).openConnection() as HttpURLConnection
-                    try {
-                        conn.requestMethod = "GET"
-                        conn.connectTimeout = 5000
-                        conn.readTimeout = 5000
-                        if (conn.responseCode !in 200..299) return@withContext null
+                    val temp = current["temperature_2m"]?.jsonPrimitive?.content?.toDoubleOrNull() ?: return@withContext null
+                    val code = current["weather_code"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0
+                    val wind = current["wind_speed_10m"]?.jsonPrimitive?.content?.toDoubleOrNull() ?: 0.0
+                    val isDay = current["is_day"]?.jsonPrimitive?.content?.toIntOrNull() ?: 1
 
-                        val body = conn.inputStream.bufferedReader().use { it.readText() }
-                        val root = json.parseToJsonElement(body).jsonObject
-                        val current = root["current"]?.jsonObject ?: return@withContext null
-
-                        val temp = current["temperature_2m"]?.jsonPrimitive?.content?.toDoubleOrNull() ?: return@withContext null
-                        val code = current["weather_code"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0
-                        val wind = current["wind_speed_10m"]?.jsonPrimitive?.content?.toDoubleOrNull() ?: 0.0
-                        val isDay = current["is_day"]?.jsonPrimitive?.content?.toIntOrNull() ?: 1
-
-                        WeatherData(
-                            temperature = temp,
-                            weatherCode = code,
-                            windSpeed = wind,
-                            isDay = isDay,
-                            descriptionRes = WeatherData.descriptionResFromCode(code),
-                        )
-                    } finally {
-                        conn.disconnect()
-                    }
+                    WeatherData(
+                        temperature = temp,
+                        weatherCode = code,
+                        windSpeed = wind,
+                        isDay = isDay,
+                        descriptionRes = WeatherData.descriptionResFromCode(code),
+                    )
                 } catch (_: Exception) {
                     null
                 }
             }
+
+        /** v20: now, the next hours and the next days, for the same place as [fetchWeather]. Null on any failure. */
+        suspend fun fetchForecast(
+            lat: Double? = null,
+            lon: Double? = null,
+        ): WeatherForecast? =
+            withContext(Dispatchers.IO) {
+                try {
+                    val forDevice = hasLocation()
+                    request(lat, lon, FORECAST_QUERY)?.let { parseForecast(it, System.currentTimeMillis(), forDevice) }
+                } catch (_: Exception) {
+                    null
+                }
+            }
+
+        /** One call to the API, or null when it doesn't answer with success. */
+        private fun request(
+            lat: Double?,
+            lon: Double?,
+            query: String,
+        ): JsonObject? {
+            val coords = if (lat != null && lon != null) lat to lon else CoarseLocation.lastKnownOrDefault(context)
+            val urlStr = "$baseUrl/v1/forecast?latitude=${coords.first}&longitude=${coords.second}$query&timezone=auto"
+            val conn = URL(urlStr).openConnection() as HttpURLConnection
+            return try {
+                conn.requestMethod = "GET"
+                conn.connectTimeout = 5000
+                conn.readTimeout = 5000
+                if (conn.responseCode !in 200..299) return null
+                val body = conn.inputStream.bufferedReader().use { it.readText() }
+                json.parseToJsonElement(body).jsonObject
+            } finally {
+                conn.disconnect()
+            }
+        }
     }

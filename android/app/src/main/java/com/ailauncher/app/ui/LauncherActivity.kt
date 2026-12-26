@@ -2,6 +2,7 @@ package com.ailauncher.app.ui
 
 import android.app.AppOpsManager
 import android.appwidget.AppWidgetHost
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -36,6 +37,7 @@ import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.security.AppLockManager
 import com.ailauncher.app.security.BiometricHelper
+import com.ailauncher.app.ui.home.blocks.appToUnlock
 import com.ailauncher.app.ui.lock.CredentialPrompter
 import com.ailauncher.app.ui.lock.LauncherLockGate
 import com.ailauncher.app.ui.screens.OnboardingScreen
@@ -270,6 +272,27 @@ class LauncherActivity : FragmentActivity() {
                 Toast.makeText(this, getString(R.string.shortcut_unavailable), Toast.LENGTH_SHORT).show()
             }
         }
+
+    /** v20: a page opened from a home block (a calendar event, battery use), behind the lock of the app that shows it. */
+    fun openWithLockCheck(intent: Intent) {
+        val notFound = { Toast.makeText(this, getString(R.string.toast_app_not_found), Toast.LENGTH_SHORT).show() }
+        val target = intent.resolveActivity(packageManager)?.packageName ?: return notFound()
+        val handlers = packageManager.queryIntentActivities(intent, 0).map { it.activityInfo.packageName }
+        val locked =
+            viewModel
+                ?.security
+                ?.value
+                ?.lockedAppPackages
+                .orEmpty()
+        withAppUnlocked(appToUnlock(target, handlers, locked)) {
+            try {
+                startActivity(intent)
+            } catch (_: ActivityNotFoundException) {
+                // Not logged: the exception quotes the intent, and with it the event.
+                notFound()
+            }
+        }
+    }
 
     private fun withAppUnlocked(
         packageName: String,

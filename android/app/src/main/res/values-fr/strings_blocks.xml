@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v20: the information blocks on the home screen (battery, music, weather, agenda). -->
+<resources>
+    <string name="block_battery">Batterie</string>
+    <string name="block_music">Musique</string>
+    <string name="block_weather">Météo</string>
+    <string name="block_agenda">Agenda</string>
+    <string name="battery_full">Chargée</string>
+    <string name="battery_full_in_hours">Pleine dans %1$d h %2$d min</string>
+    <string name="battery_full_in_minutes">Pleine dans %1$d min</string>
+    <string name="battery_charging">En charge</string>
+    <string name="battery_low">Batterie faible</string>
+    <string name="battery_on_battery">Pas en charge</string>
+    <string name="music_needs_access">Touchez pour autoriser l\'accès aux notifications et voir le morceau en cours.</string>
+    <string name="music_silence">Aucune lecture en cours</string>
+    <string name="music_previous">Morceau précédent</string>
+    <string name="music_next">Morceau suivant</string>
+    <string name="music_play">Lecture</string>
+    <string name="music_pause">Pause</string>
+    <string name="weather_high_low">↑%1$s ↓%2$s</string>
+    <string name="weather_updated">Mis à jour : %1$s</string>
+    <string name="weather_unavailable">Pas de prévisions pour l\'instant. Elles s\'afficheront dès qu\'il y aura une connexion.</string>
+    <string name="agenda_needs_access">Touchez pour autoriser l\'agenda et voir aujourd\'hui et demain.</string>
+    <string name="agenda_needs_settings">Pas d\'accès à l\'agenda. Touchez pour ouvrir les paramètres système.</string>
+    <string name="agenda_private">Événements masqués : l\'appli d\'agenda est verrouillée ou masquée.</string>
+    <string name="agenda_empty">Rien de prévu aujourd\'hui ni demain</string>
+    <string name="agenda_today">Aujourd\'hui</string>
+    <string name="agenda_tomorrow">Demain</string>
+    <string name="agenda_all_day">Journée</string>
+    <string name="agenda_until">Jusqu\'à %1$s</string>
+    <string name="agenda_untitled">Événement sans titre</string>
+    <plurals name="agenda_events">
+        <item quantity="one">%1$d événement aujourd\'hui et demain</item>
+        <item quantity="many">%1$d événements aujourd\'hui et demain</item>
+        <item quantity="other">%1$d événements aujourd\'hui et demain</item>
+    </plurals>
+    <plurals name="agenda_more">
+        <item quantity="one">et %1$d autre</item>
+        <item quantity="many">et %1$d autres</item>
+        <item quantity="other">et %1$d autres</item>
+    </plurals>
+</resources>
