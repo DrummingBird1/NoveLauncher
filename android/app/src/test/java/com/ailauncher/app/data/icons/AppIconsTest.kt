@@ -64,7 +64,11 @@ class AppIconsTest {
         }
     private val packs = mockk<IconPackManager>()
     private val pictures = mockk<IconPictures>()
-    private val icons = AppIcons(context, packs, pictures).apply { today = { LocalDate.of(2026, 12, 26) } }
+    private val icons =
+        AppIcons(context, packs, pictures).apply {
+            today = { LocalDate.of(2026, 12, 26) }
+            cutter = { icon, _ -> icon }
+        }
 
     private val component = ComponentName("cal", "cal.Main")
     private val calendar = ApplicationInfo().apply { packageName = "cal" }

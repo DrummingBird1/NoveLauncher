@@ -115,11 +115,13 @@ data class AppStyle(
     // Only matters for themed icons, so changing the theme without them rebuilds nothing.
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val looks: AppLooks = AppLooks(),
+    val iconShape: IconShape = IconShape.ROUNDED_SQUARE,
 )
 
 fun AppearanceSettings.appStyle(looks: AppLooks): AppStyle =
     AppStyle(
         iconPack = iconPackPackage,
+        iconShape = iconShape,
         calendarDate = calendarDateIcons,
         themedIcons = themedIcons,
         themeMode = if (themedIcons) themeMode else ThemeMode.SYSTEM,

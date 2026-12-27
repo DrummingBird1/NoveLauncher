@@ -92,7 +92,7 @@ class IconCache
         /** How many icons fit in memory. */
         private val capacity = maxBytes / (ICON_PX * ICON_PX * 4)
 
-        private val diskCacheDir = File(context.cacheDir, "icon_cache")
+        private val diskCacheDir = File(context.cacheDir, DISK_DIR)
 
         // internal + var so a Robolectric test can swap in a scope backed by a
         // TestDispatcher and deterministically await the async disk write instead
@@ -259,5 +259,8 @@ class IconCache
             private const val MIN_BYTES = 4 * 1024 * 1024
             private const val MAX_BYTES_CAP = 32 * 1024 * 1024
             private const val ICON_PX = 128
+
+            // v20: a new name, because icons saved before are not cut to the chosen shape.
+            private const val DISK_DIR = "icon_cache_shaped"
         }
     }

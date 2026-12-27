@@ -81,7 +81,7 @@ class IconCacheTest {
             val restarted = newCache()
             restarted.readAhead()
             val context = ApplicationProvider.getApplicationContext<Application>()
-            File(context.cacheDir, "icon_cache").listFiles()!!.forEach { it.delete() }
+            File(context.cacheDir, "icon_cache_shaped").listFiles()!!.forEach { it.delete() }
 
             restarted.preloadFromDisk(listOf("mail/mail.Main#0"))
             assertFalse(drawsAgain(restarted, "mail/mail.Main#0"))

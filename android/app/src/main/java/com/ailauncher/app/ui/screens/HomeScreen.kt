@@ -274,21 +274,7 @@ fun HomeAppItem(
     showLabel: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
-    val shape =
-        when (iconShape) {
-            IconShape.CIRCLE -> CircleShape
-            IconShape.SQUARE -> RoundedCornerShape(0.dp)
-            IconShape.ROUNDED_SQUARE -> RoundedCornerShape(14.dp)
-            IconShape.SQUIRCLE -> RoundedCornerShape(18.dp)
-            IconShape.TEARDROP -> RoundedCornerShape(18.dp, 18.dp, 18.dp, 4.dp)
-            IconShape.HEXAGON -> RoundedCornerShape(8.dp)
-            IconShape.DIAMOND -> RoundedCornerShape(8.dp)
-            IconShape.SHIELD -> RoundedCornerShape(12.dp)
-            IconShape.LEAF -> RoundedCornerShape(16.dp, 4.dp, 16.dp, 4.dp)
-            IconShape.BLOB -> RoundedCornerShape(20.dp)
-            IconShape.CLOVER -> RoundedCornerShape(12.dp)
-            IconShape.OCTAGON -> RoundedCornerShape(10.dp)
-        }
+    val shape = iconOutline(iconShape)
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -311,7 +297,7 @@ fun HomeAppItem(
                 Image(
                     bitmap = bitmap,
                     contentDescription = rankedApp.app.label.takeIf { showLabel },
-                    modifier = Modifier.size(iconSizeDp.dp).clip(shape),
+                    modifier = Modifier.size(iconSizeDp.dp),
                 )
             } else {
                 Box(
