@@ -27,6 +27,7 @@ Habayta (formerly NoveLauncher) is an Android home screen that learns from the w
 
 YOUR HOME SCREEN
 Put apps, folders, widgets and shortcuts anywhere on the grid, on as many pages as you need. Drag, resize, remove and undo. Start from a ready-made screen filled with your own apps, or save several layouts of your own. It also imports a home screen from a Nova Launcher backup.
+Several widgets can share one place; swipe up or down to turn between them. The dock holds widgets too.
 
 A SCREEN THAT FOLLOWS YOUR DAY
 Set suggestions, and a layout if you like, for the morning, for work, for the evening or for Shabbat.
@@ -96,16 +97,6 @@ NoveLauncher is now Habayta. Your settings stay.
 - Launcher lock, and backups to any file or on a schedule
 - Import a home screen from another launcher's backup
 ```
-
-## Lines that wait for their feature
-
-Not part of the text above. Add each line to the full description when its
-feature is merged, then delete it here. With all three lines the description
-still fits the limit.
-
-- <!-- 20.0-COND:stacks --> Widget stacks, end of the first section: `Several widgets can share one place; swipe up or down to turn between them.`
-- <!-- 20.0-COND:dock-widgets --> Widgets in the dock, end of the first section: `The dock holds widgets too.`
-- <!-- 20.0-COND:landscape --> Landscape and large screens, end of the first section: `Landscape and large screens can have a layout of their own.`
 
 ## The same in every language
 

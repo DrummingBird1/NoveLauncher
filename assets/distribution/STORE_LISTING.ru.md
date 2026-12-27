@@ -27,6 +27,7 @@ Habayta (ранее NoveLauncher) — главный экран для Android, 
 
 ВАШ ГЛАВНЫЙ ЭКРАН
 Размещайте приложения, папки, виджеты и ярлыки где угодно на сетке, на любом числе страниц. Перетаскивайте, меняйте размер, убирайте, отменяйте. Начните с готового экрана, который заполнится вашими приложениями, или сохраните несколько своих раскладок. Можно импортировать главный экран из резервной копии Nova Launcher.
+Несколько виджетов могут делить одно место; свайп вверх или вниз переключает их. В доке тоже помещаются виджеты.
 
 ЭКРАН, КОТОРЫЙ СЛЕДУЕТ ЗА ДНЁМ
 Подсказки, а при желании и раскладка, для утра, работы, вечера или шаббата.
@@ -96,13 +97,3 @@ NoveLauncher теперь называется Habayta. Настройки ос�
 - Блокировка лаунчера, копии в файл и по расписанию
 - Импорт экрана из копии другого лаунчера
 ```
-
-## Lines that wait for their feature
-
-Not part of the text above. Add each line to the full description when its
-feature is merged, then delete it here. With all three lines the description
-still fits the limit.
-
-- <!-- 20.0-COND:stacks --> Widget stacks, end of the first section: `Несколько виджетов могут делить одно место; свайп вверх или вниз переключает их.`
-- <!-- 20.0-COND:dock-widgets --> Widgets in the dock, end of the first section: `В доке тоже помещаются виджеты.`
-- <!-- 20.0-COND:landscape --> Landscape and large screens, end of the first section: `Своя раскладка для альбомной ориентации и больших экранов.`

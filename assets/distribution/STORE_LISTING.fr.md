@@ -27,6 +27,7 @@ Habayta (anciennement NoveLauncher) est un écran d'accueil Android qui apprend 
 
 VOTRE ÉCRAN D'ACCUEIL
 Placez applis, dossiers, widgets et raccourcis où vous voulez, sur autant de pages que nécessaire. Déplacez, redimensionnez, annulez. Partez d'un écran tout prêt avec vos applis, ou enregistrez plusieurs dispositions. Il importe aussi un écran d'accueil depuis une sauvegarde Nova Launcher.
+Plusieurs widgets peuvent partager une place ; balayez pour changer. Le dock accueille aussi des widgets.
 
 UN ÉCRAN QUI SUIT VOTRE JOURNÉE
 Des suggestions, et au besoin une disposition, pour le matin, le travail, le soir ou le Chabbat.
@@ -96,13 +97,3 @@ NoveLauncher s'appelle désormais Habayta. Vos réglages restent.
 - Verrou du lanceur, sauvegardes planifiées ou vers un fichier
 - Import d'un accueil depuis la sauvegarde d'un autre lanceur
 ```
-
-## Lines that wait for their feature
-
-Not part of the text above. Add each line to the full description when its
-feature is merged, then delete it here. With all three lines the description
-still fits the limit.
-
-- <!-- 20.0-COND:stacks --> Widget stacks, end of the first section: `Plusieurs widgets peuvent partager une place ; balayez pour changer.`
-- <!-- 20.0-COND:dock-widgets --> Widgets in the dock, end of the first section: `Le dock accueille aussi des widgets.`
-- <!-- 20.0-COND:landscape --> Landscape and large screens, end of the first section: `Disposition à part en paysage et sur grand écran.`

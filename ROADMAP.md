@@ -12,15 +12,8 @@ A status list for **Habayta** (NoveLauncher until version 20.0), a private Andro
 - **Gestures** — choose what each one does, also on a single icon.
 - **Apps and search** — sorting, a strip of letters and own folders in the drawer; app shortcuts and quick actions in search; own name and picture for any app.
 - **Locks and backups** — a lock for the launcher, a PIN for the Personal Zone, backup to any file, daily, weekly or monthly.
-<!-- 20.0-COND:stacks -->
 - **Widget stacks** — several widgets in one place.
-<!-- /20.0-COND:stacks -->
-<!-- 20.0-COND:dock-widgets -->
 - **Widgets in the dock.**
-<!-- /20.0-COND:dock-widgets -->
-<!-- 20.0-COND:landscape -->
-- **Landscape and large screens** — a layout of their own.
-<!-- /20.0-COND:landscape -->
 
 ## Shipped earlier
 
@@ -38,6 +31,7 @@ A status list for **Habayta** (NoveLauncher until version 20.0), a private Andro
 
 ## Later
 
+- A separate layout for landscape and for large screens (planned for 20.1).
 - Backup to cloud storage, once the sign-in is in place.
 - Suggestions from a model that learns on the phone, in place of today's formula.
 - Crash reports that the user can choose to send.

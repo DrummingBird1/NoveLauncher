@@ -27,6 +27,7 @@ Habayta (לשעבר NoveLauncher) הוא מסך בית לאנדרואיד שלו
 
 מסך הבית
 אפליקציות, תיקיות, ווידג'טים וקיצורים בכל מקום ברשת, ובכמה עמודים שצריך. אפשר לגרור, לשנות גודל, להסיר ולבטל. אפשר להתחיל ממסך מוכן שמתמלא באפליקציות שכבר בטלפון, או לשמור כמה פריסות. אפשר גם לייבא מסך בית מגיבוי של Nova Launcher.
+כמה ווידג'טים יכולים לחלוק מקום אחד; החלקה למעלה או למטה עוברת ביניהם. גם ב-Dock יש מקום לווידג'טים.
 
 מסך שמתאים את עצמו ליום
 הצעות, ואם רוצים גם פריסה, לבוקר, לעבודה, לערב או לשבת.
@@ -96,13 +97,3 @@ NoveLauncher נקרא מעכשיו Habayta. ההגדרות נשארות.
 - נעילת הלאנצ'ר, וגיבוי לקובץ או לפי לוח זמנים
 - ייבוא מסך בית מגיבוי של לאנצ'ר אחר
 ```
-
-## Lines that wait for their feature
-
-Not part of the text above. Add each line to the full description when its
-feature is merged, then delete it here. With all three lines the description
-still fits the limit.
-
-- <!-- 20.0-COND:stacks --> Widget stacks, end of the first section: `כמה ווידג'טים יכולים לחלוק מקום אחד; החלקה למעלה או למטה עוברת ביניהם.`
-- <!-- 20.0-COND:dock-widgets --> Widgets in the dock, end of the first section: `גם ב-Dock יש מקום לווידג'טים.`
-- <!-- 20.0-COND:landscape --> Landscape and large screens, end of the first section: `למצב לרוחב ולמסכים גדולים יכולה להיות פריסה משלהם.`

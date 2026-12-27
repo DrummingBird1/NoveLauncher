@@ -27,6 +27,7 @@ Habayta (سابقًا NoveLauncher) شاشة رئيسية لأندرويد تت�
 
 شاشتك الرئيسية
 ضع التطبيقات والمجلدات والأدوات والاختصارات في أي مكان على الشبكة، وعلى أي عدد من الصفحات. اسحب وغيّر الحجم وأزِل وتراجع. ابدأ من شاشة جاهزة تمتلئ بتطبيقاتك، أو احفظ عدة تخطيطات. ويمكن أيضًا استيراد شاشة رئيسية من نسخة احتياطية من Nova Launcher.
+يمكن لعدة أدوات أن تتشارك مكانًا واحدًا؛ اسحب لأعلى أو لأسفل للتنقل بينها. يتسع الشريط السفلي للأدوات أيضًا.
 
 شاشة تتبع يومك
 حدّد اقتراحات، وتخطيطًا إن أردت، للصباح أو للعمل أو للمساء أو للسبت.
@@ -96,13 +97,3 @@ Habayta (سابقًا NoveLauncher) شاشة رئيسية لأندرويد تت�
 - قفل المشغّل، ونسخ احتياطي إلى أي ملف أو وفق جدول
 - استيراد شاشة رئيسية من نسخة مشغّل آخر
 ```
-
-## Lines that wait for their feature
-
-Not part of the text above. Add each line to the full description when its
-feature is merged, then delete it here. With all three lines the description
-still fits the limit.
-
-- <!-- 20.0-COND:stacks --> Widget stacks, end of the first section: `يمكن لعدة أدوات أن تتشارك مكانًا واحدًا؛ اسحب لأعلى أو لأسفل للتنقل بينها.`
-- <!-- 20.0-COND:dock-widgets --> Widgets in the dock, end of the first section: `يتسع الشريط السفلي للأدوات أيضًا.`
-- <!-- 20.0-COND:landscape --> Landscape and large screens, end of the first section: `يمكن أن يكون للوضع الأفقي وللشاشات الكبيرة تخطيط خاص.`

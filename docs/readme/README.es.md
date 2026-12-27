@@ -50,9 +50,8 @@ uso nunca salen del teléfono.
 | | |
 |---|---|
 | 🏠 **Pantalla de inicio** | Una cuadrícula libre que organizas tú: apps, carpetas, accesos directos y widgets de cualquier tamaño, en tantas páginas como necesites, con un dock de una o dos filas. Deshacer, varios diseños guardados y cuatro pantallas ya preparadas (Tranquila, Trabajo, Familia, Todo a mano) que se llenan con tus apps |
-| 🗂️ **Pilas de widgets** <!-- 20.0-COND:stacks --> | Hasta cinco widgets o bloques integrados en un mismo lugar; al deslizar hacia arriba o hacia abajo se pasa al siguiente. La pila también puede avanzar cada vez que vuelves al inicio, si lo activas |
-| 🧩 **Widgets en el dock** <!-- 20.0-COND:dock-widgets --> | En el dock caben también widgets y bloques integrados, no solo apps y carpetas |
-| 📐 **Horizontal y pantallas grandes** <!-- 20.0-COND:landscape --> | Un diseño propio para el modo horizontal y para pantallas grandes, como un plegable abierto |
+| 🗂️ **Pilas de widgets** | Hasta cinco widgets o bloques integrados en un mismo lugar; al deslizar hacia arriba o hacia abajo se pasa al siguiente. La pila también puede avanzar cada vez que vuelves al inicio, si lo activas |
+| 🧩 **Widgets en el dock** | En el dock caben también widgets y bloques integrados, no solo apps y carpetas |
 | 🕰️ **Inicio según la hora** | Sus propias sugerencias y, si quieres, su propio diseño para la mañana, el trabajo, la noche, el Shabat o un momento que definas. Desactivado hasta que lo actives |
 | ⚡ **Bloques en vivo** | Reloj, batería, la música que suena, el tiempo de las próximas horas y días, y los eventos de hoy y mañana de tu calendario |
 | 🧠 **Sugerencias que aprenden** | Apps ordenadas por uso reciente, frecuencia, hora del día y tipo de app; también cuentan las sugerencias que abres. Todo se calcula en el teléfono |

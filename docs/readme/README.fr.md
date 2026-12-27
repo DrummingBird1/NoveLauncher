@@ -50,9 +50,8 @@ publicité. Vos données d'utilisation ne quittent jamais votre téléphone.
 | | |
 |---|---|
 | 🏠 **Écran d'accueil** | Une grille libre que vous organisez : applis, dossiers, raccourcis et widgets de toute taille, sur autant de pages que nécessaire, avec un dock d'une ou deux rangées. Annulation, plusieurs dispositions enregistrées et quatre écrans tout prêts (Calme, Travail, Famille, Tout sous la main) qui se remplissent avec vos applis |
-| 🗂️ **Piles de widgets** <!-- 20.0-COND:stacks --> | Jusqu'à cinq widgets ou blocs intégrés au même endroit ; un balayage vers le haut ou le bas passe au suivant. La pile peut aussi avancer à chaque retour à l'accueil, si vous l'activez |
-| 🧩 **Widgets dans le dock** <!-- 20.0-COND:dock-widgets --> | Le dock accueille aussi des widgets et des blocs intégrés, pas seulement des applis et des dossiers |
-| 📐 **Paysage et grands écrans** <!-- 20.0-COND:landscape --> | Une disposition distincte pour le mode paysage et pour les grands écrans, comme un téléphone pliable ouvert |
+| 🗂️ **Piles de widgets** | Jusqu'à cinq widgets ou blocs intégrés au même endroit ; un balayage vers le haut ou le bas passe au suivant. La pile peut aussi avancer à chaque retour à l'accueil, si vous l'activez |
+| 🧩 **Widgets dans le dock** | Le dock accueille aussi des widgets et des blocs intégrés, pas seulement des applis et des dossiers |
 | 🕰️ **Accueil selon l'heure** | Ses propres suggestions et, si vous le voulez, sa propre disposition pour le matin, le travail, le soir, le Chabbat ou un moment que vous définissez. Désactivé au départ |
 | ⚡ **Blocs actifs** | Horloge, batterie, musique en cours, météo des prochaines heures et des prochains jours, et événements d'aujourd'hui et de demain dans votre agenda |
 | 🧠 **Des suggestions qui apprennent** | Applis classées selon l'utilisation récente, la fréquence, l'heure et le type d'appli ; les suggestions que vous ouvrez comptent aussi. Tout est calculé sur le téléphone |
