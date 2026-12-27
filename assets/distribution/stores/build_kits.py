@@ -35,11 +35,11 @@ SHOTS_DIR = os.path.join(ASSETS, "screenshots")
 RAW = os.path.join(SHOTS_DIR, "raw")
 SOURCE = os.path.join(HERE, "source")
 
-PRIVACY_URL = "https://drummingbird1.github.io/NoveLauncher/privacy.html"
-TERMS_URL = "https://drummingbird1.github.io/NoveLauncher/terms.html"
-WEBSITE = "https://drummingbird1.github.io/NoveLauncher/"
+PRIVACY_URL = "https://drummingbird1.github.io/Habayta/privacy.html"
+TERMS_URL = "https://drummingbird1.github.io/Habayta/terms.html"
+WEBSITE = "https://drummingbird1.github.io/Habayta/"
 SUPPORT_EMAIL = "solvaris2@gmail.com"
-SOURCE_URL = "https://github.com/DrummingBird1/NoveLauncher"
+SOURCE_URL = "https://github.com/DrummingBird1/Habayta"
 
 # Screenshot order, and where to anchor the crop when a store's aspect ratio is
 # shorter than the 1080x2400 capture: 0.0 keeps the top, 1.0 keeps the bottom.
@@ -58,7 +58,7 @@ SHOTS: list[tuple[str, float]] = [
 ]
 
 # Text the Huawei build must not carry: AppGallery devices ship without Google
-# Play Services, so Google Drive backup can't work there. In 10.0.0 Drive is
+# Play Services, so Google Drive backup can't work there. Today Drive is
 # switched off everywhere (BuildConfig.DRIVE_BACKUP_ENABLED), so the source copy
 # doesn't mention it and every store is checked; keep this map for when Drive
 # returns, because Huawei must still drop it then.

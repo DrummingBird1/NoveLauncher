@@ -3,7 +3,8 @@
 Each store words its age-rating and data questionnaires differently, but the
 questions are the same few. Answer them from this file; the expected outcome
 per store is at the bottom. These match the Google Play IARC and Data Safety
-answers in [../CHECKLIST.md](../CHECKLIST.md).
+answers in [../CHECKLIST.md](../CHECKLIST.md) and
+[../PLAY_CONSOLE_ANSWERS.md](../PLAY_CONSOLE_ANSWERS.md).
 
 ## Content questions
 
@@ -17,7 +18,7 @@ answers in [../CHECKLIST.md](../CHECKLIST.md).
 | Gambling or simulated gambling | No | |
 | Discrimination / hate | No | |
 | Users can talk to or share content with other users (chat, posts, UGC) | No | No accounts, no social features |
-| App shares the user's location with other users | No | Approximate location is used on the device for weather and Shabbat times. Coordinates go only to the weather API (Open-Meteo) and are never shown to anyone. |
+| App shares the user's location with other users | No | Approximate location is used for weather and Shabbat times. It goes only to the weather API (Open-Meteo) and is never shown to other users. |
 | Unrestricted internet access / web browsing | **Yes, limited** | The news page has two modes. RSS mode lists headlines from feeds the user picks and opens articles in the device's browser. "News site" mode shows the chosen outlet's website (Google News by default) in an in-app web view, where the user can follow links. There's no address bar or general browser. |
 | Digital purchases / in-app purchases | No | Free, no IAP |
 | Ads | No | |
@@ -28,14 +29,14 @@ answers in [../CHECKLIST.md](../CHECKLIST.md).
 
 | Question | Answer |
 | --- | --- |
-| Does the developer collect any user data? | **Nothing reaches the developer:** no server, account, analytics or advertising ID. Forms that use Google's definition ("transmitted off the device", to anyone) should declare one type: **approximate location**. It's sent to Open-Meteo for the weather request, only if granted, processed ephemerally, not shared, for app functionality. That's the answer given on Google Play ([../CHECKLIST.md](../CHECKLIST.md)). |
-| Data processed on the device | App usage and installed apps (ranking, statistics), notification counts (badges), contacts (search), photos picked as wallpapers, location for Shabbat times. None of it leaves the phone. |
-| Data sent to third parties | Only when the user turns the feature on: coordinates to Open-Meteo for weather; requests to the RSS feeds the user picks; backup files to the user's own NAS; an optional daily version check to GitHub's public API (no identifiers). |
-| Encrypted in transit? | Yes, HTTPS for every request. The one exception is a NAS address the user types as plain `http://` on their own network. |
+| Does the developer collect any user data? | **Nothing reaches the developer:** no server, account, analytics or advertising ID. Forms that use Google's definition ("transmitted off the device", to anyone) should declare one type: **approximate location**. It's sent to Open-Meteo for the weather, only if allowed. Declare it as collected and shared, not ephemeral, optional, for app functionality, as on Google Play ([../PLAY_CONSOLE_ANSWERS.md](../PLAY_CONSOLE_ANSWERS.md)). |
+| Data processed on the device | App usage and installed apps (ranking, statistics), notification counts (badges), contacts (search, only if allowed), calendar events (agenda block), what is playing (music block), notes and tasks, pictures picked for wallpapers and app icons, location for Shabbat times. It leaves the phone only inside a backup that the user sends to their own NAS, or Android's own device backup. |
+| Data sent to third parties | A weather request to Open-Meteo while the clock or the weather block is on the home screen, with the location only if allowed and otherwise with a default city. Requests to the RSS feeds that are turned on, three of them from the start. Only if the user chooses: a news site shown inside the app, backup files to their own NAS, and a daily version check to GitHub's public API (no identifiers). |
+| Encrypted in transit? | Yes, HTTPS for every request that carries user data. A NAS address without HTTPS is refused. |
 | Encrypted at rest? | App-lock and backup credentials are AES-256-GCM via Android Keystore. Exported backups can optionally be password-encrypted. |
-| Can users delete their data? | Yes. Everything is local, so clearing app data or uninstalling deletes it. Usage-learning can also be reset in Settings → Usage statistics. |
+| Can users delete their data? | Yes. Everything is local, so clearing app data or uninstalling deletes it. What suggestions learned can also be reset on the Statistics page. |
 | Third-party SDKs that collect data | None active. The Sentry crash-report library is compiled in but has no DSN in any build, so it never starts. |
-| Privacy policy | https://drummingbird1.github.io/NoveLauncher/privacy.html |
+| Privacy policy | https://drummingbird1.github.io/Habayta/privacy.html |
 
 ## Expected outcome per store
 

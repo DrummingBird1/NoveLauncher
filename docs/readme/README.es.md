@@ -1,18 +1,19 @@
 <div align="center">
 
-<img src="../../assets/graphics/readme-banner.png" alt="NoveLauncher — un launcher de Android privado con IA en el dispositivo" width="100%">
+<img src="../../assets/graphics/readme-banner.png" alt="Habayta: un launcher de Android privado" width="100%">
 
 <br>
 
-**Un launcher de Android que aprende tus hábitos — sin enviarlos a ninguna parte.**
+**Un launcher de Android privado que aprende qué apps usas y lo guarda en tu teléfono.**
 
-[![Versión](https://img.shields.io/badge/version-10.1.0-7C7CFF?style=for-the-badge)](https://github.com/DrummingBird1/NoveLauncher/releases/latest)
-[![Plataforma](https://img.shields.io/badge/Android-8.0%2B-4ECDC4?style=for-the-badge&logo=android&logoColor=white)](#requisitos)
+[![Versión](https://img.shields.io/badge/version-20.0.0-12A594?style=for-the-badge)](https://github.com/DrummingBird1/Habayta/releases/latest)
+[![Plataforma](https://img.shields.io/badge/Android-8.0%2B-0A5F78?style=for-the-badge&logo=android&logoColor=white)](#requisitos)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![CI](https://img.shields.io/github/actions/workflow/status/DrummingBird1/Habayta/android.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/DrummingBird1/Habayta/actions/workflows/android.yml)
 
-[**Sitio web**](https://drummingbird1.github.io/NoveLauncher/) ·
-[**Descargar**](https://github.com/DrummingBird1/NoveLauncher/releases/latest) ·
-[**Privacidad**](https://drummingbird1.github.io/NoveLauncher/privacy.html) ·
+[**Sitio web**](https://drummingbird1.github.io/Habayta/) ·
+[**Descargar**](https://github.com/DrummingBird1/Habayta/releases/latest) ·
+[**Privacidad**](https://drummingbird1.github.io/Habayta/privacy.html) ·
 [**Registro de cambios**](../../CHANGELOG.md) ·
 [**Contribuir**](../../CONTRIBUTING.md)
 
@@ -28,38 +29,46 @@
 
 ---
 
+🗺 Trabajo previsto (en inglés): [ROADMAP.md](../../ROADMAP.md)
+
 🤖 Aplicación creada con ayuda de IA y revisada por el desarrollador.
+
+Habayta se llamaba **NoveLauncher** hasta la versión 20.0. Se instala como una actualización: los ajustes, la pantalla de inicio y los bloqueos se conservan.
 
 ## Qué es
 
-NoveLauncher reemplaza la pantalla de inicio de Android. Ordena y agrupa tus
-aplicaciones según tu uso real — qué abres, cuándo y con qué frecuencia — para
-que lo que necesitas ya esté delante de ti.
+Habayta reemplaza la pantalla de inicio de Android. La organizas a tu gusto y, junto a
+lo que has colocado, sugiere las apps que probablemente necesitas ahora: según lo que
+abres, cuándo y con qué frecuencia.
 
-La clasificación se ejecuta **por completo en tu dispositivo**. Sin cuenta,
-sin servidor, sin analíticas, sin anuncios. Tus datos de uso nunca salen del
-teléfono.
+Las sugerencias se calculan **en tu teléfono**, con una fórmula sencilla y no en un
+servicio en línea. Sin cuenta, sin servidor, sin analíticas, sin anuncios. Tus datos de
+uso nunca salen del teléfono.
 
 ## Características
 
 | | |
 |---|---|
-| 🧠 **Sugerencias que aprenden** | Apps ordenadas por uso reciente, frecuencia, hora del día y categoría; «Recomendadas ahora» también aprende de las sugerencias que de verdad abres — todo calculado localmente |
-| 📁 **Carpetas inteligentes** | Agrupación automática en 11 categorías, sin ordenar a mano |
-| 💼 **Perfil de trabajo y Espacio privado** | Apps de trabajo con su insignia y un interruptor para pausarlas; el Espacio privado de Android 15 en su propia sección bloqueable, nunca mezclado con las sugerencias y oculto en la búsqueda mientras está bloqueado |
-| ⚡ **Accesos directos de apps** | Mantén pulsada una app para ver sus accesos directos — nuevo mensaje, ruta guardada — desde la pantalla de inicio |
-| 🔍 **Búsqueda inteligente** | Apps, contactos y ajustes desde un solo cuadro. Coincidencia entre hebreo y alfabeto latino («וואטסאפ» encuentra WhatsApp), tolerancia a erratas e iniciales («gm» → Google Maps), además de calculadora y conversión de unidades |
-| 🕯️ **Calendario hebreo y modo Shabat** | Fecha hebrea, festividades (calendario de Israel o de la diáspora), horarios de encendido de velas y Havdalá calculados en el teléfono; el modo Shabat oculta las sugerencias que distraen y las insignias de notificación desde el encendido de velas hasta la noche |
-| 🖼️ **Fondos de pantalla** | Tus propias fotos o degradados integrados — uno para todo, por página, por hora, por día de la semana o el fondo del sistema (también animado) — con brillo, contraste, saturación, calidez, desenfoque y viñeta |
-| 👆 **Gestos** | Desliza hacia arriba para las apps, hacia abajo para las notificaciones, toca dos veces para apagar la pantalla |
-| 🎨 **Personalización profunda** | 12 paletas, Material You, colores propios, 16 fuentes, 12 formas de icono |
-| 🧷 **Paquetes de iconos** | Aplica cualquier paquete de iconos compatible con Nova / ADW / Lawnchair; las apps que no cubre conservan su icono |
-| 🔒 **Bloqueo de apps** | PIN, contraseña, patrón o biometría por aplicación, carpeta privada y apps ocultas |
-| 🌍 **7 idiomas** | Hebreo, inglés, árabe, francés, ruso, español y alemán — totalmente compatible con RTL |
-| 📰 **Noticias** | Fuentes integradas y tus propios feeds RSS |
-| 💾 **Copias de seguridad** | En local o en tu NAS/WebDAV, programadas, con cifrado por contraseña opcional |
-| 📊 **Estadísticas de uso** | Tiempo de pantalla y uso de apps por día, semana o mes, leídos de Android en tu dispositivo |
-| 🧩 **Widgets y dock** | Widgets estándar de Android (con su pantalla de configuración y de 1 a 4 filas de alto) y un dock inferior con hasta 5 apps fijadas |
+| 🏠 **Pantalla de inicio** | Una cuadrícula libre que organizas tú: apps, carpetas, accesos directos y widgets de cualquier tamaño, en tantas páginas como necesites, con un dock de una o dos filas. Deshacer, varios diseños guardados y cuatro pantallas ya preparadas (Tranquila, Trabajo, Familia, Todo a mano) que se llenan con tus apps |
+| 🗂️ **Pilas de widgets** | Hasta cinco widgets o bloques integrados en un mismo lugar; al deslizar hacia arriba o hacia abajo se pasa al siguiente. La pila también puede avanzar cada vez que vuelves al inicio, si lo activas |
+| 🧩 **Widgets en el dock** | En el dock caben también widgets y bloques integrados, no solo apps y carpetas |
+| 📐 **Horizontal y pantallas grandes** | Un diseño propio para el modo horizontal y para pantallas grandes, como un plegable abierto |
+| 🕰️ **Inicio según la hora** | Sus propias sugerencias y, si quieres, su propio diseño para la mañana, el trabajo, la noche, el Shabat o un momento que definas. Desactivado hasta que lo actives |
+| ⚡ **Bloques en vivo** | Reloj, batería, la música que suena, el tiempo de las próximas horas y días, y los eventos de hoy y mañana de tu calendario |
+| 🧠 **Sugerencias que aprenden** | Apps ordenadas por uso reciente, frecuencia, hora del día y tipo de app; también cuentan las sugerencias que abres. Todo se calcula en el teléfono |
+| 🔍 **Búsqueda** | Apps, sus accesos directos, ajustes y acciones rápidas (linterna, temporizador, Wi-Fi y más) desde un solo cuadro. Coincidencia entre hebreo y alfabeto latino («וואטסאפ» encuentra WhatsApp), erratas e iniciales («gm» → Google Maps), calculadora y conversión de unidades |
+| 📚 **Cajón de aplicaciones** | Orden por uso, nombre o fecha de instalación, con una tira de letras, categorías automáticas y carpetas propias |
+| 👆 **Gestos** | Elige qué hace cada uno: deslizar con uno o dos dedos, doble toque, pellizco y giro, además de deslizar hacia arriba sobre un icono |
+| 🕯️ **Calendario hebreo y modo Shabat** | Fecha hebrea, festividades (calendario de Israel o de la diáspora) y horarios de encendido de velas y Havdalá calculados en el teléfono; el modo Shabat oculta las sugerencias que distraen y las insignias desde el encendido de velas hasta la noche |
+| 🎨 **Aspecto** | 12 temas de color, Material You, colores propios, 16 fuentes, 12 formas de icono y fondos de tus fotos o de degradados integrados que pueden cambiar por página, hora o día de la semana |
+| 🧷 **Iconos** | Paquetes de iconos compatibles con Nova / ADW / Lawnchair, un nombre y una imagen a tu gusto para cada app, la fecha de hoy en el icono del calendario e iconos con los colores del sistema (Android 13 o posterior) |
+| 🔒 **Bloqueos** | PIN, contraseña, patrón o huella para apps concretas, un bloqueo para el propio launcher, un PIN para la Zona personal y apps ocultas |
+| 💼 **Perfil de trabajo y Espacio privado** | Apps de trabajo con su insignia y un interruptor para pausarlas; el Espacio privado de Android 15 en su propia sección, nunca mezclado con las sugerencias y oculto en la búsqueda mientras está bloqueado |
+| 💾 **Copias de seguridad** | En Descargas, en un archivo que elijas o en tu NAS, a mano o cada día, semana o mes. Una contraseña cifra el archivo |
+| 📥 **Cambiar de launcher** | Importa una pantalla de inicio desde un archivo de copia de seguridad de Nova Launcher que elijas. El archivo se lee en el teléfono y tu diseño actual se conserva |
+| 📰 **Página de noticias** | Titulares de 11 fuentes integradas en hebreo e inglés y de cualquier feed RSS que añadas. La página se puede desactivar |
+| 📊 **Estadísticas de uso** | Tiempo de pantalla y uso de apps por día, semana o mes, leídos de Android en tu teléfono |
+| 🌍 **7 idiomas** | Hebreo, inglés, árabe, francés, ruso, español y alemán, con compatibilidad completa con la escritura de derecha a izquierda |
 
 ## Capturas de pantalla
 
@@ -76,98 +85,128 @@ teléfono.
 
 Es la razón de ser del proyecto, así que conviene ser preciso:
 
-- **No se recopila nada.** Sin analíticas, sin telemetría, sin informes de
-  fallos en las versiones distribuidas, sin cuenta, sin anuncios.
-- **Los datos de uso son locales.** El uso de las apps se lee de las
-  estadísticas de uso de Android y se procesa en tu dispositivo; lo que aprenden
-  las sugerencias se guarda en una base de datos local. Nada de ello se sube.
-- **Solo cuatro funciones usan la red — nada más:**
-  - **Tiempo** — pide las condiciones actuales a
-    [Open-Meteo](https://open-meteo.com). Envía tus coordenadas aproximadas solo
-    si concedes el permiso de ubicación; sin él, pide el tiempo de una ciudad
+- **No recibimos nada.** Sin analíticas, sin informes de fallos en las versiones
+  publicadas, sin cuenta, sin anuncios.
+- **Los datos de uso se quedan en el teléfono.** El uso de las apps se lee de las
+  estadísticas de Android; lo que aprenden las sugerencias se guarda en una base de datos
+  local. Nada de ello se sube.
+- **Esto usa la red, y nada más:**
+  - **El tiempo**: mientras el reloj o el bloque del tiempo están en la pantalla de inicio,
+    la app pide el pronóstico a [Open-Meteo](https://open-meteo.com). Envía tus coordenadas
+    aproximadas solo si has permitido la ubicación; si no, pide el de una ciudad
     predeterminada.
-  - **Noticias** — la página de Noticias descarga los feeds RSS que hayas
-    activado, directamente de cada medio.
-  - **Copias de seguridad** — solo si eliges un NAS: tu propio servidor, por
-    HTTPS.
-  - **Búsqueda de actualizaciones** — desactivada por defecto. Si la activas, la
-    app consulta la API de versiones de GitHub como máximo una vez al día. No se
-    envía nada sobre ti ni sobre tu dispositivo, y no se descarga nada
-    automáticamente.
+  - **Noticias**: la página de noticias descarga los feeds RSS activados, directamente de
+    cada medio. Tres lo están desde el principio: ynet, Walla y Google News Israel.
+  - **Un sitio de noticias**: solo si configuras la página de noticias para mostrar un
+    sitio en lugar de titulares. Se abre dentro de la app, con la política del sitio.
+  - **Copias de seguridad**: solo si eliges un NAS, a tu propio servidor y por HTTPS.
+  - **Búsqueda de actualizaciones**: desactivada por defecto. Si la activas, la app
+    pregunta a GitHub por la última versión, como máximo una vez al día. No se descarga
+    nada automáticamente.
+- **El calendario, la música y las notificaciones se leen, no se recopilan.** El
+  calendario y lo que suena se leen solo para sus bloques en la pantalla de inicio, y no
+  se guardan ni se envían. De las notificaciones solo se toma el número por app.
+- **Tus copias son tuyas.** Con contraseña, el archivo va cifrado. Sin ella, cualquiera que
+  tenga el archivo puede leerlo, por eso no incluye los códigos de bloqueo.
+- **El calendario hebreo se calcula en el teléfono**, con tu ubicación aproximada si la
+  permites y, si no, con una ciudad predeterminada.
+- **El asistente de gestos no lee nada.** Un servicio de accesibilidad opcional,
+  desactivado por defecto, realiza exactamente tres acciones (apagar la pantalla,
+  notificaciones, ajustes rápidos) y no puede ver lo que hay en pantalla.
 
-  Todo lo demás se queda en tu dispositivo.
-- **Tus copias son tuyas.** En el teléfono o en tu NAS, con cifrado mediante
-  una contraseña que solo tú conoces.
-- **El calendario hebreo se calcula en el teléfono.** Los horarios de
-  festividades, encendido de velas y Havdalá usan tu ubicación aproximada si lo
-  permites (si no, una ciudad predeterminada) y no se envían a ningún sitio.
-- **El asistente de gestos no lee nada.** Tocar dos veces para apagar la
-  pantalla usa un servicio de accesibilidad opcional que realiza exactamente dos
-  acciones (apagar la pantalla, abrir las notificaciones) y no puede ver lo que
-  hay en pantalla.
+Todos los detalles: [**Privacidad**](https://drummingbird1.github.io/Habayta/privacy.html) ·
+[Términos de servicio](https://drummingbird1.github.io/Habayta/terms.html)
 
-Detalle completo: [**Política de privacidad**](https://drummingbird1.github.io/NoveLauncher/privacy.html) ·
-[Términos de servicio](https://drummingbird1.github.io/NoveLauncher/terms.html)
-
-> **Sobre el bloqueo de apps:** el bloqueo, la carpeta privada y las apps
-> ocultas son **disuasorios, no un espacio aislado seguro**. Una app
-> «bloqueada» sigue siendo accesible desde recientes, notificaciones, otro
-> launcher o ADB — algo cierto en cualquier launcher de terceros. Para un
-> aislamiento real, usa el Perfil de trabajo integrado de Android o el Espacio
-> privado (Android 15 o superior); NoveLauncher es compatible con ambos.
+> **Sobre los bloqueos:** el bloqueo de apps, la Zona personal y las apps ocultas son
+> *disuasorios*, no un espacio aislado. A una app bloqueada todavía se puede llegar desde
+> las apps recientes, las notificaciones, otro launcher o ADB, como en cualquier launcher
+> de terceros. Para un aislamiento real, usa el perfil de trabajo de Android o el Espacio
+> privado (Android 15 o posterior); Habayta es compatible con ambos.
 
 ## Descarga
 
-Obtén el APK firmado desde la [**última versión**](https://github.com/DrummingBird1/NoveLauncher/releases/latest).
+El APK firmado está en la [**última versión**](https://github.com/DrummingBird1/Habayta/releases/latest).
 
-Tendrás que permitir la instalación desde orígenes desconocidos. Todas las
-versiones están firmadas con la misma clave, así que las actualizaciones se
-instalan sin conflictos.
+Para comprobar la descarga, compárala con el archivo `.sha256` adjunto a la misma
+versión: `sha256sum -c Habayta-X.Y.Z-release.apk.sha256` (Windows:
+`certutil -hashfile <apk> SHA256`).
+
+Android pedirá permiso para instalar desde orígenes desconocidos a la app con la que
+lo descargues. Todas las versiones están firmadas con la misma clave, así que las
+actualizaciones se instalan unas sobre otras.
 
 <a href="https://github.com/ImranR98/Obtainium"><img src="../assets/badge-obtainium.png" alt="Get it on Obtainium" height="62"></a>
 
-**Actualizaciones automáticas:** [Obtainium](https://github.com/ImranR98/Obtainium) instala NoveLauncher
-directamente desde estas versiones de GitHub y lo mantiene actualizado. En
-Obtainium, añade una app y pega `https://github.com/DrummingBird1/NoveLauncher`.
+**Actualizaciones automáticas:** [Obtainium](https://github.com/ImranR98/Obtainium) instala Habayta directamente
+desde estas versiones de GitHub y lo mantiene al día. En Obtainium, toca **Add App** y
+pega `https://github.com/DrummingBird1/Habayta`.
 
 ### Requisitos
 
-- Android 8.0 (API 26) o superior
-- unos 25 MB de almacenamiento
+Android 8.0 (API 26) o posterior.
 
-Algunas funciones necesitan más: el Espacio privado requiere Android 15, y tocar
-dos veces para apagar la pantalla, Android 9. El Espacio privado, los accesos
-directos de apps y la pausa de las apps de trabajo solo funcionan si
-NoveLauncher es tu app de inicio predeterminada.
+Algunas funciones necesitan más: el Espacio privado requiere Android 15; los iconos con
+los colores del sistema, Android 13; y apagar la pantalla con un gesto, Android 9. El
+Espacio privado, los accesos directos de apps y la pausa de las apps de trabajo solo
+funcionan si Habayta es tu app de inicio predeterminada.
 
 ## Compilar desde el código
 
 ```bash
-git clone https://github.com/DrummingBird1/NoveLauncher.git
-cd NoveLauncher/android
+git clone https://github.com/DrummingBird1/Habayta.git
+cd Habayta/android
 ./gradlew assembleDebug
 ```
 
-Abre la carpeta **`android/`** en una versión de Android Studio compatible con
-Android Gradle Plugin 9.4 — no la raíz del repositorio, que no es un proyecto
-Gradle. Gradle necesita **JDK 21** (configúralo como Gradle JDK en Android
-Studio); la app en sí se compila a bytecode de Java 17.
+Abre la carpeta **`android/`** en una versión de Android Studio compatible con Android
+Gradle Plugin 9.4, no la raíz del repositorio, que no es un proyecto Gradle. Gradle
+necesita **JDK 21** (configúralo como Gradle JDK en Android Studio); la app en sí se
+compila a bytecode de Java 17.
+
+```bash
+./gradlew testDebugUnitTest      # unit and Robolectric tests
+./gradlew verifyPaparazziDebug   # screenshot tests only
+./gradlew assembleRelease        # R8-minified release build
+```
+
+La firma de las versiones es opcional y se hace con variables de entorno
+(`RELEASE_KEYSTORE_PATH`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`,
+`RELEASE_KEY_PASSWORD`). Sin ellas, el archivo simplemente queda sin firmar; la clave de
+firma de las versiones no está en este repositorio.
+
+## Arquitectura
+
+Interfaz Jetpack Compose con una sola Activity, inyección de dependencias con Hilt y
+capas `ui / domain / data`, con Room y DataStore para el almacenamiento.
+
+```
+android/app/src/main/java/com/ailauncher/app/
+├── ui/          Compose screens, ViewModel, activities
+├── domain/      models, use cases, repository interfaces
+├── data/        repositories, Room database, backups, weather, ranking
+├── security/    app lock, biometrics, crypto
+└── di/          Hilt modules
+```
+
+Convenciones, escollos y por dónde empezar cada tarea: [agent-notes.md](../../assets/docs/agent-notes.md) y [AGENTS.md](../../AGENTS.md). Decisiones de
+arquitectura: [assets/docs/adr/](../../assets/docs/adr/) (todo en inglés).
 
 ## Contribuir
 
-Issues y pull requests son bienvenidos — consulta
-[CONTRIBUTING.md](../../CONTRIBUTING.md). Para temas de seguridad, lee primero
-[SECURITY.md](../../SECURITY.md) y repórtalo en privado.
+Issues y pull requests son bienvenidos: consulta [CONTRIBUTING.md](../../CONTRIBUTING.md). Para temas de seguridad,
+lee primero [SECURITY.md](../../SECURITY.md) y avisa en privado.
 
 ## Contacto
 
 Preguntas, errores o sugerencias: **solvaris2@gmail.com** o
-[abre una issue](https://github.com/DrummingBird1/NoveLauncher/issues).
+[abre una issue](https://github.com/DrummingBird1/Habayta/issues).
 
 ## Licencia
 
-Consulta [LICENSE](../../LICENSE). El código se publica por transparencia y
-para su revisión — no se distribuye bajo una licencia de código abierto.
+Consulta [LICENSE](../../LICENSE). El código se publica por transparencia y para su revisión; no tiene
+licencia de código abierto. En la práctica: puedes instalar y usar la app y leer el
+código; copiar, redistribuir o publicar versiones modificadas no está permitido sin
+permiso.
 
 <!-- solvaris-links:start -->
 

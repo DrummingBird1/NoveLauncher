@@ -27,18 +27,18 @@ Seller Portal form enforces). There's no feature graphic for non-game apps.
 
 ## Submitting
 
-1. Download the signed release `.apk` from the [v10.0.0 GitHub Release](https://github.com/DrummingBird1/NoveLauncher/releases/tag/v10.0.0). If the release notes list a SHA-256, compare it.
+1. Download the signed release `.apk` from the [latest GitHub Release](https://github.com/DrummingBird1/Habayta/releases/latest). Compare it with the `.sha256` file attached to the release.
 2. Seller Portal → Applications → **Add new application** → Android.
 3. **Binary:** upload the APK. Keep the same signing key for every update.
 4. **App information:** paste from `listing.en.md`, then add Hebrew from `listing.he.md` as a second language. The Hebrew description uses the shorter `full_compact` text, because the full Hebrew text is over 4000 bytes.
 5. **Category:** Personalization. **Age rating:** see [CONTENT_RATING.md](../CONTENT_RATING.md).
-6. **Privacy policy URL:** https://drummingbird1.github.io/NoveLauncher/privacy.html
+6. **Privacy policy URL:** https://drummingbird1.github.io/Habayta/privacy.html
 7. **Comments to the certification team:** the English `Comments to the certification team` block.
 8. **Countries:** all, unless you have a reason to limit them.
 9. **Submit** (owner presses it). Certification usually takes a few days. Rejections come with a report that says exactly what to fix.
 
 ## Review risks to know before submitting
 
-- **Update check and Rate button: handled in code.** When Galaxy Store installed the app, Settings → About hides the GitHub update check entirely, and **Rate** opens the Galaxy Store page instead of Google Play (`InstallSource`, CLAUDE.md Pitfall #40). If a reviewer still asks about update prompts, that's the answer.
+- **Update check and Rate button: handled in code.** When Galaxy Store installed the app, Settings → About hides the GitHub update check entirely, and **Rate** opens the Galaxy Store page instead of Google Play (`InstallSource`, [agent-notes](../../../docs/agent-notes.md) Pitfall #40). If a reviewer still asks about update prompts, that's the answer.
 - **Other stores in screenshots or text.** Screenshots must not show the Play Store icon, and the listing doesn't name Google Play. The in-app icon-pack hint ("Install … from the Play Store") is the one in-app mention.
-- **The accessibility service.** Reviewers check that it's disclosed and optional. The disclosure appears as a dialog when the user double-taps the home screen, and as a card in Settings → Gestures; [../../PLAY_POLICY_NOTES.md](../../PLAY_POLICY_NOTES.md) has the full write-up.
+- **The accessibility service.** Reviewers check that it's disclosed and optional. It performs three actions (screen off, notifications, quick settings). The explanation opens when the user chooses "screen off" for a gesture, and again when that gesture is made while the service is off; [../../PLAY_POLICY_NOTES.md](../../PLAY_POLICY_NOTES.md) has the full write-up.

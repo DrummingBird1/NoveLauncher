@@ -21,7 +21,7 @@ copy, is what people find there.
 
 ## Submitting
 
-1. Download the signed release `.apk` from the [v10.0.0 GitHub Release](https://github.com/DrummingBird1/NoveLauncher/releases/tag/v10.0.0). APKPure takes APK/XAPK up to 2 GB.
+1. Download the signed release `.apk` from the [latest GitHub Release](https://github.com/DrummingBird1/Habayta/releases/latest). APKPure takes APK/XAPK up to 2 GB.
 2. In the developer console, add the app details from the listing files, the icon, the screenshots and the APK.
 3. **Submit** (owner presses it). Every APK is reviewed by hand. If nothing has happened after 3 business days, email developer@apkpure.com.
 4. **Updates:** submit each new version under the same app (same name and APKPure URL) so existing users get update notifications.
