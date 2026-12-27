@@ -5,6 +5,8 @@ All notable changes to Habayta. Versions follow the app's
 
 ---
 
+**20.0 in other languages:** [עברית](docs/changelog/CHANGELOG.he.md) · [العربية](docs/changelog/CHANGELOG.ar.md) · [Deutsch](docs/changelog/CHANGELOG.de.md) · [Español](docs/changelog/CHANGELOG.es.md) · [Français](docs/changelog/CHANGELOG.fr.md) · [Русский](docs/changelog/CHANGELOG.ru.md)
+
 ## v20.0.0 — Habayta: a home screen you arrange
 
 *Released 2026-12-27 · versionCode 16.*
