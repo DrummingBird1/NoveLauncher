@@ -17,6 +17,8 @@
 [**Changelog**](CHANGELOG.md) ·
 [**Contributing**](CONTRIBUTING.md)
 
+[What's new](#whats-new-in-200) · [Features](#features) · [Screenshots](#screenshots) · [Privacy](#privacy) · [Install](#download) · [Build](#build-from-source)
+
 **Read this in other languages:**
 [עברית](docs/readme/README.he.md) ·
 [العربية](docs/readme/README.ar.md) ·
@@ -33,7 +35,13 @@
 
 🤖 Built with the help of AI and reviewed by the developer.
 
-Habayta was called **NoveLauncher** until version 20.0. It installs as an update: settings, home screen and locks stay.
+<div align="center">
+
+| 🔐 Private | 🧩 Yours | 🌍 Seven languages |
+|:---:|:---:|:---:|
+| No account, no server,<br>no analytics, no ads | You arrange the home screen;<br>suggestions sit beside it | Hebrew first, with full<br>right-to-left support |
+
+</div>
 
 ## What's new in 20.0
 
@@ -44,6 +52,13 @@ Habayta was called **NoveLauncher** until version 20.0. It installs as an update
 - **Locks that lock, and safer backups.**
 
 [Full list in the changelog](CHANGELOG.md)
+
+## Why "Habayta"
+
+*Habayta* (הביתה) is Hebrew for **homeward**: the way to your home screen. The
+app was called NoveLauncher until 20.0, one letter away from Nova Launcher, a
+different app. Only the name and icon changed: it installs as an update, and
+your settings, home screen and locks stay.
 
 ## What it is
 

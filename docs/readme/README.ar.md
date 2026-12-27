@@ -14,7 +14,7 @@
 [**الموقع**](https://drummingbird1.github.io/Habayta/) ·
 [**تنزيل**](https://github.com/DrummingBird1/Habayta/releases/latest) ·
 [**سياسة الخصوصية**](https://drummingbird1.github.io/Habayta/privacy.html) ·
-[**سجل التغييرات**](../../CHANGELOG.md) ·
+[**سجل التغييرات**](../changelog/CHANGELOG.ar.md) ·
 [**المساهمة**](../../CONTRIBUTING.md)
 
 **لغات أخرى:**
@@ -45,7 +45,7 @@
 - **بحث ودرج أوسع**: اختصارات التطبيقات وإجراءات سريعة وأحداث التقويم ومجلداتك.
 - **أقفال تقفل فعلاً، ونسخ احتياطي أكثر أماناً.**
 
-[القائمة الكاملة في CHANGELOG (بالإنجليزية)](../../CHANGELOG.md)
+[القائمة الكاملة في CHANGELOG (بالإنجليزية)](../changelog/CHANGELOG.ar.md)
 
 ## ما هو
 

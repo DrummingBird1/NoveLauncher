@@ -14,7 +14,7 @@
 [**Site web**](https://drummingbird1.github.io/Habayta/) ·
 [**Télécharger**](https://github.com/DrummingBird1/Habayta/releases/latest) ·
 [**Confidentialité**](https://drummingbird1.github.io/Habayta/privacy.html) ·
-[**Journal des modifications**](../../CHANGELOG.md) ·
+[**Journal des modifications**](../changelog/CHANGELOG.fr.md) ·
 [**Contribuer**](../../CONTRIBUTING.md)
 
 **Autres langues :**
@@ -43,7 +43,7 @@ Habayta s'appelait **NoveLauncher** jusqu'à la version 20.0. Il s'installe comm
 - **Recherche et tiroir enrichis** : raccourcis, actions rapides, événements et vos dossiers.
 - **Des verrous qui verrouillent et des sauvegardes plus sûres.**
 
-[Liste complète dans le journal des modifications (en anglais)](../../CHANGELOG.md)
+[Liste complète dans le journal des modifications (en anglais)](../changelog/CHANGELOG.fr.md)
 
 ## Présentation
 

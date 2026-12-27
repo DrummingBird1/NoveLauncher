@@ -14,7 +14,7 @@
 [**Website**](https://drummingbird1.github.io/Habayta/) ·
 [**Herunterladen**](https://github.com/DrummingBird1/Habayta/releases/latest) ·
 [**Datenschutz**](https://drummingbird1.github.io/Habayta/privacy.html) ·
-[**Änderungsprotokoll**](../../CHANGELOG.md) ·
+[**Änderungsprotokoll**](../changelog/CHANGELOG.de.md) ·
 [**Mitwirken**](../../CONTRIBUTING.md)
 
 **Weitere Sprachen:**
@@ -43,7 +43,7 @@ Habayta hieß bis Version 20.0 **NoveLauncher**. Es wird als Update installiert:
 - **Mehr Suche und App-Übersicht**: App-Verknüpfungen, Schnellaktionen, Termine, eigene Ordner.
 - **Sperren, die sperren, und sicherere Backups.**
 
-[Vollständige Liste im Changelog (Englisch)](../../CHANGELOG.md)
+[Vollständige Liste im Changelog (Englisch)](../changelog/CHANGELOG.de.md)
 
 ## Was es ist
 
