@@ -19,9 +19,9 @@ import com.ailauncher.app.data.icons.AppIcons
 import com.ailauncher.app.data.icons.IconState
 import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.domain.models.AppLook
-import com.ailauncher.app.domain.models.AppLooks
 import com.ailauncher.app.domain.models.AppProfile
 import com.ailauncher.app.domain.models.AppStyle
+import com.ailauncher.app.domain.models.IconShape
 import com.ailauncher.app.domain.models.ProfileState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -232,7 +232,7 @@ class InstalledAppsRepository(
             val held = current()?.takeIf { it.icons == icons }
             if (held?.style == style) return@withLock held.apps
             val undressed = held?.undressed ?: computeFreshList(icons)
-            val apps = withContext(Dispatchers.Default) { dressed(undressed, style.looks) }
+            val apps = withContext(Dispatchers.Default) { dressed(undressed, style) }
             cache.set(Snapshot(style, icons, undressed, apps, readFrom))
             apps
         }
@@ -243,23 +243,28 @@ class InstalledAppsRepository(
         look: AppLook,
     ): AppInfo =
         withContext(Dispatchers.Default) {
-            (cache.get()?.undressed?.firstOrNull { it.key == app.key } ?: app).wearing(look)
+            val held = cache.get()
+            (held?.undressed?.firstOrNull { it.key == app.key } ?: app).wearing(look, held?.style?.iconShape ?: IconShape.ROUNDED_SQUARE)
         }
 
     /** v20: [apps] with the user's own names and icons: the one place they are applied. */
     private fun dressed(
         apps: List<AppInfo>,
-        looks: AppLooks,
+        style: AppStyle,
     ): List<AppInfo> {
+        val looks = style.looks
         if (looks.looks.isEmpty()) return apps
         val serials = getProfiles().mapTo(apps.mapTo(hashSetOf()) { it.userSerial }) { it.userSerial }
         // Private Space apps have no look. One from another phone may name this phone's serial of that space.
         val byApp = looks.byApp(apps.filter { it.profile != AppProfile.PRIVATE }, serials)
-        return apps.map { app -> byApp[app.key]?.let { app.wearing(it) } ?: app }
+        return apps.map { app -> byApp[app.key]?.let { app.wearing(it, style.iconShape) } ?: app }
     }
 
-    private fun AppInfo.wearing(look: AppLook): AppInfo {
-        val chosen = appIcons.chosenIcon(look, userSerial)
+    private fun AppInfo.wearing(
+        look: AppLook,
+        shape: IconShape,
+    ): AppInfo {
+        val chosen = appIcons.chosenIcon(look, userSerial, shape)
         return copy(
             label = look.name.ifEmpty { originalLabel },
             icon = chosen?.drawable ?: icon,

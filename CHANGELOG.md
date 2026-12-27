@@ -111,6 +111,8 @@ NoveLauncher is now called **Habayta**. It is the same app, so it updates over t
   removes a lock that is set on the phone.
 
 ### Fixed
+- Icon shapes (Settings → Appearance) now change the icons: an adaptive icon is cut to the chosen shape instead of keeping the system's. With the default, rounded squares, icons may look different after the update.
+- News dates are written in your language and time zone.
 - Backups without a password no longer mention the apps in a Personal Zone that has a
   PIN. Restoring on the same phone keeps them.
 - A lock pattern could be impossible to finish with the phone held sideways. More

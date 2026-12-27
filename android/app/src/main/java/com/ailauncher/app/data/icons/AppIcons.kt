@@ -20,6 +20,7 @@ import com.ailauncher.app.data.iconpack.IconPackManager
 import com.ailauncher.app.domain.models.AppLook
 import com.ailauncher.app.domain.models.AppProfile
 import com.ailauncher.app.domain.models.AppStyle
+import com.ailauncher.app.domain.models.IconShape
 import com.ailauncher.app.domain.models.ThemeMode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDate
@@ -40,6 +41,7 @@ data class IconState(
     val iconPack: String,
     val day: Int?,
     val colors: ThemedColors?,
+    val shape: IconShape = IconShape.ROUNDED_SQUARE,
 )
 
 /** v20: an icon, and what sets it apart from the app's other icons (see AppInfo.iconVariant). */
@@ -63,9 +65,15 @@ class AppIcons
         // internal + var so a test can turn the page of the calendar.
         internal var today: () -> LocalDate = LocalDate::now
 
+        // And this one so a test can follow which drawable was picked.
+        internal var cutter: (Drawable, IconShape) -> Drawable = { icon, shape ->
+            shapedIcon(icon, shape, BADGED_PX).toDrawable(context.resources)
+        }
+
         fun stateFor(style: AppStyle): IconState =
             IconState(
                 iconPack = style.iconPack,
+                shape = style.iconShape,
                 day = if (style.calendarDate) today().dayOfMonth else null,
                 colors = if (style.themedIcons) themedColors(style.themeMode) else null,
             )
@@ -91,13 +99,19 @@ class AppIcons
                     ?: state.day?.let { day -> dateIcon(activity, day)?.let { AppIcon(it, "day:$day") } }
                     ?: AppIcon(runCatching { activity.getIcon(0) }.getOrNull(), "")
             val icon = state.colors?.let { themed(found, it) } ?: found
-            return icon.copy(drawable = icon.drawable?.let { badged(it, activity.user) })
+            // A pack's flat icon keeps the outline its artist gave it.
+            val cut = fromPack == null || icon.drawable is AdaptiveIconDrawable
+            return AppIcon(
+                drawable = icon.drawable?.let { badged(if (cut) shaped(it, state.shape) else it, activity.user) },
+                variant = shapeVariant(icon.variant, state.shape),
+            )
         }
 
         /** The icon the user chose in [look]; null if there is none, or if its pack or picture is gone. */
         fun chosenIcon(
             look: AppLook,
             userSerial: Long,
+            shape: IconShape = IconShape.ROUNDED_SQUARE,
         ): AppIcon? {
             val icon =
                 when {
@@ -106,14 +120,30 @@ class AppIcons
                     else -> null
                 } ?: return null
             val user = userManager.getUserForSerialNumber(userSerial)
+            val cut = if (look.picture.isNotEmpty() || icon is AdaptiveIconDrawable) shaped(icon, shape) else icon
             return AppIcon(
-                drawable = if (user != null) badged(icon, user) else icon,
-                variant = look.picture.ifEmpty { packVariant(look.iconPack, look.iconName) },
+                drawable = if (user != null) badged(cut, user) else cut,
+                variant = shapeVariant(look.picture.ifEmpty { packVariant(look.iconPack, look.iconName) }, shape),
             )
         }
 
         /** See [IconPackManager.forget]. */
         fun forgetPack(packageName: String): Boolean = iconPacks.forget(packageName)
+
+        /** What can't be drawn is left as it came: a plain icon is better than none. */
+        private fun shaped(
+            icon: Drawable,
+            shape: IconShape,
+        ): Drawable = runCatching { cutter(icon, shape) }.getOrDefault(icon)
+
+        /** Sets one shape's icons apart from another's in the cache. */
+        private fun shapeVariant(
+            variant: String,
+            shape: IconShape,
+        ): String {
+            if (shape == IconShape.ROUNDED_SQUARE) return variant
+            return listOf(variant, "shape:${shape.name}").filter { it.isNotEmpty() }.joinToString("+")
+        }
 
         private fun packVariant(
             pack: String,

@@ -75,7 +75,10 @@ class InstalledAppsRepositoryTest {
             context,
             categories,
             iconCache,
-            AppIcons(context, packs, IconPictures(real)).also { it.today = { today } },
+            AppIcons(context, packs, IconPictures(real)).also {
+                it.today = { today }
+                it.cutter = { icon, _ -> icon }
+            },
         )
 
     private val mail = AppLook(AppRef("mail", "mail.Main"))
