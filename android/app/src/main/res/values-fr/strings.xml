@@ -4,11 +4,13 @@
 
     <string name="whats_new_title">Nouveautés</string>
     <string-array name="whats_new_items">
+        <item>NoveLauncher s’appelle désormais Habayta. C’est la même appli, et tout ce que vous avez réglé reste</item>
         <item>L\'écran d\'accueil est à vous : déplacez, redimensionnez, retirez</item>
         <item>Créez vos dossiers, ou laissez l\'application les proposer</item>
         <item>Des widgets à toutes les tailles, dans une nouvelle liste avec aperçus</item>
         <item>Les applications peuvent épingler raccourcis et widgets sur l\'accueil</item>
         <item>Un dock pour les applis, les dossiers et les widgets</item>
+        <item>Animations complètes : à activer dans Réglages → Apparence</item>
     </string-array>
 
     <string name="page_home">Accueil</string>
