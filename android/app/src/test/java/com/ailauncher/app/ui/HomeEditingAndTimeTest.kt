@@ -12,6 +12,7 @@ import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
+import com.ailauncher.app.domain.home.ScreenShape
 import com.ailauncher.app.domain.home.add
 import com.ailauncher.app.domain.home.addToStack
 import com.ailauncher.app.domain.home.saveCopy
@@ -20,6 +21,7 @@ import com.ailauncher.app.domain.moments.HomeMoment
 import com.ailauncher.app.domain.moments.MomentSettings
 import com.ailauncher.app.ui.home.HomeByTime
 import com.ailauncher.app.ui.home.HomeEditor
+import com.ailauncher.app.ui.home.ShownHome
 import com.ailauncher.app.ui.widgets.LauncherWidgetHost
 import io.mockk.every
 import io.mockk.mockk
@@ -58,6 +60,7 @@ class HomeEditingAndTimeTest {
     private lateinit var scope: CoroutineScope
     private lateinit var repo: SettingsRepository
     private lateinit var editor: HomeEditor
+    private lateinit var shownHome: ShownHome
     private lateinit var byTime: HomeByTime
     private var clock = "08:50"
 
@@ -66,7 +69,8 @@ class HomeEditingAndTimeTest {
         scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
         val store = PreferenceDataStoreFactory.create(scope = scope) { File(tmp.root, "s.preferences_pb") }
         repo = SettingsRepository(ApplicationProvider.getApplicationContext(), store)
-        editor = HomeEditor(repo, mockk<LauncherWidgetHost>(relaxed = true), mockk(relaxed = true))
+        shownHome = ShownHome(repo)
+        editor = HomeEditor(repo, mockk<LauncherWidgetHost>(relaxed = true), mockk(relaxed = true), shownHome)
         byTime = HomeByTime(repo, mockk(relaxed = true), editor).also { it.now = { LocalDateTime.parse("2026-12-21T$clock") } }
         runBlocking {
             repo.saveHomeLayout(HomeLayout())
@@ -99,6 +103,7 @@ class HomeEditingAndTimeTest {
             iconCache = mockk(relaxed = true),
             installedApps = apps,
             home = editor,
+            shownHome = shownHome,
             homeByTime = byTime,
             feedback = mockk(relaxed = true),
             jewishCalendar = mockk(relaxed = true),
@@ -175,6 +180,7 @@ class HomeEditingAndTimeTest {
     @Test fun `the first screen waits for the time of day only when that is on`() =
         runBlocking<Unit> {
             val waiting = viewModel()
+            waiting.measured(ScreenShape.NORMAL)
             kotlinx.coroutines.delay(300)
             assertFalse(waiting.settingsReady.value)
             waiting.followTime(busy = false)

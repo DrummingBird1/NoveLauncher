@@ -22,6 +22,8 @@ data class WidgetTarget(
     val pageId: String,
     val itemId: Long? = null,
     val replaces: HomeContent.Widget? = null,
+    /** The layout on screen when it was picked, which [itemId] is an item of. The phone may be turned before the widget is ready. */
+    val layoutId: String? = null,
 ) {
     fun toBundle() =
         Bundle().apply {
@@ -31,6 +33,7 @@ data class WidgetTarget(
                 putInt("replaces_id", it.widgetId)
                 putString("replaces_provider", it.provider)
             }
+            layoutId?.let { putString("layout", it) }
         }
 
     companion object {
@@ -38,7 +41,7 @@ data class WidgetTarget(
             val pageId = bundle.getString("page") ?: return null
             val itemId = if (bundle.containsKey("item")) bundle.getLong("item") else null
             val replaces = bundle.getString("replaces_provider")?.let { HomeContent.Widget(bundle.getInt("replaces_id"), it) }
-            return WidgetTarget(pageId, itemId, replaces)
+            return WidgetTarget(pageId, itemId, replaces, bundle.getString("layout"))
         }
 
         val Saver = Saver<WidgetTarget, Bundle>(save = { it.toBundle() }, restore = ::from)

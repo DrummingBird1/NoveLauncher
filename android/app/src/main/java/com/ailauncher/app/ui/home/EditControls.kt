@@ -44,6 +44,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ailauncher.app.R
 import com.ailauncher.app.domain.home.AppRef
@@ -69,6 +71,8 @@ fun EditBar(
     onGridSize: () -> Unit,
     onLayouts: () -> Unit,
     onDone: () -> Unit,
+    // v20: which layout this is, when not every screen shows the same one.
+    editingName: String? = null,
 ) {
     var adding by remember { mutableStateOf(false) }
     var showMore by remember { mutableStateOf(false) }
@@ -104,7 +108,18 @@ fun EditBar(
                 missingBlocks.forEach { block -> Entry(block.label) { onAddBlock(block) } }
             }
         }
-        Spacer(Modifier.weight(1f))
+        if (editingName == null) {
+            Spacer(Modifier.weight(1f))
+        } else {
+            Text(
+                stringResource(R.string.layout_editing, editingName),
+                Modifier.weight(1f).padding(horizontal = 4.dp),
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
+        }
         IconButton(onClick = onUndo, enabled = canUndo) {
             Icon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.edit_undo))
         }

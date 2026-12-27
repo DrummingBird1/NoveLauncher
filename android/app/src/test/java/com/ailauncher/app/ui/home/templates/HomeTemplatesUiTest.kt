@@ -35,6 +35,7 @@ import com.ailauncher.app.domain.models.WidgetSlot
 import com.ailauncher.app.domain.repository.SettingsRepository
 import com.ailauncher.app.domain.usecases.GetRankedAppsUseCase
 import com.ailauncher.app.ui.home.HomeEditor
+import com.ailauncher.app.ui.home.ShownHome
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -85,7 +86,7 @@ class HomeTemplatesUiTest {
         every { settings.securityFlow } returns flowOf(SecuritySettings(lockedAppPackages = setOf("social.2")))
         val ranked = mockk<GetRankedAppsUseCase>()
         coEvery { ranked.execute() } returns GetRankedAppsUseCase.Result(apps, emptyList(), true)
-        return HomeTemplatesViewModel(context, settings, ranked, home, mockk(relaxed = true), IconCache(context))
+        return HomeTemplatesViewModel(context, settings, ranked, home, mockk(relaxed = true), ShownHome(settings), IconCache(context))
     }
 
     private fun text(

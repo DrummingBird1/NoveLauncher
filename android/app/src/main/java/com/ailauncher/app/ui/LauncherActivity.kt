@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import android.appwidget.AppWidgetHost
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.ShortcutInfo
 import android.os.Bundle
 import android.os.SystemClock
@@ -18,6 +19,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -34,6 +36,9 @@ import com.ailauncher.app.data.IconCache
 import com.ailauncher.app.data.launcher.AppLauncher
 import com.ailauncher.app.domain.home.GuardedApps
 import com.ailauncher.app.domain.home.HomeContent
+import com.ailauncher.app.domain.home.KEEP_UPRIGHT
+import com.ailauncher.app.domain.home.ScreenShape
+import com.ailauncher.app.domain.home.screenShape
 import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.security.AppLockManager
 import com.ailauncher.app.security.BiometricHelper
@@ -133,6 +138,16 @@ class LauncherActivity : FragmentActivity() {
             // Off in the system's settings, or by battery saver.
             val animatorsOn = ValueAnimator.areAnimatorsEnabled()
             val launcherLock by vm.launcherLock.collectAsState()
+            // v20: the whole window, bars included, decides which home layout is shown.
+            val window = LocalWindowInfo.current.containerDpSize
+            SideEffect { vm.measured(screenShape(window.width.value, window.height.value)) }
+            val homeLayouts by vm.homeLayouts.collectAsState()
+            val shownLayout by vm.shownLayout.collectAsState()
+            val upright = homeLayouts?.screens?.get(ScreenShape.LANDSCAPE.key) == KEEP_UPRIGHT && shownLayout?.shape != ScreenShape.LARGE
+            LaunchedEffect(upright) {
+                requestedOrientation =
+                    if (upright) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            }
 
             CompositionLocalProvider(
                 LocalAppWidgetHost provides widgetHost,

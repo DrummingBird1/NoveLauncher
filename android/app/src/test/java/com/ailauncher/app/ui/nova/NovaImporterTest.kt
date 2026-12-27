@@ -42,6 +42,7 @@ import com.ailauncher.app.domain.moments.MomentSettings
 import com.ailauncher.app.domain.repository.InstalledAppsRepository
 import com.ailauncher.app.ui.home.HomeByTime
 import com.ailauncher.app.ui.home.HomeEditor
+import com.ailauncher.app.ui.home.ShownHome
 import com.ailauncher.app.ui.widgets.LauncherWidgetHost
 import io.mockk.coEvery
 import io.mockk.every
@@ -95,7 +96,7 @@ class NovaImporterTest {
         val context = ApplicationProvider.getApplicationContext<Application>()
         repo = SettingsRepository(context, PreferenceDataStoreFactory.create(scope = scope) { File(tmp.root, "s.preferences_pb") })
         every { host.appWidgetIds } returns intArrayOf()
-        val editor = HomeEditor(repo, host, launcher)
+        val editor = HomeEditor(repo, host, launcher, ShownHome(repo))
         byTime = HomeByTime(repo, mockk(relaxed = true), editor).also { it.now = { LocalDateTime.parse("2026-12-21T$clock") } }
         importer = NovaImporter(context, repo, installed, launcher, editor, byTime)
         // The system pins "mom" when asked and no longer knows "gone".

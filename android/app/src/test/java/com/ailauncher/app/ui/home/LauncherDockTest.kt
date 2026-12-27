@@ -54,6 +54,7 @@ class LauncherDockTest {
         mockk<LauncherViewModel> {
             every { homeLayouts } returns layouts
             every { homeLayout } returns MutableStateFlow(twoPages)
+            every { shownLayout } returns shownFlow(MutableStateFlow(twoPages), layouts)
             every { homeEditing } returns MutableStateFlow(false)
             every { security } returns MutableStateFlow(SecuritySettings())
             every { appState } returns MutableStateFlow(LauncherViewModel.AppListState())

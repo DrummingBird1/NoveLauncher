@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screens_title">Autres écrans</string>
+    <string name="screens_hint">Ils peuvent avoir leur propre disposition, à toute heure. Vos modifications y restent.</string>
+    <string name="screen_landscape">Téléphone à l’horizontale</string>
+    <string name="screen_large">Écran déplié ou grand écran</string>
+    <string name="screen_same">Comme d’habitude</string>
+    <string name="screen_new_copy">Une nouvelle copie, adaptée à cet écran</string>
+    <string name="screen_upright">Rester à la verticale</string>
+    <string name="layout_name_landscape">Horizontale</string>
+    <string name="layout_name_large">Grand écran</string>
+    <string name="screen_copy_ready">La disposition est prête. Elle s’ouvrira toute seule sur cet écran.</string>
+    <string name="layout_opens_on">S’ouvre sur : %1$s</string>
+    <string name="layout_editing">Modification : %1$s</string>
+    <string name="screens_kept">Les autres écrans gardent leur disposition.</string>
+</resources>

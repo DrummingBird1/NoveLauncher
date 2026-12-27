@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -32,15 +33,18 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ailauncher.app.R
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.ScreenShape
 import com.ailauncher.app.domain.home.appsOnHome
 import com.ailauncher.app.domain.home.entries
 import com.ailauncher.app.domain.home.isStackable
+import com.ailauncher.app.domain.home.rowsThatFit
 import com.ailauncher.app.ui.findLauncherActivity
 import com.ailauncher.app.ui.location.DefaultCityNote
 import com.ailauncher.app.ui.location.rememberLocationPermission
@@ -50,8 +54,13 @@ import com.ailauncher.app.ui.screens.MomentChoice
 import com.ailauncher.app.ui.screens.SettingsActivity
 import com.ailauncher.app.ui.screens.SliderSetting
 import com.ailauncher.app.ui.screens.SwitchSetting
+import com.ailauncher.app.ui.widgets.MAX_GRID_WIDTH_DP
+import com.ailauncher.app.ui.widgets.WIDE_GRID_WIDTH_DP
 import com.ailauncher.app.ui.widgets.WidgetPickerDialog
 import com.ailauncher.app.ui.widgets.WidgetTarget
+
+/** The shortest side a large screen can have. */
+private const val LARGE_SIDE_DP = 600
 
 /** v20: whatever is open over the home screen. What it adds goes to the page on screen. */
 @Composable
@@ -76,13 +85,22 @@ fun HomeOverlays(ui: HomeUi) {
     val oldRequest = remember { look.homeRequest }
     LaunchedEffect(look.homeRequest) { if (look.homeRequest != null && look.homeRequest !== oldRequest) open.closeAll() }
     LaunchedEffect(look.editing) { if (!look.editing) open.stack = null }
+    LayoutChangeEffect(look.shown?.id, open::closeForOtherLayout)
     LayoutChangeEffect(
         ui.viewModel.homeLayouts
             .collectAsState()
             .value
             ?.activeId,
-        open::closeForOtherLayout,
+        open::closeForOpenedLayout,
     )
+    // v20: turning the phone must not swap the layout under something that is about an item or the grid of it.
+    val aboutLayout =
+        open.folder != null || open.addingToFolder != null || open.sizingGrid || open.pickingWidget || open.stack != null
+    DisposableEffect(aboutLayout) {
+        ui.viewModel.holdShape(open, aboutLayout)
+        onDispose { ui.viewModel.holdShape(open, false) }
+    }
+    val window = LocalWindowInfo.current.containerDpSize
 
     open.addingToFolder?.let { folderId ->
         AddAppsDialog(look.apps.rankedApps, onDismiss = { open.addingToFolder = null }) { ui.viewModel.addToHomeFolder(folderId, it) }
@@ -108,10 +126,11 @@ fun HomeOverlays(ui: HomeUi) {
                 rows = current.rows,
                 cellHeightDp = HOME_ROW_HEIGHT_DP.toFloat(),
                 excluded = look.hidden.hiddenPackages + look.hidden.privateFolderPackages,
+                maxWidthDp = if (look.shown?.own == true) WIDE_GRID_WIDTH_DP else MAX_GRID_WIDTH_DP,
                 onDismiss = { open.pickingWidget = false },
                 onPick = {
                     open.pickingWidget = false
-                    context.findLauncherActivity()?.addWidget(it, open.widgetTarget)
+                    context.findLauncherActivity()?.addWidget(it, open.widgetTarget.copy(layoutId = look.shown?.id))
                 },
             )
         }
@@ -128,6 +147,18 @@ fun HomeOverlays(ui: HomeUi) {
         layouts?.let { all ->
             LayoutsDialog(
                 layouts = all,
+                shape = look.shown?.shape ?: ScreenShape.NORMAL,
+                onUseFor = ui.viewModel::useLayoutFor,
+                onCopyFor = { shape, name ->
+                    // For a large screen that isn't open now its size isn't known.
+                    val side =
+                        if (shape == ScreenShape.LARGE && look.shown?.shape != ScreenShape.LARGE) {
+                            LARGE_SIDE_DP
+                        } else {
+                            minOf(window.width.value, window.height.value).toInt()
+                        }
+                    ui.viewModel.copyLayoutFor(shape, name, rowsThatFit(side))
+                },
                 onDismiss = { open.choosingLayout = false },
                 onSwitch = ui.viewModel::openHomeLayout,
                 onSaveCopy = ui.viewModel::saveHomeLayoutCopy,

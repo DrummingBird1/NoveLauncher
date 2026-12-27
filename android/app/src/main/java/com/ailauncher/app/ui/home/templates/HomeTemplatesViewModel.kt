@@ -15,6 +15,7 @@ import com.ailauncher.app.domain.home.HomeLayouts
 import com.ailauncher.app.domain.home.HomeTemplate
 import com.ailauncher.app.domain.home.TemplateApps
 import com.ailauncher.app.domain.home.editKeepingCopy
+import com.ailauncher.app.domain.home.shownId
 import com.ailauncher.app.domain.home.templateApps
 import com.ailauncher.app.domain.models.RankedApp
 import com.ailauncher.app.domain.repository.SettingsRepository
@@ -22,6 +23,7 @@ import com.ailauncher.app.domain.usecases.GetRankedAppsUseCase
 import com.ailauncher.app.ui.home.HomeApps
 import com.ailauncher.app.ui.home.HomeByTime
 import com.ailauncher.app.ui.home.HomeEditor
+import com.ailauncher.app.ui.home.ShownHome
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -60,6 +62,7 @@ class HomeTemplatesViewModel
         private val getRankedApps: GetRankedAppsUseCase,
         private val home: HomeEditor,
         private val homeByTime: HomeByTime,
+        private val shownHome: ShownHome,
         val icons: IconCache,
     ) : ViewModel() {
         /** Null while loading. Loaded again on return from another app: usage access, just granted, changes the order. */
@@ -67,6 +70,9 @@ class HomeTemplatesViewModel
             flow { emit(load()) }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
 
         val layouts: StateFlow<HomeLayouts?> = settings.homeLayoutsFlow.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+        /** v20: the layout on screen, which is the one a ready-made screen replaces. */
+        val current: StateFlow<HomeLayout?> = shownHome.shown.map { it?.layout }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
         /** The first run offers a choice only to someone with nothing to lose: no layout and no widgets from before. */
         val offered: StateFlow<Boolean> =
@@ -94,7 +100,7 @@ class HomeTemplatesViewModel
             }
         }
 
-        /** Changes the open layout, after saving it as it is now under [name]. In one edit, so there is never one without the other. */
+        /** Changes the layout on screen, after saving it as it is now under [name]. In one edit, so there is never one without the other. */
         fun replace(
             name: String,
             change: (HomeLayout) -> HomeLayout,
@@ -102,7 +108,9 @@ class HomeTemplatesViewModel
             viewModelScope.launch {
                 withContext(NonCancellable) {
                     homeByTime.updateForPin()
-                    home.addMade { all, _ -> all.editKeepingCopy(all.activeId, UUID.randomUUID().toString(), name, change) }
+                    home.addMade { all, _ ->
+                        all.editKeepingCopy(all.shownId(shownHome.now), UUID.randomUUID().toString(), name, change)
+                    }
                 }
             }
 

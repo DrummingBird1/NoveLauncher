@@ -89,7 +89,7 @@ class HomeByTimeTest {
             scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
             disk = FullDisk(PreferenceDataStoreFactory.create(scope = scope) { File(tmp.root, "s.preferences_pb") })
             repo = SettingsRepository(ApplicationProvider.getApplicationContext(), disk)
-            editor = HomeEditor(repo, mockk<LauncherWidgetHost>(relaxed = true), mockk(relaxed = true))
+            editor = HomeEditor(repo, mockk<LauncherWidgetHost>(relaxed = true), mockk(relaxed = true), ShownHome(repo))
             every { calendar.isShabbatModeActive(any(), any()) } answers { shabbat }
             byTime = HomeByTime(repo, calendar, editor).also { it.now = { LocalDateTime.parse("2026-12-21T$clock") } }
             repo.saveAppearance(AppearanceSettings(jewishCalendar = JewishCalendarSettings(shabbatMode = true)))
@@ -250,7 +250,7 @@ class HomeByTimeTest {
     private fun applyReadyMadeHome() {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val job =
-            HomeTemplatesViewModel(context, repo, mockk(relaxed = true), editor, byTime, IconCache(context))
+            HomeTemplatesViewModel(context, repo, mockk(relaxed = true), editor, byTime, ShownHome(repo), IconCache(context))
                 .replace("Before Calm") { it.copy(rows = 9) }
         // To its end, not only until it is saved: it holds the editor until it is back on the main thread, which this test blocks.
         var waits = 0

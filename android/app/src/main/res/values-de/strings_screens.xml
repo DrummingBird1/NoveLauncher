@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screens_title">Andere Bildschirme</string>
+    <string name="screens_hint">Sie können zu jeder Tageszeit ein eigenes Layout haben. Änderungen daran bleiben darin.</string>
+    <string name="screen_landscape">Telefon im Querformat</string>
+    <string name="screen_large">Aufgeklappter oder großer Bildschirm</string>
+    <string name="screen_same">Wie immer</string>
+    <string name="screen_new_copy">Neue Kopie, für diesen Bildschirm angeordnet</string>
+    <string name="screen_upright">Hochkant lassen</string>
+    <string name="layout_name_landscape">Querformat</string>
+    <string name="layout_name_large">Großer Bildschirm</string>
+    <string name="screen_copy_ready">Das Layout ist fertig. Es öffnet sich dort von selbst.</string>
+    <string name="layout_opens_on">Öffnet sich auf: %1$s</string>
+    <string name="layout_editing">Bearbeiten: %1$s</string>
+    <string name="screens_kept">Andere Bildschirme behalten ihr Layout.</string>
+</resources>

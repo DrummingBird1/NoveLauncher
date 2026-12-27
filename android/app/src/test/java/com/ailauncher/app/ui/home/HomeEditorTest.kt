@@ -18,8 +18,10 @@ import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
 import com.ailauncher.app.domain.home.HomeTemplate
+import com.ailauncher.app.domain.home.ScreenShape
 import com.ailauncher.app.domain.home.TemplateApps
 import com.ailauncher.app.domain.home.add
+import com.ailauncher.app.domain.home.addCopyFor
 import com.ailauncher.app.domain.home.addToStack
 import com.ailauncher.app.domain.home.delete
 import com.ailauncher.app.domain.home.dockZone
@@ -72,6 +74,7 @@ class HomeEditorTest {
     private lateinit var store: DataStore<Preferences>
     private lateinit var repo: SettingsRepository
     private lateinit var editor: HomeEditor
+    private lateinit var shownHome: ShownHome
 
     private val released = mutableListOf<Int>()
     private val host = mockk<LauncherWidgetHost>()
@@ -88,13 +91,69 @@ class HomeEditorTest {
         scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
         store = PreferenceDataStoreFactory.create(scope = scope) { File(tmp.root, "s.preferences_pb") }
         repo = SettingsRepository(ApplicationProvider.getApplicationContext(), store)
-        editor = HomeEditor(repo, host, launcher)
+        shownHome = ShownHome(repo)
+        editor = HomeEditor(repo, host, launcher, shownHome)
         every { host.deleteAppWidgetId(any()) } answers { released += firstArg<Int>() }
         every { host.beingAdded } returns emptySet()
         every { host.appWidgetIds } returns intArrayOf()
     }
 
     @After fun tearDown() = scope.cancel()
+
+    /** The grid upright, and a copy of it as the layout of a phone on its side, which is what is in hand. */
+    private suspend fun onItsSide() {
+        repo.saveHomeLayout(grid)
+        editor.editAll { it.addCopyFor(ScreenShape.LANDSCAPE, "wide", "Landscape", 4) }
+        shownHome.measured(ScreenShape.LANDSCAPE)
+    }
+
+    private suspend fun stored() = repo.homeLayoutsFlow.first()!!
+
+    @Test fun `an edit and its undo on its side leave the upright layout alone`() =
+        runBlocking {
+            onItsSide()
+            val wide = stored().layout("wide")!!
+            editor.recordUndo(true)
+            assertTrue(editor.edit { it.remove(3) })
+            assertEquals(grid, stored().main)
+            editor.undo()
+            assertEquals(wide.pages, stored().layout("wide")!!.pages)
+            assertEquals(grid, stored().main)
+        }
+
+    @Test fun `a widget in both keeps its id until the last is gone`() =
+        runBlocking {
+            onItsSide()
+            editor.edit { it.remove(1) }
+            assertEquals(emptyList<Int>(), released)
+            editor.edit(layoutId = HomeLayouts.MAIN) { it.remove(1) }
+            assertEquals(listOf(5), released)
+        }
+
+    @Test fun `a deleted page leaves the screens' own layouts too`() =
+        runBlocking {
+            repo.saveHomeLayout(grid.add("gone", HomeContent.App(AppRef("b")))!!)
+            editor.editAll { it.addCopyFor(ScreenShape.LANDSCAPE, "wide", "Landscape", 4) }
+            // Deleted only now: a layout with things on it brings its page back.
+            repo.savePages(PagesSettings())
+            editor.forgetDeletedPages()
+            assertTrue(stored().all.all { it.items("gone").isEmpty() })
+        }
+
+    @Test fun `turning changes the layout, and not while it is held`() =
+        runBlocking {
+            onItsSide()
+
+            suspend fun shownId() = shownHome.shown.first()!!.id
+            assertEquals("wide", shownId())
+            shownHome.hold("a", true)
+            shownHome.hold("b", true)
+            shownHome.measured(ScreenShape.NORMAL)
+            shownHome.hold("a", false)
+            assertEquals("wide", shownId())
+            shownHome.hold("b", false)
+            assertEquals(HomeLayouts.MAIN, shownId())
+        }
 
     @Test fun `removing a widget and a shortcut gives both back`() =
         runBlocking {

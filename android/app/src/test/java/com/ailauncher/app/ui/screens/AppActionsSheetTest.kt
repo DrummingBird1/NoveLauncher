@@ -23,6 +23,7 @@ import com.ailauncher.app.domain.models.SecuritySettings
 import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.LocalAppLauncher
 import com.ailauncher.app.ui.gestures.fakeGesturesViewModel
+import com.ailauncher.app.ui.home.ShownLayout
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -47,6 +48,7 @@ class AppActionsSheetTest {
         mockk<LauncherViewModel>(relaxed = true) {
             every { security } returns this@AppActionsSheetTest.security
             every { homeLayout } returns MutableStateFlow(HomeLayout())
+            every { shownLayout } returns MutableStateFlow(ShownLayout(HomeLayout()))
             every { appState } returns MutableStateFlow(LauncherViewModel.AppListState())
             every { dockItemFor(any(), any()) } returns null
         }

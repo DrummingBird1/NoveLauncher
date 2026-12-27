@@ -15,6 +15,9 @@ NoveLauncher is now called **Habayta**. It is the same app, so it updates over t
 *Not released yet · versionCode 16.*
 
 ### Added
+- A home layout of its own for a phone on its side and for an unfolded or large
+  screen (home menu → Saved layouts → Other screens), and a choice to keep the
+  launcher upright. Nothing changes until you set one.
 - The Apps page can be sorted by use, name or install date. By name, a strip of
   letters scrolls fast through Hebrew, Latin, Cyrillic and Arabic names.
 - Folders of your own on the Apps page, before the automatic ones, which can be

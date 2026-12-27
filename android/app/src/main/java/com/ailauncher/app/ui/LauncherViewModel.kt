@@ -25,8 +25,10 @@ import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
 import com.ailauncher.app.domain.home.Landing
+import com.ailauncher.app.domain.home.ScreenShape
 import com.ailauncher.app.domain.home.add
 import com.ailauncher.app.domain.home.addApps
+import com.ailauncher.app.domain.home.addCopyFor
 import com.ailauncher.app.domain.home.addFolders
 import com.ailauncher.app.domain.home.addToFolder
 import com.ailauncher.app.domain.home.addToStack
@@ -35,12 +37,14 @@ import com.ailauncher.app.domain.home.delete
 import com.ailauncher.app.domain.home.dockZones
 import com.ailauncher.app.domain.home.drop
 import com.ailauncher.app.domain.home.entries
+import com.ailauncher.app.domain.home.freeName
 import com.ailauncher.app.domain.home.holds
 import com.ailauncher.app.domain.home.migrateHome
 import com.ailauncher.app.domain.home.missingBlocks
 import com.ailauncher.app.domain.home.moveToDock
 import com.ailauncher.app.domain.home.moveToPage
 import com.ailauncher.app.domain.home.nudge
+import com.ailauncher.app.domain.home.open
 import com.ailauncher.app.domain.home.pinToDock
 import com.ailauncher.app.domain.home.ref
 import com.ailauncher.app.domain.home.regrid
@@ -52,9 +56,10 @@ import com.ailauncher.app.domain.home.replaceEntry
 import com.ailauncher.app.domain.home.resize
 import com.ailauncher.app.domain.home.resolve
 import com.ailauncher.app.domain.home.saveCopy
+import com.ailauncher.app.domain.home.shownId
 import com.ailauncher.app.domain.home.sizesUpTo
-import com.ailauncher.app.domain.home.switchTo
 import com.ailauncher.app.domain.home.takeOutOfFolder
+import com.ailauncher.app.domain.home.useFor
 import com.ailauncher.app.domain.models.AdaptiveDisplaySettings
 import com.ailauncher.app.domain.models.AppCategory
 import com.ailauncher.app.domain.models.AppInfo
@@ -84,6 +89,8 @@ import com.ailauncher.app.domain.usecases.GetRankedAppsUseCase
 import com.ailauncher.app.security.AppLockManager
 import com.ailauncher.app.ui.home.HomeByTime
 import com.ailauncher.app.ui.home.HomeEditor
+import com.ailauncher.app.ui.home.ShownHome
+import com.ailauncher.app.ui.home.ShownLayout
 import com.ailauncher.app.ui.home.StackFronts
 import com.ailauncher.app.ui.home.hides
 import com.ailauncher.app.ui.widgets.WidgetTarget
@@ -140,6 +147,7 @@ class LauncherViewModel
         private val iconCache: IconCache,
         private val installedApps: InstalledAppsRepository,
         private val home: HomeEditor,
+        private val shownHome: ShownHome,
         private val homeByTime: HomeByTime,
         private val feedback: SuggestionFeedbackRepository,
         private val jewishCalendar: JewishCalendarService,
@@ -183,7 +191,10 @@ class LauncherViewModel
         val security = settingsRepo.securityFlow.stateIn(viewModelScope, SharingStarted.Eagerly, SecuritySettings())
 
         /** v20: the home grid; null until loaded, or until [ensureHomeLayout] has built it. */
-        val homeLayout: StateFlow<HomeLayout?> = settingsRepo.homeLayoutFlow.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+        val shownLayout: StateFlow<ShownLayout?> = shownHome.shown.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+        /** v20: the one on screen, see [ShownHome]. */
+        val homeLayout: StateFlow<HomeLayout?> = shownLayout.map { it?.layout }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
         private val homeMutex = Mutex()
 
         /** v20: the order and the folders of the Apps page. */
@@ -238,6 +249,8 @@ class LauncherViewModel
                 // Someone who doesn't use it doesn't wait for it.
                 combine(followedTime, settingsRepo.momentsFlow) { followed, moments -> followed || !moments.enabled }.filter { it },
             ) { _, _, _, _ -> true }
+                // Nor before the window is measured, or a screen with its own layout would show another first.
+                .combine(shownHome.shape) { loaded, shape -> loaded && shape != null }
                 .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
         private val _currentPage = MutableStateFlow(LauncherPage.HOME)
@@ -301,6 +314,10 @@ class LauncherViewModel
         /** v10: a newer release found by the opt-in update check (not dismissed). */
         private val _update = MutableStateFlow<UpdateChecker.UpdateInfo?>(null)
         val update: StateFlow<UpdateChecker.UpdateInfo?> = _update.asStateFlow()
+
+        override fun onCleared() {
+            shownHome.hold(_homeEditing, false)
+        }
 
         fun refreshWeather() {
             // The weather is part of the clock. Without one, nothing is asked for and no place is sent.
@@ -555,7 +572,7 @@ class LauncherViewModel
         ) {
             viewModelScope.launch {
                 homeMutex.withLock {
-                    if (settingsRepo.homeLayoutFlow.first() != null) return@withLock
+                    if (settingsRepo.homeLayoutsFlow.first() != null) return@withLock
                     // The dock carries over only apps that are really there, so wait for the list.
                     appState.first { !it.isLoading && it.rankedApps.isNotEmpty() }
                     val widgetSlots = settingsRepo.widgetsFlow.first()
@@ -595,15 +612,17 @@ class LauncherViewModel
         private fun editHome(
             onRefused: suspend () -> Unit = { _toastRes.emit(com.ailauncher.app.R.string.home_no_room) },
             gesture: Any? = null,
+            layoutId: String? = null,
             change: (HomeLayout) -> HomeLayout?,
         ) {
-            viewModelScope.launch { if (!home.edit(gesture, change)) onRefused() }
+            viewModelScope.launch { if (!home.edit(gesture, layoutId, change)) onRefused() }
         }
 
         /** v20: the open layout and the ones saved beside it. */
         val homeLayouts: StateFlow<HomeLayouts?> = settingsRepo.homeLayoutsFlow.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-        fun saveHomeLayoutCopy(name: String) = editHomeLayouts { it.saveCopy(UUID.randomUUID().toString(), name) }
+        fun saveHomeLayoutCopy(name: String) =
+            editHomeLayouts { it.saveCopy(UUID.randomUUID().toString(), name, from = it.shownId(shownHome.now)) }
 
         fun renameHomeLayout(
             id: String,
@@ -612,7 +631,34 @@ class LauncherViewModel
 
         fun deleteHomeLayout(id: String) = editHomeLayouts { it.delete(id) }
 
-        fun openHomeLayout(id: String) = editHomeLayouts { it.switchTo(id) }
+        fun openHomeLayout(id: String) = editHomeLayouts { it.open(id, shownHome.now) }
+
+        /** v20: what [shape] shows from now on; null: the same as always. */
+        fun useLayoutFor(
+            shape: ScreenShape,
+            layoutId: String?,
+        ) = editHomeLayouts { it.useFor(shape, layoutId) }
+
+        /** v20: a new layout for [shape], with [rows] that fit it. */
+        fun copyLayoutFor(
+            shape: ScreenShape,
+            name: String,
+            rows: Int,
+        ) {
+            viewModelScope.launch {
+                val added = home.editAll { it.addCopyFor(shape, UUID.randomUUID().toString(), it.freeName(name), rows) }
+                if (added && shape != shownHome.now) _toastRes.emit(com.ailauncher.app.R.string.screen_copy_ready)
+            }
+        }
+
+        /** v20: from the size of the launcher's window. */
+        fun measured(shape: ScreenShape) = shownHome.measured(shape)
+
+        /** v20: keeps the layout on screen while [who] has something open that is about it. */
+        fun holdShape(
+            who: Any,
+            on: Boolean,
+        ) = shownHome.hold(who, on)
 
         private fun editHomeLayouts(change: (HomeLayouts) -> HomeLayouts?) {
             viewModelScope.launch { home.editAll(change) }
@@ -639,7 +685,7 @@ class LauncherViewModel
             ownerOf: (HomeContent) -> String?,
         ) {
             followTime(busy)
-            val layout = settingsRepo.homeLayoutFlow.first() ?: return
+            val layout = shownHome.shown.first()?.layout ?: return
             val hidden = settingsRepo.hiddenAppsFlow.first()
             stackFronts.onReturn(layout, held = busy || homeEditing.value, now = SystemClock.elapsedRealtime()) { item ->
                 item.entries.filterNot { hidden.hides(ownerOf(it)) }
@@ -658,8 +704,12 @@ class LauncherViewModel
         ) {
             if (_homeEditing.value == editing) return
             _homeEditing.value = editing
+            // Held from before the first edit until after the last, so a session never spans two layouts.
+            if (editing) shownHome.hold(_homeEditing, true)
             viewModelScope.launch {
                 home.recordUndo(editing)
+                // Not when editing began again meanwhile.
+                if (!_homeEditing.value) shownHome.hold(_homeEditing, false)
                 onStored()
             }
         }
@@ -674,7 +724,7 @@ class LauncherViewModel
             viewModelScope.launch {
                 val dropped = homeLayout.value?.find(id)?.second
                 if (home.edit { it.drop(id, to.zone, to.x, to.y, to.squarely, newFolderName, smartControl.value.fullMotion) }) {
-                    val stored = settingsRepo.homeLayoutFlow.first()
+                    val stored = shownHome.shown.first()?.layout
                     if (dropped != null && stored != null) showInStack(stored, dropped)
                     withTimeoutOrNull(1_000) { homeLayout.first { it == stored } }
                 }
@@ -823,14 +873,18 @@ class LauncherViewModel
             viewModelScope.launch {
                 // From the store: when the process died meanwhile, this runs before pagesSettings has loaded.
                 val pageId = settingsRepo.pagesFlow.first().gridPage(target.pageId)
+                // Item ids mean something only in the layout they were picked in. When that is gone, so are they.
+                val gone = target.layoutId?.let { settingsRepo.homeLayoutsFlow.first()?.layout(it) == null } == true
                 editHome(
+                    layoutId = target.layoutId,
                     onRefused = {
                         home.releaseWidget(widgetId)
                         _toastRes.emit(com.ailauncher.app.R.string.home_no_room)
                     },
                 ) { layout ->
                     // Takes over the unavailable one's place and size, or joins what is there.
-                    val (_, itemId, replaces) = target
+                    val (_, pickedItem, replaces) = target
+                    val itemId = pickedItem.takeUnless { gone }
                     val inPlace =
                         when {
                             itemId == null -> null

@@ -36,6 +36,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -55,20 +56,26 @@ import com.ailauncher.app.R
 import com.ailauncher.app.data.update.UpdateChecker
 import com.ailauncher.app.domain.home.HomeBlock
 import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.ScreenShape
 import com.ailauncher.app.domain.home.freeSpot
 import com.ailauncher.app.domain.home.hasSearchBlock
 import com.ailauncher.app.domain.home.missingBlocks
+import com.ailauncher.app.domain.home.ownId
 import com.ailauncher.app.domain.models.IconShape
 import com.ailauncher.app.domain.models.LauncherFont
 import com.ailauncher.app.domain.models.RankedApp
+import com.ailauncher.app.ui.LauncherViewModel
 import com.ailauncher.app.ui.gestures.homeEmptySpace
 import com.ailauncher.app.ui.gestures.rememberGridScroll
 import com.ailauncher.app.ui.home.EditBar
 import com.ailauncher.app.ui.home.HOME_LABEL_LINE
 import com.ailauncher.app.ui.home.HomeCell
 import com.ailauncher.app.ui.home.HomeGrids
+import com.ailauncher.app.ui.home.HomeLook
 import com.ailauncher.app.ui.home.HomeUi
 import com.ailauncher.app.ui.home.LayoutChangeEffect
+import com.ailauncher.app.ui.home.MAX_GRID_WIDTH
+import com.ailauncher.app.ui.home.WIDE_GRID_WIDTH
 import com.ailauncher.app.ui.home.blocks.calendarApps
 import com.ailauncher.app.ui.home.blocks.rememberCalendarPermission
 import com.ailauncher.app.ui.home.label
@@ -171,6 +178,7 @@ fun HomeScreen(
         }
         if (editing && current != null) {
             EditBar(
+                editingName = editedName(viewModel, look),
                 missingBlocks = current.missingBlocks(),
                 canUndo = canUndo,
                 onUndo = viewModel::undoHomeEdit,
@@ -190,21 +198,37 @@ fun HomeScreen(
             Spacer(Modifier.weight(1f))
         } else {
             val newFolderName = stringResource(R.string.folder_default_name)
-            HomeGrids(
-                layout = current,
-                pageId = pageId,
-                appearance = look.appearance,
-                editing = editing,
-                drag = ui.drag,
-                scrollState = gridScroll,
-                onDrop = { id, to, onStored -> viewModel.dropHomeItem(id, to, newFolderName, onStored) },
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-            ) { item, hideLabel, joinTarget ->
-                HomeCell(ui, look, item, pageId, hideLabel, joinTarget) { gridScroll.canScrollForward || gridScroll.canScrollBackward }
+            // v20: made anew for another layout of a screen, where one item id can mean another thing.
+            key(look.shown?.viewKey) {
+                HomeGrids(
+                    widest = if (look.shown?.own == true) WIDE_GRID_WIDTH else MAX_GRID_WIDTH,
+                    layout = current,
+                    pageId = pageId,
+                    appearance = look.appearance,
+                    editing = editing,
+                    drag = ui.drag,
+                    scrollState = gridScroll,
+                    onDrop = { id, to, onStored -> viewModel.dropHomeItem(id, to, newFolderName, onStored) },
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                ) { item, hideLabel, joinTarget ->
+                    HomeCell(ui, look, item, pageId, hideLabel, joinTarget) { gridScroll.canScrollForward || gridScroll.canScrollBackward }
+                }
             }
             Spacer(Modifier.height(dockHeight))
         }
     }
+}
+
+/** v20: with more than one layout in use, the edit bar says which one this is. */
+@Composable
+private fun editedName(
+    viewModel: LauncherViewModel,
+    look: HomeLook,
+): String? {
+    val all = viewModel.homeLayouts.collectAsState().value ?: return null
+    if (ScreenShape.entries.all { all.ownId(it) == null }) return null
+    val id = look.shown?.id ?: return null
+    return all.saved.firstOrNull { it.id == id }?.name ?: stringResource(R.string.layout_main)
 }
 
 @Composable

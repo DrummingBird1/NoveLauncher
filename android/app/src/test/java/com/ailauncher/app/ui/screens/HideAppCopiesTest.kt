@@ -60,6 +60,7 @@ class HideAppCopiesTest {
         mockk<LauncherViewModel>(relaxed = true) {
             every { security } returns MutableStateFlow(SecuritySettings())
             every { homeLayout } returns MutableStateFlow(null)
+            every { shownLayout } returns MutableStateFlow(null)
             every { dockItemFor(any(), any()) } returns null
         }
 
