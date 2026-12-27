@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screens_title">شاشات أخرى</string>
+    <string name="screens_hint">يمكن أن يكون لها تخطيط خاص بها في أي وقت من اليوم. ما تغيّره فيه يبقى فيه.</string>
+    <string name="screen_landscape">الهاتف بالعرض</string>
+    <string name="screen_large">شاشة مفتوحة أو كبيرة</string>
+    <string name="screen_same">كالمعتاد</string>
+    <string name="screen_new_copy">نسخة جديدة مرتبة لهذه الشاشة</string>
+    <string name="screen_upright">إبقاؤها عمودية</string>
+    <string name="layout_name_landscape">بالعرض</string>
+    <string name="layout_name_large">شاشة كبيرة</string>
+    <string name="screen_copy_ready">التخطيط جاهز. سيُفتح تلقائيًا على تلك الشاشة.</string>
+    <string name="layout_opens_on">يُفتح على: %1$s</string>
+    <string name="layout_editing">تعديل: %1$s</string>
+    <string name="screens_kept">تحتفظ الشاشات الأخرى بتخطيطها.</string>
+</resources>

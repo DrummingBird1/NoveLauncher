@@ -22,7 +22,9 @@ NoveLauncher is a private Android launcher that organizes your home screen aroun
 
 🧠 On-device AI — Ranks apps by time of day, frequency, recency and category, and "Recommended now" learns from which suggestions you actually open. Everything runs on the device — no usage data is sent to any server.
 
-📂 Smart Folders — Apps are auto-sorted into 11 categories: Work, Social, Entertainment, Games, Shopping and more. No manual sorting needed.
+🏠 Your Home Screen — Arrange it yourself: apps, folders, widgets and shortcuts anywhere on a grid, up to a two-row dock. Drag, resize and remove anything.
+
+📂 Folders — Make your own folders by dragging one app onto another, or let the app suggest a set that you edit. The apps page also sorts itself into categories.
 
 💼 Work Profile & Private Space — Work apps keep their badge and a pause switch; Android 15's Private Space gets its own lockable section.
 
@@ -40,13 +42,13 @@ NoveLauncher is a private Android launcher that organizes your home screen aroun
 
 🎨 Full Customization — 12 theme presets, Material You, custom colors, 16 fonts, 12 icon shapes, icon packs, clock styles and a live preview.
 
-📰 News Page — Built-in RSS with 12 sources (ynet, Google News, BBC, CNN and more) plus your own feeds.
+📰 News Page — Built-in RSS with 11 sources (ynet, Google News, BBC and more) plus your own feeds.
 
 🔒 Advanced Security — App lock with PIN, password, pattern, fingerprint or face authentication. Hidden private folder. Icon layout lock.
 
 💾 Backups — Local or to your own NAS, with scheduling and optional password encryption.
 
-🧩 Widgets — Add any system widget, set it up, and make it one to four rows tall.
+🧩 Widgets — Add any widget from a list with previews, at any size that fits the grid. Apps can also pin shortcuts and widgets to your home screen.
 
 📱 Custom Pages — Create new pages, reorder them, turn pages on or off.
 

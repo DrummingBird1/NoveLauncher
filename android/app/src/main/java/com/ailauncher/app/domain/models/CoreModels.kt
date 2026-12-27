@@ -2,6 +2,11 @@ package com.ailauncher.app.domain.models
 
 import android.graphics.drawable.Drawable
 import androidx.compose.runtime.Immutable
+import com.ailauncher.app.domain.drawer.DrawerSettings
+import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.StoredLayouts
+import com.ailauncher.app.domain.moments.MomentSettings
+import com.ailauncher.app.domain.notes.QuickItems
 import kotlinx.serialization.Serializable
 
 /*
@@ -29,7 +34,6 @@ data class AppInfo(
     val category: AppCategory,
     val isSystemApp: Boolean,
     val installTime: Long,
-    val lastUpdateTime: Long,
     // v10: which launcher activity, in which profile. A package can expose more
     // than one launcher activity, and the same package can be installed in the
     // personal *and* work profile, so packageName alone is not an identity.
@@ -38,13 +42,22 @@ data class AppInfo(
     val activityName: String = "",
     val profile: AppProfile = AppProfile.PERSONAL,
     val userSerial: Long = 0L,
+    // v20: what the app calls itself; [label] is what the user calls it.
+    val originalLabel: String = label,
+    // v20: tells the icons one app can have apart: a pack's, a picture, today's date, themed colours.
+    val iconVariant: String = "",
+    // v20: the user's own name and icon for this entry, already applied to [label] and [icon].
+    val look: AppLook? = null,
 ) {
     /**
-     * Unique per launcher entry — use for Lazy list keys and the icon cache.
+     * Unique per launcher entry — use for Lazy list keys; the icon cache takes [iconKey].
      * Locks, hiding and usage stats stay keyed by [packageName] on purpose: they
      * describe the app, not one particular entry point to it.
      */
     val key: String get() = "$packageName/$activityName#$userSerial"
+
+    /** v20: [key] plus [iconVariant], so that the icon cache, on disk too, never mixes up two icons of one app. */
+    val iconKey: String get() = if (iconVariant.isEmpty()) key else "$key|$iconVariant"
 }
 
 /**
@@ -105,4 +118,22 @@ data class UsageSnapshot(
     val adaptiveDisplay: AdaptiveDisplaySettings = AdaptiveDisplaySettings(),
     val repair: RepairSettings = RepairSettings(),
     val onboarding: OnboardingState = OnboardingState(),
+    // v20: null in backups made before the home grid existed.
+    val homeLayout: HomeLayout? = null,
+    // v20: names of the LockScopes that were locked but whose codes this backup doesn't hold.
+    val locksLeftOut: Set<String> = emptySet(),
+    // v20: there were apps in the Personal Zone, and this backup says nothing about them because of its lock.
+    val zoneAppsLeftOut: Boolean = false,
+    // v20: null in backups made before layouts could be saved.
+    val savedLayouts: StoredLayouts? = null,
+    // v20: the home screen by time of day; null in older backups, which leave the phone's own alone.
+    val moments: MomentSettings? = null,
+    // v20: null in older backups, which leave the phone's own folders alone.
+    val drawer: DrawerSettings? = null,
+    // v20: null in backups made before apps could be renamed.
+    val appLooks: AppLooks? = null,
+    // v20: the pictures [appLooks] uses, Base64 of small WebP files (see IconPictures).
+    val iconPictures: List<String> = emptyList(),
+    // v20: from the database, not from DataStore. Empty in older backups.
+    val quickItems: QuickItems = QuickItems(),
 )

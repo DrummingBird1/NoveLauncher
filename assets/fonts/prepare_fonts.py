@@ -129,7 +129,7 @@ def main() -> None:
         print(f"{res_name}.ttf {os.path.getsize(src) // 1024}K -> {os.path.getsize(out) // 1024}K")
 
     with open(APK_LICENSE, "w", encoding="utf-8", newline="\n") as f:
-        f.write("Fonts bundled with NoveLauncher. Each is licensed under the SIL Open Font License 1.1.\n")
+        f.write("Fonts bundled with Habayta. Each is licensed under the SIL Open Font License 1.1.\n")
         f.write("All except Varela Round were subset and had their width/slant axes pinned (see assets/fonts/prepare_fonts.py).\n\n")
         f.write("\n\n".join(f"===== {d} =====\n{t}" for d, t in licence_texts.items()))
         f.write("\n")

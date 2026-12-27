@@ -9,9 +9,10 @@ import android.view.accessibility.AccessibilityEvent
 import java.lang.ref.WeakReference
 
 /**
- * v10: exists for exactly two global actions — turning the screen off (the
- * double-tap gesture) and pulling down the notification shade (the swipe-down
- * gesture, where it's more reliable than the hidden StatusBarManager API).
+ * v10: exists for a few global actions that a home-screen gesture can be set to: turning
+ * the screen off, pulling down the notification shade and, from v20, quick settings (both
+ * more reliable here than through the hidden StatusBarManager API). The in-app explanation
+ * and the service description name every one of them; a new action must be added there too.
  *
  * It subscribes to no useful events and cannot read window content
  * (res/xml/lock_screen_accessibility.xml), and the user enables it themselves
@@ -44,6 +45,8 @@ class LockScreenAccessibilityService : AccessibilityService() {
         fun lockScreen(): Boolean = isLockSupported && instance?.get()?.performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN) == true
 
         fun openNotifications(): Boolean = instance?.get()?.performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS) == true
+
+        fun openQuickSettings(): Boolean = instance?.get()?.performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS) == true
 
         /** Enabled in system settings (it may still be between enable and connect). */
         fun isEnabled(context: Context): Boolean {

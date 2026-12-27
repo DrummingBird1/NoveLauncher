@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
@@ -45,9 +47,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ailauncher.app.R
+import com.ailauncher.app.domain.models.AppInfo
+import com.ailauncher.app.domain.models.AppProfile
 import com.ailauncher.app.domain.models.HiddenAppsSettings
 import com.ailauncher.app.domain.models.NewsSettings
 import com.ailauncher.app.domain.models.NewsSource
+import com.ailauncher.app.domain.models.sortKey
 
 /*
  * v9: extracted from SettingsActivity.kt. Two small SettingsPages that share a
@@ -173,7 +178,7 @@ fun NewsSourcesSection(
             onDismissRequest = { showAddDialog = false },
             title = { Text(stringResource(R.string.dialog_add_news_source_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(value = name, onValueChange = {
                         name = it
                     }, label = {
@@ -214,6 +219,8 @@ fun NewsSourcesSection(
 @Composable
 fun HiddenAppsSection(
     hidden: HiddenAppsSettings,
+    installedApps: List<AppInfo>,
+    workAppsPaused: Boolean = false,
     onUpdate: (HiddenAppsSettings) -> Unit,
 ) {
     val context = LocalContext.current
@@ -231,8 +238,19 @@ fun HiddenAppsSection(
                     val pkg = ri.activityInfo?.packageName ?: return@mapNotNull null
                     if (pkg == context.packageName) return@mapNotNull null
                     pkg to ri.loadLabel(pm).toString()
-                }.sortedBy { it.second }
+                }.sortedBy { it.second.sortKey() }
         }
+    // v20: hidden apps that are only in the work profile. They weren't listed, so there was no
+    // way to show them again. Private Space apps don't follow this list, and aren't named here.
+    val listed =
+        remember(apps, hidden, installedApps) {
+            val others = hidden.hiddenPackages + hidden.privateFolderPackages - apps.map { it.first }.toSet()
+            val otherApps =
+                installedApps.filter { it.packageName in others && it.profile != AppProfile.PRIVATE }.distinctBy { it.packageName }
+            (apps + otherApps.map { it.packageName to it.originalLabel }).sortedBy { it.second.sortKey() }
+        }
+
+    val personal = remember(apps) { apps.map { it.first }.toSet() }
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         item { SectionLabel(stringResource(R.string.hidden_apps_count_label, hidden.hiddenPackages.size)) }
@@ -255,7 +273,18 @@ fun HiddenAppsSection(
 
         item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
 
-        items(apps) { (pkg, label) ->
+        // The system gives no list of a paused profile's apps, so they can't be shown here.
+        if (workAppsPaused) {
+            item {
+                Text(
+                    stringResource(R.string.hidden_apps_work_paused),
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        items(listed) { (pkg, label) ->
             val isHidden = pkg in hidden.hiddenPackages
             val isPrivate = pkg in hidden.privateFolderPackages
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -286,26 +315,29 @@ fun HiddenAppsSection(
                 }) {
                     Icon(
                         if (isHidden) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
-                        stringResource(R.string.action_hide),
+                        stringResource(if (isHidden) R.string.action_show_again else R.string.action_hide),
                         tint = if (isHidden) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp),
                     )
                 }
-                IconButton(onClick = {
-                    val newPrivate = hidden.privateFolderPackages.toMutableSet()
-                    if (isPrivate) {
-                        newPrivate.remove(pkg)
-                    } else {
-                        newPrivate.add(pkg)
+                // The Personal Zone opens personal copies only: a work app can be taken out of it, not put in.
+                if (isPrivate || pkg in personal) {
+                    IconButton(onClick = {
+                        val newPrivate = hidden.privateFolderPackages.toMutableSet()
+                        if (isPrivate) {
+                            newPrivate.remove(pkg)
+                        } else {
+                            newPrivate.add(pkg)
+                        }
+                        onUpdate(hidden.copy(privateFolderPackages = newPrivate, hiddenPackages = hidden.hiddenPackages - pkg))
+                    }) {
+                        Icon(
+                            Icons.Rounded.Lock,
+                            stringResource(R.string.label_private_folder),
+                            tint = if (isPrivate) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
+                        )
                     }
-                    onUpdate(hidden.copy(privateFolderPackages = newPrivate, hiddenPackages = hidden.hiddenPackages - pkg))
-                }) {
-                    Icon(
-                        Icons.Rounded.Lock,
-                        stringResource(R.string.label_private_folder),
-                        tint = if (isPrivate) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
-                    )
                 }
             }
         }

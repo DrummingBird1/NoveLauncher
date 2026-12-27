@@ -1,7 +1,7 @@
 # Privacy Policy — NoveLauncher
 
 **Effective date:** April 25, 2026
-**Last updated:** October 17, 2026
+**Last updated:** December 26, 2026
 
 > The published version is <https://drummingbird1.github.io/NoveLauncher/privacy.html>
 > (source: [`docs/privacy.html`](../../docs/privacy.html)). Keep this file and
@@ -55,10 +55,10 @@ To provide its functionality, NoveLauncher reads the following on your device. N
 - **Why:** To unlock locked apps and the launcher
 - **Sharing:** Handled entirely by Android system, never accessed by us
 
-### 1.7 Wallpaper Photos (Optional)
+### 1.7 Wallpaper Photos and App-Icon Pictures (Optional)
 - **What:** Only the images you pick in Android's photo picker, which gives the app access to that one image — not to the rest of your gallery
-- **Where it goes:** A downscaled copy is kept in the app's private storage so the wallpaper survives the original being moved or deleted
-- **Sharing:** Never transmitted, and not included in settings exports or backups
+- **Where it goes:** A downscaled copy of a wallpaper is kept in the app's private storage, so it survives the original being moved or deleted. Of a picture you choose as an app's icon, only a small square copy is kept there, and it is deleted when no app uses it any more
+- **Sharing:** Wallpapers are never transmitted, and are not included in settings exports or backups. App-icon pictures are included in the backups you make (see section 2) and are not sent anywhere else
 
 ### 1.8 Gestures Accessibility Service (Optional)
 - **What it does:** The "NoveLauncher gestures" service performs exactly two actions, and only when you make the gesture: turning the screen off (double-tap on the home screen) and opening the notification shade (swipe down)
@@ -73,9 +73,11 @@ To provide its functionality, NoveLauncher reads the following on your device. N
 
 ## 2. Optional Backups
 
-Backups are off unless you set them up. A backup contains your launcher settings as a JSON file — including the hashed (never plain-text) lock credentials and the list of locked and hidden apps. If you set a backup password, the file is encrypted with AES-256-GCM using a key derived from that password. Wallpaper images are not included.
+Backups are off unless you set them up. A backup contains your launcher settings as a JSON file — including the lists of locked and hidden apps and of the apps in your Personal Zone, the names and icon pictures you chose for apps, and the Personal Zone's notes and tasks. Wallpaper images are not included.
 
-- **Local file:** Saved to your device's Downloads folder. Never transmitted.
+If you set a backup password, the file is encrypted with AES-256-GCM using a key derived from that password. Only such a backup holds lock codes: the ones in use, hashed (never plain text). A backup without a password can be read by anyone who has the file, so it leaves out every lock code, and if the Personal Zone has a PIN, also its notes and tasks and the names and icon pictures you chose for its apps.
+
+- **Local file:** Saved to your device's Downloads folder, or to a file you choose. The app sends it nowhere; if you choose a place that belongs to a cloud app, that app may upload it.
 - **NAS / WebDAV:** You provide your own server address. The file is sent to that address only, over HTTPS (plain HTTP is refused). The NAS password is stored encrypted on your device and is never included in exported files.
 - **Google Drive, OneDrive and Box** are not available in the app. If a cloud destination is added later, this policy will describe it before the version that offers it ships.
 
@@ -85,7 +87,7 @@ These are all the connections NoveLauncher itself makes:
 
 | Service | When | Data sent |
 |---|---|---|
-| Open-Meteo (`api.open-meteo.com`) | When the launcher starts, for the weather line on the home screen | Your approximate latitude/longitude if you granted location permission; otherwise the coordinates of the default city |
+| Open-Meteo (`api.open-meteo.com`) | When the launcher starts and when you return to it, about every 30 minutes at most, while the clock with its weather line is on the home screen | Your approximate latitude/longitude if you granted location permission; otherwise the coordinates of the default city |
 | RSS news feeds (the publishers you enable) | When the News page loads. By default ynet, Walla and Google News Israel are enabled; you can change them and add your own feeds | No personal data — a standard request for the feed |
 | Your NAS (opt-in, the address you enter) | When a backup to the NAS runs | Your backup file and the NAS username/password you entered, over HTTPS |
 | GitHub releases API (opt-in, `api.github.com`) | At most once a day while "Check for updates automatically" is on (off by default), or when you tap "Check now" in Settings → About | No personal data — the request names the app version in its User-Agent. The app only shows a link to the release; it never downloads or installs anything itself |
@@ -113,6 +115,7 @@ Since we do not collect or store any data on servers of our own, there is nothin
 
 If this policy changes, we will update the "Last updated" date at the top. Material changes will be highlighted in the app's release notes.
 
+- **December 26, 2026:** Covers what the next version adds — pictures you choose as app icons, which are part of backups (sections 1.7 and 2) — and says what a backup with a password and one without it hold: only the first has lock codes, and without a password, what is behind the Personal Zone's PIN is left out.
 - **October 17, 2026:** Covers what NoveLauncher 10 adds — the optional update check, the gestures accessibility service, work profile and Private Space, wallpaper photos, the Jewish calendar's use of location, and the headphones ranking hint. Every network connection is now listed in section 3. Google Drive, OneDrive and Box, which this version does not offer, are not described.
 
 ## 8. Contact

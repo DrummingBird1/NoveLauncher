@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- v20: import from a Nova Launcher backup -->
+    <string name="nova_title">Import from Nova Launcher</string>
+    <string name="nova_subtitle">Bring your home screen over from a Nova backup file</string>
+    <string name="nova_layout_name">Nova</string>
+    <string name="nova_intro_make">In Nova Launcher, open Nova settings, then the backup and restore section, make a backup and save it on the phone. Its name ends in novabackup. This works with Nova 7 and later. The file from exporting the home screen layout works too, but it has no widgets or shortcuts.</string>
+    <string name="nova_intro_pick">Then choose that file here. You see a preview first, and nothing is added until you say so. The file is read on this phone only, and your present home screen doesn\'t change.</string>
+    <string name="nova_not_home_app">This app isn\'t the phone\'s home app, so app shortcuts can\'t come along. You can make it the home app first and then import.</string>
+    <string name="nova_pick">Choose a Nova backup file</string>
+    <string name="nova_reading">Reading the file…</string>
+    <string name="nova_error_file">This file can\'t be read. It has to be a backup from Nova 7 or later. Nothing has changed.</string>
+    <string name="nova_error_version">This file is a home screen layout from a version of Nova that isn\'t known here yet. Choose a full backup instead, whose name ends in novabackup. Nothing has changed.</string>
+    <string name="nova_error_empty">Nothing in this backup can be brought to this phone. Nothing has changed.</string>
+    <string name="nova_error_add">The layout can\'t be added right now. Open the home screen once and try again. Nothing has changed.</string>
+    <string name="nova_error_picker">There is no app on this phone for choosing files.</string>
+    <string name="nova_page">Page %1$d</string>
+    <string name="nova_dock">Dock</string>
+    <string name="nova_picture">%1$s, items: %2$d</string>
+    <string name="nova_ready">The preview is ready. Nothing has changed yet.</string>
+    <string name="nova_sides_turned">Left and right are turned around from the file</string>
+    <string name="nova_sides_same">Left and right are as in the file</string>
+    <string name="nova_swap">Swap left and right</string>
+    <string name="nova_swap_hint">If the preview looks like a mirror image of your Nova screen, swap the sides.</string>
+    <string name="nova_what_comes">What comes along</string>
+    <string name="nova_count_apps">Apps: %1$d</string>
+    <string name="nova_count_folders">Folders: %1$d</string>
+    <string name="nova_count_widgets">Widgets waiting for your approval: %1$d</string>
+    <string name="nova_count_shortcuts">Shortcuts: %1$d</string>
+    <string name="nova_count_moved">Items in a new place or size: %1$d</string>
+    <string name="nova_count_names">Names you chose in Nova: %1$d. They show in every layout and in the app list.</string>
+    <string name="nova_count_pages">New pages: %1$d. They also show in your other layouts, empty.</string>
+    <string name="nova_what_stays">What stays behind</string>
+    <string name="nova_skip_not_installed">Apps that aren\'t installed: %1$d</string>
+    <string name="nova_skip_hidden">Items not shown for privacy: %1$d</string>
+    <string name="nova_skip_profile">Items from another profile, such as work: %1$d</string>
+    <string name="nova_skip_link">Links and old-style shortcuts: %1$d</string>
+    <string name="nova_skip_nova">Nova\'s own actions: %1$d</string>
+    <string name="nova_skip_widget">Widgets that aren\'t installed: %1$d</string>
+    <string name="nova_skip_shortcut">Shortcuts that can\'t be moved: %1$d</string>
+    <string name="nova_skip_folder">Folders taken apart: %1$d</string>
+    <string name="nova_skip_twice">Duplicates inside a folder: %1$d</string>
+    <string name="nova_skip_no_room">Items there was no room for: %1$d</string>
+    <string name="nova_skip_unknown">Items of an unknown kind: %1$d</string>
+    <string name="nova_present_stays">Your present home screen stays as it is. The import is added as a new layout, which opens right away.</string>
+    <string name="nova_add">Add as a new layout</string>
+    <string name="nova_done">%1$s was added and is now open</string>
+    <string name="nova_done_back">You can go back to the previous layout at any time: press and hold an empty spot on the home screen, then choose \"%1$s\".</string>
+    <string name="nova_done_widgets">Each widget has an empty place. Tap it to add the widget, one at a time.</string>
+    <string name="nova_done_shortcuts">Shortcuts their apps no longer offer, so they weren\'t added: %1$d</string>
+    <string name="nova_finish">Done</string>
+    <string name="nova_undo">Undo the import</string>
+    <string name="nova_undo_over">The layout has changed since the import, so it can\'t be undone any more. You can still delete the layout under \"%1$s\".</string>
+    <string name="nova_widget_waiting">%1$s: tap to add</string>
+</resources>

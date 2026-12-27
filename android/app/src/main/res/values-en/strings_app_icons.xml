@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v20: names and icons the user gives apps, the date on calendar icons, themed icons. -->
+<resources>
+    <string name="app_look_title">Name and icon</string>
+    <string name="app_look_name">Name</string>
+    <string name="app_look_original_name">Original name: %1$s</string>
+    <string name="app_look_restore_name">Back to the original name</string>
+    <string name="app_look_from_pack">Icon from an icon pack</string>
+    <string name="app_look_from_picture">Picture from the phone</string>
+    <string name="app_look_original_icon">Back to the original icon</string>
+    <string name="app_look_picture_failed">The picture could not be opened.</string>
+    <string name="app_look_save">Save</string>
+    <string name="app_look_choose_icon">Choose an icon</string>
+    <string name="app_look_no_icons">No matching icons.</string>
+    <string name="app_look_no_packs_hint">Install an icon pack made for Nova, ADW or Lawnchair to choose from it.</string>
+    <string name="section_icons">Icons</string>
+    <string name="icons_calendar_date">Today\'s date on the calendar icon</string>
+    <string name="icons_calendar_date_hint">Works with calendar apps and icon packs that have an icon for each day of the month.</string>
+    <string name="icons_themed">Icons in the system colours</string>
+    <string name="icons_themed_hint">Apps without a single-colour icon keep their normal one.</string>
+</resources>

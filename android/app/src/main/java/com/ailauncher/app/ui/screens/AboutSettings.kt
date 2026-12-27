@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -55,6 +56,9 @@ import androidx.core.graphics.drawable.toBitmap
 import com.ailauncher.app.R
 import com.ailauncher.app.data.install.installerPackage
 import com.ailauncher.app.domain.install.RateTarget
+import com.ailauncher.app.ui.openLink
+import com.ailauncher.app.ui.openOutside
+import com.ailauncher.app.ui.viewIntent
 import kotlinx.coroutines.launch
 
 // v10: split out of MiscSettings.kt.
@@ -62,7 +66,7 @@ import kotlinx.coroutines.launch
 /**
  * v10: links point at the live website (the old ones went to novelauncher.app,
  * a domain that doesn't exist), the real app icon replaces the placeholder
- * "N", and the opt-in update check lives here.
+ * "H", and the opt-in update check lives here.
  */
 @Composable
 fun AboutSection(
@@ -71,17 +75,14 @@ fun AboutSection(
     updateChecker: com.ailauncher.app.data.update.UpdateChecker,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var updateStatus by remember { mutableStateOf<String?>(null) }
     var checking by remember { mutableStateOf(false) }
     val rateTarget = remember { RateTarget.forInstaller(installerPackage(context)) }
 
-    fun open(url: String) {
-        try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-        } catch (_: Exception) {
-        }
-    }
+    fun open(url: String) = context.openLink(url)
+
     val appIcon =
         remember {
             androidx.core.content.res.ResourcesCompat
@@ -99,11 +100,11 @@ fun AboutSection(
                         Modifier.size(72.dp).clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.primary),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text("N", fontSize = 32.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                        Text("H", fontSize = 32.sp, color = Color.White, fontWeight = FontWeight.Bold)
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                Text("NoveLauncher", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+                Text("Habayta", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
                 // v9: show the real build version instead of a hardcoded "1.0.0".
                 Text(
                     stringResource(R.string.about_version, com.ailauncher.app.BuildConfig.VERSION_NAME),
@@ -147,7 +148,7 @@ fun AboutSection(
                     scope.launch {
                         val found = updateChecker.check(force = true)
                         checking = false
-                        updateStatus = found?.let { context.getString(R.string.update_available, it.version) } ?: upToDate
+                        updateStatus = found?.let { resources.getString(R.string.update_available, it.version) } ?: upToDate
                         found?.let { open(it.url) }
                     }
                 }, enabled = !checking, modifier = Modifier.fillMaxWidth()) {
@@ -172,11 +173,7 @@ fun AboutSection(
         rateTarget?.let { target ->
             item {
                 AboutButton(Icons.Rounded.Star, stringResource(R.string.about_rate)) {
-                    try {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target.uri)))
-                    } catch (_: Exception) {
-                        target.fallbackUri?.let(::open)
-                    }
+                    context.openOutside(*listOfNotNull(target.uri, target.fallbackUri).map(::viewIntent).toTypedArray())
                 }
             }
         }
@@ -198,10 +195,7 @@ fun AboutSection(
                         data = Uri.parse("mailto:solvaris2@gmail.com")
                         putExtra(Intent.EXTRA_SUBJECT, emailSubject)
                     }
-                try {
-                    context.startActivity(intent)
-                } catch (_: Exception) {
-                }
+                context.openOutside(intent)
             }
         }
         item {

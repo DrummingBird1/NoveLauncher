@@ -38,16 +38,19 @@ Reports that a locked app can be opened by one of those routes are therefore
 ## What is genuinely protected
 
 - **Credentials**: PINs, passwords and patterns are hashed with
-  PBKDF2-HMAC-SHA256 using a per-install salt stored in
-  EncryptedSharedPreferences. Legacy unsalted values are migrated on first
-  successful verification.
+  PBKDF2-HMAC-SHA256, each with its own random salt. Values from older
+  versions are migrated on the first successful verification.
+- **Changing a lock**: a lock that is set can only be changed or removed after
+  entering its code, or with the phone's own lock. Restoring a backup never
+  removes or replaces it.
 - **Brute force**: failed attempts and an exponential lockout are persisted,
   so force-stopping the app does not reset them.
 - **At rest**: security and backup settings are encrypted with AES-256-GCM
   via the Android Keystore before being written to disk.
 - **Portable backups**: exports can be wrapped in PBKDF2-derived AES-256-GCM
   so they can be restored on another device without exposing their contents.
-  The NAS password is always stripped from exports.
+  Without a password, lock codes are left out. The NAS password is always
+  stripped from exports.
 - **Auto-backup exclusions**: credential storage and the local database are
   excluded from Android's cloud auto-backup.
 - **Transport**: NAS/WebDAV backups are HTTPS-only and refuse plaintext

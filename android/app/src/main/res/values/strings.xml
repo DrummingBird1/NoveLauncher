@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">NoveLauncher</string>
+    <string name="app_name">Habayta</string>
 
     <string name="whats_new_title">מה חדש</string>
     <string-array name="whats_new_items">
-        <item>שעון בשלושה סגנונות: דיגיטלי, אנלוגי ומינימלי</item>
-        <item>הצמדת אפליקציות ל-Dock בלחיצה ארוכה</item>
-        <item>הגופנים שנבחרו באמת מוחלים עכשיו, בכל הממשק</item>
-        <item>בורר השפה עובד גם באנדרואיד 8–12</item>
-        <item>מיקום משוער נשאל בהקשר — למזג האוויר ולזמני שבת</item>
+        <item>NoveLauncher נקרא עכשיו Habayta. זו אותה אפליקציה, וכל מה שסידרתם נשאר</item>
+        <item>מסך הבית בידיים שלכם: גוררים, משנים גודל ומסירים כל דבר</item>
+        <item>תיקיות משלכם, ואפשר לבקש מהאפליקציה להציע אותן</item>
+        <item>ווידג\'טים בכל גודל, מרשימה חדשה עם תצוגה מקדימה</item>
+        <item>אפליקציות יכולות להצמיד קיצורים וווידג\'טים למסך הבית</item>
+        <item>דוק לאפליקציות, לתיקיות ולווידג\'טים</item>
+        <item>תנועה מלאה: להדלקה בהגדרות ← עיצוב</item>
     </string-array>
 
     <!-- Pages -->
@@ -26,7 +28,7 @@
     <string name="action_close">סגור</string>
     <string name="action_next">הבא</string>
     <string name="action_previous">הקודם</string>
-    <string name="action_retry">נסה שוב</string>
+    <string name="action_retry">לנסות שוב</string>
     <string name="action_refresh">רענן</string>
 
     <!-- Apps screen -->
@@ -38,7 +40,6 @@
     <!-- Long-press menu -->
     <string name="action_hide_app">הסתר אפליקציה</string>
     <string name="action_move_private">העבר לאזור אישי</string>
-    <string name="action_toggle_lock">נעל/בטל נעילה</string>
     <string name="action_app_info">מידע על האפליקציה</string>
     <string name="action_uninstall">הסר התקנה</string>
 
@@ -47,7 +48,6 @@
     <string name="auth_required_subtitle">אמת את זהותך</string>
     <string name="auth_prompt_pin">הכנס PIN</string>
     <string name="auth_prompt_password">הכנס סיסמה</string>
-    <string name="auth_wrong">קוד שגוי</string>
 
     <!-- News -->
     <string name="news_error_loading">שגיאה בטעינת חדשות</string>
@@ -69,10 +69,9 @@
     <string name="view_mode_list">רשימה</string>
 
     <!-- Launcher auth + cloud sign-in -->
-    <string name="launcher_lock_title">נעילת לאנצ\'ר</string>
     <string name="auth_app_locked_with_pin">אפליקציה זו נעולה. הכנס PIN:</string>
     <string name="auth_app_locked_with_password">אפליקציה זו נעולה. הכנס סיסמה:</string>
-    <string name="auth_wrong_try_again">שגוי, נסה שוב</string>
+    <string name="auth_wrong_try_again">שגוי, אפשר לנסות שוב</string>
     <string name="toast_connected_to">מחובר: %1$s</string>
     <string name="toast_sign_in_failed">התחברות נכשלה: %1$s</string>
 
@@ -99,7 +98,7 @@
     <string name="settings_sub_appearance">ערכות נושא, פונטים, צורות, שעון</string>
     <string name="settings_sub_pages">סידור, עריכה ויצירה</string>
     <string name="settings_sub_wallpapers">גלריה, מעברי צבע, לפי עמוד, שעה, יום, רקע חי</string>
-    <string name="settings_sub_news">בחר אילו חדשות להציג</string>
+    <string name="settings_sub_news">אילו חדשות להציג</string>
     <string name="settings_sub_backup">גיבוי מקומי, ענן ו-NAS</string>
     <string name="settings_sub_security">נעילת אפליקציות ומסך</string>
     <string name="settings_sub_hidden">הסתרה ותיקייה פרטית</string>
@@ -115,6 +114,7 @@
     <string name="section_size">גודל</string>
     <string name="section_accessibility">נגישות</string>
     <string name="appearance_reduce_motion">הפחתת אנימציות</string>
+    <string name="appearance_full_motion">תנועה מלאה</string>
     <string name="section_more_menus">תפריטים נוספים</string>
     <string name="appearance_icon_size">גודל אייקון</string>
     <string name="appearance_app_font_size">גודל פונט אפליקציות</string>
@@ -145,7 +145,7 @@
     <string name="font_sample">אבגד ABC 123</string>
 
     <!-- Icon shapes -->
-    <string name="section_choose_shape">בחר צורה</string>
+    <string name="section_choose_shape">בחירת צורה</string>
 
     <!-- Clock section -->
     <string name="clock_size">גודל שעון</string>
@@ -169,7 +169,7 @@
     <string name="action_move_down">למטה</string>
 
     <!-- News sources section -->
-    <string name="section_choose_news_sources">בחר מקורות חדשות</string>
+    <string name="section_choose_news_sources">בחירת מקורות חדשות</string>
     <string name="news_max_articles">מקסימום כתבות</string>
     <string name="section_custom_news_sources">מקורות מותאמים אישית</string>
     <string name="action_add_custom_news_source">הוספת מקור RSS</string>
@@ -195,7 +195,7 @@
     <string name="wallpaper_blur">טשטוש</string>
     <string name="wallpaper_saturation">רוויה</string>
     <string name="action_remove_wallpaper">הסר רקע</string>
-    <string name="action_add_wallpaper">הוסף רקע</string>
+    <string name="action_add_wallpaper">הוספת רקע</string>
     <string name="wallpaper_dim_on_scroll">עמעום בגלילה</string>
     <string name="wallpaper_desc_single">רקע אחד לכל המסכים</string>
     <string name="wallpaper_desc_per_page">רקע שונה לכל עמוד</string>
@@ -204,18 +204,17 @@
     <string name="wallpaper_desc_live">הרקע של המכשיר, סטטי או חי</string>
     <!-- About section -->
     <string name="about_version">גרסה %1$s</string>
-    <string name="about_description">NoveLauncher הוא לאנצ\'ר חכם לאנדרואיד המופעל על ידי בינה מלאכותית. הלאנצ\'ר לומד את הרגלי השימוש שלך ומסדר את האפליקציות, התיקיות והמסכים באופן אוטומטי כדי שתמצא תמיד את מה שאתה צריך. כל העיבוד מתבצע על המכשיר — ללא שליחת נתונים לשרתים חיצוניים.</string>
+    <string name="about_description">Habayta הוא מסך בית לאנדרואיד שמסודר בדיוק כמו שרוצים, ומשתנה לפי הזמן ביום. הוא לומד אילו אפליקציות שימושיות בכל שעה ומציע אותן. הכול מחושב בטלפון, ושום נתון שימוש לא נשלח ממנו.</string>
     <string name="about_rate">דרג אותנו ב-Google Play</string>
     <string name="about_support">תמכו במפתח</string>
     <string name="about_patreon">תמיכה ב-Patreon</string>
     <string name="about_contact">יצירת קשר</string>
     <string name="about_privacy">מדיניות פרטיות</string>
     <string name="about_terms">תנאי שימוש</string>
-    <string name="about_copyright">© 2026 NoveLauncher. כל הזכויות שמורות.</string>
-    <string name="about_contact_email_subject">NoveLauncher - פנייה</string>
+    <string name="about_copyright">© 2026 Habayta. כל הזכויות שמורות.</string>
+    <string name="about_contact_email_subject">Habayta - פנייה</string>
 
     <!-- Security section -->
-    <string name="security_method_label">שיטה: %1$s</string>
     <string name="security_choose_apps">בחירת אפליקציות לנעילה</string>
     <string name="security_locked_count">%1$d נעולות</string>
     <string name="security_isolation_notice">נעילת אפליקציות והתיקייה הפרטית הן הרתעה, לא ארגז חול מאובטח — אפליקציה "נעולה" עדיין נגישה דרך היסטוריית האפליקציות, התראות, לאנצ\'ר אחר או ADB. לבידוד אמיתי של אפליקציות רגישות, שקלו להשתמש בפרופיל עבודה (Work Profile) המובנה באנדרואיד.</string>
@@ -226,20 +225,20 @@
     <string name="security_method_pin">PIN</string>
     <string name="security_method_password">סיסמה</string>
     <string name="security_method_biometric">ביומטרי</string>
-    <string name="security_choose_apps_to_lock">בחר אפליקציות לנעילה</string>
+    <string name="security_choose_apps_to_lock">בחירת אפליקציות לנעילה</string>
 
     <!-- PIN/Password/Pattern dialogs -->
-    <string name="dialog_set_pin">הגדר PIN</string>
+    <string name="dialog_set_pin">הגדרת PIN</string>
     <string name="dialog_confirm_pin">אשר PIN</string>
     <string name="pin_input_label">PIN (4-6 ספרות)</string>
     <string name="pin_invalid_length">4-6 ספרות</string>
-    <string name="dialog_set_password">הגדר סיסמה</string>
+    <string name="dialog_set_password">הגדרת סיסמה</string>
     <string name="dialog_confirm_password">אשר סיסמה</string>
     <string name="password_input_label">סיסמה (4+ תווים)</string>
     <string name="password_invalid_length">מינימום 4</string>
     <string name="mismatch_error">לא תואם</string>
-    <string name="dialog_set_pattern">הגדר דפוס נעילה</string>
-    <string name="pattern_instructions">לחץ על הנקודות בסדר הרצוי</string>
+    <string name="dialog_set_pattern">הגדרת דפוס נעילה</string>
+    <string name="pattern_instructions">חיבור הנקודות בסדר הרצוי</string>
     <string name="action_reset">אפס</string>
 
     <!-- Backup / Restore -->
@@ -255,25 +254,25 @@
     <string name="restore_success">✓ שוחזר!</string>
 
     <!-- ═════════ Onboarding ═════════ -->
-    <string name="onboarding_welcome_title">ברוך הבא ל-NoveLauncher</string>
+    <string name="onboarding_welcome_title">ברוכים הבאים ל־Habayta</string>
     <string name="onboarding_welcome_desc">לאנצ\'ר חכם שלומד את ההרגלים שלך ומארגן את הטלפון עבורך באמצעות AI.\n\nהכל מתבצע על המכשיר — הפרטיות שלך מוגנת.</string>
     <string name="onboarding_usage_title">הרשאת שימוש</string>
-    <string name="onboarding_usage_desc">כדי ללמוד את ההרגלים שלך, NoveLauncher צריך גישה לנתוני שימוש.\n\nלחץ למטה כדי להפעיל.</string>
+    <string name="onboarding_usage_desc">כדי ללמוד את הרגלי השימוש, Habayta צריך גישה לנתוני השימוש בטלפון.\n\nאפשר להפעיל אותה בכפתור למטה.</string>
     <string name="onboarding_usage_action">הפעל הרשאה</string>
     <string name="onboarding_gestures_title">מחוות ותנועות</string>
-    <string name="onboarding_gestures_desc">• החלק ימינה/שמאלה בין עמודים\n• החלק למעלה לתפריט אפליקציות\n• לחץ ארוך על אפליקציה להעברה או הסתרה\n• לחץ על השעון לעריכה מהירה</string>
+    <string name="onboarding_gestures_desc">• החלקה לצדדים עוברת בין הדפים\n• החלקה למעלה פותחת את כל האפליקציות\n• לחיצה ארוכה על אפליקציה פותחת אפשרויות\n• לחיצה על השעון פותחת עריכה מהירה</string>
     <string name="onboarding_personalize_title">התאם אישית</string>
     <string name="onboarding_personalize_desc">בהגדרות תמצא:\n• ערכות נושא וצבעים\n• פונטים וצורות אייקון\n• רקעים ושעון\n• אבטחה ונעילה\n• גיבוי אוטומטי\n\nהכל ניתן לשינוי בכל עת!</string>
-    <string name="onboarding_default_title">הגדר כלאנצ\'ר ברירת מחדל</string>
-    <string name="onboarding_default_desc">כדי ש-NoveLauncher יופיע בכל פעם שתחזור למסך הבית, הגדר אותו כברירת מחדל.</string>
-    <string name="onboarding_default_action">הגדר ברירת מחדל</string>
+    <string name="onboarding_default_title">הגדרה כמסך הבית הקבוע</string>
+    <string name="onboarding_default_desc">כדי ש־Habayta יופיע בכל חזרה למסך הבית, צריך להגדיר אותו כברירת המחדל.</string>
+    <string name="onboarding_default_action">הגדרה כברירת מחדל</string>
     <string name="action_skip">דלג</string>
     <string name="onboarding_start">בוא נתחיל!</string>
 
     <!-- ═════════ News screen ═════════ -->
     <string name="news_rss_mode">מצב RSS</string>
     <string name="news_app_mode">אפליקציית חדשות</string>
-    <string name="news_open_in_app">פתח באפליקציה</string>
+    <string name="news_open_in_app">פתיחה באפליקציה</string>
 
     <!-- ═════════ Global search ═════════ -->
     <string name="search_type_app">אפליקציה</string>
@@ -289,7 +288,7 @@
     <!-- ═════════ Personal zone ═════════ -->
     <string name="action_enter">כניסה</string>
     <string name="action_lock">נעל</string>
-    <string name="personal_zone_add_hint">הוסף דרך הגדרות → אפליקציות מוסתרות</string>
+    <string name="personal_zone_add_hint">אפשר להוסיף דרך הגדרות ← אפליקציות מוסתרות</string>
 
     <!-- ═════════ Statistics ═════════ -->
     <string name="stats_screen_time">זמן מסך</string>
@@ -307,7 +306,7 @@
     <string name="backup_error_onedrive">OneDrive עדיין לא נתמך. השתמשו בגיבוי מקומי או ב-NAS.</string>
     <string name="backup_error_box">Box עדיין לא נתמך. השתמשו בגיבוי מקומי או ב-NAS.</string>
     <string name="backup_error_not_connected">לא מחובר ל-Google Drive.\nעבור להגדרות → גיבוי → חבר חשבון Google</string>
-    <string name="backup_error_token_expired">טוקן פג תוקף. נסה שוב או חבר מחדש בהגדרות.</string>
+    <string name="backup_error_token_expired">החיבור פג. אפשר לנסות שוב או להתחבר מחדש בהגדרות.</string>
     <string name="backup_error_play_services_missing">גיבוי ל-Google Drive דורש את שירותי Google Play, שאינם זמינים במכשיר הזה.</string>
 
     <!-- ═════════ Biometric prompt ═════════ -->
@@ -429,20 +428,20 @@
     <string name="theme_preset_snow">שלג</string>
 
     <!-- NAS backup errors / labels -->
-    <string name="backup_error_nas_not_configured">NAS לא מוגדר. הזן כתובת בהגדרות.</string>
-    <string name="backup_error_nas_http_refused">גיבוי NAS דורש HTTPS. הזן כתובת https:// בהגדרות.</string>
+    <string name="backup_error_nas_not_configured">לא הוגדר NAS. את הכתובת מזינים בהגדרות.</string>
+    <string name="backup_error_nas_http_refused">גיבוי ל־NAS דורש HTTPS. הכתובת צריכה להתחיל ב־https://</string>
     <string name="backup_error_nas_http_code">שגיאת NAS: %1$d</string>
     <string name="backup_error_nas_io">NAS: %1$s</string>
     <string name="backup_nas_username_label">שם משתמש (אופציונלי)</string>
     <string name="backup_nas_password_label">סיסמה (אופציונלי)</string>
     <string name="backup_encryption_section">הצפנה</string>
     <string name="backup_password_label">סיסמת גיבוי (אופציונלי)</string>
-    <string name="backup_password_hint">אם תוזן סיסמה, קובץ הגיבוי יוצפן. יש להזין את אותה סיסמה בעת שחזור.</string>
+    <string name="backup_password_hint">אם תוזן סיסמה, קובץ הגיבוי יוצפן. יש להזין את אותה סיסמה בעת שחזור. בלי סיסמה, קודי הנעילה לא נכללים בגיבוי. אם יש PIN לאזור האישי, גם האפליקציות שבו לא מוזכרות בגיבוי.</string>
     <string name="backup_local_retention_section">שמירת גיבויים מקומיים</string>
     <string name="backup_retention_label">כמות גיבויים לשמירה</string>
     <string name="backup_retention_unlimited">ללא הגבלה</string>
     <string name="backup_retention_count">%1$d אחרונים</string>
-    <string name="qs_tile_label">נעילת NoveLauncher</string>
+    <string name="qs_tile_label">נעילת Habayta</string>
     <string name="qs_tile_no_lock_configured">לא הוגדרה נעילת לאנצ\'ר בהגדרות > אבטחה</string>
     <string name="qs_tile_locked">הלאנצ\'ר ננעל</string>
     <string name="section_notifications">התראות</string>
@@ -456,34 +455,44 @@
     <string name="notification_backup_failed_title">גיבוי מתוזמן נכשל</string>
     <string name="notification_backup_failed_unknown">שגיאה לא ידועה</string>
     <string name="shortcut_settings_short">הגדרות</string>
-    <string name="shortcut_settings_long">פתח הגדרות</string>
+    <string name="shortcut_settings_long">פתיחת ההגדרות</string>
     <string name="shortcut_backup_short">גיבוי</string>
-    <string name="shortcut_backup_long">פתח מסך גיבוי</string>
+    <string name="shortcut_backup_long">פתיחת מסך הגיבוי</string>
     <string name="drive_section_title">חשבון Google Drive</string>
     <string name="drive_connect">חבר את Google Drive</string>
     <string name="drive_connected_as">מחובר כ-%1$s</string>
     <string name="drive_disconnect">נתק</string>
     <string name="drive_connect_failed">לא ניתן להתחבר ל-Google Drive: %1$s</string>
-    <string name="drive_scope_note">NoveLauncher רואה רק את קובצי הגיבוי שהוא עצמו יוצר — אף פעם לא את שאר הקבצים ב-Drive שלך.</string>
+    <string name="drive_scope_note">Habayta רואה רק את קובצי הגיבוי שהוא עצמו יוצר — אף פעם לא את שאר הקבצים ב-Drive שלך.</string>
     <string name="drive_restore_show">הצג גיבויים ב-Google Drive</string>
     <string name="drive_restore_loading">טוען מ-Google Drive…</string>
-    <string name="drive_restore_empty">אין גיבויים של NoveLauncher ב-Google Drive</string>
+    <string name="drive_restore_empty">אין גיבויים של Habayta ב-Google Drive</string>
     <string name="restore_downloading">מוריד את הגיבוי…</string>
     <string name="restore_password_title">גיבוי מוצפן</string>
-    <string name="restore_password_message">הגיבוי הזה מוגן בסיסמה. הזן את הסיסמה שאיתה הוא נוצר.</string>
+    <string name="restore_password_message">הגיבוי הזה מוגן בסיסמה. צריך להזין את הסיסמה שאיתה הוא נוצר.</string>
     <string name="restore_password_wrong">סיסמה שגויה</string>
-    <string name="profile_toggle_failed">לא ניתן לשנות את הפרופיל — צריך להגדיר את NoveLauncher כאפליקציית הבית</string>
+    <string name="backup_to_file">שמירה לקובץ</string>
+    <string name="backup_error_save">לא ניתן לשמור את הקובץ</string>
+    <string name="backup_auto_section">גיבוי אוטומטי</string>
+    <string name="backup_auto_destination">לאן לשמור</string>
+    <string name="backup_auto_note">גיבוי אוטומטי נשמר בלי סיסמה, ולכן קודי הנעילה לא נכללים בו.</string>
+    <string name="backup_error_nas_address">כתובת ה־NAS לא תקינה</string>
+    <string name="backup_error_nas_folder">התיקייה %1$s לא קיימת ב־NAS. צרו אותה שם ונסו שוב.</string>
+    <string name="restore_from_file">בחירת קובץ גיבוי</string>
+    <string name="restore_error_file">לא ניתן לקרוא את הקובץ, או שהוא לא גיבוי של הלאנצ\'ר</string>
+    <string name="restore_set_locks_again">✓ שוחזר. קודי הנעילה לא נמצאים בגיבוי הזה. הגדירו שוב את הנעילות במסך אבטחה.</string>
+    <string name="profile_toggle_failed">לא ניתן לשנות את הפרופיל — צריך להגדיר את Habayta כאפליקציית הבית</string>
     <string name="toast_app_not_found">לא ניתן לפתוח את האפליקציה</string>
-    <string name="gesture_lock_setup_title">נעילת מסך בהקשה כפולה</string>
-    <string name="gesture_lock_setup_body">כדי לכבות את המסך, NoveLauncher משתמש בשירות נגישות אופציונלי של Android. השירות מבצע רק שתי פעולות — כיבוי המסך ופתיחת מגירת ההתראות — ורק כשאתם מבצעים את המחווה. הוא לא יכול לקרוא את מה שמוצג על המסך, לראות מה אתם מקלידים או לאסוף מידע כלשהו. אפשר לכבות אותו בכל עת בהגדרות הנגישות.</string>
+    <string name="gesture_lock_setup_title">כיבוי המסך במחווה</string>
+    <string name="gesture_lock_setup_body">כדי לכבות את המסך, Habayta משתמש בשירות נגישות אופציונלי של Android. השירות מבצע רק שלוש פעולות — כיבוי המסך, פתיחת מגירת ההתראות ופתיחת ההגדרות המהירות — ורק כשאתם מבצעים מחווה שבחרתם לכך. הוא לא יכול לקרוא את מה שמוצג על המסך, לראות מה אתם מקלידים או לאסוף מידע כלשהו. אפשר לכבות אותו בכל עת בהגדרות הנגישות.</string>
     <string name="gesture_lock_unsupported">כיבוי המסך מהלאנצ\'ר דורש Android 9 ומעלה.</string>
-    <string name="gesture_lock_setup_open">פתח הגדרות נגישות</string>
+    <string name="gesture_lock_setup_open">פתיחת הגדרות הנגישות</string>
     <string name="gesture_helper_manage">ניהול בהגדרות הנגישות</string>
     <string name="gesture_helper_status_on">שירות העזר לנגישות: פעיל</string>
     <string name="gesture_helper_status_off">שירות העזר לנגישות: כבוי</string>
-    <string name="gesture_restricted_hint">אם Android מציין שההגדרה מוגבלת (נפוץ באפליקציות שלא הותקנו מ-Google Play): פתחו את פרטי האפליקציה של NoveLauncher ← תפריט ⋮ ← „אפשר הגדרות מוגבלות”, ונסו שוב.</string>
-    <string name="a11y_service_label">מחוות NoveLauncher</string>
-    <string name="a11y_service_description">מאפשר ל-NoveLauncher לכבות את המסך בהקשה כפולה על מסך הבית ולפתוח את ההתראות בהחלקה למטה. השירות מבצע רק את שתי הפעולות האלה ואינו יכול לקרוא את תוכן המסך או את מה שאתם מקלידים.</string>
+    <string name="gesture_restricted_hint">אם Android מציין שההגדרה מוגבלת (נפוץ באפליקציות שלא הותקנו מ-Google Play): פתחו את פרטי האפליקציה של Habayta ← תפריט ⋮ ← „אפשר הגדרות מוגבלות”, ונסו שוב.</string>
+    <string name="a11y_service_label">מחוות Habayta</string>
+    <string name="a11y_service_description">מאפשר ל-Habayta לכבות את המסך, לפתוח את ההתראות ולפתוח את ההגדרות המהירות במחוות שבחרתם במסך הבית. השירות מבצע רק את שלוש הפעולות האלה ואינו יכול לקרוא את תוכן המסך או את מה שאתם מקלידים.</string>
     <string name="profile_work_app">אפליקציית עבודה</string>
     <string name="profile_private_app">במרחב הפרטי</string>
     <string name="profile_clone_app">אפליקציה משוכפלת</string>
@@ -499,9 +508,6 @@
     <string name="settings_gestures">מחוות</string>
     <string name="settings_sub_gestures">החלקה למעלה/למטה, הקשה כפולה לנעילה</string>
     <string name="gestures_enabled">מחוות במסך הבית</string>
-    <string name="gesture_swipe_up">החלקה למעלה ← אפליקציות</string>
-    <string name="gesture_swipe_down">החלקה למטה ← התראות</string>
-    <string name="gesture_double_tap_lock">הקשה כפולה ← כיבוי מסך</string>
     <string name="settings_jewish_calendar">לוח עברי</string>
     <string name="settings_sub_jewish_calendar">תאריך עברי, חגים, זמני שבת ומצב שבת</string>
     <string name="jc_section_display">במסך הבית</string>
@@ -556,7 +562,7 @@
     <string name="update_download">הורדה</string>
     <string name="about_updates_section">עדכונים</string>
     <string name="about_check_updates_auto">בדוק עדכונים אוטומטית</string>
-    <string name="about_check_updates_note">כבוי כברירת מחדל. כשהוא פעיל, NoveLauncher שואל את GitHub על הגרסה האחרונה לכל היותר פעם ביום — לא נשלח שום מידע אישי. שימושי אם התקנתם את ה-APK מחוץ לחנות אפליקציות.</string>
+    <string name="about_check_updates_note">כבוי כברירת מחדל. כשהוא פעיל, Habayta שואל את GitHub על הגרסה האחרונה לכל היותר פעם ביום — לא נשלח שום מידע אישי. שימושי אם התקנתם את ה-APK מחוץ לחנות אפליקציות.</string>
     <string name="about_check_updates_now">בדוק עכשיו</string>
     <string name="about_up_to_date">מותקנת הגרסה העדכנית ביותר</string>
     <string name="about_website">אתר האפליקציה</string>
@@ -565,7 +571,7 @@
     <string name="action_resize_widget">שינוי גודל הווידג\'ט</string>
     <string name="search_copy_result">העתק תוצאה</string>
     <string name="search_copied">הועתק: %1$s</string>
-    <string name="stats_permission_needed">סטטיסטיקות השימוש דורשות את הרשאת „גישה לנתוני שימוש” עבור NoveLauncher.</string>
+    <string name="stats_permission_needed">סטטיסטיקות השימוש והצעות מדויקות יותר דורשות את הרשאת „גישה לנתוני שימוש” עבור Habayta.</string>
     <string name="stats_grant">הענק גישה</string>
     <string name="stats_reset_learning">אפס את מה שההצעות החכמות למדו</string>
     <string name="stats_reset_learning_done">ההצעות אופסו</string>
@@ -580,7 +586,7 @@
     <string name="wallpaper_from_hour">מתחיל בשעה</string>
     <string name="wallpaper_on_day">יום בשבוע</string>
     <string name="wallpaper_import_failed">לא ניתן לטעון את התמונה</string>
-    <string name="wallpaper_live_choose">בחר רקע חי</string>
+    <string name="wallpaper_live_choose">בחירת רקע חי</string>
     <string name="wallpaper_live_hint">הרקע של המכשיר — סטטי או חי — מוצג מאחורי הלאנצ\'ר. אפשר לבחור אותו בכפתור למטה או מהגדרות הרקע של הטלפון.</string>
     <plurals name="jc_holiday_in_days">
         <item quantity="one">%1$s בעוד יום</item>
@@ -594,7 +600,7 @@
     <string name="clock_analog_accent_color">צבע מחוג השניות</string>
     <string name="action_pin_dock">הצמד ל-Dock</string>
     <string name="action_unpin_dock">הסר מה-Dock</string>
-    <string name="dock_full">ה-Dock מלא (עד %1$d אפליקציות)</string>
+    <string name="dock_full">ה-Dock מלא</string>
     <string name="gesture_haptic_long_press">רטט בלחיצה ארוכה על אפליקציה</string>
     <string name="quick_tab_tasks">משימות</string>
     <string name="quick_tab_notes">הערות</string>
@@ -605,4 +611,72 @@
     <string name="quick_empty_tasks">אין משימות</string>
     <string name="quick_empty_notes">אין הערות</string>
     <string name="quick_clear_done">נקה שהושלמו</string>
+    <string name="home_menu_title">אפשרויות מסך הבית</string>
+    <string name="home_no_room">אין מקום פנוי במסך הבית</string>
+    <string name="widget_unavailable">הווידג\'ט לא זמין. הקשה תוסיף אותו מחדש</string>
+    <string name="edit_home">עריכת מסך הבית</string>
+    <string name="edit_done">סיום</string>
+    <string name="add_apps">הוספת אפליקציות</string>
+    <string name="add_to_home">הוספה למסך הבית</string>
+    <string name="added_to_home">נוסף למסך הבית</string>
+    <string name="block_clock">שעון</string>
+    <string name="grid_size">גודל הרשת</string>
+    <string name="grid_rows">שורות</string>
+    <string name="grid_size_refused">הפריטים לא נכנסים בגודל הזה</string>
+    <string name="action_resize">שינוי גודל</string>
+    <string name="folder_default_name">תיקייה</string>
+    <string name="folder_name">שם התיקייה</string>
+    <string name="folder_edit">עריכה</string>
+    <string name="folder_move_up">להזיז למעלה את %1$s</string>
+    <string name="folder_move_down">להזיז למטה את %1$s</string>
+    <string name="folder_take_out">להוציא מהתיקייה את %1$s</string>
+    <string name="suggest_folders">הצעת תיקיות</string>
+    <string name="suggest_folders_none">אין הצעות: כל האפליקציות שאפשר לקבץ כבר על המסך.</string>
+    <string name="suggest_folders_create">יצירה</string>
+    <string name="folder_group_communication">תקשורת</string>
+    <string name="folder_group_money">כסף</string>
+    <string name="folder_group_transport">תחבורה</string>
+    <string name="folder_group_security">אבטחה</string>
+    <string name="folder_group_smart_home">בית חכם</string>
+    <string name="folder_group_health">בריאות</string>
+    <string name="folder_group_shopping">קניות</string>
+    <string name="folder_group_entertainment">בידור</string>
+    <string name="folder_group_games">משחקים</string>
+    <string name="folder_group_ai_creative">בינה ויצירה</string>
+    <string name="folder_group_work">עבודה</string>
+    <string name="folder_group_tools">כלים</string>
+    <string name="widget_picker_title">וידג׳טים</string>
+    <string name="widget_search_hint">חיפוש וידג׳ט</string>
+    <string name="widget_none">לא נמצאו וידג׳טים</string>
+    <string name="pin_confirm_title">להוסיף למסך הבית?</string>
+    <string name="pin_add">הוספה</string>
+    <string name="pin_locked">פריסת מסך הבית נעולה</string>
+    <string name="pin_failed">לא ניתן להוסיף למסך הבית</string>
+    <string name="shortcut_unavailable">הקיצור אינו זמין</string>
+    <string name="action_nudge_up">הזזה למעלה</string>
+    <string name="action_nudge_down">הזזה למטה</string>
+    <string name="action_nudge_left">הזזה שמאלה</string>
+    <string name="action_nudge_right">הזזה ימינה</string>
+    <string name="action_wider">הרחבה</string>
+    <string name="action_narrower">הצרה</string>
+    <string name="action_taller">הגבהה</string>
+    <string name="action_shorter">הנמכה</string>
+    <string name="page_delete_title">למחוק את הדף?</string>
+    <string name="page_delete_message">כל מה שעליו יוסר ממסך הבית.</string>
+
+    <!-- v20: locks -->
+    <string name="action_unlock">פתיחה</string>
+    <string name="action_continue">המשך</string>
+    <string name="action_change_pin">שינוי PIN</string>
+    <string name="action_lock_app">נעילת האפליקציה</string>
+    <string name="action_remove_lock">הסרת הנעילה</string>
+    <string name="lock_use_phone_lock">שימוש בנעילת הטלפון</string>
+    <string name="lock_wait">יותר מדי ניסיונות. אפשר לנסות שוב בעוד %1$s</string>
+    <string name="lock_confirm_change">כדי לשנות את הנעילה, צריך קודם לאמת את הנעילה הנוכחית</string>
+    <string name="lock_no_biometrics">לא הוגדרו בטלפון טביעת אצבע או זיהוי פנים</string>
+    <string name="lock_choose_method_first">עוד לא נבחרה שיטת נעילה. בוחרים אותה בהגדרות ← אבטחה</string>
+    <string name="lock_no_phone_lock_title">אין בטלפון נעילת מסך</string>
+    <string name="lock_no_phone_lock_message">אם הקוד יישכח, הדרך היחידה להסיר אותו תהיה מחיקת נתוני האפליקציה, וזה ימחק גם את מסך הבית וההגדרות.</string>
+    <string name="launcher_lock_note">הלאנצ\'ר יבקש אימות אחרי כל כיבוי מסך ואחרי הפעלה מחדש. מי ששכח את הקוד יכול להיכנס עם נעילת הטלפון.</string>
+    <string name="personal_zone_pin_note">ה־PIN נדרש לפתיחת האזור האישי, וגם לרשימת האפליקציות המוסתרות בהגדרות.</string>
 </resources>

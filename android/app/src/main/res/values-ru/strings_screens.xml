@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screens_title">Другие экраны</string>
+    <string name="screens_hint">У них может быть своя раскладка в любое время дня. Изменения остаются только в ней.</string>
+    <string name="screen_landscape">Телефон горизонтально</string>
+    <string name="screen_large">Раскрытый или большой экран</string>
+    <string name="screen_same">Как обычно</string>
+    <string name="screen_new_copy">Новая копия для этого экрана</string>
+    <string name="screen_upright">Оставить вертикально</string>
+    <string name="layout_name_landscape">Горизонтальная</string>
+    <string name="layout_name_large">Большой экран</string>
+    <string name="screen_copy_ready">Раскладка готова. На том экране она откроется сама.</string>
+    <string name="layout_opens_on">Открывается: %1$s</string>
+    <string name="layout_editing">Изменение: %1$s</string>
+    <string name="screens_kept">На других экранах раскладка не изменится.</string>
+</resources>

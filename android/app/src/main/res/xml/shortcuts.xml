@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- v9.1: static app shortcuts, shown on long-press of the launcher icon (from
-     another launcher, or from NoveLauncher itself via Android's own shortcut
+     another launcher, or from Habayta itself via Android's own shortcut
      affordance). targetPackage/targetClass are hardcoded because resource XML
      files (unlike AndroidManifest.xml) don't get ${applicationId} substitution. -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">

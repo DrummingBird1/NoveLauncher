@@ -53,8 +53,8 @@ android {
         // v10: Google Play requires new apps and updates to target API 36
         // (Android 16) since 2026-08-31.
         targetSdk = 36
-        versionCode = 15
-        versionName = "10.2.0"
+        versionCode = 16
+        versionName = "20.0.0"
         // v10: HiltTestApplication-based runner, so instrumented tests can drive
         // the real @AndroidEntryPoint LauncherActivity — see androidTest/HiltTestRunner.kt.
         testInstrumentationRunner = "com.ailauncher.app.HiltTestRunner"
@@ -124,15 +124,20 @@ android {
         buildConfig = true
     }
 
-    // v9: lint is advisory, not a build gate. The codebase has correctly-guarded
-    // API-29 calls (e.g. MediaStore.Downloads behind SDK_INT >= Q) that lint's
-    // interprocedural analysis can't always verify across method boundaries —
-    // those are annotated with @RequiresApi, but we don't want a future false
-    // positive to break CI. The Android CI workflow still runs `lint` and uploads
-    // the HTML report as an artefact for review.
+    // v20: lint errors fail `./gradlew lint`, and with it CI; warnings don't. There is no
+    // baseline: a finding that is meant to be there is suppressed where it is, with the reason.
+    // Release builds skip their own, smaller lint run, because CI runs the full one.
     lint {
-        abortOnError = false
+        abortOnError = true
         checkReleaseBuilds = false
+    }
+
+    // v20: Play would deliver only the phone's own languages, and the in-app language
+    // picker offers all seven.
+    bundle {
+        language {
+            enableSplit = false
+        }
     }
 
     packaging {
@@ -161,6 +166,18 @@ android {
             assets.srcDirs("$projectDir/schemas")
         }
     }
+}
+
+// v20: the screenshot tests run on their own (verifyPaparazziDebug, recordPaparazziDebug) and not
+// with the other tests: they need a JVM in which nothing has loaded android.view.View yet, and any
+// Robolectric test can do that first. Jacoco stays out of that JVM: it adds a method to the classes
+// that Paparazzi then redefines, which fails with "attempted to delete a method".
+val asked = gradle.startParameter.taskNames
+val screenshots = asked.any { "Paparazzi" in it }
+require(!screenshots || asked.none { "UnitTest" in it }) { "Run the screenshot tests and the unit tests in two separate Gradle calls" }
+tasks.withType<Test>().configureEach {
+    filter { if (screenshots) includeTestsMatching("*SnapshotTest") else excludeTestsMatching("*SnapshotTest") }
+    if (screenshots) extensions.findByType(JacocoTaskExtension::class.java)?.isEnabled = false
 }
 
 // v9.3: schema JSON history for LauncherDatabase, needed by
@@ -229,8 +246,8 @@ dependencies {
     implementation(libs.play.services.auth)
 
     // v9: androidx.glance:glance-appwidget removed — we are a host for third-party
-    // widgets via AppWidgetHost (see ui/components/LauncherWidgetProvider), but we
-    // don't provide any GlanceAppWidget of our own. Re-add when we ship one.
+    // widgets via AppWidgetHost (see ui/widgets), but we don't provide any widget of
+    // our own. Re-add when we ship one.
 
     // WorkManager
     implementation(libs.androidx.work.runtime.ktx)
@@ -293,7 +310,7 @@ jacoco {
     toolVersion = "0.8.15"
 }
 
-// v10: a hard CI gate (unlike AGP lint above). Rules and style are configured
+// v10: a hard CI gate, like AGP lint above. Rules and style are configured
 // in android/.editorconfig; `./gradlew ktlintFormat` fixes most findings.
 ktlint {
     version.set("1.8.0")

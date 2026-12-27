@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- v20: widget stacks, and widgets in the dock -->
+    <string name="action_stack">ערימת ווידג\'טים</string>
+    <string name="stack_title">הווידג\'טים במקום הזה</string>
+    <string name="stack_add">הוספת ווידג\'ט לכאן</string>
+    <string name="stack_with">לערימה אחת עם %1$s</string>
+    <string name="stack_take_out">הוצאת %1$s מהערימה</string>
+    <string name="stack_full">אפשר לשים עד %1$d ווידג\'טים במקום אחד</string>
+    <string name="stack_auto">הצגת הבא בתור כשחוזרים למסך הבית</string>
+    <string name="stack_label">ערימה: %1$s</string>
+    <string name="stack_position">%1$d מתוך %2$d: %3$s</string>
+    <string name="stack_next">הווידג\'ט הבא</string>
+    <string name="stack_previous">הווידג\'ט הקודם</string>
+    <string name="home_item_hidden">פריט מוסתר</string>
+    <string name="action_to_dock">העברה ל-Dock</string>
+    <string name="action_from_dock">העברה לעמוד הזה</string>
+    <string name="dock_position">עמוד %1$d מתוך %2$d ב-Dock</string>
+    <string name="dock_no_room">אין מקום פנוי ב-Dock</string>
+</resources>

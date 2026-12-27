@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gesture_name_swipe_up">السحب لأعلى</string>
+    <string name="gesture_name_swipe_down">السحب لأسفل</string>
+    <string name="gesture_name_two_up">السحب لأعلى بإصبعين</string>
+    <string name="gesture_name_two_down">السحب لأسفل بإصبعين</string>
+    <string name="gesture_name_double_tap">النقر المزدوج</string>
+    <string name="gesture_name_pinch">تقريب إصبعين</string>
+    <string name="gesture_name_rotate">تدوير إصبعين</string>
+    <string name="gesture_name_icon">السحب لأعلى على أيقونة تطبيق</string>
+    <string name="gesture_icon_hint">الضغط المطوّل على أيقونة في الشاشة الرئيسية يتيح اختيار ما يفتحه السحب لأعلى عليها.</string>
+    <string name="gesture_icon_row">السحب لأعلى على الأيقونة في الشاشة الرئيسية: %1$s</string>
+    <string name="gesture_action_none">بلا إجراء</string>
+    <string name="gesture_action_app">فتح تطبيق</string>
+    <string name="gesture_action_app_named">فتح %1$s</string>
+    <string name="gesture_action_shortcut">فتح اختصار تطبيق</string>
+    <string name="gesture_action_drawer">درج التطبيقات</string>
+    <string name="gesture_action_page">الانتقال إلى صفحة</string>
+    <string name="gesture_action_page_named">الانتقال إلى صفحة: %1$s</string>
+    <string name="gesture_action_notifications">فتح الإشعارات</string>
+    <string name="gesture_action_quick_settings">فتح الإعدادات السريعة</string>
+    <string name="gesture_action_lock">إطفاء الشاشة</string>
+    <string name="gesture_action_settings">إعدادات المشغّل</string>
+    <string name="gesture_choose_app">اختيار تطبيق</string>
+    <string name="gesture_choose_shortcut">اختيار اختصار</string>
+    <string name="gesture_choose_page">اختيار صفحة</string>
+    <string name="gesture_app_missing">التطبيق غير متاح</string>
+    <string name="gesture_page_missing">الصفحة غير مفعّلة</string>
+    <string name="gesture_layout_locked">الترتيب مقفل. يمكن فتحه من إعدادات الأمان.</string>
+    <string name="gesture_no_shortcuts">لا توجد اختصارات هنا. بعض التطبيقات فقط توفّرها، ولا تتاح إلا عندما يكون هذا المشغّل هو تطبيق الشاشة الرئيسية للهاتف.</string>
+</resources>

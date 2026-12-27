@@ -1,8 +1,6 @@
 package com.ailauncher.app.ui.screens
 
-import android.app.role.RoleManager
 import android.content.Intent
-import android.os.Build
 import android.provider.Settings
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -27,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Palette
@@ -53,6 +52,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ailauncher.app.R
 import com.ailauncher.app.ui.location.rememberLocationPermission
+import com.ailauncher.app.ui.openOutside
+import com.ailauncher.app.ui.rememberHomeRoleRequest
 import kotlinx.coroutines.launch
 
 data class OnboardingStep(
@@ -65,10 +66,14 @@ data class OnboardingStep(
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun OnboardingScreen(onComplete: () -> Unit) {
+fun OnboardingScreen(
+    onComplete: () -> Unit,
+    // v20: the step that offers ready-made home screens, when there is something to choose.
+    homeStep: (@Composable () -> Unit)? = null,
+) {
     val context = LocalContext.current
     val steps =
-        listOf(
+        listOfNotNull(
             OnboardingStep(Icons.Rounded.AutoAwesome, R.string.onboarding_welcome_title, R.string.onboarding_welcome_desc),
             OnboardingStep(
                 Icons.Rounded.QueryStats,
@@ -85,6 +90,8 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                 R.string.onboarding_location_action,
                 "location",
             ),
+            OnboardingStep(Icons.Rounded.Dashboard, R.string.templates_title, R.string.templates_desc, actionType = "home_template")
+                .takeIf { homeStep != null },
             OnboardingStep(Icons.Rounded.SwipeRight, R.string.onboarding_gestures_title, R.string.onboarding_gestures_desc),
             OnboardingStep(Icons.Rounded.Palette, R.string.onboarding_personalize_title, R.string.onboarding_personalize_desc),
             OnboardingStep(
@@ -100,6 +107,7 @@ fun OnboardingScreen(onComplete: () -> Unit) {
     val scope = rememberCoroutineScope()
     val reduceMotion = com.ailauncher.app.ui.LocalReduceMotion.current
     val location = rememberLocationPermission()
+    val becomeHome = rememberHomeRoleRequest()
 
     Column(
         modifier =
@@ -126,13 +134,17 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                Box(
-                    Modifier.size(80.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(step.icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(40.dp))
+                // The preview needs the room more than an icon does.
+                val showsPreview = step.actionType == "home_template"
+                if (!showsPreview) {
+                    Box(
+                        Modifier.size(80.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(step.icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(40.dp))
+                    }
+                    Spacer(Modifier.height(32.dp))
                 }
-                Spacer(Modifier.height(32.dp))
                 Text(
                     stringResource(step.titleRes),
                     fontSize = 24.sp,
@@ -149,13 +161,18 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                     lineHeight = 24.sp,
                 )
 
+                if (showsPreview) {
+                    Spacer(Modifier.height(16.dp))
+                    homeStep?.invoke()
+                }
+
                 if (step.actionRes != null) {
                     Spacer(Modifier.height(24.dp))
                     val done = step.actionType == "location" && location.granted
                     Button(enabled = !done, onClick = {
                         when (step.actionType) {
                             "usage_stats" -> {
-                                context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                                context.openOutside(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
                             }
 
                             "location" -> {
@@ -163,28 +180,7 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                             }
 
                             "set_default" -> {
-                                // v8 FIX: previously both branches were identical (Settings.ACTION_HOME_SETTINGS).
-                                // On API 29+ RoleManager is the documented way to request the HOME role;
-                                // it shows the actual "set as default home app" dialog instead of dumping
-                                // the user into a settings list.
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                                    val roleManager = context.getSystemService(RoleManager::class.java)
-                                    if (roleManager?.isRoleAvailable(RoleManager.ROLE_HOME) == true &&
-                                        !roleManager.isRoleHeld(RoleManager.ROLE_HOME)
-                                    ) {
-                                        try {
-                                            context.startActivity(
-                                                roleManager.createRequestRoleIntent(RoleManager.ROLE_HOME),
-                                            )
-                                        } catch (_: Exception) {
-                                            context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
-                                        }
-                                    } else {
-                                        context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
-                                    }
-                                } else {
-                                    context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
-                                }
+                                becomeHome()
                             }
                         }
                     }, shape = RoundedCornerShape(16.dp)) {

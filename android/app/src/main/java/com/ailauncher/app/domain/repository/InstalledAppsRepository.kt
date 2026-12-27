@@ -1,6 +1,8 @@
 package com.ailauncher.app.domain.repository
 
 import com.ailauncher.app.domain.models.AppInfo
+import com.ailauncher.app.domain.models.AppLook
+import com.ailauncher.app.domain.models.AppStyle
 import com.ailauncher.app.domain.models.ProfileState
 import kotlinx.coroutines.flow.Flow
 
@@ -12,10 +14,16 @@ import kotlinx.coroutines.flow.Flow
  */
 interface InstalledAppsRepository {
     /**
-     * Every launchable app across the user's available profiles. Cached; cheap on
-     * subsequent calls. [iconPackPackage] blank = system icons (v10).
+     * Every launchable app across the user's available profiles, with the names and icons
+     * [style] asks for. Cached; cheap on subsequent calls.
      */
-    suspend fun getInstalledApps(iconPackPackage: String = ""): List<AppInfo>
+    suspend fun getInstalledApps(style: AppStyle = AppStyle()): List<AppInfo>
+
+    /** v20: how [app] would look with [look], for trying one out before saving it. */
+    suspend fun preview(
+        app: AppInfo,
+        look: AppLook,
+    ): AppInfo
 
     /** Non-personal profiles (work, Private Space, clone) and whether each is paused/locked. */
     fun getProfiles(): List<ProfileState>
@@ -28,6 +36,9 @@ interface InstalledAppsRepository {
 
     /** Emits whenever the app list or a profile's availability changed. */
     val changes: Flow<Unit>
+
+    /** v20: an app was uninstalled: its package name and the profile's serial. */
+    val removed: Flow<Pair<String, Long>>
 
     /** Force the next [getInstalledApps] to re-query. */
     fun invalidate()

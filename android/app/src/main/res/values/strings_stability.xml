@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nothing_opens_this">אין בטלפון אפליקציה שיכולה לפתוח את זה</string>
+    <string name="news_no_sources">לא נבחרו מקורות חדשות. אפשר לבחור אותם בהגדרות.</string>
+    <string name="section_weekend">סוף השבוע</string>
+    <string name="weekend_description">קובע באילו ימים יוצעו פחות אפליקציות עבודה ויותר בידור ומשחקים. במצב אוטומטי הימים נקבעים לפי האזור שמוגדר בטלפון.</string>
+    <string name="weekend_automatic">אוטומטי</string>
+    <string name="weekend_friday_saturday">שישי ושבת</string>
+    <string name="weekend_saturday_sunday">שבת וראשון</string>
+    <string name="weekend_friday">שישי בלבד</string>
+    <string name="weekend_sunday">ראשון בלבד</string>
+    <string name="hidden_apps_work_paused">אפליקציות העבודה מושהות. אפליקציות מוסתרות שקיימות רק בפרופיל העבודה יופיעו כאן אחרי שהוא יופעל שוב.</string>
+    <string name="action_show_again">להציג שוב</string>
+</resources>

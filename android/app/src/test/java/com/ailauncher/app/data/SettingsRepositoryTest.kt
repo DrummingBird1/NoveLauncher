@@ -7,10 +7,22 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ApplicationProvider
+import com.ailauncher.app.R
+import com.ailauncher.app.domain.gestures.GestureAction
+import com.ailauncher.app.domain.gestures.HomeGesture
+import com.ailauncher.app.domain.gestures.gestureTable
+import com.ailauncher.app.domain.home.AppRef
+import com.ailauncher.app.domain.home.HomeBlock
+import com.ailauncher.app.domain.home.HomeContent
+import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.add
+import com.ailauncher.app.domain.home.remove
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.BackupSettings
 import com.ailauncher.app.domain.models.ClockStyle
 import com.ailauncher.app.domain.models.LauncherFont
+import com.ailauncher.app.domain.models.WeekendDays
+import com.ailauncher.app.domain.repository.ImportResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -20,6 +32,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -76,7 +89,7 @@ class SettingsRepositoryTest {
             repo.resetAll()
             assertEquals("reset should restore the default icon size", 56, repo.appearanceFlow.first().iconSizeDp)
 
-            assertTrue(repo.importAllSettings(json))
+            assertEquals(ImportResult.OK, repo.importAllSettings(json))
             assertEquals(72, repo.appearanceFlow.first().iconSizeDp)
             assertEquals(5, repo.appearanceFlow.first().gridColumns)
             assertEquals("https://nas.local", repo.backupFlow.first().nasAddress)
@@ -94,7 +107,7 @@ class SettingsRepositoryTest {
     @Test fun `malformed import returns false and leaves state intact`() =
         runBlocking {
             repo.saveAppearance(AppearanceSettings(iconSizeDp = 64))
-            assertFalse(repo.importAllSettings("{ not valid json"))
+            assertEquals(ImportResult.INVALID, repo.importAllSettings("{ not valid json"))
             assertEquals(64, repo.appearanceFlow.first().iconSizeDp)
         }
 
@@ -141,7 +154,7 @@ class SettingsRepositoryTest {
     private val oldOnboarding = """{"completed":true,"currentStep":3,"lastSeenVersionCode":13}"""
     private val oldSecurity = """{"lockedAppPackages":["l.x"],"personalZoneLockMethod":"PIN","personalZonePin":"abc"}"""
 
-    private suspend fun assertOldValuesSurvived() {
+    private suspend fun assertOldValuesSurvived(zonePin: String) {
         val a = repo.appearanceFlow.first()
         assertEquals(64, a.iconSizeDp)
         assertEquals(LauncherFont.HEEBO, a.appFont)
@@ -161,12 +174,18 @@ class SettingsRepositoryTest {
         val smart = repo.smartControlFlow.first()
         assertFalse(smart.hapticFeedback)
         assertTrue(smart.reduceMotion)
+        // v20: the switches of the versions before it still decide what the gestures do.
+        assertEquals(
+            mapOf(HomeGesture.SWIPE_UP to GestureAction.AppDrawer, HomeGesture.SWIPE_DOWN to GestureAction.Notifications),
+            smart.gestureTable,
+        )
+        assertEquals("upgrading follows the phone's region", WeekendDays.AUTOMATIC, smart.weekend)
         assertEquals(7, repo.adaptiveDisplayFlow.first().tabletColumns)
         assertEquals(setOf("p.x"), repo.hiddenAppsFlow.first().privateFolderPackages)
         assertEquals(13, repo.onboardingFlow.first().lastSeenVersionCode)
         val sec = repo.securityFlow.first()
         assertEquals(setOf("l.x"), sec.lockedAppPackages)
-        assertEquals("abc", sec.personalZonePin)
+        assertEquals(zonePin, sec.personalZonePin)
     }
 
     @Test fun `stored settings that still carry removed fields decode`() =
@@ -182,7 +201,7 @@ class SettingsRepositoryTest {
                 it[stringPreferencesKey("onboarding")] = oldOnboarding
                 it[stringPreferencesKey("security")] = oldSecurity
             }
-            assertOldValuesSurvived()
+            assertOldValuesSurvived(zonePin = "abc")
         }
 
     @Test fun `old backups that still carry removed fields import`() =
@@ -193,7 +212,115 @@ class SettingsRepositoryTest {
                  "smartControl":$oldSmartControl,"adaptiveDisplay":$oldAdaptive,
                  "hiddenApps":$oldHidden,"onboarding":$oldOnboarding}
                 """.trimIndent()
-            assertTrue(repo.importAllSettings(backup))
-            assertOldValuesSurvived()
+            // A code in the form of 10.x doesn't come along (see ImportExportTest).
+            assertEquals(ImportResult.OK_SET_LOCKS_AGAIN, repo.importAllSettings(backup))
+            assertOldValuesSurvived(zonePin = "")
+        }
+
+    private val grid =
+        HomeLayout(columns = 5, rows = 7)
+            .add("home", HomeContent.Block(HomeBlock.CLOCK), 3, 2)!!
+            .add("home", HomeContent.Widget(5, "p/w"), 2, 2)!!
+            .add("home", HomeContent.Folder("כסף", listOf(AppRef("bit"), AppRef("bank", ".Main", 10))))!!
+            .add("home", HomeContent.Shortcut("chrome", "s1", "Site"))!!
+            .add(HomeLayout.DOCK, HomeContent.App(AppRef("phone")))!!
+
+    @Test fun `the home grid is null until saved, then round-trips through export`() =
+        runBlocking {
+            assertNull(repo.homeLayoutFlow.first())
+            repo.saveHomeLayout(grid)
+            assertEquals(grid, repo.homeLayoutFlow.first())
+            val json = repo.exportAllSettings()
+            val encrypted = repo.exportAllSettingsEncrypted("pw")
+
+            repo.resetAll()
+            assertNull(repo.homeLayoutFlow.first())
+            assertEquals(ImportResult.OK, repo.importAllSettings(json))
+            assertEquals(grid, repo.homeLayoutFlow.first())
+
+            repo.resetAll()
+            assertEquals(ImportResult.OK, repo.importAllSettingsEncrypted(encrypted, "pw"))
+            assertEquals(grid, repo.homeLayoutFlow.first())
+        }
+
+    @Test fun `restoring a pre-11 backup keeps an arranged grid and rebuilds an untouched one`() =
+        runBlocking {
+            val old = repo.exportAllSettings().replace(Regex(",\\s*\"homeLayout\": null"), "")
+            assertFalse(old.contains("homeLayout"))
+            repo.saveHomeLayout(grid)
+            assertEquals(ImportResult.OK, repo.importAllSettings(old))
+            assertEquals(grid, repo.homeLayoutFlow.first())
+
+            repo.saveHomeLayout(HomeLayout().add("home", HomeContent.Block(HomeBlock.CLOCK), 5, 2)!!)
+            assertEquals(ImportResult.OK, repo.importAllSettings(old))
+            assertNull(repo.homeLayoutFlow.first())
+        }
+
+    @Test fun `a page name is not tied to a stored resource id`() =
+        runBlocking {
+            ds.edit {
+                it[stringPreferencesKey("pages")] =
+                    """{"enabledPages":[{"id":"apps","displayName":"Apps","iconName":"apps","displayNameRes":2131755459}]}"""
+            }
+            val page =
+                repo.pagesFlow
+                    .first()
+                    .enabledPages
+                    .single()
+            assertEquals(R.string.page_apps, page.displayNameRes)
+        }
+
+    @Test fun `an unreadable grid falls back to the previous one and is kept aside`() =
+        runBlocking {
+            val key = stringPreferencesKey("home_layout")
+            repo.saveHomeLayout(grid)
+            repo.saveHomeLayout(grid.remove(1)!!)
+            ds.edit { it[key] = "not json" }
+            assertEquals(grid, repo.homeLayoutFlow.first())
+
+            repo.saveHomeLayout(grid)
+            assertEquals("not json", ds.data.first()[stringPreferencesKey("home_layout_unreadable")])
+        }
+
+    @Test fun `restoring a pre-11 backup keeps an unreadable grid aside`() =
+        runBlocking {
+            val old = repo.exportAllSettings().replace(Regex(",\\s*\"homeLayout\": null"), "")
+            ds.edit { it[stringPreferencesKey("home_layout")] = "not json" }
+
+            assertEquals(ImportResult.OK, repo.importAllSettings(old))
+
+            assertEquals("not json", ds.data.first()[stringPreferencesKey("home_layout_unreadable")])
+        }
+
+    @Test fun `an unreadable grid with no previous one is empty, not null`() =
+        runBlocking {
+            ds.edit { it[stringPreferencesKey("home_layout")] = "not json" }
+            assertEquals(HomeLayout(), repo.homeLayoutFlow.first())
+        }
+
+    /** What a later version may write: a block and a kind of item this one has never heard of. */
+    private fun withUnknownItems(json: String): String {
+        val known = "\"content\": {"
+        assertTrue(json.contains(known))
+        val block = """{"id":90,"x":0,"y":3,"spanX":5,"content":{"type":"block","block":"FROM_THE_FUTURE"}}"""
+        val kind = """{"id":91,"x":0,"y":4,"content":{"type":"hologram","depth":3}}"""
+        return json.replaceFirst("\"home\": [", "\"home\": [$block,$kind,")
+    }
+
+    @Test fun `a stored grid with an unknown block keeps everything else`() =
+        runBlocking {
+            val key = stringPreferencesKey("home_layout")
+            repo.saveHomeLayout(grid)
+            ds.edit { it[key] = withUnknownItems(it[key]!!) }
+            assertEquals(grid, repo.homeLayoutFlow.first())
+        }
+
+    @Test fun `a backup with an unknown block is restored without it`() =
+        runBlocking {
+            repo.saveHomeLayout(grid)
+            val backup = withUnknownItems(repo.exportAllSettings())
+            repo.saveHomeLayout(HomeLayout())
+            assertEquals(ImportResult.OK, repo.importAllSettings(backup))
+            assertEquals(grid, repo.homeLayoutFlow.first())
         }
 }

@@ -105,6 +105,13 @@ object AppLocales {
         return context.resources.configuration.locales[0] ?: Locale.getDefault()
     }
 
+    /** v20: the phone's own locale, with its region, whatever language was picked for this app. */
+    fun phoneLocale(context: Context): Locale {
+        val locales =
+            if (modern) context.getSystemService(LocaleManager::class.java)?.systemLocales else Resources.getSystem().configuration.locales
+        return locales?.get(0) ?: Locale.getDefault()
+    }
+
     private fun storedTag(context: Context): String = prefs(context).getString(KEY_TAG, null).orEmpty()
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

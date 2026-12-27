@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">NoveLauncher</string>
+    <string name="app_name">Habayta</string>
 
     <string name="whats_new_title">Что нового</string>
     <string-array name="whats_new_items">
-        <item>Часы в трёх стилях: цифровые, аналоговые и минимальные</item>
-        <item>Закрепляйте приложения в доке долгим нажатием</item>
-        <item>Выбранные шрифты теперь действительно применяются во всём интерфейсе</item>
-        <item>Выбор языка работает и на Android 8–12</item>
-        <item>Примерное местоположение запрашивается по ситуации — для погоды и времени шаббата</item>
+        <item>NoveLauncher теперь называется Habayta. Это то же приложение, и все настройки на месте</item>
+        <item>Главный экран ваш: перетаскивайте, меняйте размер и убирайте всё</item>
+        <item>Создавайте свои папки или попросите приложение предложить их</item>
+        <item>Виджеты любого размера из нового списка с предпросмотром</item>
+        <item>Приложения могут закреплять ярлыки и виджеты на главном экране</item>
+        <item>Док для приложений, папок и виджетов</item>
+        <item>Полная анимация: включается в разделе «Настройки → Внешний вид»</item>
     </string-array>
 
     <string name="page_home">Главная</string>
@@ -34,7 +36,6 @@
 
     <string name="action_hide_app">Скрыть приложение</string>
     <string name="action_move_private">В личную зону</string>
-    <string name="action_toggle_lock">Блокировка</string>
     <string name="action_app_info">О приложении</string>
     <string name="action_uninstall">Удалить</string>
 
@@ -42,7 +43,6 @@
     <string name="auth_required_subtitle">Подтвердите свою личность</string>
     <string name="auth_prompt_pin">Введите PIN</string>
     <string name="auth_prompt_password">Введите пароль</string>
-    <string name="auth_wrong">Неверный код</string>
 
     <string name="news_error_loading">Ошибка загрузки новостей</string>
 
@@ -59,7 +59,6 @@
     <string name="view_mode_folders">Папки</string>
     <string name="view_mode_list">Список</string>
 
-    <string name="launcher_lock_title">Блокировка лаунчера</string>
     <string name="auth_app_locked_with_pin">Это приложение заблокировано. Введите PIN:</string>
     <string name="auth_app_locked_with_password">Это приложение заблокировано. Введите пароль:</string>
     <string name="auth_wrong_try_again">Неверно, попробуйте ещё раз</string>
@@ -101,6 +100,7 @@
     <string name="section_size">Размер</string>
     <string name="section_accessibility">Специальные возможности</string>
     <string name="appearance_reduce_motion">Уменьшить анимацию</string>
+    <string name="appearance_full_motion">Полная анимация</string>
     <string name="section_more_menus">Дополнительные меню</string>
     <string name="appearance_icon_size">Размер иконки</string>
     <string name="appearance_app_font_size">Размер шрифта приложений</string>
@@ -180,17 +180,16 @@
     <string name="wallpaper_desc_daily">Разные обои для каждого дня недели</string>
     <string name="wallpaper_desc_live">Обои устройства, статичные или живые</string>
     <string name="about_version">Версия %1$s</string>
-    <string name="about_description">NoveLauncher — это умный лаунчер для Android с поддержкой ИИ. Он изучает ваши привычки и автоматически организует приложения, папки и страницы, чтобы вы всегда находили нужное. Вся обработка происходит на устройстве — данные не отправляются на внешние серверы.</string>
+    <string name="about_description">Habayta — главный экран для Android, который настраивается полностью под вас и меняется в течение дня. Он запоминает, какие приложения нужны в какое время, и предлагает их. Всё рассчитывается на телефоне, и данные об использовании его не покидают.</string>
     <string name="about_rate">Оцените нас в Google Play</string>
     <string name="about_support">Поддержать разработчика</string>
     <string name="about_patreon">Поддержать на Patreon</string>
     <string name="about_contact">Связаться</string>
     <string name="about_privacy">Политика конфиденциальности</string>
     <string name="about_terms">Условия использования</string>
-    <string name="about_copyright">© 2026 NoveLauncher. Все права защищены.</string>
-    <string name="about_contact_email_subject">Запрос в NoveLauncher</string>
+    <string name="about_copyright">© 2026 Habayta. Все права защищены.</string>
+    <string name="about_contact_email_subject">Запрос в Habayta</string>
 
-    <string name="security_method_label">Метод: %1$s</string>
     <string name="security_choose_apps">Выберите приложения для блокировки</string>
     <string name="security_locked_count">Заблокировано: %1$d</string>
     <string name="security_isolation_notice">Блокировка приложений и приватная папка — это сдерживающая мера, а не безопасная песочница: «заблокированное» приложение всё ещё доступно через недавние приложения, уведомления, другой лаунчер или ADB. Для настоящей изоляции чувствительных приложений рассмотрите встроенный в Android рабочий профиль (Work Profile).</string>
@@ -227,17 +226,17 @@
     <string name="no_backups">Нет резервных копий</string>
     <string name="restore_success">✓ Восстановлено!</string>
 
-    <string name="onboarding_welcome_title">Добро пожаловать в NoveLauncher</string>
+    <string name="onboarding_welcome_title">Добро пожаловать в Habayta</string>
     <string name="onboarding_welcome_desc">Умный лаунчер, который изучает ваши привычки и организует телефон с помощью ИИ.\n\nВсё работает на устройстве — ваша конфиденциальность защищена.</string>
     <string name="onboarding_usage_title">Разрешение на использование</string>
-    <string name="onboarding_usage_desc">Чтобы изучать ваши привычки, NoveLauncher нужен доступ к данным использования.\n\nНажмите ниже, чтобы включить.</string>
+    <string name="onboarding_usage_desc">Чтобы изучать ваши привычки, Habayta нужен доступ к данным использования.\n\nНажмите ниже, чтобы включить.</string>
     <string name="onboarding_usage_action">Включить разрешение</string>
     <string name="onboarding_gestures_title">Жесты</string>
     <string name="onboarding_gestures_desc">• Свайпайте влево/вправо между страницами\n• Свайпните вверх для списка приложений\n• Долгое нажатие на приложение — переместить или скрыть\n• Нажмите на часы для быстрого редактирования</string>
     <string name="onboarding_personalize_title">Персонализация</string>
     <string name="onboarding_personalize_desc">В настройках вы найдёте:\n• Темы и цвета\n• Шрифты и формы иконок\n• Обои и часы\n• Безопасность и блокировку\n• Автоматическую резервную копию\n\nВсё можно менять в любое время!</string>
     <string name="onboarding_default_title">Сделать лаунчером по умолчанию</string>
-    <string name="onboarding_default_desc">Чтобы NoveLauncher появлялся каждый раз, когда вы возвращаетесь на главный экран, установите его по умолчанию.</string>
+    <string name="onboarding_default_desc">Чтобы Habayta появлялся каждый раз, когда вы возвращаетесь на главный экран, установите его по умолчанию.</string>
     <string name="onboarding_default_action">Установить по умолчанию</string>
     <string name="action_skip">Пропустить</string>
     <string name="onboarding_start">Начнём!</string>
@@ -388,12 +387,12 @@
     <string name="backup_nas_password_label">Пароль (необязательно)</string>
     <string name="backup_encryption_section">Шифрование</string>
     <string name="backup_password_label">Пароль резервной копии (необязательно)</string>
-    <string name="backup_password_hint">Если указан, файл резервной копии будет зашифрован. Для восстановления потребуется тот же пароль.</string>
+    <string name="backup_password_hint">Если указан, файл резервной копии будет зашифрован. Для восстановления потребуется тот же пароль. Без пароля коды блокировки в копию не входят. Если у личной зоны есть PIN, её приложения в копии тоже не упоминаются.</string>
     <string name="backup_local_retention_section">Хранение локальных резервных копий</string>
     <string name="backup_retention_label">Сколько копий хранить</string>
     <string name="backup_retention_unlimited">Без ограничений</string>
     <string name="backup_retention_count">Последние %1$d</string>
-    <string name="qs_tile_label">Заблокировать NoveLauncher</string>
+    <string name="qs_tile_label">Заблокировать Habayta</string>
     <string name="qs_tile_no_lock_configured">Блокировка лаунчера не настроена в Настройки > Безопасность</string>
     <string name="qs_tile_locked">Лаунчер заблокирован</string>
     <string name="section_notifications">Уведомления</string>
@@ -415,26 +414,36 @@
     <string name="drive_connected_as">Подключено: %1$s</string>
     <string name="drive_disconnect">Отключить</string>
     <string name="drive_connect_failed">Не удалось подключиться к Google Drive: %1$s</string>
-    <string name="drive_scope_note">NoveLauncher видит только созданные им файлы резервных копий — и никогда остальное содержимое вашего Drive.</string>
+    <string name="drive_scope_note">Habayta видит только созданные им файлы резервных копий — и никогда остальное содержимое вашего Drive.</string>
     <string name="drive_restore_show">Показать резервные копии в Google Drive</string>
     <string name="drive_restore_loading">Загрузка из Google Drive…</string>
-    <string name="drive_restore_empty">В Google Drive нет резервных копий NoveLauncher</string>
+    <string name="drive_restore_empty">В Google Drive нет резервных копий Habayta</string>
     <string name="restore_downloading">Скачивание резервной копии…</string>
     <string name="restore_password_title">Зашифрованная резервная копия</string>
     <string name="restore_password_message">Эта резервная копия защищена паролем. Введите пароль, с которым она была создана.</string>
     <string name="restore_password_wrong">Неверный пароль</string>
-    <string name="profile_toggle_failed">Не удалось изменить профиль — NoveLauncher должен быть главным экраном по умолчанию</string>
+    <string name="backup_to_file">Сохранить в файл</string>
+    <string name="backup_error_save">Не удалось сохранить файл</string>
+    <string name="backup_auto_section">Автоматическое копирование</string>
+    <string name="backup_auto_destination">Куда сохранять</string>
+    <string name="backup_auto_note">У автоматической копии нет пароля, поэтому коды блокировки в неё не входят.</string>
+    <string name="backup_error_nas_address">Неверный адрес NAS</string>
+    <string name="backup_error_nas_folder">Папки %1$s нет на NAS. Создайте её и повторите попытку.</string>
+    <string name="restore_from_file">Выбрать файл резервной копии</string>
+    <string name="restore_error_file">Файл не читается или не является резервной копией этого лаунчера</string>
+    <string name="restore_set_locks_again">✓ Восстановлено. В этой копии нет кодов блокировки. Задайте блокировки заново в разделе «Безопасность».</string>
+    <string name="profile_toggle_failed">Не удалось изменить профиль — Habayta должен быть главным экраном по умолчанию</string>
     <string name="toast_app_not_found">Не удалось открыть приложение</string>
-    <string name="gesture_lock_setup_title">Двойное касание для блокировки</string>
-    <string name="gesture_lock_setup_body">Чтобы выключать экран, NoveLauncher использует необязательную службу специальных возможностей Android. Она выполняет только два действия — выключение экрана и открытие панели уведомлений — и только когда вы делаете жест. Она не может читать содержимое экрана, видеть, что вы вводите, или собирать какие-либо данные. Её можно отключить в любой момент в настройках специальных возможностей.</string>
+    <string name="gesture_lock_setup_title">Выключение экрана жестом</string>
+    <string name="gesture_lock_setup_body">Чтобы выключать экран, Habayta использует необязательную службу специальных возможностей Android. Она выполняет только три действия — выключение экрана, открытие панели уведомлений и открытие быстрых настроек — и только когда вы делаете жест, который для этого выбрали. Она не может читать содержимое экрана, видеть, что вы вводите, или собирать какие-либо данные. Её можно отключить в любой момент в настройках специальных возможностей.</string>
     <string name="gesture_lock_unsupported">Для выключения экрана из лаунчера нужен Android 9 или новее.</string>
     <string name="gesture_lock_setup_open">Открыть настройки спец. возможностей</string>
     <string name="gesture_helper_manage">Управлять в настройках спец. возможностей</string>
     <string name="gesture_helper_status_on">Помощник спец. возможностей: включён</string>
     <string name="gesture_helper_status_off">Помощник спец. возможностей: выключен</string>
-    <string name="gesture_restricted_hint">Если Android сообщает, что настройка ограничена (обычно для приложений не из Google Play): откройте «О приложении» NoveLauncher → меню ⋮ → «Разрешить ограниченные настройки» и повторите.</string>
-    <string name="a11y_service_label">Жесты NoveLauncher</string>
-    <string name="a11y_service_description">Позволяет NoveLauncher выключать экран двойным касанием главного экрана и открывать уведомления свайпом вниз. Выполняет только эти два действия и не может читать содержимое экрана или вводимый текст.</string>
+    <string name="gesture_restricted_hint">Если Android сообщает, что настройка ограничена (обычно для приложений не из Google Play): откройте «О приложении» Habayta → меню ⋮ → «Разрешить ограниченные настройки» и повторите.</string>
+    <string name="a11y_service_label">Жесты Habayta</string>
+    <string name="a11y_service_description">Позволяет Habayta выключать экран, открывать уведомления и быстрые настройки выбранными вами жестами на главном экране. Выполняет только эти три действия и не может читать содержимое экрана или вводимый текст.</string>
     <string name="profile_work_app">Рабочее приложение</string>
     <string name="profile_private_app">В личном пространстве</string>
     <string name="profile_clone_app">Клон приложения</string>
@@ -450,9 +459,6 @@
     <string name="settings_gestures">Жесты</string>
     <string name="settings_sub_gestures">Свайп вверх/вниз, двойное касание для блокировки</string>
     <string name="gestures_enabled">Жесты на главном экране</string>
-    <string name="gesture_swipe_up">Свайп вверх → приложения</string>
-    <string name="gesture_swipe_down">Свайп вниз → уведомления</string>
-    <string name="gesture_double_tap_lock">Двойное касание → выключить экран</string>
     <string name="settings_jewish_calendar">Еврейский календарь</string>
     <string name="settings_sub_jewish_calendar">Еврейская дата, праздники, время и режим субботы</string>
     <string name="jc_section_display">На главном экране</string>
@@ -507,7 +513,7 @@
     <string name="update_download">Скачать</string>
     <string name="about_updates_section">Обновления</string>
     <string name="about_check_updates_auto">Проверять обновления автоматически</string>
-    <string name="about_check_updates_note">По умолчанию выключено. Если включить, NoveLauncher не чаще раза в день запрашивает у GitHub последнюю версию — личные данные не передаются. Полезно, если APK установлен не из магазина приложений.</string>
+    <string name="about_check_updates_note">По умолчанию выключено. Если включить, Habayta не чаще раза в день запрашивает у GitHub последнюю версию — личные данные не передаются. Полезно, если APK установлен не из магазина приложений.</string>
     <string name="about_check_updates_now">Проверить сейчас</string>
     <string name="about_up_to_date">У вас последняя версия</string>
     <string name="about_website">Сайт</string>
@@ -516,7 +522,7 @@
     <string name="action_resize_widget">Изменить размер виджета</string>
     <string name="search_copy_result">Копировать результат</string>
     <string name="search_copied">Скопировано: %1$s</string>
-    <string name="stats_permission_needed">Для статистики NoveLauncher нужен «Доступ к истории использования».</string>
+    <string name="stats_permission_needed">Для статистики и более точных подсказок Habayta нужен «Доступ к истории использования».</string>
     <string name="stats_grant">Предоставить доступ</string>
     <string name="stats_reset_learning">Сбросить обучение подсказок</string>
     <string name="stats_reset_learning_done">Подсказки сброшены</string>
@@ -546,7 +552,7 @@
     <string name="clock_analog_accent_color">Цвет секундной стрелки</string>
     <string name="action_pin_dock">Закрепить в доке</string>
     <string name="action_unpin_dock">Убрать из дока</string>
-    <string name="dock_full">Док заполнен (не больше %1$d приложений)</string>
+    <string name="dock_full">Док заполнен</string>
     <string name="gesture_haptic_long_press">Вибрация при долгом нажатии на приложение</string>
     <string name="quick_tab_tasks">Задачи</string>
     <string name="quick_tab_notes">Заметки</string>
@@ -557,4 +563,72 @@
     <string name="quick_empty_tasks">Нет задач</string>
     <string name="quick_empty_notes">Нет заметок</string>
     <string name="quick_clear_done">Убрать выполненные</string>
+    <string name="home_menu_title">Параметры главного экрана</string>
+    <string name="home_no_room">На главном экране нет места</string>
+    <string name="widget_unavailable">Виджет недоступен. Нажмите, чтобы добавить снова</string>
+    <string name="edit_home">Изменить главный экран</string>
+    <string name="edit_done">Готово</string>
+    <string name="add_apps">Добавить приложения</string>
+    <string name="add_to_home">Добавить на главный экран</string>
+    <string name="added_to_home">Добавлено на главный экран</string>
+    <string name="block_clock">Часы</string>
+    <string name="grid_size">Размер сетки</string>
+    <string name="grid_rows">Строки</string>
+    <string name="grid_size_refused">Элементы не помещаются в этот размер</string>
+    <string name="action_resize">Изменить размер</string>
+    <string name="folder_default_name">Папка</string>
+    <string name="folder_name">Название папки</string>
+    <string name="folder_edit">Изменить</string>
+    <string name="folder_move_up">Переместить %1$s вверх</string>
+    <string name="folder_move_down">Переместить %1$s вниз</string>
+    <string name="folder_take_out">Убрать %1$s из папки</string>
+    <string name="suggest_folders">Предложить папки</string>
+    <string name="suggest_folders_none">Нет предложений: подходящие приложения уже на экране.</string>
+    <string name="suggest_folders_create">Создать</string>
+    <string name="folder_group_communication">Общение</string>
+    <string name="folder_group_money">Деньги</string>
+    <string name="folder_group_transport">Транспорт</string>
+    <string name="folder_group_security">Безопасность</string>
+    <string name="folder_group_smart_home">Умный дом</string>
+    <string name="folder_group_health">Здоровье</string>
+    <string name="folder_group_shopping">Покупки</string>
+    <string name="folder_group_entertainment">Развлечения</string>
+    <string name="folder_group_games">Игры</string>
+    <string name="folder_group_ai_creative">ИИ и творчество</string>
+    <string name="folder_group_work">Работа</string>
+    <string name="folder_group_tools">Инструменты</string>
+    <string name="widget_picker_title">Виджеты</string>
+    <string name="widget_search_hint">Поиск виджетов</string>
+    <string name="widget_none">Виджеты не найдены</string>
+    <string name="pin_confirm_title">Добавить на главный экран?</string>
+    <string name="pin_add">Добавить</string>
+    <string name="pin_locked">Расположение главного экрана заблокировано</string>
+    <string name="pin_failed">Не удалось добавить на главный экран</string>
+    <string name="shortcut_unavailable">Этот ярлык недоступен</string>
+    <string name="action_nudge_up">Переместить вверх</string>
+    <string name="action_nudge_down">Переместить вниз</string>
+    <string name="action_nudge_left">Переместить влево</string>
+    <string name="action_nudge_right">Переместить вправо</string>
+    <string name="action_wider">Сделать шире</string>
+    <string name="action_narrower">Сделать уже</string>
+    <string name="action_taller">Сделать выше</string>
+    <string name="action_shorter">Сделать ниже</string>
+    <string name="page_delete_title">Удалить эту страницу?</string>
+    <string name="page_delete_message">Всё на ней будет убрано с главного экрана.</string>
+
+    <!-- v20: locks -->
+    <string name="action_unlock">Разблокировать</string>
+    <string name="action_continue">Продолжить</string>
+    <string name="action_change_pin">Изменить PIN</string>
+    <string name="action_lock_app">Заблокировать приложение</string>
+    <string name="action_remove_lock">Снять блокировку</string>
+    <string name="lock_use_phone_lock">Блокировка телефона</string>
+    <string name="lock_wait">Слишком много попыток. Повторите через %1$s</string>
+    <string name="lock_confirm_change">Подтвердите текущую блокировку, чтобы изменить её</string>
+    <string name="lock_no_biometrics">На этом телефоне не настроены отпечаток или лицо</string>
+    <string name="lock_choose_method_first">Способ блокировки ещё не выбран. Выберите его в разделе Настройки > Безопасность</string>
+    <string name="lock_no_phone_lock_title">На телефоне нет блокировки экрана</string>
+    <string name="lock_no_phone_lock_message">Если вы забудете код, убрать его можно будет только очисткой данных приложения, а это удалит и главный экран, и настройки.</string>
+    <string name="launcher_lock_note">Лаунчер просит разблокировку после каждого выключения экрана и после перезапуска. Если вы забыли код, войти можно через блокировку телефона.</string>
+    <string name="personal_zone_pin_note">PIN открывает личную зону и список скрытых приложений в настройках.</string>
 </resources>

@@ -10,9 +10,9 @@ import kotlinx.serialization.Serializable
  */
 
 /**
- * v9: Hybrid display name. Built-in pages set [displayNameRes] so the label follows
- * the active locale; custom pages created by the user leave it null and the
- * user-provided [displayName] is shown verbatim. Use [localizedName] to resolve.
+ * Built-in pages are named from their [id] so the label follows the active locale; custom
+ * pages show the user's [displayName]. The string resource is looked up, never stored:
+ * resource ids change between builds, and a saved one crashed or mislabelled after an update.
  */
 @Serializable data class LauncherPage(
     val id: String,
@@ -20,15 +20,25 @@ import kotlinx.serialization.Serializable
     val iconName: String,
     val isBuiltIn: Boolean = true,
     val isRemovable: Boolean = true,
-    @StringRes val displayNameRes: Int? = null,
 ) {
+    @get:StringRes
+    val displayNameRes: Int?
+        get() =
+            when (id) {
+                "home" -> R.string.page_home
+                "apps" -> R.string.page_apps
+                "news" -> R.string.page_news
+                "personal" -> R.string.page_personal
+                else -> null
+            }
+
     fun localizedName(context: Context): String = displayNameRes?.let { context.getString(it) } ?: displayName
 
     companion object {
-        val HOME = LauncherPage("home", "Home", "home", isRemovable = false, displayNameRes = R.string.page_home)
-        val APPS = LauncherPage("apps", "Apps", "apps", displayNameRes = R.string.page_apps)
-        val NEWS = LauncherPage("news", "News", "newspaper", displayNameRes = R.string.page_news)
-        val PERSONAL = LauncherPage("personal", "Personal zone", "shield", displayNameRes = R.string.page_personal)
+        val HOME = LauncherPage("home", "Home", "home", isRemovable = false)
+        val APPS = LauncherPage("apps", "Apps", "apps")
+        val NEWS = LauncherPage("news", "News", "newspaper")
+        val PERSONAL = LauncherPage("personal", "Personal zone", "shield")
         val BUILT_IN = listOf(HOME, APPS, NEWS, PERSONAL)
     }
 }
@@ -49,7 +59,31 @@ import kotlinx.serialization.Serializable
     val defaultPageId: String = "home",
     val customPages: List<LauncherPage> = emptyList(),
     val pageLayouts: Map<String, PageLayoutSettings> = emptyMap(),
+    /** v20: deleted pages that a layout that isn't open still has things on, in the order they were deleted. */
+    val removedPages: List<RemovedPage> = emptyList(),
+) {
+    /** The ids of the pages with a grid that are there to be seen, in order. */
+    val gridPages: List<String> get() = enabledPages.filter { it.id == LauncherPage.HOME.id || !it.isBuiltIn }.map { it.id }
+}
+
+/** v20: what a deleted page was like, to come back that way. [position] is its place among the enabled ones, -1 if it was off. */
+@Serializable data class RemovedPage(
+    val page: LauncherPage,
+    val position: Int,
 )
+
+/** v20: deletes a page the user made. */
+fun PagesSettings.withoutPage(id: String): PagesSettings {
+    val page = (enabledPages + customPages).firstOrNull { it.id == id } ?: return this
+    return copy(
+        enabledPages = enabledPages.filter { it.id != id },
+        customPages = customPages.filter { it.id != id },
+        removedPages = removedPages.filter { it.page.id != id } + RemovedPage(page, enabledPages.indexOfFirst { it.id == id }),
+    )
+}
+
+/** v20: [id] if it is a grid page that is still there, else Home, so nothing is added where it can't be seen. */
+fun PagesSettings.gridPage(id: String): String = enabledPages.firstOrNull { it.id == id && !it.isBuiltIn }?.id ?: LauncherPage.HOME.id
 
 /** The home dock's packages in order, keeping only those in [present] (installed, personal profile, not hidden). */
 fun PagesSettings.dockPackages(present: Set<String>): List<String> =
@@ -58,23 +92,3 @@ fun PagesSettings.dockPackages(present: Set<String>): List<String> =
         .orEmpty()
         .filter { it in present }
         .distinct()
-
-/**
- * Pins [packageName] to the home dock or, if it's already there, unpins it.
- * Packages missing from [present] are dropped on the way, so an uninstalled or
- * hidden app can't hold a slot nobody can see. A full dock is returned unchanged.
- */
-fun PagesSettings.toggleDockApp(
-    packageName: String,
-    present: Set<String>,
-): PagesSettings {
-    val dock = dockPackages(present)
-    val next =
-        when {
-            packageName in dock -> dock - packageName
-            dock.size >= PageLayoutSettings.MAX_DOCK_APPS -> return this
-            else -> dock + packageName
-        }
-    val home = pageLayouts[LauncherPage.HOME.id] ?: PageLayoutSettings()
-    return copy(pageLayouts = pageLayouts + (LauncherPage.HOME.id to home.copy(dockApps = next)))
-}

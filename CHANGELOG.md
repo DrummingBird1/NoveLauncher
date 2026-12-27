@@ -1,7 +1,176 @@
 # Changelog
 
-All notable changes to NoveLauncher. Versions follow the app's
+All notable changes to Habayta. Versions follow the app's
 `versionName`; each one has a matching [GitHub Release](https://github.com/DrummingBird1/NoveLauncher/releases).
+
+---
+
+## v20.0.0 — Habayta: a home screen you arrange
+
+*Not released yet · versionCode 16.*
+
+NoveLauncher is now called **Habayta**. It is the same app, so it updates over the old one and keeps everything on it. New backups go to `Downloads/Habayta`; the ones in `Downloads/NoveLauncher` stay listed and are never removed.
+
+### Added
+- "Full motion" (Settings → Appearance): apps open from where you touched, folders grow open over a blurred background, and icons step aside under a dragged one. On for new installs, off after an update.
+- A home layout of its own for a phone on its side and for an unfolded or large
+  screen (home menu → Saved layouts → Other screens), and a choice to keep the
+  launcher upright. Nothing changes until you set one.
+- The Apps page can be sorted by use, name or install date. By name, a strip of
+  letters scrolls fast through Hebrew, Latin, Cyrillic and Arabic names.
+- Folders of your own on the Apps page, before the automatic ones, which can be
+  turned off. The order and the folders are in the backup.
+- Search finds app shortcuts ("New message") and quick actions: Wi-Fi, Bluetooth,
+  flashlight, new alarm, new timer and battery saver. Shortcuts of hidden and
+  locked apps are left out, and an action that opens a locked app asks for its code.
+- Search finds the coming calendar events too, once you tap the row that offers it.
+  They are read on the phone only, and a calendar app that is locked, hidden or in
+  the Personal Zone keeps its events out of search.
+- Rename any app and change its icon, from an icon pack or your own picture:
+  long-press it and choose "Name and icon". Backups include it, except that one
+  without a password leaves out the apps of a Personal Zone that has a PIN.
+- Today's date on calendar icons, and icons in the system colours on Android 13
+  and up. Both are off until you turn them on in Settings → Appearance.
+- **Choose what each home screen gesture does**, in Settings → Gestures: open an
+  app, a shortcut or a page, search, notifications, quick settings, turn the
+  screen off and more. New gestures: swipe up or down with two fingers, pinch,
+  and rotate. The ones you already use keep doing what they did.
+- **A swipe up on an app's icon** can open another app or a shortcut. Long-press
+  the icon to choose.
+- **A free grid home screen.** Apps, folders, widgets, pinned shortcuts and the
+  built-in blocks (clock, search, suggestions) go anywhere on it. Drag, resize
+  and remove in edit mode; several pages; the grid size can be changed.
+- **Folders you make yourself**, by dragging one app onto another, plus
+  "Suggest folders", which proposes groups that you edit before they are made.
+- **Battery, music, weather and agenda blocks** for the home screen. Music needs
+  notification access and the agenda needs the calendar; each is asked for only
+  when its block is used, and what they read stays on the phone. A calendar or
+  player that is locked, hidden or in the private folder shows nothing there.
+- **Four ready-made home screens** (Calm, Work, Family, Everything), in the
+  introduction and in the settings. In the settings, the layout you had is saved
+  under a name first, and "Saved layouts" takes you back to it.
+- **Several widgets in one place.** Drop a widget on the middle of another, or
+  use "Widget stack" in edit mode: up to five widgets or built-in blocks share the
+  place, and a swipe up or down turns to the next one. It can also show the next
+  one when you come back to the home screen; that is off until you turn it on.
+- **Widgets and built-in blocks in the dock**, up to two rows tall. And up to
+  three dock pages: with more than one, a swipe sideways on the dock turns them.
+- **Its own widget list** with previews and sizes; widgets resize in both
+  directions.
+- **Pin requests**: other apps can add shortcuts and widgets to the home screen.
+- Screen readers can move items, also to the next or previous page, and resize and remove them, without dragging.
+- **A launcher lock that locks.** Off by default: a PIN, a password or a
+  fingerprint is asked for after the screen was off. The phone's own lock opens
+  it if you forget the code. Until now the setting was there but did nothing.
+- **A PIN for the Personal Zone** can be set, and the zone closes again when the
+  screen goes off.
+- **Several home layouts**, saved by name. Switch between them from the home menu;
+  they are part of backups.
+- **A home screen that follows the day.** Off by default: morning, work, evening,
+  Shabbat and hours of your own, each with its own suggestions and, if you like, a
+  layout of its own. It only changes when you come back to the home screen.
+- **Undo** in the home screen's edit mode, up to 30 steps back.
+- **Hide the names** under icons, separately for the home screen, the dock and
+  folders.
+- **Drag between pages**: hold an item at the side of the screen and the page turns.
+- **Backups to and from any file you choose**, also on Android 8 and 9.
+- **Automatic backup**: daily, weekly or monthly, to Downloads or a NAS.
+- **Import a home screen from a Nova Launcher backup** (Nova 7 and later): preview
+  it, then add it as a new layout. The present home screen stays as it was. Names
+  you gave apps in Nova come along, unless you already named the app here.
+  Nova 9's smaller home screen layout file works too, without widgets and shortcuts.
+- The page bar scrolls when there are more pages than fit.
+- **Notes and tasks are in the backup.** If the Personal Zone has a PIN, only a
+  backup with a password holds them, and the app says so.
+
+### Changed
+- A swipe with two fingers no longer counts as a swipe with one.
+- Home no longer opens the system's usage access page, nor asks to send
+  notifications, at every start. Usage access is asked for in the introduction and
+  on the Statistics page, notifications when automatic backup is turned on.
+- Returning to Home is lighter: the apps are ranked in the background.
+- A wallpaper picture is there when the launcher opens, instead of a moment later,
+  and news sources load at the same time.
+- A new icon: a house that is also the Hebrew letter bet, with a themed version, a
+  matching splash screen, and a small icon for notifications and the Quick Settings tile.
+- The weekend follows the phone's region instead of being Friday and Saturday for
+  everyone, and can be chosen in Settings → Appearance.
+- News stays on screen when a source doesn't answer, marked as not up to date.
+  CNN was removed: its feed is dead.
+- Installs from Google Play include all seven languages, so changing the app's
+  language works without a download.
+- The dock holds up to two rows and takes folders. The row of three buttons under
+  the clock is gone; long-press empty space, or use the search bar's menu.
+- The old widget list and dock are converted on the first start. The layout is
+  part of settings export and backup.
+- Changing or removing a lock asks for it first, also from the long-press menu.
+- A backup with a password asks for your lock codes first, because it holds them.
+- A backup without a password no longer holds lock codes. Restoring never opens or
+  removes a lock that is set on the phone.
+
+### Fixed
+- A backup with a password is no longer made when the saved locks can't be read; the app says so instead of leaving them out silently.
+- Restoring a backup made without a password keeps the home places, names and gestures of apps that have since left the Personal Zone, and apps you hid stay hidden. The message says when the Zone's apps aren't in the backup.
+- Icon shapes (Settings → Appearance) now change the icons: an adaptive icon is cut to the chosen shape instead of keeping the system's. With the default, rounded squares, icons may look different after the update.
+- News dates are written in your language and time zone.
+- Backups without a password no longer mention the apps in a Personal Zone that has a
+  PIN. Restoring on the same phone keeps them.
+- A lock pattern could be impossible to finish with the phone held sideways. More
+  dialogs scroll on low screens.
+- Home, Search, News, the Personal Zone and the lock screen could sit under the camera
+  or the navigation buttons in landscape.
+- An app menu could close by itself after the launcher was restarted in the background.
+- The last row in Apps and in Search is no longer hidden under the navigation bar
+  or the keyboard.
+- The weather is renewed while you use the phone, about every half hour, if the clock
+  is on the home screen; it stayed at that of the launcher's start.
+- An app that was updated while the launcher was closed shows its new icon.
+- The long-press menu of an app scrolls, so its last actions can be reached on a
+  small screen.
+- Habayta no longer offers an empty widget of its own that only showed an
+  error.
+- A crash when nothing on the phone could open a link, a number or a settings
+  screen. It says so now.
+- A damaged settings file no longer crashes the launcher at every start.
+- An item that this version doesn't know, from a newer one, no longer makes the
+  whole home screen or a backup unreadable. Only that item is left out.
+- The minus of a temperature below zero stays on its left in Hebrew and Arabic.
+- "Reduce motion" holds in the settings too.
+- A work or private app that can't open no longer opens the personal copy instead,
+  and hiding a work copy no longer hides the personal app.
+- "Uninstall" in an app's menu and "Set as default" in the introduction work:
+  Android dropped both requests without a word.
+- Adding to a home page that was deleted, dropping on a dock with one row in
+  landscape, and a new widget losing its page when the launcher was closed during
+  its setup. A dropped item no longer jumps back for a moment.
+- The button that removes an item is easier to hit, and the home menu opens with a
+  screen reader.
+- Badges count what is new since the app was last opened, once per notification.
+  Suggestions count only when they stay on screen, and the analog clock rests in
+  the background.
+- Removing a shortcut of a work profile that is gone no longer breaks the
+  shortcuts of the personal app.
+- Lock codes work after restoring an encrypted backup on another phone. Codes
+  from 10.x can't: after such a restore the app asks to set them again.
+- Restoring a backup from an older version keeps the pages you arranged.
+- A fault in the phone's key storage no longer opens every lock and forgets the
+  codes. The phone's own lock opens them until the codes can be read again, or a
+  new one is set.
+- A file that isn't a backup is refused instead of resetting every setting.
+- NAS backups: the address and the folder are joined correctly, a redirect no
+  longer counts as success, and a missing folder is named.
+- Typing a NAS address quickly no longer loses letters.
+- Editing a full grid keeps every row on screen.
+- A grid of ten or eleven rows on a phone held upright shrinks its cells to fit
+  instead of starting to scroll.
+- App names wrapped in invisible direction marks (some "Google" labels) sort
+  with their letters instead of after all the Hebrew names.
+- Searching in the app and widget pickers shows the results from the top.
+- The clock changes with the minute.
+- Icons on a tall grid are no longer tiny, and dock rows match the grid rows.
+- The app picker lists the closest match first.
+- A crash (or a wrong page name) after updating, once page settings had been
+  saved by an earlier version.
 
 ---
 

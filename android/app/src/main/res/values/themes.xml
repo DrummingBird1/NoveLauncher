@@ -2,8 +2,9 @@
 <resources>
     <!-- v8 FIX #4: Splash screen theme -->
     <style name="Theme.AILauncher.Starting" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">#0A0A1A</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_monochrome</item>
+        <!-- v20: the default theme's own background, so no colour jump when the home screen appears. -->
+        <item name="windowSplashScreenBackground">#0A0A0F</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
         <item name="windowSplashScreenAnimationDuration">500</item>
         <item name="postSplashScreenTheme">@style/Theme.AILauncher.Home</item>
     </style>
@@ -15,6 +16,9 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">#0A0A0F</item>
         <item name="android:supportsRtl">true</item>
+        <!-- v20: Android 8 has no system prompt for biometrics. The library draws its own with
+             an AppCompat dialog, which crashes under a theme that isn't AppCompat. -->
+        <item name="alertDialogTheme">@style/Theme.AppCompat.Dialog.Alert</item>
     </style>
 
     <!-- v10: LauncherActivity only. Its window has to be translucent from the
@@ -24,6 +28,12 @@
          treating the window as opaque, so old frames were never cleared. Compose
          draws the theme background itself in every other mode. -->
     <style name="Theme.AILauncher.Home" parent="Theme.AILauncher">
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
+
+    <!-- v20: PinRequestActivity is only a dialog over the app that asked. -->
+    <style name="Theme.AILauncher.Pin" parent="Theme.AILauncher">
+        <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
     </style>
 </resources>

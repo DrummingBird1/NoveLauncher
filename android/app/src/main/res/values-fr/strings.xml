@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">NoveLauncher</string>
+    <string name="app_name">Habayta</string>
 
     <string name="whats_new_title">Nouveautés</string>
     <string-array name="whats_new_items">
-        <item>Horloge en trois styles : numérique, analogique et minimale</item>
-        <item>Épinglez des applis au dock par appui long</item>
-        <item>Les polices choisies s\'appliquent enfin à toute l\'interface</item>
-        <item>Le choix de la langue fonctionne aussi sous Android 8–12</item>
-        <item>La position approximative est demandée en contexte — pour la météo et les horaires du Chabbat</item>
+        <item>NoveLauncher s’appelle désormais Habayta. C’est la même appli, et tout ce que vous avez réglé reste</item>
+        <item>L\'écran d\'accueil est à vous : déplacez, redimensionnez, retirez</item>
+        <item>Créez vos dossiers, ou laissez l\'application les proposer</item>
+        <item>Des widgets à toutes les tailles, dans une nouvelle liste avec aperçus</item>
+        <item>Les applications peuvent épingler raccourcis et widgets sur l\'accueil</item>
+        <item>Un dock pour les applis, les dossiers et les widgets</item>
+        <item>Animations complètes : à activer dans Réglages → Apparence</item>
     </string-array>
 
     <string name="page_home">Accueil</string>
@@ -34,7 +36,6 @@
 
     <string name="action_hide_app">Masquer l\'application</string>
     <string name="action_move_private">Déplacer vers l\'espace personnel</string>
-    <string name="action_toggle_lock">Basculer le verrouillage</string>
     <string name="action_app_info">Infos de l\'appli</string>
     <string name="action_uninstall">Désinstaller</string>
 
@@ -42,7 +43,6 @@
     <string name="auth_required_subtitle">Vérifiez votre identité</string>
     <string name="auth_prompt_pin">Entrez votre PIN</string>
     <string name="auth_prompt_password">Entrez votre mot de passe</string>
-    <string name="auth_wrong">Code incorrect</string>
 
     <string name="news_error_loading">Erreur lors du chargement</string>
 
@@ -59,7 +59,6 @@
     <string name="view_mode_folders">Dossiers</string>
     <string name="view_mode_list">Liste</string>
 
-    <string name="launcher_lock_title">Verrouillage du lanceur</string>
     <string name="auth_app_locked_with_pin">Cette application est verrouillée. Entrez votre PIN :</string>
     <string name="auth_app_locked_with_password">Cette application est verrouillée. Entrez votre mot de passe :</string>
     <string name="auth_wrong_try_again">Incorrect, réessayez</string>
@@ -101,6 +100,7 @@
     <string name="section_size">Taille</string>
     <string name="section_accessibility">Accessibilité</string>
     <string name="appearance_reduce_motion">Réduire les animations</string>
+    <string name="appearance_full_motion">Animations complètes</string>
     <string name="section_more_menus">Plus de menus</string>
     <string name="appearance_icon_size">Taille des icônes</string>
     <string name="appearance_app_font_size">Police d\'applis</string>
@@ -180,17 +180,16 @@
     <string name="wallpaper_desc_daily">Un fond différent pour chaque jour</string>
     <string name="wallpaper_desc_live">Le fond d\'écran de l\'appareil, fixe ou animé</string>
     <string name="about_version">Version %1$s</string>
-    <string name="about_description">NoveLauncher est un lanceur Android intelligent piloté par IA. Il apprend vos habitudes d\'utilisation et organise automatiquement vos applis, dossiers et pages pour que vous trouviez toujours ce qu\'il vous faut. Tout le traitement est effectué sur l\'appareil — aucune donnée n\'est envoyée à des serveurs externes.</string>
+    <string name="about_description">Habayta est un écran d’accueil Android que vous arrangez exactement à votre façon et qui change selon l’heure. Il apprend quelles applications sont utiles à chaque heure et les suggère. Tout est calculé sur le téléphone, et aucune donnée d’utilisation n’en sort.</string>
     <string name="about_rate">Évaluez-nous sur Google Play</string>
     <string name="about_support">Soutenir le développeur</string>
     <string name="about_patreon">Soutenir sur Patreon</string>
     <string name="about_contact">Contact</string>
     <string name="about_privacy">Politique de confidentialité</string>
     <string name="about_terms">Conditions d\'utilisation</string>
-    <string name="about_copyright">© 2026 NoveLauncher. Tous droits réservés.</string>
-    <string name="about_contact_email_subject">Demande NoveLauncher</string>
+    <string name="about_copyright">© 2026 Habayta. Tous droits réservés.</string>
+    <string name="about_contact_email_subject">Demande Habayta</string>
 
-    <string name="security_method_label">Méthode : %1$s</string>
     <string name="security_choose_apps">Choisir les applis à verrouiller</string>
     <string name="security_locked_count">%1$d verrouillée(s)</string>
     <string name="security_isolation_notice">Le verrouillage d\'applications et le dossier privé sont dissuasifs, pas un bac à sable sécurisé — une application « verrouillée » reste accessible via les applications récentes, les notifications, un autre launcher ou ADB. Pour une isolation réelle des applications sensibles, envisagez le profil professionnel (Work Profile) intégré à Android.</string>
@@ -227,17 +226,17 @@
     <string name="no_backups">Aucune sauvegarde</string>
     <string name="restore_success">✓ Restauré !</string>
 
-    <string name="onboarding_welcome_title">Bienvenue dans NoveLauncher</string>
+    <string name="onboarding_welcome_title">Bienvenue dans Habayta</string>
     <string name="onboarding_welcome_desc">Un lanceur intelligent qui apprend vos habitudes et organise votre téléphone pour vous grâce à l\'IA.\n\nTout se passe sur l\'appareil — votre vie privée est protégée.</string>
     <string name="onboarding_usage_title">Autorisation d\'usage</string>
-    <string name="onboarding_usage_desc">Pour apprendre vos habitudes, NoveLauncher a besoin d\'accéder aux données d\'usage.\n\nAppuyez ci-dessous pour activer.</string>
+    <string name="onboarding_usage_desc">Pour apprendre vos habitudes, Habayta a besoin d\'accéder aux données d\'usage.\n\nAppuyez ci-dessous pour activer.</string>
     <string name="onboarding_usage_action">Activer l\'autorisation</string>
     <string name="onboarding_gestures_title">Gestes</string>
     <string name="onboarding_gestures_desc">• Glissez gauche/droite entre les pages\n• Glissez vers le haut pour le tiroir d\'applis\n• Appui long sur une appli pour déplacer ou masquer\n• Tapez l\'horloge pour modifier rapidement</string>
     <string name="onboarding_personalize_title">Personnaliser</string>
     <string name="onboarding_personalize_desc">Dans les paramètres vous trouverez :\n• Thèmes et couleurs\n• Polices et formes d\'icônes\n• Fonds d\'écran et horloge\n• Sécurité et verrouillage\n• Sauvegarde automatique\n\nTout est modifiable à tout moment !</string>
     <string name="onboarding_default_title">Définir comme lanceur par défaut</string>
-    <string name="onboarding_default_desc">Pour que NoveLauncher apparaisse chaque fois que vous revenez à l\'accueil, définissez-le par défaut.</string>
+    <string name="onboarding_default_desc">Pour que Habayta apparaisse chaque fois que vous revenez à l\'accueil, définissez-le par défaut.</string>
     <string name="onboarding_default_action">Définir par défaut</string>
     <string name="action_skip">Ignorer</string>
     <string name="onboarding_start">C\'est parti !</string>
@@ -388,13 +387,13 @@
     <string name="backup_nas_password_label">Mot de passe (facultatif)</string>
     <string name="backup_encryption_section">Chiffrement</string>
     <string name="backup_password_label">Mot de passe de sauvegarde (facultatif)</string>
-    <string name="backup_password_hint">Si renseigné, le fichier de sauvegarde sera chiffré. Le même mot de passe sera nécessaire pour le restaurer.</string>
+    <string name="backup_password_hint">Si renseigné, le fichier de sauvegarde sera chiffré. Le même mot de passe sera nécessaire pour le restaurer. Sans mot de passe, les codes de verrouillage ne sont pas inclus. Si l\'espace personnel a un PIN, ses applications n\'y sont pas mentionnées non plus.</string>
     <string name="backup_local_retention_section">Conservation des sauvegardes locales</string>
     <string name="backup_retention_label">Nombre de sauvegardes à conserver</string>
     <string name="backup_retention_unlimited">Illimité</string>
     <string name="backup_retention_count">%1$d dernières</string>
-    <string name="qs_tile_label">Verrouiller NoveLauncher</string>
-    <string name="qs_tile_no_lock_configured">Aucun verrouillage du launcher configuré dans Réglages > Sécurité</string>
+    <string name="qs_tile_label">Verrouiller Habayta</string>
+    <string name="qs_tile_no_lock_configured">Aucun verrouillage du launcher configuré dans Paramètres > Sécurité</string>
     <string name="qs_tile_locked">Launcher verrouillé</string>
     <string name="section_notifications">Notifications</string>
     <string name="appearance_show_badges">Afficher les badges de notification sur les icônes</string>
@@ -415,26 +414,36 @@
     <string name="drive_connected_as">Connecté en tant que %1$s</string>
     <string name="drive_disconnect">Déconnecter</string>
     <string name="drive_connect_failed">Impossible de se connecter à Google Drive : %1$s</string>
-    <string name="drive_scope_note">NoveLauncher ne voit que les fichiers de sauvegarde qu\'il crée — jamais le reste de votre Drive.</string>
+    <string name="drive_scope_note">Habayta ne voit que les fichiers de sauvegarde qu\'il crée — jamais le reste de votre Drive.</string>
     <string name="drive_restore_show">Afficher les sauvegardes dans Google Drive</string>
     <string name="drive_restore_loading">Chargement depuis Google Drive…</string>
-    <string name="drive_restore_empty">Aucune sauvegarde NoveLauncher dans Google Drive</string>
+    <string name="drive_restore_empty">Aucune sauvegarde Habayta dans Google Drive</string>
     <string name="restore_downloading">Téléchargement de la sauvegarde…</string>
     <string name="restore_password_title">Sauvegarde chiffrée</string>
     <string name="restore_password_message">Cette sauvegarde est protégée par un mot de passe. Saisissez le mot de passe utilisé pour la créer.</string>
     <string name="restore_password_wrong">Mot de passe incorrect</string>
-    <string name="profile_toggle_failed">Impossible de modifier ce profil — NoveLauncher doit être votre application d\'accueil par défaut</string>
+    <string name="backup_to_file">Enregistrer dans un fichier</string>
+    <string name="backup_error_save">Impossible d\'enregistrer le fichier</string>
+    <string name="backup_auto_section">Sauvegarde automatique</string>
+    <string name="backup_auto_destination">Où enregistrer</string>
+    <string name="backup_auto_note">Une sauvegarde automatique n\'a pas de mot de passe : les codes de verrouillage n\'y figurent donc pas.</string>
+    <string name="backup_error_nas_address">L\'adresse du NAS n\'est pas valide</string>
+    <string name="backup_error_nas_folder">Le dossier %1$s n\'existe pas sur le NAS. Créez-le puis réessayez.</string>
+    <string name="restore_from_file">Choisir un fichier de sauvegarde</string>
+    <string name="restore_error_file">Le fichier est illisible ou n\'est pas une sauvegarde de ce lanceur</string>
+    <string name="restore_set_locks_again">✓ Restauré. Les codes de verrouillage ne sont pas dans cette sauvegarde. Redéfinissez vos verrouillages dans Sécurité.</string>
+    <string name="profile_toggle_failed">Impossible de modifier ce profil — Habayta doit être votre application d\'accueil par défaut</string>
     <string name="toast_app_not_found">Impossible d\'ouvrir l\'application</string>
-    <string name="gesture_lock_setup_title">Toucher deux fois pour verrouiller</string>
-    <string name="gesture_lock_setup_body">Pour éteindre l\'écran, NoveLauncher utilise un service d\'accessibilité Android facultatif. Il n\'effectue que deux actions — éteindre l\'écran et ouvrir le volet des notifications — et uniquement lorsque vous faites le geste. Il ne peut pas lire le contenu de l\'écran, voir ce que vous tapez ni collecter de données. Vous pouvez le désactiver à tout moment dans les paramètres d\'accessibilité.</string>
+    <string name="gesture_lock_setup_title">Éteindre l\'écran avec un geste</string>
+    <string name="gesture_lock_setup_body">Pour éteindre l\'écran, Habayta utilise un service d\'accessibilité Android facultatif. Il n\'effectue que trois actions — éteindre l\'écran, ouvrir le volet des notifications et ouvrir les réglages rapides — et uniquement lorsque vous faites un geste que vous avez choisi pour cela. Il ne peut pas lire le contenu de l\'écran, voir ce que vous tapez ni collecter de données. Vous pouvez le désactiver à tout moment dans les paramètres d\'accessibilité.</string>
     <string name="gesture_lock_unsupported">Éteindre l\'écran depuis le lanceur nécessite Android 9 ou une version ultérieure.</string>
     <string name="gesture_lock_setup_open">Ouvrir les paramètres d\'accessibilité</string>
     <string name="gesture_helper_manage">Gérer dans les paramètres d\'accessibilité</string>
     <string name="gesture_helper_status_on">Assistant d\'accessibilité : activé</string>
     <string name="gesture_helper_status_off">Assistant d\'accessibilité : désactivé</string>
-    <string name="gesture_restricted_hint">Si Android indique que le paramètre est restreint (fréquent pour les applis installées hors Google Play) : ouvrez les infos de l\'appli NoveLauncher → menu ⋮ → Autoriser les paramètres restreints, puis réessayez.</string>
-    <string name="a11y_service_label">Gestes NoveLauncher</string>
-    <string name="a11y_service_description">Permet à NoveLauncher d\'éteindre l\'écran quand vous touchez deux fois l\'écran d\'accueil, et d\'ouvrir les notifications quand vous balayez vers le bas. Il n\'effectue que ces deux actions et ne peut lire ni le contenu de l\'écran ni ce que vous tapez.</string>
+    <string name="gesture_restricted_hint">Si Android indique que le paramètre est restreint (fréquent pour les applis installées hors Google Play) : ouvrez les infos de l\'appli Habayta → menu ⋮ → Autoriser les paramètres restreints, puis réessayez.</string>
+    <string name="a11y_service_label">Gestes Habayta</string>
+    <string name="a11y_service_description">Permet à Habayta d\'éteindre l\'écran, d\'ouvrir les notifications et d\'ouvrir les réglages rapides avec les gestes de l\'écran d\'accueil que vous choisissez. Il n\'effectue que ces trois actions et ne peut lire ni le contenu de l\'écran ni ce que vous tapez.</string>
     <string name="profile_work_app">Application professionnelle</string>
     <string name="profile_private_app">Dans l\'espace privé</string>
     <string name="profile_clone_app">Application clonée</string>
@@ -450,9 +459,6 @@
     <string name="settings_gestures">Gestes</string>
     <string name="settings_sub_gestures">Balayer haut/bas, double toucher pour verrouiller</string>
     <string name="gestures_enabled">Gestes sur l\'écran d\'accueil</string>
-    <string name="gesture_swipe_up">Balayer vers le haut → applis</string>
-    <string name="gesture_swipe_down">Balayer vers le bas → notifications</string>
-    <string name="gesture_double_tap_lock">Double toucher → écran éteint</string>
     <string name="settings_jewish_calendar">Calendrier hébraïque</string>
     <string name="settings_sub_jewish_calendar">Date hébraïque, fêtes, horaires et mode Chabbat</string>
     <string name="jc_section_display">Sur l\'écran d\'accueil</string>
@@ -507,7 +513,7 @@
     <string name="update_download">Télécharger</string>
     <string name="about_updates_section">Mises à jour</string>
     <string name="about_check_updates_auto">Rechercher les mises à jour automatiquement</string>
-    <string name="about_check_updates_note">Désactivé par défaut. Une fois activé, NoveLauncher demande à GitHub la dernière version au plus une fois par jour — aucune donnée personnelle n\'est envoyée. Utile si vous avez installé l\'APK hors d\'une boutique d\'applications.</string>
+    <string name="about_check_updates_note">Désactivé par défaut. Une fois activé, Habayta demande à GitHub la dernière version au plus une fois par jour — aucune donnée personnelle n\'est envoyée. Utile si vous avez installé l\'APK hors d\'une boutique d\'applications.</string>
     <string name="about_check_updates_now">Vérifier maintenant</string>
     <string name="about_up_to_date">Vous avez la dernière version</string>
     <string name="about_website">Site web</string>
@@ -516,7 +522,7 @@
     <string name="action_resize_widget">Redimensionner le widget</string>
     <string name="search_copy_result">Copier le résultat</string>
     <string name="search_copied">%1$s copié</string>
-    <string name="stats_permission_needed">Les statistiques nécessitent l\'autorisation « Accès aux données d\'utilisation » pour NoveLauncher.</string>
+    <string name="stats_permission_needed">Les statistiques et des suggestions plus justes nécessitent l\'autorisation « Accès aux données d\'utilisation » pour Habayta.</string>
     <string name="stats_grant">Autoriser</string>
     <string name="stats_reset_learning">Réinitialiser l\'apprentissage des suggestions</string>
     <string name="stats_reset_learning_done">Suggestions réinitialisées</string>
@@ -545,7 +551,7 @@
     <string name="clock_analog_accent_color">Couleur de la trotteuse</string>
     <string name="action_pin_dock">Épingler au dock</string>
     <string name="action_unpin_dock">Retirer du dock</string>
-    <string name="dock_full">Le dock est plein (%1$d applis max.)</string>
+    <string name="dock_full">Le dock est plein</string>
     <string name="gesture_haptic_long_press">Vibrer lors d\'un appui long sur une appli</string>
     <string name="quick_tab_tasks">Tâches</string>
     <string name="quick_tab_notes">Notes</string>
@@ -556,4 +562,72 @@
     <string name="quick_empty_tasks">Aucune tâche</string>
     <string name="quick_empty_notes">Aucune note</string>
     <string name="quick_clear_done">Effacer terminées</string>
+    <string name="home_menu_title">Options de l’écran d’accueil</string>
+    <string name="home_no_room">Plus de place sur l’écran d’accueil</string>
+    <string name="widget_unavailable">Widget indisponible. Touchez pour le rajouter</string>
+    <string name="edit_home">Modifier l’écran d’accueil</string>
+    <string name="edit_done">Terminé</string>
+    <string name="add_apps">Ajouter des applications</string>
+    <string name="add_to_home">Ajouter à l’écran d’accueil</string>
+    <string name="added_to_home">Ajouté à l\'écran d\'accueil</string>
+    <string name="block_clock">Horloge</string>
+    <string name="grid_size">Taille de la grille</string>
+    <string name="grid_rows">Lignes</string>
+    <string name="grid_size_refused">Les éléments ne tiennent pas dans cette taille</string>
+    <string name="action_resize">Redimensionner</string>
+    <string name="folder_default_name">Dossier</string>
+    <string name="folder_name">Nom du dossier</string>
+    <string name="folder_edit">Modifier</string>
+    <string name="folder_move_up">Monter %1$s</string>
+    <string name="folder_move_down">Descendre %1$s</string>
+    <string name="folder_take_out">Sortir %1$s du dossier</string>
+    <string name="suggest_folders">Proposer des dossiers</string>
+    <string name="suggest_folders_none">Aucune proposition : les applications à regrouper sont déjà à l’écran.</string>
+    <string name="suggest_folders_create">Créer</string>
+    <string name="folder_group_communication">Communication</string>
+    <string name="folder_group_money">Argent</string>
+    <string name="folder_group_transport">Transport</string>
+    <string name="folder_group_security">Sécurité</string>
+    <string name="folder_group_smart_home">Maison connectée</string>
+    <string name="folder_group_health">Santé</string>
+    <string name="folder_group_shopping">Achats</string>
+    <string name="folder_group_entertainment">Divertissement</string>
+    <string name="folder_group_games">Jeux</string>
+    <string name="folder_group_ai_creative">IA et création</string>
+    <string name="folder_group_work">Travail</string>
+    <string name="folder_group_tools">Outils</string>
+    <string name="widget_picker_title">Widgets</string>
+    <string name="widget_search_hint">Rechercher un widget</string>
+    <string name="widget_none">Aucun widget trouvé</string>
+    <string name="pin_confirm_title">Ajouter à l\'écran d\'accueil ?</string>
+    <string name="pin_add">Ajouter</string>
+    <string name="pin_locked">La disposition de l\'écran d\'accueil est verrouillée</string>
+    <string name="pin_failed">Impossible d\'ajouter à l\'écran d\'accueil</string>
+    <string name="shortcut_unavailable">Ce raccourci n\'est pas disponible</string>
+    <string name="action_nudge_up">Monter</string>
+    <string name="action_nudge_down">Descendre</string>
+    <string name="action_nudge_left">Déplacer à gauche</string>
+    <string name="action_nudge_right">Déplacer à droite</string>
+    <string name="action_wider">Élargir</string>
+    <string name="action_narrower">Rétrécir</string>
+    <string name="action_taller">Agrandir en hauteur</string>
+    <string name="action_shorter">Réduire en hauteur</string>
+    <string name="page_delete_title">Supprimer cette page ?</string>
+    <string name="page_delete_message">Tout ce qu\'elle contient sera retiré de l\'écran d\'accueil.</string>
+
+    <!-- v20: locks -->
+    <string name="action_unlock">Déverrouiller</string>
+    <string name="action_continue">Continuer</string>
+    <string name="action_change_pin">Modifier le PIN</string>
+    <string name="action_lock_app">Verrouiller l\'application</string>
+    <string name="action_remove_lock">Retirer le verrouillage</string>
+    <string name="lock_use_phone_lock">Utiliser le verrouillage du téléphone</string>
+    <string name="lock_wait">Trop de tentatives. Réessayez dans %1$s</string>
+    <string name="lock_confirm_change">Confirmez le verrouillage actuel avant de le modifier</string>
+    <string name="lock_no_biometrics">Aucune empreinte ni aucun visage n\'est configuré sur ce téléphone</string>
+    <string name="lock_choose_method_first">Aucune méthode de verrouillage n\'est choisie. Choisissez-en une dans Paramètres > Sécurité</string>
+    <string name="lock_no_phone_lock_title">Ce téléphone n\'a pas de verrouillage d\'écran</string>
+    <string name="lock_no_phone_lock_message">Si vous oubliez le code, le seul moyen de le retirer est d\'effacer les données de l\'application, ce qui efface aussi votre écran d\'accueil et vos paramètres.</string>
+    <string name="launcher_lock_note">Le lanceur demande à être déverrouillé après chaque extinction de l\'écran et après un redémarrage. En cas d\'oubli du code, le verrouillage du téléphone permet d\'entrer.</string>
+    <string name="personal_zone_pin_note">Le PIN ouvre l\'espace personnel, ainsi que la liste des applications masquées dans les paramètres.</string>
 </resources>

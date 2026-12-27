@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v20: names and icons the user gives apps, the date on calendar icons, themed icons. -->
+<resources>
+    <string name="app_look_title">שם ואייקון</string>
+    <string name="app_look_name">שם</string>
+    <string name="app_look_original_name">השם המקורי: %1$s</string>
+    <string name="app_look_restore_name">חזרה לשם המקורי</string>
+    <string name="app_look_from_pack">אייקון מחבילת אייקונים</string>
+    <string name="app_look_from_picture">תמונה מהטלפון</string>
+    <string name="app_look_original_icon">חזרה לאייקון המקורי</string>
+    <string name="app_look_picture_failed">לא ניתן לפתוח את התמונה.</string>
+    <string name="app_look_save">שמירה</string>
+    <string name="app_look_choose_icon">בחירת אייקון</string>
+    <string name="app_look_no_icons">לא נמצאו אייקונים מתאימים.</string>
+    <string name="app_look_no_packs_hint">אפשר להתקין חבילת אייקונים שתואמת ל-Nova, ל-ADW או ל-Lawnchair ולבחור ממנה.</string>
+    <string name="section_icons">אייקונים</string>
+    <string name="icons_calendar_date">התאריך של היום על אייקון היומן</string>
+    <string name="icons_calendar_date_hint">עובד עם אפליקציות יומן ועם חבילות אייקונים שיש בהן אייקון לכל יום בחודש.</string>
+    <string name="icons_themed">אייקונים בצבעי המערכת</string>
+    <string name="icons_themed_hint">אפליקציות שאין להן אייקון בגוון אחד יישארו עם האייקון הרגיל.</string>
+</resources>

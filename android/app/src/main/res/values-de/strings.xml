@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">NoveLauncher</string>
+    <string name="app_name">Habayta</string>
 
     <string name="whats_new_title">Neuigkeiten</string>
     <string-array name="whats_new_items">
-        <item>Uhr in drei Stilen: digital, analog und minimal</item>
-        <item>Apps per langem Druck im Dock anheften</item>
-        <item>Die gewählten Schriften gelten jetzt wirklich in der ganzen Oberfläche</item>
-        <item>Die Sprachauswahl funktioniert auch unter Android 8–12</item>
-        <item>Der ungefähre Standort wird im Kontext abgefragt — für Wetter und Schabbat-Zeiten</item>
+        <item>NoveLauncher heißt jetzt Habayta. Es ist dieselbe App, und alles, was du eingerichtet hast, bleibt</item>
+        <item>Der Startbildschirm gehört dir: ziehen, Größe ändern, entfernen</item>
+        <item>Eigene Ordner anlegen oder Vorschläge holen</item>
+        <item>Widgets in jeder Größe, aus einer neuen Liste mit Vorschau</item>
+        <item>Apps können Verknüpfungen und Widgets auf dem Startbildschirm ablegen</item>
+        <item>Ein Dock für Apps, Ordner und Widgets</item>
+        <item>Volle Animationen: unter Einstellungen → Darstellung einschalten</item>
     </string-array>
 
     <string name="page_home">Start</string>
@@ -34,7 +36,6 @@
 
     <string name="action_hide_app">App ausblenden</string>
     <string name="action_move_private">In persönlichen Bereich verschieben</string>
-    <string name="action_toggle_lock">Sperre umschalten</string>
     <string name="action_app_info">App-Infos</string>
     <string name="action_uninstall">Deinstallieren</string>
 
@@ -42,7 +43,6 @@
     <string name="auth_required_subtitle">Identität bestätigen</string>
     <string name="auth_prompt_pin">PIN eingeben</string>
     <string name="auth_prompt_password">Passwort eingeben</string>
-    <string name="auth_wrong">Falscher Code</string>
 
     <string name="news_error_loading">Fehler beim Laden der Nachrichten</string>
 
@@ -59,7 +59,6 @@
     <string name="view_mode_folders">Ordner</string>
     <string name="view_mode_list">Liste</string>
 
-    <string name="launcher_lock_title">Launcher-Sperre</string>
     <string name="auth_app_locked_with_pin">Diese App ist gesperrt. PIN eingeben:</string>
     <string name="auth_app_locked_with_password">Diese App ist gesperrt. Passwort eingeben:</string>
     <string name="auth_wrong_try_again">Falsch, erneut versuchen</string>
@@ -101,6 +100,7 @@
     <string name="section_size">Größe</string>
     <string name="section_accessibility">Barrierefreiheit</string>
     <string name="appearance_reduce_motion">Animationen reduzieren</string>
+    <string name="appearance_full_motion">Volle Animationen</string>
     <string name="section_more_menus">Weitere Menüs</string>
     <string name="appearance_icon_size">Symbolgröße</string>
     <string name="appearance_app_font_size">Schriftgröße für Apps</string>
@@ -180,17 +180,16 @@
     <string name="wallpaper_desc_daily">Für jeden Wochentag ein anderer Hintergrund</string>
     <string name="wallpaper_desc_live">Geräte-Hintergrund, statisch oder live</string>
     <string name="about_version">Version %1$s</string>
-    <string name="about_description">NoveLauncher ist ein KI-gestützter Android-Launcher. Er lernt deine Nutzungsgewohnheiten und organisiert automatisch deine Apps, Ordner und Seiten, damit du immer findest, was du brauchst. Die gesamte Verarbeitung erfolgt auf dem Gerät — es werden keine Daten an externe Server gesendet.</string>
+    <string name="about_description">Habayta ist ein Startbildschirm für Android, den du genau nach deinen Wünschen einrichtest und der sich mit der Tageszeit verändert. Er lernt, welche Apps zu welcher Stunde nützlich sind, und schlägt sie vor. Alles wird auf dem Telefon berechnet, und keine Nutzungsdaten verlassen es.</string>
     <string name="about_rate">Bewerte uns auf Google Play</string>
     <string name="about_support">Entwickler unterstützen</string>
     <string name="about_patreon">Auf Patreon unterstützen</string>
     <string name="about_contact">Kontakt</string>
     <string name="about_privacy">Datenschutzerklärung</string>
     <string name="about_terms">Nutzungsbedingungen</string>
-    <string name="about_copyright">© 2026 NoveLauncher. Alle Rechte vorbehalten.</string>
-    <string name="about_contact_email_subject">NoveLauncher-Anfrage</string>
+    <string name="about_copyright">© 2026 Habayta. Alle Rechte vorbehalten.</string>
+    <string name="about_contact_email_subject">Habayta-Anfrage</string>
 
-    <string name="security_method_label">Methode: %1$s</string>
     <string name="security_choose_apps">Zu sperrende Apps wählen</string>
     <string name="security_locked_count">%1$d gesperrt</string>
     <string name="security_isolation_notice">App-Sperre und der private Ordner wirken abschreckend, sind aber keine sichere Sandbox — eine „gesperrte" App ist weiterhin über die letzten Apps, Benachrichtigungen, einen anderen Launcher oder ADB erreichbar. Für eine echte Isolation sensibler Apps empfiehlt sich das in Android integrierte Arbeitsprofil.</string>
@@ -227,17 +226,17 @@
     <string name="no_backups">Keine Sicherungen</string>
     <string name="restore_success">✓ Wiederhergestellt!</string>
 
-    <string name="onboarding_welcome_title">Willkommen bei NoveLauncher</string>
+    <string name="onboarding_welcome_title">Willkommen bei Habayta</string>
     <string name="onboarding_welcome_desc">Ein intelligenter Launcher, der deine Gewohnheiten lernt und dein Smartphone mit KI für dich organisiert.\n\nAlles läuft auf dem Gerät — deine Privatsphäre ist geschützt.</string>
     <string name="onboarding_usage_title">Nutzungsberechtigung</string>
-    <string name="onboarding_usage_desc">Um deine Gewohnheiten zu lernen, benötigt NoveLauncher Zugriff auf Nutzungsdaten.\n\nTippe unten, um sie zu aktivieren.</string>
+    <string name="onboarding_usage_desc">Um deine Gewohnheiten zu lernen, benötigt Habayta Zugriff auf Nutzungsdaten.\n\nTippe unten, um sie zu aktivieren.</string>
     <string name="onboarding_usage_action">Berechtigung aktivieren</string>
     <string name="onboarding_gestures_title">Gesten</string>
     <string name="onboarding_gestures_desc">• Nach links/rechts wischen, um Seiten zu wechseln\n• Nach oben wischen für die App-Übersicht\n• App lange drücken, um sie zu verschieben oder auszublenden\n• Uhr antippen für Schnellbearbeitung</string>
     <string name="onboarding_personalize_title">Personalisieren</string>
     <string name="onboarding_personalize_desc">In den Einstellungen findest du:\n• Designs und Farben\n• Schriftarten und Symbolformen\n• Hintergründe und Uhr\n• Sicherheit und Sperre\n• Automatische Sicherung\n\nAlles kann jederzeit geändert werden!</string>
     <string name="onboarding_default_title">Als Standard-Launcher festlegen</string>
-    <string name="onboarding_default_desc">Damit NoveLauncher jedes Mal erscheint, wenn du zum Start zurückkehrst, lege ihn als Standard fest.</string>
+    <string name="onboarding_default_desc">Damit Habayta jedes Mal erscheint, wenn du zum Start zurückkehrst, lege ihn als Standard fest.</string>
     <string name="onboarding_default_action">Als Standard festlegen</string>
     <string name="action_skip">Überspringen</string>
     <string name="onboarding_start">Los geht\'s!</string>
@@ -388,12 +387,12 @@
     <string name="backup_nas_password_label">Passwort (optional)</string>
     <string name="backup_encryption_section">Verschlüsselung</string>
     <string name="backup_password_label">Sicherungspasswort (optional)</string>
-    <string name="backup_password_hint">Falls festgelegt, wird die Sicherungsdatei verschlüsselt. Zum Wiederherstellen wird dasselbe Passwort benötigt.</string>
+    <string name="backup_password_hint">Falls festgelegt, wird die Sicherungsdatei verschlüsselt. Zum Wiederherstellen wird dasselbe Passwort benötigt. Ohne Passwort enthält die Sicherung keine Sperrcodes. Hat der persönliche Bereich eine PIN, werden auch seine Apps darin nicht erwähnt.</string>
     <string name="backup_local_retention_section">Aufbewahrung lokaler Sicherungen</string>
     <string name="backup_retention_label">Aufzubewahrende Sicherungen</string>
     <string name="backup_retention_unlimited">Unbegrenzt</string>
     <string name="backup_retention_count">Letzte %1$d</string>
-    <string name="qs_tile_label">NoveLauncher sperren</string>
+    <string name="qs_tile_label">Habayta sperren</string>
     <string name="qs_tile_no_lock_configured">Keine Launcher-Sperre eingerichtet unter Einstellungen > Sicherheit</string>
     <string name="qs_tile_locked">Launcher gesperrt</string>
     <string name="section_notifications">Benachrichtigungen</string>
@@ -415,26 +414,36 @@
     <string name="drive_connected_as">Verbunden als %1$s</string>
     <string name="drive_disconnect">Trennen</string>
     <string name="drive_connect_failed">Verbindung zu Google Drive fehlgeschlagen: %1$s</string>
-    <string name="drive_scope_note">NoveLauncher sieht nur die Sicherungsdateien, die es selbst erstellt – nie den Rest deines Drive.</string>
+    <string name="drive_scope_note">Habayta sieht nur die Sicherungsdateien, die es selbst erstellt – nie den Rest deines Drive.</string>
     <string name="drive_restore_show">Sicherungen in Google Drive anzeigen</string>
     <string name="drive_restore_loading">Wird aus Google Drive geladen…</string>
-    <string name="drive_restore_empty">Keine NoveLauncher-Sicherungen in Google Drive</string>
+    <string name="drive_restore_empty">Keine Habayta-Sicherungen in Google Drive</string>
     <string name="restore_downloading">Sicherung wird heruntergeladen…</string>
     <string name="restore_password_title">Verschlüsselte Sicherung</string>
     <string name="restore_password_message">Diese Sicherung ist passwortgeschützt. Gib das Passwort ein, mit dem sie erstellt wurde.</string>
     <string name="restore_password_wrong">Falsches Passwort</string>
-    <string name="profile_toggle_failed">Profil konnte nicht geändert werden – NoveLauncher muss deine Standard-Startbildschirm-App sein</string>
+    <string name="backup_to_file">In Datei speichern</string>
+    <string name="backup_error_save">Die Datei konnte nicht gespeichert werden</string>
+    <string name="backup_auto_section">Automatische Sicherung</string>
+    <string name="backup_auto_destination">Speicherort</string>
+    <string name="backup_auto_note">Eine automatische Sicherung hat kein Passwort und enthält deshalb keine Sperrcodes.</string>
+    <string name="backup_error_nas_address">Die NAS-Adresse ist ungültig</string>
+    <string name="backup_error_nas_folder">Der Ordner %1$s existiert auf dem NAS nicht. Lege ihn dort an und versuche es erneut.</string>
+    <string name="restore_from_file">Sicherungsdatei auswählen</string>
+    <string name="restore_error_file">Die Datei ist nicht lesbar oder keine Sicherung dieses Launchers</string>
+    <string name="restore_set_locks_again">✓ Wiederhergestellt. Die Sperrcodes sind nicht in dieser Sicherung. Richte deine Sperren unter „Sicherheit“ neu ein.</string>
+    <string name="profile_toggle_failed">Profil konnte nicht geändert werden – Habayta muss deine Standard-Startbildschirm-App sein</string>
     <string name="toast_app_not_found">App konnte nicht geöffnet werden</string>
-    <string name="gesture_lock_setup_title">Doppeltippen zum Sperren</string>
-    <string name="gesture_lock_setup_body">Zum Ausschalten des Bildschirms nutzt NoveLauncher einen optionalen Android-Bedienungshilfendienst. Er führt nur zwei Aktionen aus – Bildschirm aus und Benachrichtigungsleiste öffnen – und nur, wenn du die Geste ausführst. Er kann weder Bildschirminhalte lesen noch Eingaben sehen oder Daten sammeln. Du kannst ihn jederzeit in den Bedienungshilfe-Einstellungen deaktivieren.</string>
+    <string name="gesture_lock_setup_title">Bildschirm per Geste ausschalten</string>
+    <string name="gesture_lock_setup_body">Zum Ausschalten des Bildschirms nutzt Habayta einen optionalen Android-Bedienungshilfendienst. Er führt nur drei Aktionen aus – Bildschirm aus, Benachrichtigungsleiste öffnen und Schnelleinstellungen öffnen – und nur, wenn du eine Geste ausführst, die du dafür gewählt hast. Er kann weder Bildschirminhalte lesen noch Eingaben sehen oder Daten sammeln. Du kannst ihn jederzeit in den Bedienungshilfe-Einstellungen deaktivieren.</string>
     <string name="gesture_lock_unsupported">Das Ausschalten des Bildschirms aus dem Launcher erfordert Android 9 oder neuer.</string>
     <string name="gesture_lock_setup_open">Bedienungshilfen öffnen</string>
     <string name="gesture_helper_manage">In den Bedienungshilfen verwalten</string>
     <string name="gesture_helper_status_on">Bedienungshilfe-Dienst: an</string>
     <string name="gesture_helper_status_off">Bedienungshilfe-Dienst: aus</string>
-    <string name="gesture_restricted_hint">Meldet Android, dass die Einstellung eingeschränkt ist (häufig bei Apps außerhalb von Google Play): App-Info von NoveLauncher öffnen → Menü ⋮ → „Eingeschränkte Einstellungen zulassen“ und erneut versuchen.</string>
-    <string name="a11y_service_label">NoveLauncher-Gesten</string>
-    <string name="a11y_service_description">Ermöglicht NoveLauncher, den Bildschirm per Doppeltippen auf den Startbildschirm auszuschalten und per Wischen nach unten die Benachrichtigungen zu öffnen. Führt nur diese zwei Aktionen aus und kann weder Bildschirminhalte noch Eingaben lesen.</string>
+    <string name="gesture_restricted_hint">Meldet Android, dass die Einstellung eingeschränkt ist (häufig bei Apps außerhalb von Google Play): App-Info von Habayta öffnen → Menü ⋮ → „Eingeschränkte Einstellungen zulassen“ und erneut versuchen.</string>
+    <string name="a11y_service_label">Habayta-Gesten</string>
+    <string name="a11y_service_description">Ermöglicht Habayta, mit den von dir gewählten Gesten auf dem Startbildschirm den Bildschirm auszuschalten, die Benachrichtigungen und die Schnelleinstellungen zu öffnen. Führt nur diese drei Aktionen aus und kann weder Bildschirminhalte noch Eingaben lesen.</string>
     <string name="profile_work_app">Arbeits-App</string>
     <string name="profile_private_app">Im privaten Bereich</string>
     <string name="profile_clone_app">Geklonte App</string>
@@ -450,9 +459,6 @@
     <string name="settings_gestures">Gesten</string>
     <string name="settings_sub_gestures">Hoch/runter wischen, Doppeltippen zum Sperren</string>
     <string name="gestures_enabled">Gesten auf dem Startbildschirm</string>
-    <string name="gesture_swipe_up">Nach oben wischen → Apps</string>
-    <string name="gesture_swipe_down">Nach unten wischen → Benachrichtigungen</string>
-    <string name="gesture_double_tap_lock">Doppeltippen → Bildschirm aus</string>
     <string name="settings_jewish_calendar">Jüdischer Kalender</string>
     <string name="settings_sub_jewish_calendar">Hebräisches Datum, Feiertage, Schabbat-Zeiten &amp; -Modus</string>
     <string name="jc_section_display">Auf dem Startbildschirm</string>
@@ -507,7 +513,7 @@
     <string name="update_download">Herunterladen</string>
     <string name="about_updates_section">Updates</string>
     <string name="about_check_updates_auto">Automatisch nach Updates suchen</string>
-    <string name="about_check_updates_note">Standardmäßig aus. Wenn aktiviert, fragt NoveLauncher höchstens einmal täglich bei GitHub nach der neuesten Version – es werden keine persönlichen Daten gesendet. Praktisch, wenn du die APK außerhalb eines App-Stores installiert hast.</string>
+    <string name="about_check_updates_note">Standardmäßig aus. Wenn aktiviert, fragt Habayta höchstens einmal täglich bei GitHub nach der neuesten Version – es werden keine persönlichen Daten gesendet. Praktisch, wenn du die APK außerhalb eines App-Stores installiert hast.</string>
     <string name="about_check_updates_now">Jetzt prüfen</string>
     <string name="about_up_to_date">Du hast die neueste Version</string>
     <string name="about_website">Website</string>
@@ -516,7 +522,7 @@
     <string name="action_resize_widget">Widget-Größe ändern</string>
     <string name="search_copy_result">Ergebnis kopieren</string>
     <string name="search_copied">%1$s kopiert</string>
-    <string name="stats_permission_needed">Für die Statistik braucht NoveLauncher die Berechtigung „Zugriff auf Nutzungsdaten“.</string>
+    <string name="stats_permission_needed">Für die Statistik und bessere Vorschläge braucht Habayta die Berechtigung „Zugriff auf Nutzungsdaten“.</string>
     <string name="stats_grant">Zugriff erlauben</string>
     <string name="stats_reset_learning">Gelerntes der Vorschläge zurücksetzen</string>
     <string name="stats_reset_learning_done">Vorschläge zurückgesetzt</string>
@@ -544,7 +550,7 @@
     <string name="clock_analog_accent_color">Farbe des Sekundenzeigers</string>
     <string name="action_pin_dock">Im Dock anheften</string>
     <string name="action_unpin_dock">Aus dem Dock lösen</string>
-    <string name="dock_full">Dock ist voll (max. %1$d Apps)</string>
+    <string name="dock_full">Das Dock ist voll</string>
     <string name="gesture_haptic_long_press">Vibration bei langem Drücken auf eine App</string>
     <string name="quick_tab_tasks">Aufgaben</string>
     <string name="quick_tab_notes">Notizen</string>
@@ -555,4 +561,72 @@
     <string name="quick_empty_tasks">Keine Aufgaben</string>
     <string name="quick_empty_notes">Keine Notizen</string>
     <string name="quick_clear_done">Erledigte löschen</string>
+    <string name="home_menu_title">Optionen für den Startbildschirm</string>
+    <string name="home_no_room">Kein Platz auf dem Startbildschirm</string>
+    <string name="widget_unavailable">Widget nicht verfügbar. Zum erneuten Hinzufügen tippen</string>
+    <string name="edit_home">Startbildschirm bearbeiten</string>
+    <string name="edit_done">Fertig</string>
+    <string name="add_apps">Apps hinzufügen</string>
+    <string name="add_to_home">Zum Startbildschirm hinzufügen</string>
+    <string name="added_to_home">Zum Startbildschirm hinzugefügt</string>
+    <string name="block_clock">Uhr</string>
+    <string name="grid_size">Rastergröße</string>
+    <string name="grid_rows">Zeilen</string>
+    <string name="grid_size_refused">Die Elemente passen nicht in diese Größe</string>
+    <string name="action_resize">Größe ändern</string>
+    <string name="folder_default_name">Ordner</string>
+    <string name="folder_name">Ordnername</string>
+    <string name="folder_edit">Bearbeiten</string>
+    <string name="folder_move_up">%1$s nach oben</string>
+    <string name="folder_move_down">%1$s nach unten</string>
+    <string name="folder_take_out">%1$s aus dem Ordner nehmen</string>
+    <string name="suggest_folders">Ordner vorschlagen</string>
+    <string name="suggest_folders_none">Keine Vorschläge: Die passenden Apps sind schon auf dem Bildschirm.</string>
+    <string name="suggest_folders_create">Erstellen</string>
+    <string name="folder_group_communication">Kommunikation</string>
+    <string name="folder_group_money">Geld</string>
+    <string name="folder_group_transport">Verkehr</string>
+    <string name="folder_group_security">Sicherheit</string>
+    <string name="folder_group_smart_home">Smart Home</string>
+    <string name="folder_group_health">Gesundheit</string>
+    <string name="folder_group_shopping">Einkaufen</string>
+    <string name="folder_group_entertainment">Unterhaltung</string>
+    <string name="folder_group_games">Spiele</string>
+    <string name="folder_group_ai_creative">KI und Kreatives</string>
+    <string name="folder_group_work">Arbeit</string>
+    <string name="folder_group_tools">Werkzeuge</string>
+    <string name="widget_picker_title">Widgets</string>
+    <string name="widget_search_hint">Widgets suchen</string>
+    <string name="widget_none">Keine Widgets gefunden</string>
+    <string name="pin_confirm_title">Zum Startbildschirm hinzufügen?</string>
+    <string name="pin_add">Hinzufügen</string>
+    <string name="pin_locked">Das Layout des Startbildschirms ist gesperrt</string>
+    <string name="pin_failed">Konnte nicht zum Startbildschirm hinzugefügt werden</string>
+    <string name="shortcut_unavailable">Diese Verknüpfung ist nicht verfügbar</string>
+    <string name="action_nudge_up">Nach oben</string>
+    <string name="action_nudge_down">Nach unten</string>
+    <string name="action_nudge_left">Nach links</string>
+    <string name="action_nudge_right">Nach rechts</string>
+    <string name="action_wider">Breiter</string>
+    <string name="action_narrower">Schmaler</string>
+    <string name="action_taller">Höher</string>
+    <string name="action_shorter">Niedriger</string>
+    <string name="page_delete_title">Diese Seite löschen?</string>
+    <string name="page_delete_message">Alles darauf wird vom Startbildschirm entfernt.</string>
+
+    <!-- v20: locks -->
+    <string name="action_unlock">Entsperren</string>
+    <string name="action_continue">Weiter</string>
+    <string name="action_change_pin">PIN ändern</string>
+    <string name="action_lock_app">App sperren</string>
+    <string name="action_remove_lock">Sperre entfernen</string>
+    <string name="lock_use_phone_lock">Telefonsperre verwenden</string>
+    <string name="lock_wait">Zu viele Versuche. Erneut versuchen in %1$s</string>
+    <string name="lock_confirm_change">Bestätige die aktuelle Sperre, bevor du sie änderst</string>
+    <string name="lock_no_biometrics">Auf diesem Telefon ist weder Fingerabdruck noch Gesicht eingerichtet</string>
+    <string name="lock_choose_method_first">Es ist noch keine Sperrmethode gewählt. Wähle eine unter Einstellungen > Sicherheit</string>
+    <string name="lock_no_phone_lock_title">Dieses Telefon hat keine Displaysperre</string>
+    <string name="lock_no_phone_lock_message">Wenn du den Code vergisst, lässt er sich nur durch Löschen der App-Daten entfernen. Dabei gehen auch dein Startbildschirm und die Einstellungen verloren.</string>
+    <string name="launcher_lock_note">Der Launcher fragt nach jedem Ausschalten des Displays und nach einem Neustart. Wenn du den Code vergisst, hilft die Telefonsperre weiter.</string>
+    <string name="personal_zone_pin_note">Die PIN öffnet den persönlichen Bereich und die Liste der ausgeblendeten Apps in den Einstellungen.</string>
 </resources>

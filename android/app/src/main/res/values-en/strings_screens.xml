@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screens_title">Other screens</string>
+    <string name="screens_hint">These can have a layout of their own, at any time of day. What you change in it stays in it.</string>
+    <string name="screen_landscape">Phone on its side</string>
+    <string name="screen_large">Unfolded or large screen</string>
+    <string name="screen_same">The same as always</string>
+    <string name="screen_new_copy">A new copy, arranged for this screen</string>
+    <string name="screen_upright">Keep it upright</string>
+    <string name="layout_name_landscape">Landscape</string>
+    <string name="layout_name_large">Large screen</string>
+    <string name="screen_copy_ready">The layout is ready. It opens by itself on that screen.</string>
+    <string name="layout_opens_on">Opens on: %1$s</string>
+    <string name="layout_editing">Editing: %1$s</string>
+    <string name="screens_kept">Other screens keep the layout they have.</string>
+</resources>

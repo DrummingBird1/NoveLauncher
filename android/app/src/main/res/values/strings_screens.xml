@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screens_title">מסכים אחרים</string>
+    <string name="screens_hint">אפשר לתת להם פריסה משלהם, בכל שעה ביום. שינוי בה נשאר רק בה.</string>
+    <string name="screen_landscape">הטלפון לרוחב</string>
+    <string name="screen_large">מסך פתוח או גדול</string>
+    <string name="screen_same">כמו תמיד</string>
+    <string name="screen_new_copy">עותק חדש, מסודר למסך הזה</string>
+    <string name="screen_upright">להשאיר לאורך</string>
+    <string name="layout_name_landscape">לרוחב</string>
+    <string name="layout_name_large">מסך גדול</string>
+    <string name="screen_copy_ready">הפריסה מוכנה. היא תיפתח לבד במסך הזה.</string>
+    <string name="layout_opens_on">נפתחת ב: %1$s</string>
+    <string name="layout_editing">עריכה: %1$s</string>
+    <string name="screens_kept">במסכים האחרים הפריסה לא תשתנה.</string>
+</resources>

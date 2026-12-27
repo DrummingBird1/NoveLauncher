@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">NoveLauncher</string>
+    <string name="app_name">Habayta</string>
 
     <string name="whats_new_title">What\'s new</string>
     <string-array name="whats_new_items">
-        <item>Clock in three styles: digital, analog and minimal</item>
-        <item>Pin apps to the dock with a long-press</item>
-        <item>Your chosen fonts now really apply, across the whole interface</item>
-        <item>The language picker works on Android 8–12 too</item>
-        <item>Approximate location is asked for in context — for weather and Shabbat times</item>
+        <item>NoveLauncher is now Habayta. It is the same app, and everything you set up stays</item>
+        <item>The home screen is yours: drag, resize and remove anything</item>
+        <item>Make your own folders, or let the app suggest them</item>
+        <item>Widgets at any size, from a new list with previews</item>
+        <item>Apps can pin shortcuts and widgets to your home screen</item>
+        <item>A dock for apps, folders and widgets</item>
+        <item>Full motion: turn it on in Settings → Appearance</item>
     </string-array>
 
     <string name="page_home">Home</string>
@@ -34,7 +36,6 @@
 
     <string name="action_hide_app">Hide app</string>
     <string name="action_move_private">Move to personal zone</string>
-    <string name="action_toggle_lock">Toggle lock</string>
     <string name="action_app_info">App info</string>
     <string name="action_uninstall">Uninstall</string>
 
@@ -42,7 +43,6 @@
     <string name="auth_required_subtitle">Verify your identity</string>
     <string name="auth_prompt_pin">Enter PIN</string>
     <string name="auth_prompt_password">Enter password</string>
-    <string name="auth_wrong">Wrong code</string>
 
     <string name="news_error_loading">Error loading news</string>
 
@@ -59,7 +59,6 @@
     <string name="view_mode_folders">Folders</string>
     <string name="view_mode_list">List</string>
 
-    <string name="launcher_lock_title">Launcher lock</string>
     <string name="auth_app_locked_with_pin">This app is locked. Enter PIN:</string>
     <string name="auth_app_locked_with_password">This app is locked. Enter password:</string>
     <string name="auth_wrong_try_again">Wrong, try again</string>
@@ -101,6 +100,7 @@
     <string name="section_size">Size</string>
     <string name="section_accessibility">Accessibility</string>
     <string name="appearance_reduce_motion">Reduce motion</string>
+    <string name="appearance_full_motion">Full motion</string>
     <string name="section_more_menus">More menus</string>
     <string name="appearance_icon_size">Icon size</string>
     <string name="appearance_app_font_size">App font size</string>
@@ -180,17 +180,16 @@
     <string name="wallpaper_desc_daily">A different wallpaper for each weekday</string>
     <string name="wallpaper_desc_live">Your device\'s wallpaper, static or live</string>
     <string name="about_version">Version %1$s</string>
-    <string name="about_description">NoveLauncher is an AI-powered Android launcher. It learns your usage habits and automatically organises your apps, folders and pages so you always find what you need. All processing runs on-device — no data is sent to external servers.</string>
+    <string name="about_description">Habayta is an Android home screen that you arrange exactly your way and that changes with the time of day. It learns which apps are useful at each hour and suggests them. Everything is worked out on the phone, and no usage data ever leaves it.</string>
     <string name="about_rate">Rate us on Google Play</string>
     <string name="about_support">Support the developer</string>
     <string name="about_patreon">Support on Patreon</string>
     <string name="about_contact">Contact</string>
     <string name="about_privacy">Privacy policy</string>
     <string name="about_terms">Terms of use</string>
-    <string name="about_copyright">© 2026 NoveLauncher. All rights reserved.</string>
-    <string name="about_contact_email_subject">NoveLauncher inquiry</string>
+    <string name="about_copyright">© 2026 Habayta. All rights reserved.</string>
+    <string name="about_contact_email_subject">Habayta inquiry</string>
 
-    <string name="security_method_label">Method: %1$s</string>
     <string name="security_choose_apps">Choose apps to lock</string>
     <string name="security_locked_count">%1$d locked</string>
     <string name="security_isolation_notice">App lock and the private folder are a deterrent, not a secure sandbox — a "locked" app is still reachable from recents, notifications, another launcher, or ADB. For real isolation of sensitive apps, consider Android\'s built-in Work Profile.</string>
@@ -227,17 +226,17 @@
     <string name="no_backups">No backups</string>
     <string name="restore_success">✓ Restored!</string>
 
-    <string name="onboarding_welcome_title">Welcome to NoveLauncher</string>
+    <string name="onboarding_welcome_title">Welcome to Habayta</string>
     <string name="onboarding_welcome_desc">A smart launcher that learns your habits and organises your phone for you with AI.\n\nEverything runs on-device — your privacy is protected.</string>
     <string name="onboarding_usage_title">Usage permission</string>
-    <string name="onboarding_usage_desc">To learn your habits, NoveLauncher needs access to usage data.\n\nTap below to enable.</string>
+    <string name="onboarding_usage_desc">To learn your habits, Habayta needs access to usage data.\n\nTap below to enable.</string>
     <string name="onboarding_usage_action">Enable permission</string>
     <string name="onboarding_gestures_title">Gestures</string>
     <string name="onboarding_gestures_desc">• Swipe left/right between pages\n• Swipe up for the app drawer\n• Long-press an app to move or hide\n• Tap the clock for quick edit</string>
     <string name="onboarding_personalize_title">Personalise</string>
     <string name="onboarding_personalize_desc">In settings you\'ll find:\n• Themes and colours\n• Fonts and icon shapes\n• Wallpapers and clock\n• Security and locking\n• Automatic backup\n\nEverything is changeable at any time!</string>
     <string name="onboarding_default_title">Set as default launcher</string>
-    <string name="onboarding_default_desc">So NoveLauncher appears every time you return home, set it as your default.</string>
+    <string name="onboarding_default_desc">So Habayta appears every time you return home, set it as your default.</string>
     <string name="onboarding_default_action">Set as default</string>
     <string name="action_skip">Skip</string>
     <string name="onboarding_start">Let\'s go!</string>
@@ -388,12 +387,12 @@
     <string name="backup_nas_password_label">Password (optional)</string>
     <string name="backup_encryption_section">Encryption</string>
     <string name="backup_password_label">Backup password (optional)</string>
-    <string name="backup_password_hint">If set, the backup file is encrypted. You\'ll need the same password to restore it.</string>
+    <string name="backup_password_hint">If set, the backup file is encrypted. You\'ll need the same password to restore it. Without a password, lock codes are left out of the backup. If the personal zone has a PIN, its apps aren\'t mentioned in it either.</string>
     <string name="backup_local_retention_section">Local backup retention</string>
     <string name="backup_retention_label">Backups to keep</string>
     <string name="backup_retention_unlimited">Unlimited</string>
     <string name="backup_retention_count">Last %1$d</string>
-    <string name="qs_tile_label">Lock NoveLauncher</string>
+    <string name="qs_tile_label">Lock Habayta</string>
     <string name="qs_tile_no_lock_configured">No launcher lock is set up in Settings > Security</string>
     <string name="qs_tile_locked">Launcher locked</string>
     <string name="section_notifications">Notifications</string>
@@ -415,26 +414,36 @@
     <string name="drive_connected_as">Connected as %1$s</string>
     <string name="drive_disconnect">Disconnect</string>
     <string name="drive_connect_failed">Couldn\'t connect to Google Drive: %1$s</string>
-    <string name="drive_scope_note">NoveLauncher can only see the backup files it creates — never the rest of your Drive.</string>
+    <string name="drive_scope_note">Habayta can only see the backup files it creates — never the rest of your Drive.</string>
     <string name="drive_restore_show">Show backups in Google Drive</string>
     <string name="drive_restore_loading">Loading from Google Drive…</string>
-    <string name="drive_restore_empty">No NoveLauncher backups in Google Drive</string>
+    <string name="drive_restore_empty">No Habayta backups in Google Drive</string>
     <string name="restore_downloading">Downloading backup…</string>
     <string name="restore_password_title">Encrypted backup</string>
     <string name="restore_password_message">This backup is password-protected. Enter the password it was created with.</string>
     <string name="restore_password_wrong">Wrong password</string>
-    <string name="profile_toggle_failed">Couldn\'t change that profile — NoveLauncher needs to be your default home app</string>
+    <string name="backup_to_file">Save to a file</string>
+    <string name="backup_error_save">Couldn\'t save the file</string>
+    <string name="backup_auto_section">Automatic backup</string>
+    <string name="backup_auto_destination">Where to save</string>
+    <string name="backup_auto_note">An automatic backup has no password, so lock codes are left out of it.</string>
+    <string name="backup_error_nas_address">The NAS address isn\'t valid</string>
+    <string name="backup_error_nas_folder">The folder %1$s doesn\'t exist on the NAS. Create it there and try again.</string>
+    <string name="restore_from_file">Choose a backup file</string>
+    <string name="restore_error_file">The file can\'t be read, or it isn\'t a backup of this launcher</string>
+    <string name="restore_set_locks_again">✓ Restored. The lock codes aren\'t in this backup. Set your locks again in Security.</string>
+    <string name="profile_toggle_failed">Couldn\'t change that profile — Habayta needs to be your default home app</string>
     <string name="toast_app_not_found">Couldn\'t open the app</string>
-    <string name="gesture_lock_setup_title">Double tap to lock</string>
-    <string name="gesture_lock_setup_body">To turn the screen off, NoveLauncher uses an optional Android accessibility service. It performs only two actions — screen off and opening the notification shade — and only when you make the gesture. It cannot read what\'s on your screen, see what you type, or collect any data. You can turn it off any time in Accessibility settings.</string>
+    <string name="gesture_lock_setup_title">Turning the screen off with a gesture</string>
+    <string name="gesture_lock_setup_body">To turn the screen off, Habayta uses an optional Android accessibility service. It performs only three actions — screen off, opening the notification shade and opening quick settings — and only when you make a gesture you set to do that. It cannot read what\'s on your screen, see what you type, or collect any data. You can turn it off any time in Accessibility settings.</string>
     <string name="gesture_lock_unsupported">Turning the screen off from the launcher needs Android 9 or later.</string>
     <string name="gesture_lock_setup_open">Open accessibility settings</string>
     <string name="gesture_helper_manage">Manage in accessibility settings</string>
     <string name="gesture_helper_status_on">Accessibility helper: on</string>
     <string name="gesture_helper_status_off">Accessibility helper: off</string>
-    <string name="gesture_restricted_hint">If Android says the setting is restricted (common for apps installed outside Google Play): open App info for NoveLauncher → ⋮ menu → Allow restricted settings, then try again.</string>
-    <string name="a11y_service_label">NoveLauncher gestures</string>
-    <string name="a11y_service_description">Lets NoveLauncher turn the screen off when you double-tap the home screen, and open notifications when you swipe down. It performs only these two actions and cannot read screen content or what you type.</string>
+    <string name="gesture_restricted_hint">If Android says the setting is restricted (common for apps installed outside Google Play): open App info for Habayta → ⋮ menu → Allow restricted settings, then try again.</string>
+    <string name="a11y_service_label">Habayta gestures</string>
+    <string name="a11y_service_description">Lets Habayta turn the screen off, open notifications and open quick settings with the home screen gestures you choose. It performs only these three actions and cannot read screen content or what you type.</string>
     <string name="profile_work_app">Work app</string>
     <string name="profile_private_app">In Private Space</string>
     <string name="profile_clone_app">Cloned app</string>
@@ -450,9 +459,6 @@
     <string name="settings_gestures">Gestures</string>
     <string name="settings_sub_gestures">Swipe up/down, double tap to lock</string>
     <string name="gestures_enabled">Home screen gestures</string>
-    <string name="gesture_swipe_up">Swipe up → apps</string>
-    <string name="gesture_swipe_down">Swipe down → notifications</string>
-    <string name="gesture_double_tap_lock">Double tap → screen off</string>
     <string name="settings_jewish_calendar">Jewish calendar</string>
     <string name="settings_sub_jewish_calendar">Hebrew date, holidays, Shabbat times &amp; Shabbat mode</string>
     <string name="jc_section_display">On the home screen</string>
@@ -507,7 +513,7 @@
     <string name="update_download">Download</string>
     <string name="about_updates_section">Updates</string>
     <string name="about_check_updates_auto">Check for updates automatically</string>
-    <string name="about_check_updates_note">Off by default. When on, NoveLauncher asks GitHub for the latest release at most once a day — no personal data is sent. Useful if you installed the APK outside an app store.</string>
+    <string name="about_check_updates_note">Off by default. When on, Habayta asks GitHub for the latest release at most once a day — no personal data is sent. Useful if you installed the APK outside an app store.</string>
     <string name="about_check_updates_now">Check now</string>
     <string name="about_up_to_date">You\'re on the latest version</string>
     <string name="about_website">Website</string>
@@ -516,7 +522,7 @@
     <string name="action_resize_widget">Resize widget</string>
     <string name="search_copy_result">Copy result</string>
     <string name="search_copied">Copied %1$s</string>
-    <string name="stats_permission_needed">Usage statistics need the “Usage access” permission for NoveLauncher.</string>
+    <string name="stats_permission_needed">Usage statistics and better suggestions need the “Usage access” permission for Habayta.</string>
     <string name="stats_grant">Grant access</string>
     <string name="stats_reset_learning">Reset what suggestions have learned</string>
     <string name="stats_reset_learning_done">Suggestions reset</string>
@@ -544,7 +550,7 @@
     <string name="clock_analog_accent_color">Second hand color</string>
     <string name="action_pin_dock">Pin to dock</string>
     <string name="action_unpin_dock">Unpin from dock</string>
-    <string name="dock_full">Dock is full (up to %1$d apps)</string>
+    <string name="dock_full">The dock is full</string>
     <string name="gesture_haptic_long_press">Vibrate on app long press</string>
     <string name="quick_tab_tasks">Tasks</string>
     <string name="quick_tab_notes">Notes</string>
@@ -555,4 +561,72 @@
     <string name="quick_empty_tasks">No tasks</string>
     <string name="quick_empty_notes">No notes</string>
     <string name="quick_clear_done">Clear done</string>
+    <string name="home_menu_title">Home screen options</string>
+    <string name="home_no_room">No room on the home screen</string>
+    <string name="widget_unavailable">Widget unavailable. Tap to add it again</string>
+    <string name="edit_home">Edit home screen</string>
+    <string name="edit_done">Done</string>
+    <string name="add_apps">Add apps</string>
+    <string name="add_to_home">Add to home screen</string>
+    <string name="added_to_home">Added to Home screen</string>
+    <string name="block_clock">Clock</string>
+    <string name="grid_size">Grid size</string>
+    <string name="grid_rows">Rows</string>
+    <string name="grid_size_refused">The items don\'t fit in that size</string>
+    <string name="action_resize">Resize</string>
+    <string name="folder_default_name">Folder</string>
+    <string name="folder_name">Folder name</string>
+    <string name="folder_edit">Edit</string>
+    <string name="folder_move_up">Move %1$s up</string>
+    <string name="folder_move_down">Move %1$s down</string>
+    <string name="folder_take_out">Take %1$s out of the folder</string>
+    <string name="suggest_folders">Suggest folders</string>
+    <string name="suggest_folders_none">No suggestions: the apps that could be grouped are already on the screen.</string>
+    <string name="suggest_folders_create">Create</string>
+    <string name="folder_group_communication">Communication</string>
+    <string name="folder_group_money">Money</string>
+    <string name="folder_group_transport">Transport</string>
+    <string name="folder_group_security">Security</string>
+    <string name="folder_group_smart_home">Smart home</string>
+    <string name="folder_group_health">Health</string>
+    <string name="folder_group_shopping">Shopping</string>
+    <string name="folder_group_entertainment">Entertainment</string>
+    <string name="folder_group_games">Games</string>
+    <string name="folder_group_ai_creative">AI and creativity</string>
+    <string name="folder_group_work">Work</string>
+    <string name="folder_group_tools">Tools</string>
+    <string name="widget_picker_title">Widgets</string>
+    <string name="widget_search_hint">Search widgets</string>
+    <string name="widget_none">No widgets found</string>
+    <string name="pin_confirm_title">Add to Home screen?</string>
+    <string name="pin_add">Add</string>
+    <string name="pin_locked">The home screen layout is locked</string>
+    <string name="pin_failed">Couldn\'t add to Home screen</string>
+    <string name="shortcut_unavailable">This shortcut is unavailable</string>
+    <string name="action_nudge_up">Move up</string>
+    <string name="action_nudge_down">Move down</string>
+    <string name="action_nudge_left">Move left</string>
+    <string name="action_nudge_right">Move right</string>
+    <string name="action_wider">Make wider</string>
+    <string name="action_narrower">Make narrower</string>
+    <string name="action_taller">Make taller</string>
+    <string name="action_shorter">Make shorter</string>
+    <string name="page_delete_title">Delete this page?</string>
+    <string name="page_delete_message">Everything on it will be removed from the home screen.</string>
+
+    <!-- v20: locks -->
+    <string name="action_unlock">Unlock</string>
+    <string name="action_continue">Continue</string>
+    <string name="action_change_pin">Change PIN</string>
+    <string name="action_lock_app">Lock app</string>
+    <string name="action_remove_lock">Remove lock</string>
+    <string name="lock_use_phone_lock">Use phone lock</string>
+    <string name="lock_wait">Too many attempts. Try again in %1$s</string>
+    <string name="lock_confirm_change">Confirm the current lock before changing it</string>
+    <string name="lock_no_biometrics">No fingerprint or face is set up on this phone</string>
+    <string name="lock_choose_method_first">No lock method is set yet. Choose one in Settings > Security</string>
+    <string name="lock_no_phone_lock_title">This phone has no screen lock</string>
+    <string name="lock_no_phone_lock_message">If you forget the code, the only way to remove it is to clear the app\'s data, which also erases your home screen and settings.</string>
+    <string name="launcher_lock_note">The launcher asks to unlock every time the screen was off and after a restart. If you forget the code, your phone\'s own lock opens it.</string>
+    <string name="personal_zone_pin_note">The PIN opens the personal zone, and the list of hidden apps in Settings.</string>
 </resources>

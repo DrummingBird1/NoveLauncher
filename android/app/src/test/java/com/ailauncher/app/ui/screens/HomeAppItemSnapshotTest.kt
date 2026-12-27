@@ -1,11 +1,14 @@
 package com.ailauncher.app.ui.screens
 
+import android.content.res.Resources
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.core.graphics.drawable.toDrawable
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import com.ailauncher.app.data.IconCache
+import com.ailauncher.app.data.icons.shapedIcon
 import com.ailauncher.app.domain.models.AppCategory
 import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.domain.models.IconShape
@@ -35,11 +38,16 @@ class HomeAppItemSnapshotTest {
             AppInfo(
                 packageName = "com.example.$label",
                 label = label,
-                icon = ColorDrawable(Color.parseColor("#7C7CFF")),
+                // Cut to its shape before it gets here, as AppIcons does.
+                icon =
+                    shapedIcon(
+                        ColorDrawable(Color.parseColor("#7C7CFF")),
+                        IconShape.ROUNDED_SQUARE,
+                        192,
+                    ).toDrawable(Resources.getSystem()),
                 category = AppCategory.UTILITIES,
                 isSystemApp = false,
                 installTime = 0L,
-                lastUpdateTime = 0L,
             ),
         weightScore = 0.5f,
         usageMinutesToday = 0L,

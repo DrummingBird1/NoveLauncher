@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ColorLens
@@ -44,6 +45,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -52,6 +55,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ailauncher.app.R
+import com.ailauncher.app.data.icons.iconPath
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.ClockSettings
 import com.ailauncher.app.domain.models.ClockStyle
@@ -120,10 +124,17 @@ fun AppearanceSection(
             }
         }
 
+        item {
+            WeekendSetting(smartControl.weekend) { onUpdateSmartControl(smartControl.copy(weekend = it)) }
+        }
+
         item { SectionLabel(stringResource(R.string.section_accessibility)) }
         item {
             SwitchSetting(stringResource(R.string.appearance_reduce_motion), smartControl.reduceMotion) {
                 onUpdateSmartControl(smartControl.copy(reduceMotion = it))
+            }
+            SwitchSetting(stringResource(R.string.appearance_full_motion), smartControl.fullMotion && !smartControl.reduceMotion) {
+                onUpdateSmartControl(smartControl.copy(fullMotion = it))
             }
         }
 
@@ -219,6 +230,47 @@ fun AppearanceSection(
             }
         }
 
+        item { SectionLabel(stringResource(R.string.labels_section)) }
+        item {
+            SwitchSetting(stringResource(R.string.labels_hide_home), appearance.hideHomeLabels) {
+                onUpdate(appearance.copy(hideHomeLabels = it))
+            }
+        }
+        item {
+            SwitchSetting(stringResource(R.string.labels_hide_dock), appearance.hideDockLabels) {
+                onUpdate(appearance.copy(hideDockLabels = it))
+            }
+        }
+        item {
+            SwitchSetting(stringResource(R.string.labels_hide_folders), appearance.hideFolderLabels) {
+                onUpdate(appearance.copy(hideFolderLabels = it))
+            }
+        }
+
+        item { SectionLabel(stringResource(R.string.section_icons)) }
+        item {
+            Column {
+                SwitchSetting(stringResource(R.string.icons_calendar_date), appearance.calendarDateIcons) {
+                    onUpdate(appearance.copy(calendarDateIcons = it))
+                }
+                Text(
+                    stringResource(R.string.icons_calendar_date_hint),
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            item {
+                Column {
+                    SwitchSetting(stringResource(R.string.icons_themed), appearance.themedIcons) {
+                        onUpdate(appearance.copy(themedIcons = it))
+                    }
+                    Text(stringResource(R.string.icons_themed_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+
         item { SectionLabel(stringResource(R.string.section_more_menus)) }
         val subMenus =
             listOf(
@@ -292,7 +344,7 @@ fun LivePreview(appearance: AppearanceSettings) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 repeat(appearance.gridColumns.coerceAtMost(5)) { i ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        val shape = iconShapeToCornerShape(appearance.iconShape)
+                        val shape = iconOutline(appearance.iconShape)
                         Box(
                             modifier =
                                 Modifier
@@ -315,22 +367,8 @@ fun LivePreview(appearance: AppearanceSettings) {
     }
 }
 
-/** Shared shape mapping for both the preview card and the icon-shape picker. */
-internal fun iconShapeToCornerShape(shape: IconShape) =
-    when (shape) {
-        IconShape.CIRCLE -> CircleShape
-        IconShape.SQUARE -> RoundedCornerShape(0.dp)
-        IconShape.ROUNDED_SQUARE -> RoundedCornerShape(14.dp)
-        IconShape.SQUIRCLE -> RoundedCornerShape(18.dp)
-        IconShape.TEARDROP -> RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 4.dp)
-        IconShape.HEXAGON -> RoundedCornerShape(8.dp)
-        IconShape.DIAMOND -> RoundedCornerShape(8.dp)
-        IconShape.SHIELD -> RoundedCornerShape(12.dp)
-        IconShape.LEAF -> RoundedCornerShape(16.dp, 4.dp, 16.dp, 4.dp)
-        IconShape.BLOB -> RoundedCornerShape(20.dp)
-        IconShape.CLOVER -> RoundedCornerShape(12.dp)
-        IconShape.OCTAGON -> RoundedCornerShape(10.dp)
-    }
+/** The shape icons are cut to, for the preview card, the picker and an app without an icon. */
+internal fun iconOutline(shape: IconShape): Shape = GenericShape { size, _ -> addPath(iconPath(shape, size.minDimension).asComposePath()) }
 
 @Composable
 fun ThemesSection(
@@ -630,7 +668,7 @@ fun IconShapesSection(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
             ) {
                 Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(44.dp).clip(iconShapeToCornerShape(shape)).background(MaterialTheme.colorScheme.primary))
+                    Box(Modifier.size(44.dp).clip(iconOutline(shape)).background(MaterialTheme.colorScheme.primary))
                     Spacer(Modifier.width(16.dp))
                     Text(
                         stringResource(shape.displayNameRes),

@@ -12,9 +12,14 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.USE_FINGERPRINT" />
-    <uses-permission android:name="android.permission.BIND_APPWIDGET" />
+    <!-- Granted only where the launcher came with the phone, hence lint's "only granted to system apps".
+         Everywhere else Android asks the user before a widget is added. -->
+    <uses-permission android:name="android.permission.BIND_APPWIDGET" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- v20: the agenda block on the home screen (CalendarRepository). Asked for only when the
+         user adds that block or taps it; events stay on the phone and are never logged. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- v8: CALL_PHONE removed — GlobalSearchScreen uses ACTION_DIAL, which doesn't
          require it. Keeping the permission would have triggered "Privacy & Security"
          warnings in the Play Store listing for no benefit. -->
@@ -25,16 +30,23 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <!-- v9.1: scheduled-backup failure notifications (ScheduledBackupWorker).
-         Requested at runtime on API 33+ since v9.3 (LauncherActivity.onCreate);
+         Requested when the user turns on automatic backup (BackupSettings.kt);
          if denied, NotificationManagerCompat.notify() is caught and skipped. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- v10: lets the default home app see Android 15's Private Space through
          LauncherApps (InstalledAppsRepository). Has no effect on older Android or
-         while NoveLauncher isn't the default home app. -->
+         while Habayta isn't the default home app. -->
     <uses-permission android:name="android.permission.ACCESS_HIDDEN_PROFILES" />
     <!-- v10: swipe-down-for-notifications fallback when the accessibility helper is
          off (GestureActions.expandNotifications). Normal permission, no prompt. -->
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+    <!-- v20: "New alarm" and "New timer" in search (QuickAction). Clock apps let only
+         holders of this open those pages. Normal permission, no prompt. -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+    <!-- v20: "Uninstall" in an app's menu (AppLauncher.requestUninstall). Without it Android 9+
+         drops the request without a word; Android itself still asks the user to confirm.
+         Normal permission, no prompt. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
     <application
         android:name=".AILauncherApp"
@@ -73,6 +85,19 @@
 
         <activity android:name=".ui.screens.SettingsActivity" android:exported="false" />
 
+        <!-- v20: "add to Home screen" requests; the system starts it for the default home app. -->
+        <activity
+            android:name=".ui.pin.PinRequestActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.AILauncher.Pin">
+            <intent-filter>
+                <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT" />
+                <action android:name="android.content.pm.action.CONFIRM_PIN_APPWIDGET" />
+            </intent-filter>
+        </activity>
+
         <!-- v6: Notification listener for badge counts -->
         <service
             android:name=".data.LauncherNotificationListener"
@@ -100,25 +125,17 @@
                 android:resource="@xml/lock_screen_accessibility" />
         </service>
 
-        <!-- v9.1: Quick Settings Tile — "Lock NoveLauncher now" -->
+        <!-- v9.1: Quick Settings Tile — "Lock Habayta now" -->
         <service
             android:name=".ui.components.LockLauncherTileService"
             android:exported="true"
-            android:icon="@drawable/ic_launcher_monochrome"
+            android:icon="@drawable/ic_brand_24"
             android:label="@string/qs_tile_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
-
-        <!-- Widget host -->
-        <receiver android:name=".ui.components.LauncherWidgetProvider" android:exported="false">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info" />
-        </receiver>
 
         <provider
             android:name="androidx.startup.InitializationProvider"

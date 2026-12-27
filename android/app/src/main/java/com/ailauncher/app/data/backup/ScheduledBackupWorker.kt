@@ -16,10 +16,15 @@ import com.ailauncher.app.AILauncherApp
 import com.ailauncher.app.AppLocales
 import com.ailauncher.app.R
 import com.ailauncher.app.data.SettingsRepository
+import com.ailauncher.app.domain.models.BackupDestination
 import com.ailauncher.app.domain.models.BackupSchedule
+import com.ailauncher.app.domain.models.BackupSettings
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectIndexed
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import java.util.concurrent.TimeUnit
 
 /**
@@ -37,37 +42,16 @@ class ScheduledBackupWorker
         private val settingsRepo: SettingsRepository,
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
-            return try {
-                val settings = settingsRepo.backupFlow.first()
-                if (!settings.autoBackupEnabled) return Result.success()
-
-                when (val result = backupManager.backup(settings.autoBackupDestination)) {
-                    is BackupManager.BackupResult.Success -> {
-                        settingsRepo.saveBackup(
-                            settings.copy(lastBackupTimestamp = System.currentTimeMillis(), lastBackupSuccess = true),
-                        )
-                        Result.success()
-                    }
-
-                    is BackupManager.BackupResult.Error -> {
-                        settingsRepo.saveBackup(
-                            settings.copy(lastBackupTimestamp = System.currentTimeMillis(), lastBackupSuccess = false),
-                        )
-                        notifyFailure(result.message)
-                        Result.retry()
-                    }
-                }
-            } catch (e: Exception) {
-                try {
-                    val settings = settingsRepo.backupFlow.first()
-                    settingsRepo.saveBackup(
-                        settings.copy(lastBackupTimestamp = System.currentTimeMillis(), lastBackupSuccess = false),
-                    )
-                } catch (_: Exception) {
-                }
-                notifyFailure(e.message ?: AppLocales.wrap(applicationContext).getString(R.string.notification_backup_failed_unknown))
-                Result.retry()
-            }
+            val lastAttempt = runAttemptCount + 1 >= MAX_ATTEMPTS
+            // Settings that can't be read don't say that automatic backup is off.
+            val settings = settingsRepo.backupOrNull() ?: return if (lastAttempt) Result.failure() else Result.retry()
+            if (settings.activeSchedule == BackupSchedule.MANUAL) return Result.success()
+            val result = backupManager.backup(settings.autoBackupDestination)
+            if (result !is BackupManager.BackupResult.Error) return Result.success()
+            // The server may just be out of reach. The next scheduled run comes either way.
+            if (!lastAttempt) return Result.retry()
+            notifyFailure(result.message)
+            return Result.failure()
         }
 
         /** Previously silent — a scheduled backup could fail indefinitely with no
@@ -77,7 +61,7 @@ class ScheduledBackupWorker
                 val notification =
                     NotificationCompat
                         .Builder(applicationContext, AILauncherApp.BACKUP_CHANNEL_ID)
-                        .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                        .setSmallIcon(R.drawable.ic_brand_24)
                         .setContentTitle(AppLocales.wrap(applicationContext).getString(R.string.notification_backup_failed_title))
                         .setContentText(message)
                         .setStyle(NotificationCompat.BigTextStyle().bigText(message))
@@ -86,8 +70,7 @@ class ScheduledBackupWorker
                         .build()
                 NotificationManagerCompat.from(applicationContext).notify(BACKUP_FAILURE_NOTIFICATION_ID, notification)
             } catch (_: SecurityException) {
-                // POST_NOTIFICATIONS not granted (API 33+, no runtime request flow yet) —
-                // same silent outcome as before this feature existed, not a regression.
+                // The user said no to notifications: the failure shows on the Backup page only.
             }
         }
 
@@ -95,9 +78,27 @@ class ScheduledBackupWorker
             const val WORK_NAME = "scheduled_backup"
             private const val BACKUP_FAILURE_NOTIFICATION_ID = 2001
 
-            fun schedule(
+            private const val MAX_ATTEMPTS = 3
+
+            /**
+             * Keeps WorkManager in step with the settings for as long as the process lives, however
+             * they change: in Settings, by a restore, by a reset. WorkManager is left alone at a
+             * start with nothing scheduled, which is most of them.
+             */
+            suspend fun follow(
+                context: Context,
+                settings: Flow<BackupSettings>,
+            ) = settings
+                .map { it.activeSchedule to it.autoBackupDestination }
+                .distinctUntilChanged()
+                .collectIndexed { index, (schedule, destination) ->
+                    if (index > 0 || schedule != BackupSchedule.MANUAL) schedule(context, schedule, destination)
+                }
+
+            private fun schedule(
                 context: Context,
                 schedule: BackupSchedule,
+                destination: BackupDestination,
             ) {
                 val wm = WorkManager.getInstance(context)
                 if (schedule == BackupSchedule.MANUAL) {
@@ -114,8 +115,9 @@ class ScheduledBackupWorker
                 val constraints =
                     Constraints
                         .Builder()
-                        .setRequiredNetworkType(NetworkType.CONNECTED)
-                        .setRequiresBatteryNotLow(true)
+                        .setRequiredNetworkType(
+                            if (destination == BackupDestination.LOCAL) NetworkType.NOT_REQUIRED else NetworkType.CONNECTED,
+                        ).setRequiresBatteryNotLow(true)
                         .build()
                 val request =
                     PeriodicWorkRequestBuilder<ScheduledBackupWorker>(interval, TimeUnit.DAYS)
@@ -123,10 +125,6 @@ class ScheduledBackupWorker
                         .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.MINUTES)
                         .build()
                 wm.enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
-            }
-
-            fun cancel(context: Context) {
-                WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
             }
         }
     }

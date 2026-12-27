@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nothing_opens_this">На этом телефоне нет приложения, которое может это открыть</string>
+    <string name="news_no_sources">Источники новостей не включены. Их можно выбрать в настройках.</string>
+    <string name="section_weekend">Выходные</string>
+    <string name="weekend_description">Определяет дни, когда предлагается меньше рабочих приложений и больше развлечений и игр. В автоматическом режиме дни зависят от региона, заданного в телефоне.</string>
+    <string name="weekend_automatic">Автоматически</string>
+    <string name="weekend_friday_saturday">Пятница и суббота</string>
+    <string name="weekend_saturday_sunday">Суббота и воскресенье</string>
+    <string name="weekend_friday">Только пятница</string>
+    <string name="weekend_sunday">Только воскресенье</string>
+    <string name="hidden_apps_work_paused">Рабочие приложения приостановлены. Скрытые приложения, которые есть только в рабочем профиле, появятся здесь, когда он снова будет включён.</string>
+    <string name="action_show_again">Показать снова</string>
+</resources>
