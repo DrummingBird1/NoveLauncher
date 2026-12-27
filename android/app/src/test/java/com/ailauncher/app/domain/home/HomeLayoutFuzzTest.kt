@@ -78,7 +78,7 @@ class HomeLayoutFuzzTest {
                                         dockZone(random.nextInt(MAX_DOCK_PAGES)),
                                     )
                                 assertTrue("seed $seed: $to", to.x in 0 until layout.columns && to.y in 0 until layout.rowsIn(to.zone))
-                                layout.drop(it.id, to.zone, to.x, to.y, to.squarely, "New")
+                                layout.drop(it.id, to.zone, to.x, to.y, to.squarely, "New", random.nextBoolean())
                             }
                         }
 

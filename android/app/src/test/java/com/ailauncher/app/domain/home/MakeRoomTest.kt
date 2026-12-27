@@ -27,4 +27,18 @@ class MakeRoomTest {
         val preview = row.roomPreview(1, "home", 2, 0)!!
         assertEquals(0, preview.find(1)!!.second.x)
     }
+
+    @Test fun `a block dragged over icons never ends up on top of them`() {
+        val clock = HomeItem(id = 9, x = 2, y = 2, spanX = 3, spanY = 2, content = HomeContent.Block(HomeBlock.CLOCK))
+        val layout =
+            HomeLayout(columns = 5, rows = 6, pages = mapOf("home" to (1L..4L).map { icon(it, it.toInt() - 1) } + clock), nextId = 10)
+
+        val moved = layout.makeRoom(9, "home", 0, 0)!!
+
+        val cells =
+            moved.items("home").flatMap { item ->
+                (0 until item.spanX).flatMap { dx -> (0 until item.spanY).map { dy -> item.x + dx to item.y + dy } }
+            }
+        assertEquals(cells.size, cells.toSet().size)
+    }
 }
