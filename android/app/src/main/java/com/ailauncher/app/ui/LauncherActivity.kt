@@ -119,6 +119,9 @@ class LauncherActivity : FragmentActivity() {
         // 15-min UsageStats requery + ML prediction don't fire while buried. v20: not from
         // the composition, because the splash waits for onReturn to follow the time, and nothing is drawn under it.
         val started = ViewModelProvider(this)[LauncherViewModel::class.java]
+        // Known before the first frame, so nothing waits on a second composition to leave the splash screen.
+        // Roughly: the layout listener below has the exact size.
+        resources.configuration.let { started.measured(screenShape(it.screenWidthDp.toFloat(), it.screenHeightDp.toFloat())) }
         // v20: the whole window, bars included, decides which home layout is shown. Read from the view:
         // Compose's own window size stayed as it was when the phone was turned.
         window.decorView.addOnLayoutChangeListener { view, left, top, right, bottom, _, _, _, _ ->
