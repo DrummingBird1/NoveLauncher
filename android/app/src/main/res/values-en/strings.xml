@@ -4,11 +4,13 @@
 
     <string name="whats_new_title">What\'s new</string>
     <string-array name="whats_new_items">
+        <item>NoveLauncher is now Habayta. It is the same app, and everything you set up stays</item>
         <item>The home screen is yours: drag, resize and remove anything</item>
         <item>Make your own folders, or let the app suggest them</item>
         <item>Widgets at any size, from a new list with previews</item>
         <item>Apps can pin shortcuts and widgets to your home screen</item>
         <item>A dock for apps, folders and widgets</item>
+        <item>Full motion: turn it on in Settings → Appearance</item>
     </string-array>
 
     <string name="page_home">Home</string>

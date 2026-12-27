@@ -4,11 +4,13 @@
 
     <string name="whats_new_title">ما الجديد</string>
     <string-array name="whats_new_items">
+        <item>أصبح NoveLauncher الآن Habayta. إنه التطبيق نفسه، وكل ما رتّبته باقٍ</item>
         <item>الشاشة الرئيسية لك: اسحب وغيّر الحجم وأزل أي شيء</item>
         <item>أنشئ مجلداتك، أو دع التطبيق يقترحها</item>
         <item>ويدجت بأي حجم، من قائمة جديدة مع معاينة</item>
         <item>يمكن للتطبيقات تثبيت اختصارات وويدجت على الشاشة الرئيسية</item>
         <item>شريط سفلي للتطبيقات والمجلدات والويدجت</item>
+        <item>حركة كاملة: فعّلها من الإعدادات ← المظهر</item>
     </string-array>
 
     <string name="page_home">الرئيسية</string>
