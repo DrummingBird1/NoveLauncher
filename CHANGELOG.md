@@ -7,14 +7,12 @@ All notable changes to Habayta. Versions follow the app's
 
 ## v20.0.0 — Habayta: a home screen you arrange
 
-NoveLauncher is now called **Habayta**. It is the same app, so it updates over the old one and keeps everything on it. New backups go to `Downloads/Habayta`; the ones in `Downloads/NoveLauncher` stay listed and are never removed.
-
-- "Full motion" (Settings → Appearance): apps open from where you touched, folders grow open over a blurred background, and icons step aside under a dragged one. On for new installs, off after an update.
-- A backup with a password is no longer made when the saved locks can't be read; the app says so instead of leaving them out silently.
-- Restoring a backup made without a password keeps the home places, names and gestures of apps that have since left the Personal Zone, and apps you hid stay hidden. The message says when the Zone's apps aren't in the backup.
 *Not released yet · versionCode 16.*
 
+NoveLauncher is now called **Habayta**. It is the same app, so it updates over the old one and keeps everything on it. New backups go to `Downloads/Habayta`; the ones in `Downloads/NoveLauncher` stay listed and are never removed.
+
 ### Added
+- "Full motion" (Settings → Appearance): apps open from where you touched, folders grow open over a blurred background, and icons step aside under a dragged one. On for new installs, off after an update.
 - A home layout of its own for a phone on its side and for an unfolded or large
   screen (home menu → Saved layouts → Other screens), and a choice to keep the
   launcher upright. Nothing changes until you set one.
@@ -111,6 +109,8 @@ NoveLauncher is now called **Habayta**. It is the same app, so it updates over t
   removes a lock that is set on the phone.
 
 ### Fixed
+- A backup with a password is no longer made when the saved locks can't be read; the app says so instead of leaving them out silently.
+- Restoring a backup made without a password keeps the home places, names and gestures of apps that have since left the Personal Zone, and apps you hid stay hidden. The message says when the Zone's apps aren't in the backup.
 - Icon shapes (Settings → Appearance) now change the icons: an adaptive icon is cut to the chosen shape instead of keeping the system's. With the default, rounded squares, icons may look different after the update.
 - News dates are written in your language and time zone.
 - Backups without a password no longer mention the apps in a Personal Zone that has a
