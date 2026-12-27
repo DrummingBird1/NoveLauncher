@@ -30,6 +30,7 @@ local.properties
 # worker's CWD (android/app/), not a real Android cache dir — IconCacheTest's
 # disk-persistence tests leave real PNG files here after a local test run.
 android/app/icon_cache/
+android/app/icon_cache_shaped/
 
 # Android Studio / IntelliJ
 *.iml
