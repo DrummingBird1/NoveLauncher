@@ -152,16 +152,16 @@ fun HomeLayouts.during(
 
 /**
  * Puts away the pages that were there only for the layout of the moment that [ended]. One stays if
- * [open], the layout that comes now, has something on it, or if the user made it the default page.
+ * one of [inUse], the layouts that are shown from now on, has something on it, or if the user made it the default page.
  * They go the way of a page the user deletes, so they come back with their name and place. One the
  * user deleted meanwhile is gone already, and isn't touched.
  */
 fun PagesSettings.withoutPagesOf(
     ended: ShownByMoment,
-    open: HomeLayout,
+    inUse: List<HomeLayout>,
 ): PagesSettings =
     enabledPages
-        .filter { !it.isBuiltIn && it.id in ended.pages && it.id != defaultPageId && open.items(it.id).isEmpty() }
+        .filter { !it.isBuiltIn && it.id in ended.pages && it.id != defaultPageId && inUse.all { layout -> layout.items(it.id).isEmpty() } }
         .fold(this) { pages, page -> pages.withoutPage(page.id) }
 
 /**

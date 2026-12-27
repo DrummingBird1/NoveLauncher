@@ -58,6 +58,7 @@ import com.ailauncher.app.ui.cover
 import com.ailauncher.app.ui.gestures.GesturesViewModel
 import com.ailauncher.app.ui.gestures.fakeGesturesViewModel
 import com.ailauncher.app.ui.home.HomeOverlays
+import com.ailauncher.app.ui.home.ShownLayout
 import com.ailauncher.app.ui.home.StackFronts
 import com.ailauncher.app.ui.home.rememberHomeDrag
 import com.ailauncher.app.ui.home.rememberHomeUi
@@ -97,6 +98,8 @@ class LongPressedAppTest {
             every { smartControl } returns MutableStateFlow(SmartControlSettings())
             every { security } returns MutableStateFlow(SecuritySettings())
             every { homeLayout } returns MutableStateFlow(HomeLayout().add("home", HomeContent.App(AppRef("Mail", "Mail.Main")))!!)
+            every { shownLayout } returns
+                MutableStateFlow(ShownLayout(HomeLayout().add("home", HomeContent.App(AppRef("Mail", "Mail.Main")))!!))
             every { hiddenApps } returns MutableStateFlow(HiddenAppsSettings())
             every { shabbatModeActive } returns MutableStateFlow(false)
             every { jewishDay } returns MutableStateFlow(null)

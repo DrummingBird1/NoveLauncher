@@ -13,13 +13,17 @@ import com.ailauncher.app.domain.models.ProfileState
 import com.ailauncher.app.domain.models.sortKey
 import timber.log.Timber
 
-private const val MAX_GRID_WIDTH_DP = 600
+internal const val MAX_GRID_WIDTH_DP = 600
+
+/** v20: a layout made for a wide screen has eight columns, of up to 120 dp. */
+internal const val WIDE_GRID_WIDTH_DP = 960
 
 /** The width of one grid column; the grid stops widening at [MAX_GRID_WIDTH_DP]. */
 fun homeCellWidthDp(
     screenWidthDp: Int,
     columns: Int,
-): Float = minOf(screenWidthDp, MAX_GRID_WIDTH_DP) / columns.toFloat()
+    maxWidthDp: Int = MAX_GRID_WIDTH_DP,
+): Float = minOf(screenWidthDp, maxWidthDp) / columns.toFloat()
 
 /** The cells a widget first takes: what it asks for on Android 12+, else from its minimum size. */
 fun AppWidgetProviderInfo.gridSpan(

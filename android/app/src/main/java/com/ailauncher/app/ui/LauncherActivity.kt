@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import android.appwidget.AppWidgetHost
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.ShortcutInfo
 import android.os.Bundle
 import android.os.SystemClock
@@ -34,6 +35,9 @@ import com.ailauncher.app.data.IconCache
 import com.ailauncher.app.data.launcher.AppLauncher
 import com.ailauncher.app.domain.home.GuardedApps
 import com.ailauncher.app.domain.home.HomeContent
+import com.ailauncher.app.domain.home.KEEP_UPRIGHT
+import com.ailauncher.app.domain.home.ScreenShape
+import com.ailauncher.app.domain.home.screenShape
 import com.ailauncher.app.domain.models.AppInfo
 import com.ailauncher.app.security.AppLockManager
 import com.ailauncher.app.security.BiometricHelper
@@ -115,6 +119,15 @@ class LauncherActivity : FragmentActivity() {
         // 15-min UsageStats requery + ML prediction don't fire while buried. v20: not from
         // the composition, because the splash waits for onReturn to follow the time, and nothing is drawn under it.
         val started = ViewModelProvider(this)[LauncherViewModel::class.java]
+        // Known before the first frame, so nothing waits on a second composition to leave the splash screen.
+        // Roughly: the layout listener below has the exact size.
+        resources.configuration.let { started.measured(screenShape(it.screenWidthDp.toFloat(), it.screenHeightDp.toFloat())) }
+        // v20: the whole window, bars included, decides which home layout is shown. Read from the view:
+        // Compose's own window size stayed as it was when the phone was turned.
+        window.decorView.addOnLayoutChangeListener { view, left, top, right, bottom, _, _, _, _ ->
+            val density = view.resources.displayMetrics.density
+            started.measured(screenShape((right - left) / density, (bottom - top) / density))
+        }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { started.refreshOnShabbatChange() }
@@ -133,6 +146,13 @@ class LauncherActivity : FragmentActivity() {
             // Off in the system's settings, or by battery saver.
             val animatorsOn = ValueAnimator.areAnimatorsEnabled()
             val launcherLock by vm.launcherLock.collectAsState()
+            val homeLayouts by vm.homeLayouts.collectAsState()
+            val shownLayout by vm.shownLayout.collectAsState()
+            val upright = homeLayouts?.screens?.get(ScreenShape.LANDSCAPE.key) == KEEP_UPRIGHT && shownLayout?.shape != ScreenShape.LARGE
+            LaunchedEffect(upright) {
+                requestedOrientation =
+                    if (upright) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            }
 
             CompositionLocalProvider(
                 LocalAppWidgetHost provides widgetHost,

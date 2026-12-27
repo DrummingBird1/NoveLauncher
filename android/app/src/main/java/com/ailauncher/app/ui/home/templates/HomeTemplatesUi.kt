@@ -131,7 +131,7 @@ fun HomeTemplatesSection(
     var template by rememberSaveable { mutableStateOf(HomeTemplate.CALM) }
     var confirming by remember { mutableStateOf(false) }
     val apps = source
-    val current = layouts?.active
+    val current by viewModel.current.collectAsStateWithLifecycle()
     val layout = remember(template, apps, current, resources) { apps?.let { current?.filledWith(template, it, resources) } }
 
     Column(

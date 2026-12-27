@@ -100,6 +100,8 @@ class EditAppDialogTest {
         restoration.setContent { EditAppDialog(mail, {}, viewModel) }
         composeRule.onNode(hasSetTextAction()).performTextReplacement("Post")
         text(R.string.app_look_from_pack).performScrollTo().performClick()
+        // The pack's icons are read off the main thread.
+        composeRule.waitUntil(5_000) { composeRule.onAllNodesWithContentDescription("phone").fetchSemanticsNodes().isNotEmpty() }
         composeRule.onNodeWithContentDescription("phone").performClick()
 
         restoration.emulateSavedInstanceStateRestore()

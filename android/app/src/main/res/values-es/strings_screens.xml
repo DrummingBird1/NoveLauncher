@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screens_title">Otras pantallas</string>
+    <string name="screens_hint">Pueden tener su propio diseño a cualquier hora. Lo que cambies en él se queda en él.</string>
+    <string name="screen_landscape">Teléfono en horizontal</string>
+    <string name="screen_large">Pantalla desplegada o grande</string>
+    <string name="screen_same">Como siempre</string>
+    <string name="screen_new_copy">Una copia nueva, adaptada a esta pantalla</string>
+    <string name="screen_upright">Mantener en vertical</string>
+    <string name="layout_name_landscape">Horizontal</string>
+    <string name="layout_name_large">Pantalla grande</string>
+    <string name="screen_copy_ready">El diseño está listo. Se abrirá solo en esa pantalla.</string>
+    <string name="layout_opens_on">Se abre en: %1$s</string>
+    <string name="layout_editing">Editando: %1$s</string>
+    <string name="screens_kept">Las otras pantallas conservan su diseño.</string>
+</resources>

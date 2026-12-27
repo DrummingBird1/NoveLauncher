@@ -65,21 +65,29 @@ class OpenDialogs internal constructor(
 
     fun closeAll() {
         closeForOtherLayout()
+        closeForOpenedLayout()
         clockSettings = false
         menu = false
         choosingLayout = false
         longPressed = null
     }
 
-    /** Another layout opened: what was being done to an item of the last one, or to its grid, ends. Copies share item ids. */
+    /** Another layout is on screen: what was being done to an item of the last one, or to its grid, ends. Copies share item ids. */
     fun closeForOtherLayout() {
         folder = null
-        addingApps = false
         addingToFolder = null
-        suggestingFolders = false
         sizingGrid = false
         pickingWidget = false
         stack = null
+    }
+
+    /**
+     * A layout was opened, by hand or by the time of day. Turning the phone leaves these: they name no
+     * item on the grid, and what they add goes to the layout then on screen.
+     */
+    fun closeForOpenedLayout() {
+        addingApps = false
+        suggestingFolders = false
     }
 }
 
@@ -134,6 +142,8 @@ class HomeLook internal constructor(
     val apps: LauncherViewModel.AppListState,
     val homeApps: HomeApps,
     val layout: HomeLayout?,
+    /** Which of the layouts that is. */
+    val shown: ShownLayout?,
     val appearance: AppearanceSettings,
     val hidden: HiddenAppsSettings,
     val security: SecuritySettings,
@@ -159,7 +169,7 @@ fun rememberHomeLook(viewModel: LauncherViewModel): HomeLook {
     val apps by viewModel.appState.collectAsState()
     val hidden by viewModel.hiddenApps.collectAsState()
     val appearance by viewModel.appearance.collectAsState()
-    val layout by viewModel.homeLayout.collectAsState()
+    val shown by viewModel.shownLayout.collectAsState()
     val security by viewModel.security.collectAsState()
     val shabbatActive by viewModel.shabbatModeActive.collectAsStateWithLifecycle()
     val moment by viewModel.moment.collectAsStateWithLifecycle()
@@ -169,7 +179,8 @@ fun rememberHomeLook(viewModel: LauncherViewModel): HomeLook {
     return HomeLook(
         apps = apps,
         homeApps = remember(apps.rankedApps, apps.profiles) { HomeApps(apps.rankedApps, viewModel.profileSerials()) },
-        layout = layout,
+        layout = shown?.layout,
+        shown = shown,
         appearance = appearance,
         hidden = hidden,
         security = security,

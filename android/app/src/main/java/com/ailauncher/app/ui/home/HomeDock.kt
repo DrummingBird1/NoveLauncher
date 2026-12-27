@@ -38,6 +38,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -138,7 +139,8 @@ fun PagesWithDock(
     modifier: Modifier = Modifier,
     pages: @Composable (dockHeight: Dp) -> Unit,
 ) {
-    val layout by ui.viewModel.homeLayout.collectAsState()
+    val shown by ui.viewModel.shownLayout.collectAsState()
+    val layout = shown?.layout
     val editRequested by ui.viewModel.homeEditing.collectAsState()
     val security by ui.viewModel.security.collectAsState()
     val hidden by ui.viewModel.hiddenApps.collectAsState()
@@ -200,11 +202,10 @@ private fun LauncherDock(
         val request = look.homeRequest ?: return@LaunchedEffect
         scope.launch { if (request.animate && !reduceMotion) dock.pager.animateScrollToPage(0) else dock.pager.scrollToPage(0) }
     }
-    val layouts by ui.viewModel.homeLayouts.collectAsState()
     // Another layout: too. Saved, since the page is, and must stay when only the activity is new.
     var shownLayout by rememberSaveable { mutableStateOf<String?>(null) }
-    LaunchedEffect(layouts?.activeId) {
-        val active = layouts?.activeId ?: return@LaunchedEffect
+    LaunchedEffect(look.shown?.id) {
+        val active = look.shown?.id ?: return@LaunchedEffect
         if (shownLayout != null && shownLayout != active) dock.pager.scrollToPage(0)
         shownLayout = active
     }
@@ -222,18 +223,22 @@ private fun LauncherDock(
         }
         ui.movedToDock = null
     }
-    HomeDock(
-        layout = layout,
-        dock = dock,
-        rows = rows,
-        appearance = look.appearance,
-        editing = look.editing,
-        drag = ui.drag,
-        pager = pager,
-        grids = grids,
-        modifier = modifier,
-        touchModifier = Modifier.homeEmptySpace(ui.touch, blocked = ui::isBusy) { ui.open.menu = true }.gestureDock(ui.touch),
-    ) { item, hideLabel, joinTarget -> HomeCell(ui, look, item, HomeLayout.DOCK, hideLabel, joinTarget) { false } }
+    // v20: made anew for another layout of a screen, where one item id can mean another thing.
+    key(look.shown?.viewKey) {
+        HomeDock(
+            widest = if (look.shown?.own == true) WIDE_GRID_WIDTH else MAX_GRID_WIDTH,
+            layout = layout,
+            dock = dock,
+            rows = rows,
+            appearance = look.appearance,
+            editing = look.editing,
+            drag = ui.drag,
+            pager = pager,
+            grids = grids,
+            modifier = modifier,
+            touchModifier = Modifier.homeEmptySpace(ui.touch, blocked = ui::isBusy) { ui.open.menu = true }.gestureDock(ui.touch),
+        ) { item, hideLabel, joinTarget -> HomeCell(ui, look, item, HomeLayout.DOCK, hideLabel, joinTarget) { false } }
+    }
 }
 
 /**
@@ -254,6 +259,7 @@ fun HomeDock(
     grids: List<Boolean>,
     modifier: Modifier = Modifier,
     touchModifier: Modifier = Modifier,
+    widest: Dp = MAX_GRID_WIDTH,
     cell: @Composable (item: HomeItem, hideLabel: Boolean, joinTarget: Boolean) -> Unit,
 ) {
     val latestGrids by rememberUpdatedState(grids)
@@ -297,6 +303,7 @@ fun HomeDock(
                             scrollState = rememberGridScroll(),
                             // The rows are tall enough, but rounding to pixels can leave a little less, and the dock must not scroll.
                             minCellHeight = 0.dp,
+                            widest = widest,
                             modifier =
                                 Modifier
                                     .fillMaxSize()

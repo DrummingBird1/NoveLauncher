@@ -9,9 +9,12 @@ import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
 import com.ailauncher.app.domain.home.UndoSteps
-import com.ailauncher.app.domain.home.editActive
 import com.ailauncher.app.domain.home.editEach
+import com.ailauncher.app.domain.home.editLayout
+import com.ailauncher.app.domain.home.idsInUse
 import com.ailauncher.app.domain.home.shortcuts
+import com.ailauncher.app.domain.home.shown
+import com.ailauncher.app.domain.home.shownId
 import com.ailauncher.app.domain.home.widgetIds
 import com.ailauncher.app.domain.home.withoutApp
 import com.ailauncher.app.domain.home.withoutPagesExcept
@@ -44,6 +47,7 @@ class HomeEditor
         private val settings: SettingsRepository,
         private val widgetHost: AppWidgetHost,
         private val appLauncher: AppLauncher,
+        private val shownHome: ShownHome,
     ) {
         private val mutex = Mutex()
         private var recording = false
@@ -56,13 +60,19 @@ class HomeEditor
         val canUndo: StateFlow<Boolean> = _canUndo.asStateFlow()
 
         /**
-         * Edits the layout on screen. False when [change] refused, or there is no layout yet.
-         * Edits with the same [gesture] are undone together.
+         * Edits the layout on screen, or [layoutId] if that is still there. False when [change] refused,
+         * or there is no layout yet. Edits with the same [gesture] are undone together.
          */
         suspend fun edit(
             gesture: Any? = null,
+            layoutId: String? = null,
             change: (HomeLayout) -> HomeLayout?,
-        ): Boolean = mutex.withLock { store({ old, new -> stepsAfter(old, new, gesture) }) { it.editActive(change) } }
+        ): Boolean =
+            mutex.withLock {
+                store({ old, new -> stepsAfter(old, new, gesture) }) { all ->
+                    all.editLayout(layoutId?.takeIf { all.layout(it) != null } ?: all.shownId(shownHome.now), change)
+                }
+            }
 
         suspend fun editAll(change: (HomeLayouts) -> HomeLayouts?): Boolean =
             mutex.withLock { store({ old, new -> stepsAfter(old, new) }, change) }
@@ -99,7 +109,11 @@ class HomeEditor
             old: HomeLayouts,
             new: HomeLayouts,
             gesture: Any? = null,
-        ) = if (recording && old.activeId == new.activeId) undoSteps.after(old.active, new.active, gesture) else UndoSteps()
+        ): UndoSteps {
+            val shape = shownHome.now
+            if (!recording || old.shownId(shape) != new.shownId(shape)) return UndoSteps()
+            return undoSteps.after(old.shown(shape), new.shown(shape), gesture)
+        }
 
         /**
          * The layout that goes with [moment], see [during]. False, with nothing changed, while the home
@@ -132,7 +146,7 @@ class HomeEditor
                 var left = UndoSteps()
                 val done =
                     store({ _, _ -> left }) { all ->
-                        all.editActive { now ->
+                        all.editLayout(all.shownId(shownHome.now)) { now ->
                             undoSteps.back(now)?.let { (previous, steps) ->
                                 left = steps
                                 previous
@@ -215,14 +229,19 @@ class HomeEditor
             store({ _, _ -> undoSteps.map(change) }) { it.editEach(change) }
         }
 
-        /** Takes the open layout's things off pages that were deleted. The other layouts keep theirs, see withPagesOf. */
+        /**
+         * Takes the things off pages that were deleted: from the opened layout and every screen's own, which
+         * are one home in other shapes. The other layouts keep theirs, see withPagesOf.
+         */
         suspend fun forgetDeletedPages() {
             mutex.withLock {
                 // Never from defaults: that would read as "every custom page was deleted".
                 val pages = settings.storedPagesFlow.first() ?: return
                 val keep = (pages.enabledPages + pages.customPages).mapTo(hashSetOf(LauncherPage.HOME.id)) { it.id }
                 val change = { layout: HomeLayout -> layout.withoutPagesExcept(keep) }
-                store({ _, _ -> undoSteps.map(change) }) { it.editActive(change) }
+                store({ _, _ -> undoSteps.map(change) }) { all ->
+                    all.idsInUse.fold(all) { left, id -> left.editLayout(id, change) ?: left }
+                }
             }
         }
 

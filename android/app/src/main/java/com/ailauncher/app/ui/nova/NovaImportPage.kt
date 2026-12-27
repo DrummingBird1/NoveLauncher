@@ -120,6 +120,7 @@ fun NovaImportPage(
                 item { Text(stringResource(R.string.nova_done, shown.added.name), Spoken, style = MaterialTheme.typography.titleMedium) }
                 item { Text(stringResource(R.string.nova_done_back, stringResource(R.string.layouts_title))) }
                 if (shown.hasWidgets) item { Text(stringResource(R.string.nova_done_widgets)) }
+                if (shown.added.screensKept) item { Text(stringResource(R.string.screens_kept)) }
                 if (shown.added.lostShortcuts > 0) {
                     item { Text(stringResource(R.string.nova_done_shortcuts, shown.added.lostShortcuts)) }
                 }

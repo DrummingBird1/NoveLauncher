@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.ailauncher.app.domain.home.HomeItem
@@ -49,6 +50,7 @@ fun HomeGrids(
     scrollState: GridScroll,
     onDrop: (id: Long, to: Landing, onStored: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
+    widest: Dp = MAX_GRID_WIDTH,
     cell: @Composable (item: HomeItem, hideLabel: Boolean, joinTarget: Boolean) -> Unit,
 ) {
     val dockRows = openDockRows(layout, editing)
@@ -69,6 +71,7 @@ fun HomeGrids(
         columns = layout.columns,
         rows = layout.rows,
         scrollState = scrollState,
+        widest = widest,
         minCellHeight = if (editing) EDITING_MIN_CELL_HEIGHT else MIN_CELL_HEIGHT,
         modifier = modifier.fillMaxWidth().padding(horizontal = 8.dp).testTag("home_grid"),
         onPlaced = { drag.grids[pageId] = it },

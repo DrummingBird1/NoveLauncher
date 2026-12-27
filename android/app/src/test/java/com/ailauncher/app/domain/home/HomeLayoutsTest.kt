@@ -125,12 +125,14 @@ class HomeLayoutsTest {
     @Test fun `a big change saves the open layout first, whichever it is`() {
         val mine = HomeLayout().add("home", HomeContent.App(AppRef("mine")))!!
         val all = HomeLayouts(HomeLayout(), listOf(NamedLayout("w", "Work", mine)), activeId = "w")
-        val after = all.editActiveKeepingCopy("c", "Before Calm") { HomeLayout(rows = 7) }!!
+        val after = all.editKeepingCopy("w", "c", "Before Calm") { HomeLayout(rows = 7) }!!
         assertEquals("w", after.activeId)
         assertEquals(HomeLayout(rows = 7), after.active)
         assertEquals(NamedLayout("c", "Before Calm", mine), after.saved.last())
         assertEquals(all.main, after.main)
-        assertNull(all.editActiveKeepingCopy("c", "Before Calm") { null })
+        assertNull(all.editKeepingCopy("w", "c", "Before Calm") { null })
+        val other = all.editKeepingCopy(HomeLayouts.MAIN, "c", "Before Calm") { HomeLayout(rows = 7) }!!
+        assertEquals("a layout that is shown without being open", listOf(HomeLayout(rows = 7), mine, all.main), other.all)
     }
 
     private fun page(id: String) = LauncherPage(id, "Page $id", "tab", isBuiltIn = false)
@@ -170,6 +172,8 @@ class HomeLayoutsTest {
         val layouts = HomeLayouts(layoutOn("p"), listOf(NamedLayout("w", "Work", layoutOn("q"))), activeId = "w")
         assertEquals(listOf("p"), deleted.withRemovedPagesFor(layouts).removedPages.map { it.page.id })
         assertEquals(listOf("q"), deleted.withRemovedPagesFor(layouts.copy(activeId = HomeLayouts.MAIN)).removedPages.map { it.page.id })
+        val both = layouts.useFor(ScreenShape.LARGE, HomeLayouts.MAIN)!!
+        assertEquals("a screen's own is in use too", emptyList<RemovedPage>(), deleted.withRemovedPagesFor(both).removedPages)
     }
 
     @Test fun `a restore remembers the pages it doesn't bring`() {

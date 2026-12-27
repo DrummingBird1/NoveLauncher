@@ -36,15 +36,13 @@ data class HomeLayouts(
     val saved: List<NamedLayout> = emptyList(),
     val activeId: String = MAIN,
     val byMoment: ShownByMoment? = null,
+    /** v20: [ScreenShape.key] to what that screen shows instead of the opened layout, see ScreenLayouts.kt. */
+    val screens: Map<String, String> = emptyMap(),
 ) {
-    /** The layout on screen, which is also the one being edited. */
+    /** The opened layout, by hand or by the time of day. On screen wherever the screen has none of its own. */
     val active: HomeLayout get() = layout(activeId) ?: main
 
     val all: List<HomeLayout> get() = listOf(main) + saved.map { it.layout }
-
-    /** The ones that aren't open. */
-    val others: List<HomeLayout>
-        get() = listOfNotNull(main.takeIf { activeId != MAIN }) + saved.filter { it.id != activeId }.map { it.layout }
 
     fun layout(id: String): HomeLayout? = if (id == MAIN) main else saved.firstOrNull { it.id == id }?.layout
 
@@ -53,23 +51,29 @@ data class HomeLayouts(
     }
 }
 
-fun HomeLayouts.editActive(change: (HomeLayout) -> HomeLayout?): HomeLayouts? {
-    val next = change(active) ?: return null
-    if (saved.none { it.id == activeId }) return copy(main = next)
-    return copy(saved = saved.map { if (it.id == activeId) it.copy(layout = next) else it })
+fun HomeLayouts.editActive(change: (HomeLayout) -> HomeLayout?): HomeLayouts? = editLayout(activeId, change)
+
+fun HomeLayouts.editLayout(
+    id: String,
+    change: (HomeLayout) -> HomeLayout?,
+): HomeLayouts? {
+    val next = layout(id)?.let(change) ?: return null
+    if (id == HomeLayouts.MAIN) return copy(main = next)
+    return copy(saved = saved.map { if (it.id == id) it.copy(layout = next) else it })
 }
 
 /** For what is true of the phone and not of one layout, like an uninstalled app. */
 fun HomeLayouts.editEach(change: (HomeLayout) -> HomeLayout): HomeLayouts =
     copy(main = change(main), saved = saved.map { it.copy(layout = change(it.layout)) })
 
-/** Saves a copy of the active layout under [name]. The active one stays active. */
+/** Saves a copy of the layout [from] under [name]. What is open stays open. */
 fun HomeLayouts.saveCopy(
     id: String,
     name: String,
+    from: String = activeId,
 ): HomeLayouts? {
     if (name.isBlank() || layout(id) != null) return null
-    return copy(saved = saved + NamedLayout(id, name.trim(), active))
+    return copy(saved = saved + NamedLayout(id, name.trim(), layout(from) ?: return null))
 }
 
 /** Adds [layout], made elsewhere, under [name] and opens it. The others stay as they are. */
@@ -109,12 +113,13 @@ fun HomeLayouts.takeBack(
 fun HomeLayouts.freeName(wanted: String): String =
     (sequenceOf(wanted) + generateSequence(2) { it + 1 }.map { "$wanted $it" }).first { name -> saved.none { it.name == name } }
 
-/** For a change that takes away much of the active layout: first saves it as it is, under [name] or that with a number. */
-fun HomeLayouts.editActiveKeepingCopy(
+/** For a change that takes away much of the layout [id]: first saves it as it is, under [name] or that with a number. */
+fun HomeLayouts.editKeepingCopy(
+    id: String,
     copyId: String,
     name: String,
     change: (HomeLayout) -> HomeLayout?,
-): HomeLayouts? = saveCopy(copyId, freeName(name.trim()))?.editActive(change)
+): HomeLayouts? = saveCopy(copyId, freeName(name.trim()), from = id)?.editLayout(id, change)
 
 fun HomeLayouts.rename(
     id: String,
@@ -124,10 +129,14 @@ fun HomeLayouts.rename(
     return copy(saved = saved.map { if (it.id == id) it.copy(name = name.trim()) else it })
 }
 
-/** Deleting the active layout goes back to the main one. */
+/** Deleting the active layout goes back to the main one, and a screen that had it shows the opened one. */
 fun HomeLayouts.delete(id: String): HomeLayouts? {
     if (saved.none { it.id == id }) return null
-    return copy(saved = saved.filterNot { it.id == id }, activeId = if (id == activeId) HomeLayouts.MAIN else activeId)
+    return copy(
+        saved = saved.filterNot { it.id == id },
+        activeId = if (id == activeId) HomeLayouts.MAIN else activeId,
+        screens = screens.filterValues { it != id },
+    )
 }
 
 /** Every widget id in these layouts. A copied layout has the same ids as the one it was copied from. */
@@ -171,9 +180,12 @@ fun PagesSettings.withPagesOf(layout: HomeLayout): PagesSettings {
 
 private fun HomeLayout.usedPages(): Set<String> = pages.filterValues { it.isNotEmpty() }.keys
 
-/** Forgets the deleted pages that only the open layout had things on: it loses those with the page. */
+/** Forgets the deleted pages that only the layouts in use had things on: they lose those with the page. */
 fun PagesSettings.withRemovedPagesFor(layouts: HomeLayouts): PagesSettings {
-    val used = layouts.others.flatMapTo(hashSetOf()) { it.usedPages() }
+    val inUse = layouts.idsInUse
+    val others =
+        listOfNotNull(layouts.main.takeIf { HomeLayouts.MAIN !in inUse }) + layouts.saved.filter { it.id !in inUse }.map { it.layout }
+    val used = others.flatMapTo(hashSetOf()) { it.usedPages() }
     return copy(removedPages = removedPages.filter { it.page.id in used })
 }
 
@@ -193,6 +205,8 @@ fun PagesSettings.rememberingPagesOf(phone: PagesSettings): PagesSettings {
     val activeId: String = HomeLayouts.MAIN,
     val layouts: List<StoredLayout> = emptyList(),
     val byMoment: ShownByMoment? = null,
+    /** Kept as it is, also what this version doesn't know. Strings, since an unknown enum constant would cost the whole group. */
+    val screens: Map<String, String> = emptyMap(),
 )
 
 @Serializable data class StoredLayout(

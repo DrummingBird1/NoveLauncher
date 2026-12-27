@@ -13,12 +13,14 @@ import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
 import com.ailauncher.app.domain.home.NamedLayout
+import com.ailauncher.app.domain.home.ScreenShape
 import com.ailauncher.app.domain.home.addAndOpen
 import com.ailauncher.app.domain.home.freeName
 import com.ailauncher.app.domain.home.nova.NovaPhone
 import com.ailauncher.app.domain.home.nova.NovaPlan
 import com.ailauncher.app.domain.home.nova.withNamesFromNova
 import com.ailauncher.app.domain.home.nova.withoutNames
+import com.ailauncher.app.domain.home.ownId
 import com.ailauncher.app.domain.home.remove
 import com.ailauncher.app.domain.home.takeBack
 import com.ailauncher.app.domain.models.LauncherPage
@@ -49,6 +51,8 @@ data class AddedLayout(
     val lostShortcuts: Int,
     /** The names from Nova that apps have now and didn't before. */
     val names: Map<AppRef, String> = emptyMap(),
+    /** v20: some screens have a layout of their own, which stays on them. */
+    val screensKept: Boolean = false,
 ) {
     /** Whether the user renamed or changed the layout since. Not so when they deleted it: then nothing of it can be lost. */
     fun isChangedIn(all: HomeLayouts): Boolean = all.saved.any { it.id == id && it != NamedLayout(id, name, layout) }
@@ -119,6 +123,7 @@ class NovaImporter
                 var name = baseName
                 var previousId = HomeLayouts.MAIN
                 var usualId = HomeLayouts.MAIN
+                var screensKept = false
                 var layout = plan.layout
                 var lost = emptyList<HomeItem>()
                 val added =
@@ -126,6 +131,7 @@ class NovaImporter
                         editor.addMade(plan.layout) { all, missing ->
                             name = all.freeName(baseName)
                             previousId = all.activeId
+                            screensKept = ScreenShape.entries.any { all.ownId(it) != null }
                             usualId = all.byMoment?.usualId ?: all.activeId
                             lost =
                                 plan.layout.zones
@@ -138,7 +144,11 @@ class NovaImporter
                         Timber.w(e, "The imported layout could not be saved")
                         false
                     }
-                if (added) AddedLayout(id, name, layout, previousId, usualId, plan.newPages, lost.size, addNames(plan.names)) else null
+                if (added) {
+                    AddedLayout(id, name, layout, previousId, usualId, plan.newPages, lost.size, addNames(plan.names), screensKept)
+                } else {
+                    null
+                }
             }
 
         /**

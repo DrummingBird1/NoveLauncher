@@ -20,6 +20,7 @@ import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.HomeLayouts
 import com.ailauncher.app.domain.home.ShownByMoment
 import com.ailauncher.app.domain.home.editActive
+import com.ailauncher.app.domain.home.inUse
 import com.ailauncher.app.domain.home.rememberingPagesOf
 import com.ailauncher.app.domain.home.sanitized
 import com.ailauncher.app.domain.home.withPagesOf
@@ -282,7 +283,11 @@ class SettingsRepository(
             val next = change(current) ?: return@edit
             if (next.main != current.main) prefs.putHome(next.main)
             if (next.copy(main = current.main) != current) savedLayouts.save(prefs, next)
-            if (next.activeId != current.activeId || next.byMoment != current.byMoment) prefs.openPages(current.byMoment, next)
+            if (next.activeId != current.activeId || next.byMoment != current.byMoment) {
+                prefs.openPages(current.byMoment, next)
+            } else if (next.screens != current.screens) {
+                prefs.bringBackPages()
+            }
         }
     }
 
@@ -297,7 +302,7 @@ class SettingsRepository(
         val moment = now.byMoment
         if (before != null && (before.momentId != moment?.momentId || before.layoutId != moment.layoutId)) {
             val pages = storedPages(this)
-            val next = pages.withoutPagesOf(before, now.active)
+            val next = pages.withoutPagesOf(before, now.inUse)
             if (next != pages) this[K_PAGES] = json.encodeToString(PagesSettings.serializer(), next)
         }
         val here = storedPages(this).enabledPages.mapTo(hashSetOf()) { it.id }
@@ -323,12 +328,12 @@ class SettingsRepository(
         return K_HOME_UNREADABLE in prefs || (K_HOME in prefs && decodeHome(prefs[K_HOME]) == null) || savedLayouts.hasUnreadable(prefs)
     }
 
-    /** The active layout may have things on a page that was deleted while another one was open. */
+    /** A layout that is used now may have things on a page that was deleted while it wasn't. */
     private fun MutablePreferences.bringBackPages() {
         val layouts = homeLayouts(this) ?: return
         val raw = this[K_PAGES]
         val pages = if (raw == null) PagesSettings() else runCatching { json.decodeFromString<PagesSettings>(raw) }.getOrNull() ?: return
-        val next = pages.withPagesOf(layouts.active).withRemovedPagesFor(layouts)
+        val next = layouts.inUse.fold(pages) { all, layout -> all.withPagesOf(layout) }.withRemovedPagesFor(layouts)
         if (next != pages) this[K_PAGES] = json.encodeToString(PagesSettings.serializer(), next)
     }
 

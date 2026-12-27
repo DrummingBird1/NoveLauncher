@@ -76,6 +76,7 @@ class PagesWithDockTest {
     private val viewModel =
         mockk<LauncherViewModel> {
             every { homeLayout } returns layout
+            every { shownLayout } returns shownFlow(layout, layouts)
             every { homeLayouts } returns layouts
             every { hiddenApps } returns hidden
             every { homeEditing } returns editing

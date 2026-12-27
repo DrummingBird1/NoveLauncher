@@ -66,9 +66,10 @@ fun WidgetPickerDialog(
     excluded: Set<String>,
     onDismiss: () -> Unit,
     onPick: (WidgetOption) -> Unit,
+    maxWidthDp: Int = MAX_GRID_WIDTH_DP,
 ) {
     val context = LocalContext.current
-    val cellWidthDp = homeCellWidthDp(LocalConfiguration.current.screenWidthDp, columns)
+    val cellWidthDp = homeCellWidthDp(LocalConfiguration.current.screenWidthDp, columns, maxWidthDp)
     val catalog by produceState<List<WidgetOption>?>(null, profiles, columns, rows, cellWidthDp, excluded) {
         value = withContext(Dispatchers.IO) { loadWidgetCatalog(context, profiles, columns, rows, cellWidthDp, cellHeightDp, excluded) }
     }

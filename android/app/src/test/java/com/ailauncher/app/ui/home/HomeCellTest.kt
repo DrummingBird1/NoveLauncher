@@ -58,6 +58,7 @@ class HomeCellTest {
                 apps = LauncherViewModel.AppListState(),
                 homeApps = HomeApps(emptyList(), emptySet()),
                 layout = HomeLayout(pages = mapOf("home" to listOf(item))),
+                shown = null,
                 appearance = AppearanceSettings(),
                 hidden = hidden,
                 security = SecuritySettings(),

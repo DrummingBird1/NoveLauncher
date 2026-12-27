@@ -33,9 +33,14 @@ import androidx.compose.ui.unit.dp
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.ui.gestures.GridScroll
+import com.ailauncher.app.ui.widgets.MAX_GRID_WIDTH_DP
+import com.ailauncher.app.ui.widgets.WIDE_GRID_WIDTH_DP
 import kotlin.math.roundToInt
 
-private val MAX_GRID_WIDTH = 600.dp
+internal val MAX_GRID_WIDTH = MAX_GRID_WIDTH_DP.dp
+
+/** v20: for a screen's own layout. */
+internal val WIDE_GRID_WIDTH = WIDE_GRID_WIDTH_DP.dp
 
 // The shortest cell that still holds an icon over its label. A phone held upright fits ten or
 // eleven rows at this, so the grid shrinks its cells rather than start to scroll.
@@ -62,12 +67,13 @@ fun HomeGrid(
     onPlaced: (LayoutCoordinates) -> Unit = {},
     editing: Boolean = false,
     travels: (HomeItem) -> Boolean = { false },
+    widest: Dp = MAX_GRID_WIDTH,
     content: @Composable (HomeItem) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val motions = remember { CellMotions(scope) }
     BoxWithConstraints(modifier, contentAlignment = Alignment.TopCenter) {
-        val width = minOf(maxWidth, MAX_GRID_WIDTH)
+        val width = minOf(maxWidth, widest)
         val tooShort = maxHeight / rows < minCellHeight
         SideEffect { scrollState.scrolls = tooShort }
         val height = if (tooShort) Modifier.height(SCROLLING_CELL_HEIGHT * rows) else Modifier.fillMaxHeight()

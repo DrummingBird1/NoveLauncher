@@ -46,7 +46,10 @@ import com.ailauncher.app.R
 import com.ailauncher.app.data.launcher.AppLauncher
 import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeLayout
+import com.ailauncher.app.domain.home.HomeLayouts
+import com.ailauncher.app.domain.home.ScreenShape
 import com.ailauncher.app.domain.home.addPinned
+import com.ailauncher.app.domain.home.ownId
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.domain.models.LauncherPage
 import com.ailauncher.app.domain.repository.SettingsRepository
@@ -55,6 +58,8 @@ import com.ailauncher.app.ui.home.HomeEditor
 import com.ailauncher.app.ui.screens.HOME_ROW_HEIGHT_DP
 import com.ailauncher.app.ui.theme.AILauncherTheme
 import com.ailauncher.app.ui.widgets.LauncherWidgetHost
+import com.ailauncher.app.ui.widgets.MAX_GRID_WIDTH_DP
+import com.ailauncher.app.ui.widgets.WIDE_GRID_WIDTH_DP
 import com.ailauncher.app.ui.widgets.gridSpan
 import com.ailauncher.app.ui.widgets.homeCellWidthDp
 import dagger.hilt.android.AndroidEntryPoint
@@ -277,14 +282,14 @@ class PinRequestActivity : ComponentActivity() {
     private suspend fun addRequested() {
         // v20: onto the layout the user will see on Home, not the one of the moment they last looked.
         homeByTime.updateForPin()
-        val layout = settingsRepo.homeLayoutFlow.first()
+        val layouts = settingsRepo.homeLayoutsFlow.first()
         when {
             settingsRepo.securityFlow.first().isLayoutLocked -> {
                 done(R.string.pin_locked)
             }
 
             // Ask for room before accepting: an accepted request can't be given back.
-            layout == null || layout.addPinned(gridPages(), requested()) == null -> {
+            layouts == null || layouts.addPinned(gridPages(), requested()) == null -> {
                 done(R.string.home_no_room)
             }
 
@@ -362,28 +367,39 @@ class PinRequestActivity : ComponentActivity() {
         widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
         var saved = false
         try {
-            val grid = settingsRepo.homeLayoutFlow.first() ?: HomeLayout()
-            val (spanX, spanY) =
-                info.gridSpan(
-                    context = this@PinRequestActivity,
-                    columns = grid.columns,
-                    rows = grid.rows,
-                    cellWidthDp = homeCellWidthDp(resources.configuration.screenWidthDp, grid.columns),
-                    cellHeightDp = HOME_ROW_HEIGHT_DP.toFloat(),
-                )
-            saved = save(HomeContent.Widget(id, info.provider.flattenToString()), spanX, spanY)
+            val all = settingsRepo.homeLayoutsFlow.first()
+            saved = save(HomeContent.Widget(id, info.provider.flattenToString())) { grid -> span(info, all, grid) }
         } finally {
             if (!saved) widgetHost.deleteAppWidgetId(id)
         }
     }
 
+    /** The cells [info] takes on [grid]. A wrong guess of its width only means a widget a cell too big or small. */
+    private fun span(
+        info: AppWidgetProviderInfo,
+        all: HomeLayouts?,
+        grid: HomeLayout,
+    ): Pair<Int, Int> {
+        val screen = resources.configuration
+        val landscape = all?.ownId(ScreenShape.LANDSCAPE)?.let(all::layout) == grid
+        val own = landscape || all?.ownId(ScreenShape.LARGE)?.let(all::layout) == grid
+        val width = if (landscape) maxOf(screen.screenWidthDp, screen.screenHeightDp) else screen.screenWidthDp
+        return info.gridSpan(
+            context = this,
+            columns = grid.columns,
+            rows = grid.rows,
+            cellWidthDp = homeCellWidthDp(width, grid.columns, if (own) WIDE_GRID_WIDTH_DP else MAX_GRID_WIDTH_DP),
+            cellHeightDp = HOME_ROW_HEIGHT_DP.toFloat(),
+        )
+    }
+
+    /** Onto every layout in use that has room, see [addPinned]. */
     private suspend fun save(
         content: HomeContent,
-        spanX: Int = 1,
-        spanY: Int = 1,
+        size: (HomeLayout) -> Pair<Int, Int> = { 1 to 1 },
     ): Boolean {
         val pages = gridPages()
-        val saved = home.edit { it.addPinned(pages, content, spanX, spanY) }
+        val saved = home.editAll { it.addPinned(pages, content, size) }
         done(if (saved) R.string.added_to_home else R.string.home_no_room)
         return saved
     }
