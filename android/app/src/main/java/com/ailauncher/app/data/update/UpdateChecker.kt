@@ -41,7 +41,7 @@ class UpdateChecker
         )
 
         // internal + var: test-only override, same pattern as WeatherService.baseUrl.
-        internal var apiUrl = "https://api.github.com/repos/DrummingBird1/NoveLauncher/releases/latest"
+        internal var apiUrl = "https://api.github.com/repos/DrummingBird1/Habayta/releases/latest"
 
         private val prefs by lazy { context.getSharedPreferences("update_check", Context.MODE_PRIVATE) }
         private val json = Json { ignoreUnknownKeys = true }
@@ -104,7 +104,7 @@ class UpdateChecker
         fun isDismissed(version: String) = prefs.getString(KEY_DISMISSED, null) == version
 
         companion object {
-            const val RELEASES_PAGE = "https://github.com/DrummingBird1/NoveLauncher/releases/latest"
+            const val RELEASES_PAGE = "https://github.com/DrummingBird1/Habayta/releases/latest"
             private const val DAY_MS = 24 * 60 * 60 * 1000L
             private const val KEY_LAST_CHECK = "last_check"
             private const val KEY_VERSION = "latest_version"

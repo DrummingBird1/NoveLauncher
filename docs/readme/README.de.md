@@ -52,6 +52,7 @@ Nutzungsdaten verlassen dein Handy nie.
 | 🏠 **Startbildschirm** | Ein freies Raster, das du selbst einrichtest: Apps, Ordner, Shortcuts und Widgets in jeder Größe, auf beliebig vielen Seiten, mit einem Dock aus ein oder zwei Reihen. Rückgängig, mehrere gespeicherte Layouts und vier fertige Bildschirme (Ruhig, Arbeit, Familie, Alles griffbereit), die sich mit deinen Apps füllen |
 | 🗂️ **Widget-Stapel** | Bis zu fünf Widgets oder eingebaute Blöcke an einer Stelle; Wischen nach oben oder unten wechselt zum nächsten. Auf Wunsch wechselt der Stapel auch bei jeder Rückkehr zum Startbildschirm |
 | 🧩 **Widgets im Dock** | Ins Dock passen auch Widgets und eingebaute Blöcke, nicht nur Apps und Ordner |
+| 📐 **Querformat und große Bildschirme** | Ein eigenes Layout für das Querformat und für große Bildschirme, etwa ein aufgeklapptes Foldable |
 | 🕰️ **Startbildschirm nach Tageszeit** | Eigene Vorschläge und auf Wunsch ein eigenes Layout für Morgen, Arbeit, Abend, Schabbat oder eine selbst festgelegte Zeit. Anfangs ausgeschaltet |
 | ⚡ **Live-Blöcke** | Uhr, Akku, laufende Musik, das Wetter der nächsten Stunden und Tage sowie die Termine von heute und morgen aus deinem Kalender |
 | 🧠 **Vorschläge, die dazulernen** | Apps geordnet nach letzter Nutzung, Häufigkeit, Tageszeit und App-Art; auch die Vorschläge, die du öffnest, zählen. Alles wird auf dem Handy berechnet |

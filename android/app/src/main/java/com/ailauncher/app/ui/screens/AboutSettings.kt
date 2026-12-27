@@ -167,7 +167,7 @@ fun AboutSection(
             AboutButton(
                 Icons.Rounded.Code,
                 stringResource(R.string.about_source_code),
-            ) { open("https://github.com/DrummingBird1/NoveLauncher") }
+            ) { open("https://github.com/DrummingBird1/Habayta") }
         }
         // The installing store's own page, or no button at all (RateTarget, Pitfall #40).
         rateTarget?.let { target ->
@@ -217,7 +217,7 @@ fun AboutSection(
     }
 }
 
-private const val SITE = "https://drummingbird1.github.io/NoveLauncher"
+private const val SITE = "https://drummingbird1.github.io/Habayta"
 
 @Composable
 fun AboutButton(

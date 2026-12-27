@@ -52,6 +52,7 @@ data never leaves your phone.
 | 🏠 **Home screen** | A free grid that you arrange: apps, folders, shortcuts and widgets at any size, on as many pages as you need, with a dock of up to two rows. Undo, several saved layouts, and four ready-made screens (Calm, Work, Family, Everything) that fill with your own apps |
 | 🗂️ **Widget stacks** | Up to five widgets or built-in blocks in one place; a swipe up or down turns to the next one. A stack can also turn when you come back to the home screen, once you switch that on |
 | 🧩 **Widgets in the dock** | The dock holds widgets and built-in blocks too, not only apps and folders |
+| 📐 **Landscape and large screens** | A layout of its own for landscape and for large screens, such as an open foldable |
 | 🕰️ **Home by time of day** | Its own suggestions, and if you like its own layout, for the morning, work, the evening, Shabbat or a time you define. Off until you turn it on |
 | ⚡ **Live blocks** | Clock, battery, the music that is playing, the weather for the next hours and days, and today's and tomorrow's events from your calendar |
 | 🧠 **Suggestions that learn** | Apps ordered by how recently and how often you use them, the time of day and the kind of app; the suggestions you tap count too. All worked out on the phone |

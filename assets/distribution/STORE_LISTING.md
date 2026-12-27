@@ -28,6 +28,7 @@ Habayta (formerly NoveLauncher) is an Android home screen that learns from the w
 YOUR HOME SCREEN
 Put apps, folders, widgets and shortcuts anywhere on the grid, on as many pages as you need. Drag, resize, remove and undo. Start from a ready-made screen filled with your own apps, or save several layouts of your own. It also imports a home screen from a Nova Launcher backup.
 Several widgets can share one place; swipe up or down to turn between them. The dock holds widgets too.
+Landscape and large screens can have a layout of their own.
 
 A SCREEN THAT FOLLOWS YOUR DAY
 Set suggestions, and a layout if you like, for the morning, for work, for the evening or for Shabbat.

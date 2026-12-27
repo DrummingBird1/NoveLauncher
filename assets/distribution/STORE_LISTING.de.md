@@ -28,6 +28,7 @@ Habayta (früher NoveLauncher) ist ein Android-Startbildschirm, der aus deiner N
 DEIN STARTBILDSCHIRM
 Apps, Ordner, Widgets und Shortcuts überall im Raster, auf beliebig vielen Seiten. Ziehen, Größe ändern, entfernen, rückgängig machen. Beginne mit einem fertigen Bildschirm, der sich mit deinen Apps füllt, oder speichere mehrere eigene Layouts. Auch ein Startbildschirm aus einer Sicherung von Nova Launcher lässt sich importieren.
 Mehrere Widgets können sich einen Platz teilen; Wischen wechselt zwischen ihnen. Auch im Dock ist Platz für Widgets.
+Querformat und große Bildschirme können ein eigenes Layout haben.
 
 EIN BILDSCHIRM, DER DEM TAG FOLGT
 Vorschläge und auf Wunsch ein Layout für Morgen, Arbeit, Abend oder Schabbat.

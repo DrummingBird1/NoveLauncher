@@ -28,6 +28,7 @@ Habayta (antes NoveLauncher) es una pantalla de inicio para Android que aprende 
 TU PANTALLA DE INICIO
 Coloca apps, carpetas, widgets y accesos directos en cualquier punto de la cuadrícula, en tantas páginas como necesites. Arrastra, cambia el tamaño, quita y deshaz. Empieza con una pantalla ya preparada con tus apps o guarda varios diseños propios. También importa una pantalla de inicio desde una copia de Nova Launcher.
 Varios widgets pueden compartir un lugar; desliza hacia arriba o abajo para cambiar. En el dock también caben widgets.
+El modo horizontal y las pantallas grandes pueden tener su propio diseño.
 
 UNA PANTALLA QUE SIGUE TU DÍA
 Sugerencias, y un diseño si quieres, para la mañana, el trabajo, la noche o el Shabat.
