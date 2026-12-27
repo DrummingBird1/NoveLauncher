@@ -11,8 +11,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
@@ -24,7 +27,10 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.ailauncher.app.domain.home.HomeContent
 import com.ailauncher.app.domain.home.HomeItem
 import com.ailauncher.app.ui.gestures.GridScroll
 import kotlin.math.roundToInt
@@ -54,8 +60,12 @@ fun HomeGrid(
     modifier: Modifier = Modifier,
     minCellHeight: Dp = MIN_CELL_HEIGHT,
     onPlaced: (LayoutCoordinates) -> Unit = {},
+    editing: Boolean = false,
+    travels: (HomeItem) -> Boolean = { false },
     content: @Composable (HomeItem) -> Unit,
 ) {
+    val scope = rememberCoroutineScope()
+    val motions = remember { CellMotions(scope) }
     BoxWithConstraints(modifier, contentAlignment = Alignment.TopCenter) {
         val width = minOf(maxWidth, MAX_GRID_WIDTH)
         val tooShort = maxHeight / rows < minCellHeight
@@ -87,9 +97,28 @@ fun HomeGrid(
                             ),
                         )
                     }
+                val rtl = layoutDirection == LayoutDirection.Rtl
                 layout(constraints.maxWidth, constraints.maxHeight) {
+                    val size = IntSize(constraints.maxWidth, constraints.maxHeight)
+                    val ways = motions.place(items, size, Size(cellWidth, cellHeight), editing, travels)
                     placeables.forEachIndexed { i, placeable ->
-                        placeable.placeRelative((items[i].x * cellWidth).roundToInt(), (items[i].y * cellHeight).roundToInt())
+                        val x = (items[i].x * cellWidth).roundToInt()
+                        val y = (items[i].y * cellHeight).roundToInt()
+                        val way = ways[i]
+                        if (way == null) {
+                            placeable.placeRelative(x, y)
+                        } else if (items[i].content is HomeContent.Widget) {
+                            // No layer: text in a widget can stay undrawn inside one.
+                            val off = way()
+                            placeable.placeRelative(x + off.x.roundToInt(), y + off.y.roundToInt())
+                        } else {
+                            placeable.placeRelativeWithLayer(x, y) {
+                                val off = way()
+                                // Unlike the position, a translation isn't mirrored.
+                                translationX = if (rtl) -off.x else off.x
+                                translationY = off.y
+                            }
+                        }
                     }
                 }
             }

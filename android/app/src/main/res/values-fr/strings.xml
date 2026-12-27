@@ -98,6 +98,7 @@
     <string name="section_size">Taille</string>
     <string name="section_accessibility">Accessibilité</string>
     <string name="appearance_reduce_motion">Réduire les animations</string>
+    <string name="appearance_full_motion">Animations complètes</string>
     <string name="section_more_menus">Plus de menus</string>
     <string name="appearance_icon_size">Taille des icônes</string>
     <string name="appearance_app_font_size">Police d\'applis</string>

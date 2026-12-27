@@ -98,6 +98,7 @@
     <string name="section_size">Размер</string>
     <string name="section_accessibility">Специальные возможности</string>
     <string name="appearance_reduce_motion">Уменьшить анимацию</string>
+    <string name="appearance_full_motion">Полная анимация</string>
     <string name="section_more_menus">Дополнительные меню</string>
     <string name="appearance_icon_size">Размер иконки</string>
     <string name="appearance_app_font_size">Размер шрифта приложений</string>

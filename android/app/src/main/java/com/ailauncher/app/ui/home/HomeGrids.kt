@@ -4,11 +4,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -19,12 +22,17 @@ import com.ailauncher.app.domain.home.HomeLayout
 import com.ailauncher.app.domain.home.Landing
 import com.ailauncher.app.domain.home.folderTarget
 import com.ailauncher.app.domain.home.landing
+import com.ailauncher.app.domain.home.roomPreview
 import com.ailauncher.app.domain.home.stackTarget
 import com.ailauncher.app.domain.models.AppearanceSettings
 import com.ailauncher.app.ui.gestures.GridScroll
+import com.ailauncher.app.ui.motion.LocalFullMotion
+import kotlinx.coroutines.delay
 
 /** Below this height (a phone on its side) edit mode doesn't hold space open for an empty dock row. */
 internal const val SHORT_SCREEN_DP = 500
+
+private const val HOVER_MS = 250L
 
 /**
  * The grid of one page. While that page is on screen it takes the item that is dropped, also over
@@ -45,14 +53,19 @@ fun HomeGrids(
 ) {
     val dockRows = openDockRows(layout, editing)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val made = roomMade(drag, layout, pageId, dockRows, rtl)
     TakeDrops(drag, pageId) { id, onStored ->
-        val to = drag.landing(layout, pageId, dockRows, rtl)
+        // Once icons stepped aside the place is free, so letting go there doesn't make a folder.
+        val to = drag.landing(layout, pageId, dockRows, rtl)?.let { if (made != null) it.copy(squarely = false) else it }
         if (to == null) onStored() else onDrop(id, to, onStored)
     }
+    val fullMotion = LocalFullMotion.current
     DisposableEffect(drag, pageId) { onDispose { drag.grids -= pageId } }
     val joinTargetId by rememberJoinTarget(drag, layout, dockRows)
     HomeGrid(
-        items = layout.items(pageId),
+        items = (made ?: layout).items(pageId),
+        editing = editing,
+        travels = { fullMotion && drag.id != it.id },
         columns = layout.columns,
         rows = layout.rows,
         scrollState = scrollState,
@@ -60,6 +73,36 @@ fun HomeGrids(
         modifier = modifier.fillMaxWidth().padding(horizontal = 8.dp).testTag("home_grid"),
         onPlaced = { drag.grids[pageId] = it },
     ) { cell(it, appearance.hideHomeLabels, joinTargetId == it.id) }
+}
+
+/**
+ * v20: [layout] with the icons under the held one stepped aside, once it has rested there.
+ * Worked out from the stored layout every time, so icons don't drift.
+ */
+@Composable
+private fun roomMade(
+    drag: HomeDrag,
+    layout: HomeLayout,
+    pageId: String,
+    dockRows: Int,
+    rtl: Boolean,
+): HomeLayout? {
+    val on = LocalFullMotion.current
+    val latest by rememberUpdatedState(layout)
+    val over by remember(drag, pageId) { derivedStateOf { drag.landing(latest, pageId, dockRows, rtl) } }
+    var made by remember(layout, drag.id) { mutableStateOf<HomeLayout?>(null) }
+    val held = drag.id
+    val cell = over?.takeIf { it.zone == pageId }
+    val intoFolder = cell?.squarely == true && made == null
+    LaunchedEffect(layout, held, cell?.x, cell?.y, intoFolder) {
+        if (!on || held == null || cell == null) {
+            made = null
+        } else if (!intoFolder) {
+            delay(HOVER_MS)
+            made = layout.roomPreview(held, pageId, cell.x, cell.y)
+        }
+    }
+    return made
 }
 
 /** Where the dragged item would land on [pageId] or in the dock. Null while it is over another page. */

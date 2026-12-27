@@ -294,6 +294,8 @@ class GlobalSearchScreenTest {
         assertNull(shadowOf(composeRule.activity).lastRequestedPermission)
         coVerify(exactly = 0) { calendar.upcoming(any(), any()) }
 
+        // The rows under the finger can still be moving while results arrive.
+        waitFor(webRow)
         composeRule.onNodeWithText(offer).performClick()
         composeRule.waitForIdle()
         composeRule.waitUntil(5_000) {

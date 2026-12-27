@@ -9,6 +9,7 @@ All notable changes to Habayta. Versions follow the app's
 
 NoveLauncher is now called **Habayta**. It is the same app, so it updates over the old one and keeps everything on it. New backups go to `Downloads/Habayta`; the ones in `Downloads/NoveLauncher` stay listed and are never removed.
 
+- "Full motion" (Settings → Appearance): apps open from where you touched, folders grow open over a blurred background, and icons step aside under a dragged one. On for new installs, off after an update.
 - A backup with a password is no longer made when the saved locks can't be read; the app says so instead of leaving them out silently.
 - Restoring a backup made without a password keeps the home places, names and gestures of apps that have since left the Personal Zone, and apps you hid stay hidden. The message says when the Zone's apps aren't in the backup.
 *Not released yet · versionCode 16.*

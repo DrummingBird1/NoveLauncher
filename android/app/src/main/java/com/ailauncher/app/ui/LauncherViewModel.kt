@@ -673,7 +673,7 @@ class LauncherViewModel
         ) {
             viewModelScope.launch {
                 val dropped = homeLayout.value?.find(id)?.second
-                if (home.edit { it.drop(id, to.zone, to.x, to.y, to.squarely, newFolderName) }) {
+                if (home.edit { it.drop(id, to.zone, to.x, to.y, to.squarely, newFolderName, smartControl.value.fullMotion) }) {
                     val stored = settingsRepo.homeLayoutFlow.first()
                     if (dropped != null && stored != null) showInStack(stored, dropped)
                     withTimeoutOrNull(1_000) { homeLayout.first { it == stored } }
@@ -905,6 +905,8 @@ class LauncherViewModel
                 settingsRepo.saveOnboarding(
                     OnboardingState(completed = true, lastSeenVersionCode = com.ailauncher.app.BuildConfig.VERSION_CODE),
                 )
+                // v20: only a new install; an update keeps the motion it had.
+                settingsRepo.saveSmartControl(settingsRepo.smartControlFlow.first().copy(fullMotion = true))
             }
         }
 

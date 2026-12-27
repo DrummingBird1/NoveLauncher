@@ -8,6 +8,7 @@ import android.content.pm.ShortcutInfo
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.net.Uri
+import android.os.Bundle
 import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
@@ -101,11 +102,12 @@ class AppLauncher
         fun launch(
             app: AppInfo,
             sourceBounds: Rect? = null,
+            options: Bundle? = null,
         ): Boolean {
             val user = userOf(app)
             if (app.activityName.isNotBlank() && user != null) {
                 try {
-                    launcherApps.startMainActivity(componentOf(app), user, sourceBounds, null)
+                    launcherApps.startMainActivity(componentOf(app), user, sourceBounds, options)
                     return true
                 } catch (e: Exception) {
                     Timber.w(e, "startMainActivity failed for %s", app.key)

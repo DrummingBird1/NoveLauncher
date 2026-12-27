@@ -1,10 +1,13 @@
 package com.ailauncher.app.ui
 
+import android.animation.ValueAnimator
 import android.appwidget.AppWidgetHost
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ShortcutInfo
 import android.os.Bundle
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -39,6 +42,8 @@ import com.ailauncher.app.ui.home.ownerOf
 import com.ailauncher.app.ui.home.templates.FirstRun
 import com.ailauncher.app.ui.lock.CredentialPrompter
 import com.ailauncher.app.ui.lock.LauncherLockGate
+import com.ailauncher.app.ui.motion.LaunchOrigin
+import com.ailauncher.app.ui.motion.LocalFullMotion
 import com.ailauncher.app.ui.screens.WhatsNewDialog
 import com.ailauncher.app.ui.theme.AILauncherTheme
 import com.ailauncher.app.ui.widgets.WidgetHostController
@@ -58,6 +63,8 @@ import javax.inject.Inject
  * prompts are [CredentialPrompter] and [LauncherLockGate], the add-widget flow is [WidgetHostController], and
  * CompositionLocals live in LauncherLocals.kt.
  */
+private const val ICON_DP = 56
+
 @AndroidEntryPoint
 class LauncherActivity : FragmentActivity() {
     @Inject lateinit var biometricHelper: BiometricHelper
@@ -123,13 +130,16 @@ class LauncherActivity : FragmentActivity() {
             val onboarding by vm.onboarding.collectAsState()
             val smartControl by vm.smartControl.collectAsState()
             val settingsReady by vm.settingsReady.collectAsState()
+            // Off in the system's settings, or by battery saver.
+            val animatorsOn = ValueAnimator.areAnimatorsEnabled()
             val launcherLock by vm.launcherLock.collectAsState()
 
             CompositionLocalProvider(
                 LocalAppWidgetHost provides widgetHost,
                 LocalIconCache provides iconCache,
                 LocalAppLauncher provides appLauncher,
-                LocalReduceMotion provides smartControl.reduceMotion,
+                LocalReduceMotion provides (smartControl.reduceMotion || !animatorsOn),
+                LocalFullMotion provides (smartControl.fullMotion && !smartControl.reduceMotion && animatorsOn),
             ) {
                 AILauncherTheme(appearance = appearance) {
                     // v10: expose Compose testTags as resource ids so UiAutomator (the
@@ -252,7 +262,7 @@ class LauncherActivity : FragmentActivity() {
     /** v10: every app launch from the launcher UI goes through here. */
     fun launchAppWithLockCheck(app: AppInfo) =
         withAppUnlocked(app.packageName) {
-            if (!appLauncher.launch(app)) sayCouldNotOpen(R.string.toast_app_not_found)
+            if (!appLauncher.launch(app, options = reveal())) sayCouldNotOpen(R.string.toast_app_not_found)
         }
 
     /** Personal-profile launch when only a package name is known (Personal Zone, news app). */
@@ -282,6 +292,20 @@ class LauncherActivity : FragmentActivity() {
     fun openWithLockCheck(intent: Intent) {
         val vm = viewModel ?: return
         openBehindLock(intent, GuardedApps(vm.hiddenApps.value, vm.security.value), ::withAppUnlocked)
+    }
+
+    private val launchOrigin = LaunchOrigin()
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_UP) launchOrigin.touched(event.rawX, event.rawY, event.eventTime)
+        return super.dispatchTouchEvent(event)
+    }
+
+    private fun reveal(): Bundle? {
+        val smart = viewModel?.smartControl?.value ?: return null
+        if (!smart.fullMotion || smart.reduceMotion || !ValueAnimator.areAnimatorsEnabled()) return null
+        val side = (ICON_DP * resources.displayMetrics.density).toInt()
+        return launchOrigin.reveal(window.decorView, SystemClock.uptimeMillis(), side)
     }
 
     private fun sayCouldNotOpen(

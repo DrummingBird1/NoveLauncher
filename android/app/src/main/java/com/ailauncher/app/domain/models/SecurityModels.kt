@@ -200,6 +200,8 @@ private val NO_LOCKS = SecuritySettings()
     // Vibrate when an app's long-press sheet opens (Home and Apps). Settings → Gestures.
     val hapticFeedback: Boolean = true,
     val reduceMotion: Boolean = false,
+    // v20: apps open from where they were touched and folders grow open. New installs have it on.
+    val fullMotion: Boolean = false,
     // v10: opt-in. Asks GitHub's public API for the latest release at most once a
     // day; the only data sent is the request itself (IP + User-Agent).
     val checkForUpdates: Boolean = false,

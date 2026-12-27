@@ -130,6 +130,7 @@ fun HomeLayout.drop(
     y: Int,
     squarely: Boolean,
     newFolderName: String,
+    makeRoom: Boolean = false,
 ): HomeLayout? {
     if (squarely) {
         folderTarget(id, zone, x, y)?.let { target ->
@@ -138,7 +139,8 @@ fun HomeLayout.drop(
     }
     stackTarget(id, zone, x, y, squarely)?.let { return stackOnto(id, it.id) }
     val sized = if (isDock(zone)) lowEnoughForDock(id) else this
-    return sized.moveOrSwap(id, zone, x, y)
+    // v20: on a page the icons step aside instead of swapping. The dock still swaps.
+    return if (makeRoom && !isDock(zone)) sized.makeRoom(id, zone, x, y) else sized.moveOrSwap(id, zone, x, y)
 }
 
 /** Dropped on the dock, a widget or block too tall for it becomes as tall as it is. */
