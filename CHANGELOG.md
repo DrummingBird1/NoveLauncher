@@ -7,7 +7,7 @@ All notable changes to Habayta. Versions follow the app's
 
 ## v20.0.0 — Habayta: a home screen you arrange
 
-*Not released yet · versionCode 16.*
+*Released 2026-12-27 · versionCode 16.*
 
 NoveLauncher is now called **Habayta**. It is the same app, so it updates over the old one and keeps everything on it. New backups go to `Downloads/Habayta`; the ones in `Downloads/NoveLauncher` stay listed and are never removed.
 

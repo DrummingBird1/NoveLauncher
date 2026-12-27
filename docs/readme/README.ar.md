@@ -37,6 +37,16 @@
 
 كان اسم Habayta حتى الإصدار 20.0 هو **NoveLauncher**. يُثبَّت كتحديث عادي: تبقى الإعدادات والشاشة الرئيسية والأقفال كما هي.
 
+## الجديد في 20.0
+
+- **اسم وأيقونة جديدان.** أصبح NoveLauncher يسمى Habayta، ويُثبَّت كتحديث.
+- **شاشة رئيسية ترتّبها بنفسك**: شبكة حرة ومجلدات وأكوام أدوات وشريط سفلي يقبل الأدوات وتخطيطات محفوظة.
+- **تتبع يومك**: اقتراحات وتخطيطات للصباح والعمل والمساء والسبت.
+- **بحث ودرج أوسع**: اختصارات التطبيقات وإجراءات سريعة وأحداث التقويم ومجلداتك.
+- **أقفال تقفل فعلاً، ونسخ احتياطي أكثر أماناً.**
+
+[القائمة الكاملة في CHANGELOG (بالإنجليزية)](../../CHANGELOG.md)
+
 ## ما هو
 
 يستبدل Habayta الشاشة الرئيسية لجهاز أندرويد. ترتّبها بنفسك، وإلى جانب ما رتّبته
@@ -75,7 +85,12 @@
 <div align="center">
 
 <img src="../../assets/screenshots/google-play/01-home.png" width="24%" alt="الشاشة الرئيسية">
+<img src="../../assets/screenshots/google-play/02-search.png" width="24%" alt="البحث">
+<img src="../../assets/screenshots/google-play/03-shortcuts.png" width="24%" alt="قائمة التطبيق">
 <img src="../../assets/screenshots/google-play/04-apps-profiles.png" width="24%" alt="درج التطبيقات">
+
+<img src="../../assets/screenshots/google-play/05-wallpaper.png" width="24%" alt="الخلفيات">
+<img src="../../assets/screenshots/google-play/06-calendar.png" width="24%" alt="التقويم العبري">
 <img src="../../assets/screenshots/google-play/07-themes.png" width="24%" alt="السمات">
 <img src="../../assets/screenshots/google-play/08-security.png" width="24%" alt="الأمان">
 

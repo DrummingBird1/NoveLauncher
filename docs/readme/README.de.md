@@ -35,6 +35,16 @@
 
 Habayta hieß bis Version 20.0 **NoveLauncher**. Es wird als Update installiert: Einstellungen, Startbildschirm und Sperren bleiben erhalten.
 
+## Neu in 20.0
+
+- **Neuer Name, neues Symbol.** NoveLauncher heißt jetzt Habayta und wird als Update installiert.
+- **Ein Startbildschirm, den du selbst anordnest**: freies Raster, Ordner, Widget-Stapel, ein Dock mit Widgets und gespeicherte Layouts.
+- **Er folgt deinem Tag**: Vorschläge und Layouts für Morgen, Arbeit, Abend und Schabbat.
+- **Mehr Suche und App-Übersicht**: App-Verknüpfungen, Schnellaktionen, Termine, eigene Ordner.
+- **Sperren, die sperren, und sicherere Backups.**
+
+[Vollständige Liste im Changelog (Englisch)](../../CHANGELOG.md)
+
 ## Was es ist
 
 Habayta ersetzt den Android-Startbildschirm. Du richtest ihn selbst ein, und daneben
@@ -75,7 +85,12 @@ Nutzungsdaten verlassen dein Handy nie.
 <div align="center">
 
 <img src="../../assets/screenshots/google-play/01-home.png" width="24%" alt="Startbildschirm">
+<img src="../../assets/screenshots/google-play/02-search.png" width="24%" alt="Suche">
+<img src="../../assets/screenshots/google-play/03-shortcuts.png" width="24%" alt="App-Menü">
 <img src="../../assets/screenshots/google-play/04-apps-profiles.png" width="24%" alt="App-Übersicht">
+
+<img src="../../assets/screenshots/google-play/05-wallpaper.png" width="24%" alt="Hintergründe">
+<img src="../../assets/screenshots/google-play/06-calendar.png" width="24%" alt="Jüdischer Kalender">
 <img src="../../assets/screenshots/google-play/07-themes.png" width="24%" alt="Designs">
 <img src="../../assets/screenshots/google-play/08-security.png" width="24%" alt="Sicherheit">
 

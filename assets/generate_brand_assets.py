@@ -2,6 +2,7 @@
 Pictures for the public repo and the site:
 
   graphics/readme-banner.png, docs/assets/readme-banner.png   the same banner
+  graphics/social-preview.png                                 the card GitHub shows for a link
   graphics/releases/vX.Y.Z.png                                one card per release
 
 A card that exists is never drawn again: it shows the app as it was on that day.
@@ -16,7 +17,7 @@ import brand
 RELEASES_DIR = os.path.join(brand.GRAPHICS, "releases")
 
 # (version, one line about it), from 20.0.0 on.
-RELEASES: list[tuple[str, str]] = []
+RELEASES: list[tuple[str, str]] = [("20.0.0", "A home screen you arrange")]
 
 
 def banner() -> brand.Scene:
@@ -38,6 +39,7 @@ def release_card(version: str, subtitle: str) -> brand.Scene:
 if __name__ == "__main__":
     for folder in (brand.GRAPHICS, brand.SITE):
         banner().save(os.path.join(folder, "readme-banner.png"))
+    release_card("Android", "A private launcher you arrange yourself").save(os.path.join(brand.GRAPHICS, "social-preview.png"))
     for version, subtitle in RELEASES:
         card = os.path.join(RELEASES_DIR, f"v{version}.png")
         if not os.path.exists(card):

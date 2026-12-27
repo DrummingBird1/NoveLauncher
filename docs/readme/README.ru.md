@@ -35,6 +35,16 @@
 
 До версии 20.0 Habayta назывался **NoveLauncher**. Он устанавливается как обновление: настройки, главный экран и блокировки сохраняются.
 
+## Что нового в 20.0
+
+- **Новое имя и значок.** NoveLauncher теперь Habayta и устанавливается как обновление.
+- **Главный экран, который вы настраиваете сами**: свободная сетка, папки, стопки виджетов, док с виджетами и сохранённые раскладки.
+- **Следует за вашим днём**: подсказки и раскладки на утро, работу, вечер и шаббат.
+- **Больше поиска и меню приложений**: ярлыки, быстрые действия, события календаря, свои папки.
+- **Блокировки, которые блокируют, и более надёжные копии.**
+
+[Полный список в журнале изменений (на английском)](../../CHANGELOG.md)
+
 ## Что это
 
 Habayta заменяет главный экран Android. Вы обустраиваете его сами, а рядом он
@@ -75,7 +85,12 @@ Habayta заменяет главный экран Android. Вы обустра�
 <div align="center">
 
 <img src="../../assets/screenshots/google-play/01-home.png" width="24%" alt="Главный экран">
+<img src="../../assets/screenshots/google-play/02-search.png" width="24%" alt="Поиск">
+<img src="../../assets/screenshots/google-play/03-shortcuts.png" width="24%" alt="Меню приложения">
 <img src="../../assets/screenshots/google-play/04-apps-profiles.png" width="24%" alt="Список приложений">
+
+<img src="../../assets/screenshots/google-play/05-wallpaper.png" width="24%" alt="Обои">
+<img src="../../assets/screenshots/google-play/06-calendar.png" width="24%" alt="Еврейский календарь">
 <img src="../../assets/screenshots/google-play/07-themes.png" width="24%" alt="Темы">
 <img src="../../assets/screenshots/google-play/08-security.png" width="24%" alt="Безопасность">
 
