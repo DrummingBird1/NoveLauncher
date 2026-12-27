@@ -1,19 +1,15 @@
 # Screenshots
 
-Captured on 2026-10-17 from a real emulator run (AVD `Medium_Phone_API_36.1`,
-Android 16, 1080×2400) of a v10 debug build of `main`, English UI. They're not
-mockups. A debug build looks identical to the release: same app ID, label and
-UI. The emulator had a test work profile and a Private Space so the Apps page
-shows both, and Play Store plus a few system utilities were hidden in
-NoveLauncher's own Hidden apps so no store or developer tool shows up (Samsung
-and Huawei reject screenshots that show another store).
+Captured on 2026-12-27 from a fresh install of a 20.0 debug build on an
+emulator (Android 12L, 1080×2400), English UI, with a clean demo status bar.
+They're not mockups. A debug build looks identical to the release.
 
 | File | Shows |
 | --- | --- |
-| `01-home` | Home with a built-in gradient wallpaper, Shabbat mode's greeting, the Hebrew date, Havdalah time, weather and "Recommended now" |
+| `01-home` | Home with the clock, weather and "Recommended now" |
 | `02-search` | Search with an instant answer (`10 km to mi`) |
 | `03-shortcuts` | Long-press sheet: the app's own shortcuts plus hide / lock / App info |
-| `04-apps-profiles` | Apps page with All / Personal / Work filters, badged work apps and the lockable Private Space section |
+| `04-apps-profiles` | The app drawer with sorting and folders |
 | `05-wallpaper` | Wallpaper modes (single, per page, hourly, daily, live) and an active wallpaper's controls |
 | `06-calendar` | Jewish calendar settings: today's Hebrew date, next holiday, Shabbat times, Shabbat mode |
 | `07-themes` | Display mode, Material You and the 12 theme presets |

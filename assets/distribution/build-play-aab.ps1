@@ -8,8 +8,8 @@
   matches the APK that was released. The script itself is not in the tag, so run
   it from the checkout that has it (this branch, or main once it is merged):
 
-      git worktree add --detach ..\play-10.1.0 v10.1.0
-      .\assets\distribution\build-play-aab.ps1 -RepoRoot ..\play-10.1.0 -Keystore .\android\release.keystore
+      git worktree add --detach ..\play-20.0.0 v20.0.0
+      .\assets\distribution\build-play-aab.ps1 -RepoRoot ..\play-20.0.0 -Keystore .\android\release.keystore
 
   The keystore and key passwords are typed at the prompts below. They are put
   into environment variables of this PowerShell process only, for the length of

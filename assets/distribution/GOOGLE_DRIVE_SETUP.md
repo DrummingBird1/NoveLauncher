@@ -7,7 +7,7 @@
 > website, privacy policy (`docs/privacy.html` + `PRIVACY_POLICY.md`), terms and
 > store listings — all of them currently say Drive isn't offered.
 
-NoveLauncher connects to Google Drive through Google Identity Services'
+Habayta connects to Google Drive through Google Identity Services'
 `AuthorizationClient` ([`DriveAuth.kt`](../../android/app/src/main/java/com/ailauncher/app/data/backup/DriveAuth.kt)).
 Google only authorizes an Android app it can identify: a Google Cloud project
 must contain an **Android OAuth client** for the package name
@@ -24,7 +24,7 @@ The app asks for two scopes only:
 
 | Scope | Why |
 |---|---|
-| `https://www.googleapis.com/auth/drive.file` | Create and see only the files NoveLauncher itself creates — never the rest of the user's Drive |
+| `https://www.googleapis.com/auth/drive.file` | Create and see only the files Habayta itself creates — never the rest of the user's Drive |
 | `email` | Show which account is connected ("Connected as …") |
 
 Both are non-sensitive scopes in Google's classification, so the app does not
@@ -36,7 +36,7 @@ need the sensitive/restricted-scope review or a security assessment.
 
 1. Open <https://console.cloud.google.com/> and sign in with the account that
    should own the project.
-2. Project picker → **New project** → name it `NoveLauncher` → **Create**, and
+2. Project picker → **New project** → name it `Habayta` → **Create**, and
    make sure it's selected.
 
 ## 2. Enable the Google Drive API
@@ -50,16 +50,16 @@ Without it, connecting works but every upload fails with
 
 **Google Auth Platform** (formerly "OAuth consent screen") → **Get started**:
 
-- **App information:** app name `NoveLauncher`, user support email
+- **App information:** app name `Habayta`, user support email
   `solvaris2@gmail.com`.
 - **Audience:** **External**.
 - **Contact information:** `solvaris2@gmail.com`.
 
 Then fill in **Branding**:
 
-- App home page: `https://drummingbird1.github.io/NoveLauncher/`
-- Privacy policy: `https://drummingbird1.github.io/NoveLauncher/privacy.html`
-- Terms of service: `https://drummingbird1.github.io/NoveLauncher/terms.html`
+- App home page: `https://drummingbird1.github.io/Habayta/`
+- Privacy policy: `https://drummingbird1.github.io/Habayta/privacy.html`
+- Terms of service: `https://drummingbird1.github.io/Habayta/terms.html`
 - Leave the logo empty unless you want to go through brand verification —
   uploading one triggers it.
 
@@ -114,7 +114,7 @@ To read it from a published APK (no keystore password needed), download the
 APK and run `apksigner` from the Android SDK build-tools:
 
 ```powershell
-gh release download v9.3.0 --repo DrummingBird1/NoveLauncher --pattern "*.apk" --dir $env:TEMP\nl-apk
+gh release download v9.3.0 --repo DrummingBird1/Habayta --pattern "*.apk" --dir $env:TEMP\nl-apk
 & "$env:LOCALAPPDATA\Android\Sdk\build-tools\36.1.0\apksigner.bat" verify --print-certs "$env:TEMP\nl-apk\NoveLauncher-9.3.0-release.apk"
 ```
 
@@ -146,7 +146,7 @@ New clients can take from a few minutes to a few hours to take effect.
 2. Settings → Backup → **Connect Google Drive** → pick the account → allow.
    The section should then read "Connected as *your address*".
 3. Run a backup with Google Drive as the destination. A file named
-   `novelauncher_backup_<date>.json` should appear in a **NoveLauncher**
+   `novelauncher_backup_<date>.json` should appear in a **Habayta**
    folder in My Drive (the app creates the folder on the first backup).
 4. Settings → Backup → Restore → **Show backups in Google Drive** lists the
    app's backups, newest first; tap one to restore it. A password-protected
@@ -168,4 +168,4 @@ local backup instead.
 | Connected, but backups fail with `Google Drive error: 403` | The Google Drive API isn't enabled in the project (step 2) |
 | "Token expired. Try again or reconnect in settings." | The access token was rejected (401); the app clears it, and the next try fetches a new one. If it keeps happening, Disconnect and Connect again |
 | "Not connected to Google Drive" during a scheduled backup | The user revoked access (or never connected); reconnect in Settings → Backup |
-| "No NoveLauncher backups in Google Drive" although Drive has backup files | The files were renamed, or are **"Untitled"** files from a pre-release v10 build (its upload sent no file name). Download one and restore it as a local backup |
+| "No Habayta backups in Google Drive" although Drive has backup files | The files were renamed, or are **"Untitled"** files from a pre-release v10 build (its upload sent no file name). Download one and restore it as a local backup |

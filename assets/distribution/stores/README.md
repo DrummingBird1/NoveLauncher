@@ -8,7 +8,7 @@ Amazon) is explained in [../ALTERNATIVE_STORES.md](../ALTERNATIVE_STORES.md).
 
 The APK is not in here, and no binary build ever goes in git. Every store gets
 the signed release `.apk` from the matching
-[GitHub Release](https://github.com/DrummingBird1/NoveLauncher/releases), the
+[GitHub Release](https://github.com/DrummingBird1/Habayta/releases), the
 same file and signature as GitHub and Obtainium installs.
 
 | Kit | Cost | Account needs | Review |
@@ -23,7 +23,7 @@ Shared by every kit:
 
 - [PERMISSIONS.md](PERMISSIONS.md): why each sensitive permission is needed.
 - [CONTENT_RATING.md](CONTENT_RATING.md): age-rating and data/privacy questionnaire answers.
-- Privacy policy: https://drummingbird1.github.io/NoveLauncher/privacy.html
+- Privacy policy: https://drummingbird1.github.io/Habayta/privacy.html
 - Support email: solvaris2@gmail.com
 
 ## Before any store: Google's Android developer verification

@@ -1,4 +1,4 @@
-# Contributing to NoveLauncher
+# Contributing to Habayta
 
 Thanks for taking the time. Bug reports, translation fixes and pull requests
 are all welcome.
@@ -6,8 +6,8 @@ are all welcome.
 ## Getting set up
 
 ```bash
-git clone https://github.com/DrummingBird1/NoveLauncher.git
-cd NoveLauncher/android
+git clone https://github.com/DrummingBird1/Habayta.git
+cd Habayta/android
 ./gradlew assembleDebug
 ```
 
@@ -45,9 +45,10 @@ reasoning is documented in the "Pitfalls" section of [assets/docs/agent-notes.md
   all 7 locales (`values/`, `values-en`, `-ar`, `-fr`, `-ru`, `-es`, `-de`)
   must stay key-for-key identical. Verify with:
   ```bash
-  sed -n 's/.*<string name="\([^"]*\)".*/\1/p' values-XX/strings.xml | sort
+  cat values-XX/strings*.xml | sed -n 's/.*<string name="\([^"]*\)".*/\1/p' | sort
   ```
-  diffed across locales — it should come back empty.
+  diffed across locales — it should come back empty. Newer features keep their
+  strings in `strings_<topic>.xml` files beside `strings.xml`.
 - **RTL-aware layout.** Hebrew and Arabic are first-class; use
   start/end padding, never left/right.
 - **Hilt for everything.** No static singletons, no manual dependency
@@ -71,8 +72,8 @@ Short imperative subject, then a body explaining *why* rather than *what*
 
 Adding or fixing a language is one of the easiest ways to help:
 
-1. Copy `android/app/src/main/res/values-en/strings.xml` to
-   `values-XX/strings.xml` and translate the values (never the `name=` keys).
+1. Copy every `strings*.xml` file from `android/app/src/main/res/values-en/` to
+   `values-XX/` and translate the values (never the `name=` keys).
 2. Add the language to the picker list in
    `android/app/src/main/java/com/ailauncher/app/ui/screens/AppearanceSettings.kt`.
 3. Optionally translate the README into `docs/readme/README.XX.md`.
