@@ -42,6 +42,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -53,6 +54,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.ailauncher.app.R
 import com.ailauncher.app.data.news.NewsFeeds
 import com.ailauncher.app.data.news.NewsItem
+import com.ailauncher.app.data.news.newsDate
 import com.ailauncher.app.domain.models.NewsSettings
 import com.ailauncher.app.domain.models.NewsSource
 import com.ailauncher.app.ui.launchApp
@@ -305,7 +307,11 @@ private fun RssFeedView(
                                     )
                                 }
                                 Spacer(Modifier.height(6.dp))
-                                Text(item.pubDate, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+                                Text(
+                                    newsDate(item.pubDate, LocalConfiguration.current.locales[0]),
+                                    fontSize = 10.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                )
                             }
                         }
                     }
