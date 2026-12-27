@@ -33,7 +33,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -100,7 +100,7 @@ fun HomeOverlays(ui: HomeUi) {
         ui.viewModel.holdShape(open, aboutLayout)
         onDispose { ui.viewModel.holdShape(open, false) }
     }
-    val window = LocalWindowInfo.current.containerDpSize
+    val root = LocalView.current.rootView
 
     open.addingToFolder?.let { folderId ->
         AddAppsDialog(look.apps.rankedApps, onDismiss = { open.addingToFolder = null }) { ui.viewModel.addToHomeFolder(folderId, it) }
@@ -155,7 +155,7 @@ fun HomeOverlays(ui: HomeUi) {
                         if (shape == ScreenShape.LARGE && look.shown?.shape != ScreenShape.LARGE) {
                             LARGE_SIDE_DP
                         } else {
-                            minOf(window.width.value, window.height.value).toInt()
+                            (minOf(root.width, root.height) / root.resources.displayMetrics.density).toInt()
                         }
                     ui.viewModel.copyLayoutFor(shape, name, rowsThatFit(side))
                 },

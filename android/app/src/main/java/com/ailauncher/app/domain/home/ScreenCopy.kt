@@ -19,7 +19,7 @@ fun rowsThatFit(shortSideDp: Int): Int =
 fun HomeLayout.copyForScreen(rowsThatFit: Int): HomeLayout {
     val wide = copy(columns = HomeLayout.MAX_COLUMNS)
     val packed = (rowsThatFit until rows).firstNotNullOfOrNull { wide.copy(rows = it).packedPages(pages) }
-    val arranged = packed ?: wide.copy(pages = pages.mapValues { (_, items) -> items.map(::widened) })
+    val arranged = packed?.stretched(from = columns) ?: wide.copy(pages = pages.mapValues { (_, items) -> items.map(::widened) })
     return dockZones.fold(arranged) { layout, zone -> layout.withItems(zone, dockInTheMiddle(items(zone))) }
 }
 
@@ -34,6 +34,19 @@ private fun HomeLayout.widened(item: HomeItem): HomeItem =
         item.copy(spanX = HomeLayout.MAX_COLUMNS)
     } else {
         item.copy(x = item.x + toTheMiddle)
+    }
+
+/** A block of the launcher as wide as the grid was is stretched again, unless something was put beside it. */
+private fun HomeLayout.stretched(from: Int): HomeLayout =
+    pages.keys.fold(this) { layout, page ->
+        val items = layout.items(page)
+        layout.withItems(
+            page,
+            items.map { item ->
+                val alone = items.none { it.id != item.id && it.y < item.y + item.spanY && item.y < it.y + it.spanY }
+                if (alone && item.spanX == from && item.isResizable) item.copy(x = 0, spanX = HomeLayout.MAX_COLUMNS) else item
+            },
+        )
     }
 
 private val readingOrder = compareBy<HomeItem>({ it.y }, { it.x })

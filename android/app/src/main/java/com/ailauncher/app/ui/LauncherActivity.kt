@@ -19,7 +19,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -120,6 +119,12 @@ class LauncherActivity : FragmentActivity() {
         // 15-min UsageStats requery + ML prediction don't fire while buried. v20: not from
         // the composition, because the splash waits for onReturn to follow the time, and nothing is drawn under it.
         val started = ViewModelProvider(this)[LauncherViewModel::class.java]
+        // v20: the whole window, bars included, decides which home layout is shown. Read from the view:
+        // Compose's own window size stayed as it was when the phone was turned.
+        window.decorView.addOnLayoutChangeListener { view, left, top, right, bottom, _, _, _, _ ->
+            val density = view.resources.displayMetrics.density
+            started.measured(screenShape((right - left) / density, (bottom - top) / density))
+        }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { started.refreshOnShabbatChange() }
@@ -138,9 +143,6 @@ class LauncherActivity : FragmentActivity() {
             // Off in the system's settings, or by battery saver.
             val animatorsOn = ValueAnimator.areAnimatorsEnabled()
             val launcherLock by vm.launcherLock.collectAsState()
-            // v20: the whole window, bars included, decides which home layout is shown.
-            val window = LocalWindowInfo.current.containerDpSize
-            SideEffect { vm.measured(screenShape(window.width.value, window.height.value)) }
             val homeLayouts by vm.homeLayouts.collectAsState()
             val shownLayout by vm.shownLayout.collectAsState()
             val upright = homeLayouts?.screens?.get(ScreenShape.LANDSCAPE.key) == KEEP_UPRIGHT && shownLayout?.shape != ScreenShape.LARGE

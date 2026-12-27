@@ -115,6 +115,8 @@ fun EditBar(
                 stringResource(R.string.layout_editing, editingName),
                 Modifier.weight(1f).padding(horizontal = 4.dp),
                 style = MaterialTheme.typography.bodySmall,
+                // The bar sits on the wallpaper's shade, where the default colour can't be read.
+                color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
