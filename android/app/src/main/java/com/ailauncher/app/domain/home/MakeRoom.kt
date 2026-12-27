@@ -17,9 +17,10 @@ fun HomeLayout.makeRoom(
     val lifted = remove(id) ?: return null
     val target = item.copy(x = x, y = y)
     val inTheWay = lifted.items(zone).filter { it.overlaps(target) }
-    if (inTheWay.isEmpty() || !inTheWay.all { it.isDockable() }) return moveOrSwap(id, zone, x, y)
+    if (inTheWay.isEmpty() || !inTheWay.all { it.isIcon() }) return moveOrSwap(id, zone, x, y)
     val emptied = (item.x to item.y).takeIf { fromZone == zone }
-    val shifted = if (item.isDockable()) lifted.shiftRow(zone, x, y, emptied) else null
+    // Only a single cell can push a row along; anything larger sends what it covers to free cells.
+    val shifted = if (item.isIcon() && item.spanX == 1 && item.spanY == 1) lifted.shiftRow(zone, x, y, emptied) else null
     if (shifted != null) return shifted.withItems(zone, shifted.items(zone) + target)
 
     val cleared = lifted.withItems(zone, lifted.items(zone) - inTheWay.toSet())
@@ -46,7 +47,7 @@ fun HomeLayout.roomPreview(
     val (_, item) = find(id) ?: return null
     val target = item.copy(x = x, y = y)
     val inTheWay = items(zone).filter { it.id != id && it.overlaps(target) }
-    if (inTheWay.isEmpty() || !inTheWay.all { it.isDockable() }) return null
+    if (inTheWay.isEmpty() || !inTheWay.all { it.isIcon() }) return null
     return makeRoom(id, zone, x, y)?.let { around(id, it) }
 }
 
@@ -67,7 +68,7 @@ private fun HomeLayout.shiftRow(
                 .takeWhile { it != null }
                 .toList()
         val gap = x + step * icons.size
-        return icons.filterNotNull().takeIf { gap in 0 until columns && icons.all { icon -> icon!!.isDockable() } }
+        return icons.filterNotNull().takeIf { gap in 0 until columns && icons.all { icon -> icon!!.isIcon() } }
     }
     val (step, icons) =
         listOf(-1, 1)
