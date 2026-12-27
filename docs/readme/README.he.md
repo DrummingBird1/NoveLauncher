@@ -37,6 +37,16 @@
 
 עד גרסה 20.0 השם היה **NoveLauncher**. ההתקנה היא עדכון רגיל: ההגדרות, מסך הבית והנעילות נשארים.
 
+## מה חדש ב־20.0
+
+- **שם ואייקון חדשים.** NoveLauncher נקרא עכשיו Habayta, ומותקן כעדכון.
+- **מסך בית שמסדרים לבד**: רשת חופשית, תיקיות, ערימות ווידג'טים, דוק עם ווידג'טים וכמה פריסות שמורות.
+- **משתנה לפי היום**: המלצות ופריסות לבוקר, לעבודה, לערב ולשבת.
+- **חיפוש ומגירה רחבים יותר**: קיצורים, פעולות מהירות, אירועי יומן ותיקיות משלך.
+- **נעילות שבאמת נועלות, וגיבוי בטוח יותר.**
+
+[הרשימה המלאה ב־CHANGELOG (באנגלית)](../../CHANGELOG.md)
+
 ## מה זה
 
 Habayta מחליף את מסך הבית של אנדרואיד. מסדרים אותו כמו שרוצים, ולצד מה שסודר
@@ -75,7 +85,12 @@ Habayta מחליף את מסך הבית של אנדרואיד. מסדרים או
 <div align="center">
 
 <img src="../../assets/screenshots/google-play/01-home.png" width="24%" alt="מסך הבית">
+<img src="../../assets/screenshots/google-play/02-search.png" width="24%" alt="חיפוש">
+<img src="../../assets/screenshots/google-play/03-shortcuts.png" width="24%" alt="תפריט אפליקציה">
 <img src="../../assets/screenshots/google-play/04-apps-profiles.png" width="24%" alt="מגירת האפליקציות">
+
+<img src="../../assets/screenshots/google-play/05-wallpaper.png" width="24%" alt="טפטים">
+<img src="../../assets/screenshots/google-play/06-calendar.png" width="24%" alt="לוח עברי">
 <img src="../../assets/screenshots/google-play/07-themes.png" width="24%" alt="ערכות נושא">
 <img src="../../assets/screenshots/google-play/08-security.png" width="24%" alt="אבטחה">
 

@@ -29,11 +29,21 @@
 
 ---
 
-🇮🇱 **[לקריאה בעברית](docs/readme/README.he.md)** · 🗺 Planned work: see [ROADMAP.md](ROADMAP.md)
+🗺 Planned work: see [ROADMAP.md](ROADMAP.md)
 
 🤖 Built with the help of AI and reviewed by the developer.
 
 Habayta was called **NoveLauncher** until version 20.0. It installs as an update: settings, home screen and locks stay.
+
+## What's new in 20.0
+
+- **A new name and icon.** NoveLauncher is now Habayta, and installs as an update.
+- **A home screen you arrange**: a free grid, folders, widget stacks, a dock that takes widgets, and several saved layouts.
+- **It follows your day**: suggestions and layouts for morning, work, evening and Shabbat.
+- **Wider search and drawer**: app shortcuts, quick actions, calendar events, your own folders.
+- **Locks that lock, and safer backups.**
+
+[Full list in the changelog](CHANGELOG.md)
 
 ## What it is
 
@@ -75,7 +85,12 @@ data never leaves your phone.
 <div align="center">
 
 <img src="assets/screenshots/google-play/01-home.png" width="24%" alt="Home screen">
+<img src="assets/screenshots/google-play/02-search.png" width="24%" alt="Search">
+<img src="assets/screenshots/google-play/03-shortcuts.png" width="24%" alt="App menu">
 <img src="assets/screenshots/google-play/04-apps-profiles.png" width="24%" alt="App drawer">
+
+<img src="assets/screenshots/google-play/05-wallpaper.png" width="24%" alt="Wallpapers">
+<img src="assets/screenshots/google-play/06-calendar.png" width="24%" alt="Jewish calendar">
 <img src="assets/screenshots/google-play/07-themes.png" width="24%" alt="Themes">
 <img src="assets/screenshots/google-play/08-security.png" width="24%" alt="Security">
 

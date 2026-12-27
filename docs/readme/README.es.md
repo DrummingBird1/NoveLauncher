@@ -35,6 +35,16 @@
 
 Habayta se llamaba **NoveLauncher** hasta la versión 20.0. Se instala como una actualización: los ajustes, la pantalla de inicio y los bloqueos se conservan.
 
+## Novedades de la 20.0
+
+- **Nombre e icono nuevos.** NoveLauncher ahora es Habayta y se instala como actualización.
+- **Una pantalla de inicio que organizas tú**: cuadrícula libre, carpetas, pilas de widgets, un dock con widgets y diseños guardados.
+- **Sigue tu día**: sugerencias y diseños para la mañana, el trabajo, la tarde y Shabat.
+- **Búsqueda y cajón más amplios**: accesos directos, acciones rápidas, eventos y tus carpetas.
+- **Bloqueos que bloquean y copias de seguridad más seguras.**
+
+[Lista completa en el registro de cambios (en inglés)](../../CHANGELOG.md)
+
 ## Qué es
 
 Habayta reemplaza la pantalla de inicio de Android. La organizas a tu gusto y, junto a
@@ -75,7 +85,12 @@ uso nunca salen del teléfono.
 <div align="center">
 
 <img src="../../assets/screenshots/google-play/01-home.png" width="24%" alt="Pantalla de inicio">
+<img src="../../assets/screenshots/google-play/02-search.png" width="24%" alt="Búsqueda">
+<img src="../../assets/screenshots/google-play/03-shortcuts.png" width="24%" alt="Menú de la app">
 <img src="../../assets/screenshots/google-play/04-apps-profiles.png" width="24%" alt="Cajón de aplicaciones">
+
+<img src="../../assets/screenshots/google-play/05-wallpaper.png" width="24%" alt="Fondos">
+<img src="../../assets/screenshots/google-play/06-calendar.png" width="24%" alt="Calendario judío">
 <img src="../../assets/screenshots/google-play/07-themes.png" width="24%" alt="Temas">
 <img src="../../assets/screenshots/google-play/08-security.png" width="24%" alt="Seguridad">
 
