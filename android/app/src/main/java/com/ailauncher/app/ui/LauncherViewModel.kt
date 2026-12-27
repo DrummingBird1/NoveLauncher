@@ -673,7 +673,7 @@ class LauncherViewModel
         ) {
             viewModelScope.launch {
                 val dropped = homeLayout.value?.find(id)?.second
-                if (home.edit { it.drop(id, to.zone, to.x, to.y, to.squarely, newFolderName) }) {
+                if (home.edit { it.drop(id, to.zone, to.x, to.y, to.squarely, newFolderName, smartControl.value.fullMotion) }) {
                     val stored = settingsRepo.homeLayoutFlow.first()
                     if (dropped != null && stored != null) showInStack(stored, dropped)
                     withTimeoutOrNull(1_000) { homeLayout.first { it == stored } }
